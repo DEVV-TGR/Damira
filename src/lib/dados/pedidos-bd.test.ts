@@ -79,6 +79,7 @@ async function montar(
   const leitura: LeituraDoPedido = {
     listarProdutos: exemplo.listarProdutos,
     definicoesLoja: fonte.definicoesLoja,
+    opcoesDoBolo: fonte.opcoesDoBolo,
     /* Sem os pedidos de exemplo do calendário: cada teste sabe o que ocupa. */
     ocupacao: troca.ocupacao ?? fonte.ocupacao,
     async configuracaoDaCasa() {
@@ -283,6 +284,34 @@ describe("criar o pedido", () => {
       ["box-aniversario", 3500, 3500],
     ]);
     expect(await fonte.pedidoPorReferencia(pedido.referencia)).toEqual(pedido);
+  });
+
+  it("confere o bolo contra as opções que a gerente gravou (#152), e escreve os nomes dela", async () => {
+    const { fonte, db } = await montar();
+    const gerente = { papel: "gerente" as const, agora: AGORA };
+    const opcoes = await fonte.opcoesDoBolo();
+    const linhas = [{ produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE }];
+    const levantamentoEm = new TZDate(2026, 9, 14, 7, 30, "Europe/Lisbon").toISOString();
+
+    /* A Red Velvet desligada: o pedido é recusado, e nada fica gravado. */
+    await fonte.guardarOpcoesDoBolo(
+      { ...opcoes, massas: opcoes.massas.map((m) => (m.id === "red-velvet" ? { ...m, ativa: false } : m)) },
+      gerente,
+    );
+    expect(await fonte.criarPedido(entrada({ levantamentoEm, linhas }), CONTEXTO)).toMatchObject({
+      ok: false,
+      erro: "artigo-invalido",
+    });
+    expect(await db.select().from(pedidos)).toHaveLength(0);
+
+    /* Ligada outra vez, com outro nome: a linha do pedido leva o nome gravado. */
+    await fonte.guardarOpcoesDoBolo(
+      { ...opcoes, massas: opcoes.massas.map((m) => (m.id === "red-velvet" ? { ...m, nome: "Red Velvet da casa" } : m)) },
+      gerente,
+    );
+    await criado(await fonte.criarPedido(entrada({ levantamentoEm, linhas }), CONTEXTO));
+    const [linha] = await db.select().from(linhasPedido);
+    expect(linha.escolhas.some((texto) => texto.includes("Red Velvet da casa"))).toBe(true);
   });
 
   it("sem o modo de teste, grava o pedido como verdadeiro", async () => {

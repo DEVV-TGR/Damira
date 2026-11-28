@@ -17,7 +17,10 @@ import dados from "./bolos-personalizados.json";
  * ⚠️ **Os tamanhos estão vazios** até a casa os dar: sem eles, o bolo é só
  * «sob orçamento», sem «a partir de». A gerente preenche-os no painel.
  *
- * É o ponto de partida dos JSON (e da migração, quando houver tabela). Lê-se
+ * É o ponto de partida: da fonte dos JSON e da base de dados **enquanto a
+ * gerente não gravar** — a tabela `opcoes_bolo` (#152) nasce vazia, e a
+ * primeira gravação no painel passa a valer em vez disto. ⚠️ Por isso, depois
+ * de ela gravar no `production`, mudar este ficheiro já não muda o site. Lê-se
  * **só** pela fronteira (`src/lib/dados/`), como os outros dados.
  */
 const resultado = EsquemaOpcoesBolo.safeParse(dados);

@@ -3,7 +3,8 @@
 > ⚠️ **Falta a Damira dar os tamanhos e o preço base de cada um**, e se a
 > impressão da foto tem custo. As combinações chegaram no PDF «Bolos
 > Personalizados» (26/11) e estão em `src/data/bolos-personalizados.json`; a
-> gerente muda-as no painel (`painel-gerente.md` › Bolos personalizados).
+> gerente muda-as no painel (`painel-gerente.md` › Bolos personalizados), e
+> com base de dados ficam gravadas na tabela `opcoes_bolo` (#152).
 
 > ⚠️ **Paga-se só na loja**, ao balcão, no levantamento, e sem sinal
 > (decisão da casa a 04/11, confirmada na política de 10/11). O como do pedido
@@ -137,6 +138,12 @@ só se vê quando o cliente vem buscar o bolo.
   as fotos na `personalizacao` (`bolo.fotos`), o mesmo `jsonb` da #88: ficam na
   base de dados sem migração própria.
 - **Os nomes das opções são só em português**: é a casa que os escreve.
+- **Onde vivem as opções (#152, 28/11):** com base de dados, na tabela
+  `opcoes_bolo` (`base-de-dados.md`), uma linha só com o objeto inteiro. Nasce
+  vazia, e vazia quer dizer «as do PDF» (`bolos-personalizados.json`); a
+  primeira gravação da gerente cria a linha, e daí para a frente o JSON deixa de
+  contar. O configurador, a cotação do cesto e o `criarPedido` leem as mesmas, e
+  só leem quando há um bolo no cesto.
 
 ## À espera da Damira
 

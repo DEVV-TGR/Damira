@@ -941,8 +941,9 @@ export type ContextoPainel = { papel: Papel; agora: Date };
  * - `falta-cobrar`: entregar um pedido com dinheiro em falta sem confirmar que
  *   se cobrou (`painel-balcao.md` › Entregar).
  * - `fora-do-prazo`: o balcão a desfazer um «entregue» depois dos 5 minutos.
- * - `indisponivel`: a fonte ainda não sabe gravar isto (a base de dados antes
- *   do PR de esquema que lhe dá a tabela).
+ * - `indisponivel`: a fonte ainda não sabe gravar isto. Desde a #152 (as opções
+ *   do bolo, tabela `opcoes_bolo`) nenhuma o devolve; fica para a próxima
+ *   escrita que chegue ao painel antes da tabela dela.
  */
 export type ErroPainel =
   | "sem-permissao"
@@ -1243,8 +1244,9 @@ export type FontePainel = {
   guardarFamilias(entrada: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<Familia[]>>;
   /**
    * As opções do bolo personalizado, todas de uma vez (`painel-gerente.md` ›
-   * Bolos personalizados). Só a gerente. ⚠️ Na base de dados responde
-   * `indisponivel` até a tabela existir (PR de esquema).
+   * Bolos personalizados). Só a gerente. Na base de dados ficam na tabela
+   * `opcoes_bolo` (#152): a primeira gravação cria a linha, as outras
+   * substituem-na, e ganha a última.
    */
   guardarOpcoesDoBolo(entrada: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<OpcoesBolo>>;
 
