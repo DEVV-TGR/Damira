@@ -41,7 +41,7 @@ O plano grátis do Notion chega para isto, **desde que o espaço tenha um só me
 - À esquerda: **Ações rápidas** (deixar um pedido, abrir o site, ver o que falta
   responder) e o **Menu** com as cinco partes.
 - À direita: **Esta semana**, a **próxima etapa** e a **meta** (loja aberta a
-  11/11).
+  30/11, decidido a 27/11).
 
 ⚠️ **As caixas da direita são texto escrito à mão, não se atualizam sozinhas.**
 Reescrevem-se em cada atualização e têm de bater certo com o «Estado» das
@@ -53,8 +53,8 @@ que já apareceu uma vez.
 | 🙋 Precisamos de vocês | As perguntas em aberto da #25, em caixas por tema. A Andreia marca e responde em comentário |
 | ✅ Tarefas | Uma linha por issue do GitHub, mais o que já estava feito antes das issues |
 | 📸 Progresso | Um ponto por funcionalidade, com prints |
-| 🗓️ Calendário | As três etapas (14/10, 28/10, 11/11) |
-| 💬 Pedidos e comentários | Onde a Andreia deixa alterações, dúvidas, ideias e problemas |
+| 🗓️ Calendário | As três etapas (26/10, 09/11, 30/11 — loja aberta) |
+| 💬 Pedidos e comentários | Onde a Andreia deixa alterações, dúvidas, ideias e problemas. Na prática ela comenta nas próprias páginas: ler as duas coisas |
 
 ## Como se escreve
 
@@ -71,7 +71,9 @@ Quem lê é a cliente, não um programador.
 ## ✅ Tarefas — como se mantêm
 
 **A fonte é o GitHub.** O Notion espelha as issues; não se inventam tarefas que
-não existam lá, a não ser as do lado da Damira.
+não existam lá, a não ser as do lado da Damira. Um trabalho que só tem PRs, sem
+issue (o desconto de 10 %, os dias sem encomenda), ganha linha com os PRs na Ref.:
+sem ela, o ponto do Progresso não tem tarefa a que se ligar.
 
 | Situação no GitHub | Estado no Notion |
 |---|---|
@@ -150,6 +152,33 @@ Depois basta pedir: **«atualiza o planner da Damira»**. O Claude deve:
 3. Criar um ponto no Progresso por cada funcionalidade nova visível, com prints.
 4. Reescrever as caixas da direita da página principal.
 5. Ler os Pedidos e comentários e dizer o que a Andreia pediu.
+
+## Sem o conector: pelo browser da app
+
+Nem todas as máquinas têm o conector do Notion. A 28/11 o planner foi atualizado
+pelo **browser da app** (o painel do Claude Desktop), com a sessão do Tomás
+iniciada no Notion, chamando de dentro da página a mesma API que a página usa
+(`/api/v3/…`). É frágil (não é uma API pública e pode mudar sem aviso), mas evita
+centenas de cliques. O que se aprendeu:
+
+- **Escrever:** `saveTransactionsFanout` com operações `set` + `listAfter` para
+  criar blocos e linhas. Uma linha de uma base é um bloco `page` com
+  `parent_table: "collection"`; as propriedades usam os ids curtos do esquema.
+- **Mudar uma propriedade ou um texto que já existe** (o Estado, a capa, o texto de
+  uma caixa) não aceita `set`: é `updateBlockPropertyValue` com
+  `{primitiveOp: {command: "set", args: …}}`. Um `set` destes chumba a transação
+  inteira, incluindo o resto do lote.
+- **Texto rico** é uma lista de segmentos, e cada segmento é uma lista:
+  `[["Olá "], ["negrito", [["b"]]]]`. Um segmento escrito como texto solto fica
+  reduzido à primeira letra, sem erro.
+- **Imagens:** `getUploadFileUrl` dá um endereço de envio assinado; o browser da
+  app não deixa a página ler o `localhost`, por isso os ficheiros sobem com `curl`
+  a partir do terminal. Para não copiar os endereços à mão, a página entrega-os a
+  um servidor local num formulário (a navegação para o `localhost` é permitida).
+  O bloco de imagem precisa de **`file_ids`** com o id do ficheiro, senão fica só a
+  legenda. A capa (coluna «Imagens») precisa de um envio próprio.
+- Os ícones das caixas ficam no `format` (`page_icon`, `block_color`) e esses
+  mudam-se com um `update` normal.
 
 ## As armadilhas do conector
 
