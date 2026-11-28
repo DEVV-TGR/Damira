@@ -160,6 +160,82 @@ export function expirarPedido(db: BaseDeDados, id: string, agora = new Date()) {
 }
 
 /**
+ * As horas de espera, desde a entrada do pedido, a que a loja recebe o lembrete
+ * de um `por-confirmar` ainda sem resposta (decidido pelo Tomás a 28/11,
+ * `pedidos.md` › Em aberto 11). São horas corridas, como as 48 h: o Postgres soma
+ * `interval 'N hours'` ao instante, sem olhar para a hora de verão.
+ */
+export const LEMBRETES_HORAS = [24, 40] as const;
+
+/* Só um lembrete de cada vez escolhe e grava: duas chamadas do cron ao mesmo
+   tempo (a Vercel não garante que não se sobreponham) gravavam o mesmo lembrete
+   duas vezes. O número é só um nome para o cadeado. */
+const CADEADO_DOS_LEMBRETES = 2_811_240;
+
+/**
+ * # Os lembretes à loja: um `por-confirmar` que ninguém respondeu
+ *
+ * Grava um `lembrete-loja` por cada marca de `LEMBRETES_HORAS` já passada e
+ * **ainda sem lembrete gravado depois dela**. Assim:
+ *
+ * - **cada marca sai uma vez**, mesmo que a tarefa corra de hora a hora por cima;
+ * - **uma tarefa atrasada não manda dois de seguida**: a quem já passou das 40 h
+ *   sem nenhum, sai um só (o das 40 h), e o das 24 h já não faz sentido;
+ * - **só antes do prazo** (`expira_em > agora`): o que já passou expira com o T10,
+ *   que é o aviso certo. Se o prazo vier a ter um teto mais cedo (`pedidos.md` ›
+ *   Em aberto 1), uma marca depois dele nunca chega a sair.
+ *
+ * Não muda o pedido: os lembretes gravam-se na instrução da tarefa que os
+ * decide (`pedidos.md` › Os emails), e o emissor salta-os
+ * (`lembrete-sem-espera`) se a casa responder antes de saírem.
+ *
+ * Devolve as duas instruções para irem **num lote**, depois do cadeado: em
+ * READ COMMITTED cada instrução vê o que estava gravado quando começou, e a
+ * segunda chamada só começa a escolher depois de a primeira ter gravado.
+ */
+export function lembretesDaLoja(tx: BaseDeDados, agora: Date) {
+  const instante = sql`${agora.toISOString()}::timestamptz`;
+  const marcas = [...LEMBRETES_HORAS].sort((a, b) => b - a)
+    .map((horas) => sql.raw(`interval '${horas} hours'`));
+  // A marca mais recente já passada: a das 40 h, se já lá vai; senão a das 24 h.
+  const marca = sql`case ${sql.join(marcas.map((m) => sql`when criado_em + ${m} <= ${instante} then criado_em + ${m}`), sql` `)} end`;
+  return [
+    tx.execute(sql`select pg_advisory_xact_lock(${CADEADO_DOS_LEMBRETES})`),
+    tx.execute(sql`
+      with devidos as (
+        select id, ${marca} as marca from pedidos
+        where estado = 'por-confirmar' and expira_em > ${instante}
+      )
+      insert into emails_por_enviar (pedido_id, modelo, destinatario, criado_em)
+      select devidos.id, 'lembrete-loja', ${DESTINO_PEDIDOS}, ${instante} from devidos
+      where devidos.marca is not null and not exists (
+        select 1 from emails_por_enviar e
+        where e.pedido_id = devidos.id and e.modelo = 'lembrete-loja' and e.criado_em >= devidos.marca
+      )
+    `),
+  ] as const;
+}
+
+/**
+ * # A tarefa horária, antes de enviar: expirar e lembrar
+ *
+ * O que até aqui só acontecia à boleia de uma visita ao site passa a correr de
+ * hora a hora, mesmo sem ninguém (`/api/tarefas/emails`, #149):
+ *
+ * 1. **a limpeza** — o `por-confirmar` passadas as 48 h e a proposta passadas
+ *    as 24 h passam a `expirado`, com o T10 ou o T14 na fila (`limparExpirados`);
+ * 2. **os lembretes à loja** — depois da limpeza, para não lembrar o que acabou
+ *    de expirar.
+ *
+ * Tudo num lote só: um pedido HTTP à Neon, tudo ou nada. É parte da exceção à
+ * regra 6 aceite para esta tarefa (`recuperacao-emails.md`), e não abre outra.
+ * O envio fica para o emissor, a seguir, como para qualquer outra linha da fila.
+ */
+export function prepararTarefaHoraria(emLote: ExecutarLote, agora: Date): Promise<void> {
+  return emLote((tx) => [limparExpirados(tx, agora), ...lembretesDaLoja(tx, agora)]);
+}
+
+/**
  * ⚠️ **Uma limpeza que falha nunca derruba quem a chamou.** É arrumação que corre
  * à boleia do calendário e do checkout: deixá-la subir punha o site inteiro a
  * recusar pedidos, até alguém arranjar a base de dados à mão. E falhar é o lado

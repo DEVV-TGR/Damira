@@ -815,10 +815,10 @@ Quem o faz, por ordem:
 Não há tarefa agendada a acordar a base de dados para isto (regra 6). A limpeza
 (`limparExpirados`, em `bd-pedidos.ts`) é uma instrução só: muda os dois para
 `expirado`, com a causa que o estado de partida dá, e desconta-os dos
-contadores. ⚠️ O email ao cliente de «a casa não respondeu a tempo» ainda não
-se grava nesta instrução: entra com a fila dos emails (#119). E os lembretes à
-casa antes das 48 horas também não correm aqui: precisam de um mecanismo que não
-dependa de uma visita ao site (`pedidos.md` › Em aberto, 11). A lógica completa é da #41. O pedido expirado pelo id, no ponto 1,
+contadores, e grava na mesma instrução o email ao cliente (T10 ou T14). Desde
+28/11 corre também na tarefa horária (`prepararTarefaHoraria`), no mesmo lote
+que os lembretes à casa às 24 h e às 40 h — a exceção à regra 6 já aceite para
+essa tarefa (`recuperacao-emails.md`), por ativar. A lógica completa é da #41. O pedido expirado pelo id, no ponto 1,
 usa a mesma instrução (`expirarPedido`).
 
 ⚠️ **Se a limpeza falhar, o calendário e o `criarPedido` continuam.** O erro fica
