@@ -34,6 +34,7 @@ import {
   TIPOS_PRODUTO,
   type TipoProduto,
   MODOS_PAGAMENTO,
+  type OpcoesBolo,
   type OrdemEmenta,
 } from "../lib/dados/tipos";
 import type { DiaFechado, DiasSemEncomenda, HorarioSemanal } from "@/lib/horarios";
@@ -569,6 +570,45 @@ export const casa = pgTable(
       sql`${t.limiarLivre} between 0 and 100 and ${t.limiarMedia} between 0 and 100 and ${t.limiarLivre} < ${t.limiarMedia}`,
     ),
     check("casa_valor_minimo", sql`${t.valorMinimoCent} >= 0`),
+  ],
+);
+
+/**
+ * As opções do bolo personalizado (#152, `bolos-personalizados.md`): tamanhos,
+ * massas, coberturas, recheios, «à volta», toppings e fotos, **como a gerente
+ * as gravou** em Produtos › Bolos personalizados.
+ *
+ * - **Uma linha só, com o objeto inteiro em `jsonb`**, como os horários da
+ *   `casa`: a gerente grava-as inteiras (`EsquemaOpcoesBolo`), o configurador e
+ *   o servidor leem-nas inteiras, e nenhuma consulta pergunta por uma massa. Os
+ *   pedidos não apontam para aqui: guardam o texto das escolhas
+ *   (`pedidos.md` › fotografia do momento), por isso desligar ou mudar o nome
+ *   de uma opção nunca muda um pedido feito.
+ * - ⚠️ **Tabela à parte, e não uma coluna da `casa`.** A `casa` lê-se inteira
+ *   (`lerCasa`) no calendário, no checkout e em cada cotação; as opções têm
+ *   ~150 KB (21 massas × 48 coberturas…), e iam em todas essas leituras
+ *   sem ninguém as usar.
+ * - ⚠️ **Nasce vazia, e vazia quer dizer «as de partida»**: as do PDF da casa,
+ *   em `src/data/bolos-personalizados.json`. A migração não as copia para aqui
+ *   (regra 1 do catálogo do `production`, `base-de-dados.md`: nunca escreve à
+ *   mão no SQL um valor que a gerente edita). A primeira gravação dela cria a
+ *   linha; daí para a frente o JSON já não conta.
+ */
+export const opcoesBolo = pgTable(
+  "opcoes_bolo",
+  {
+    id: smallint("id").primaryKey().default(1),
+    /** Validadas pelo `EsquemaOpcoesBolo` antes de gravar, e outra vez ao ler. */
+    opcoes: jsonb("opcoes").$type<OpcoesBolo>().notNull(),
+    /** Quando a gerente gravou por último. O `agora` de quem grava, nunca o relógio da base. */
+    gravadasEm: timestamp("gravadas_em", { withTimezone: true, mode: "date" }).notNull(),
+  },
+  (t) => [
+    check("opcoes_bolo_uma_so", sql`${t.id} = 1`),
+    /* O resto (as listas, os ids, a lista positiva) confere-o o `EsquemaOpcoesBolo`:
+       repeti-lo em SQL era ter duas regras a manter iguais. Aqui só o que impede
+       um valor que nenhum código escreveria. */
+    check("opcoes_bolo_objeto", sql`jsonb_typeof(${t.opcoes}) = 'object'`),
   ],
 );
 
