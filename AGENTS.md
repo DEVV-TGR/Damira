@@ -218,8 +218,10 @@ Três coisas que se desfazem sem querer:
   tentativa. Não se adianta a data.
 - **A expiração às 48 h e às 24 h** grava o email na limpeza; sai no próximo
   envio pedido (uma compra cria sempre um, porque a limpeza corre dentro do
-  `criarPedido`) ou, quando estiver ativada, na volta horária. Ainda não sai
-  sozinho sem visitas (`fluxo-do-pedido.md` › 6, ponto 3).
+  `criarPedido`) ou na volta horária. ⚠️ **Desde 28/11 a volta horária também
+  expira e grava os lembretes à loja, às 24 h e às 40 h de espera**
+  (`prepararTarefaHoraria`, em `bd-pedidos.ts`), antes de enviar. Enquanto a
+  tarefa não estiver ativada, nada disto corre sem visitas.
 - ⚠️ **A proposta (`resposta-cliente`) escreve-se com o pedido como está
   agora**, com o link assinado da versão em vigor. Por isso só sai a proposta
   em vigor: a que outra mais nova substituiu sai como

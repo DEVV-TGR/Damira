@@ -14,6 +14,14 @@ não conta.
 
 ## O que faz e o que garante
 
+**Antes de enviar, expira e lembra** (desde 28/11, `prepararTarefaHoraria` em
+`bd-pedidos.ts`): num lote só, corre a limpeza dos expirados (`limparExpirados`:
+o `por-confirmar` às 48 h com o T10, a proposta às 24 h com o T14) e grava os
+`lembrete-loja` devidos, às 24 h e às 40 h de espera (`pedidos.md` › Expirar às
+48 horas). O que isso põe na fila sai logo na mesma volta. Se a preparação
+falhar, a fila sai na mesma e a volta responde 503 com `preparacao-falhou`; o
+log leva só o código do Postgres.
+
 O produtor grava o pedido e os emails na mesma transação, e a ação chama
 `enviarDepois()` após o commit para o envio inicial (ligado desde 26/11, #157). A recuperação horária
 é independente desse helper: uma morte depois do commit, mesmo antes do
@@ -52,8 +60,9 @@ O lote não é aumentado automaticamente e a chave nunca muda para contornar um 
 ## A exceção proposta à regra da Neon
 
 Ao ativar esta recuperação, aceita-se **24 verificações diárias**, mesmo sem
-emails. Numa fila vazia, cada execução faz uma seleção e uma verificação booleana
-de falhas terminais: **48 consultas/dia**, concentradas em 24 momentos.
+emails. Numa fila vazia, cada execução faz o lote da preparação (expirar e
+lembrar, um pedido HTTP), uma seleção e uma verificação booleana de falhas
+terminais: **72 pedidos à Neon por dia**, concentrados em 24 momentos.
 O objetivo é detetar trabalho persistido mesmo quando nenhum sinal externo
 chegou a ser gravado. Não há polling ao minuto nem consultas durante as esperas.
 
@@ -98,7 +107,8 @@ acesso a emails falhados do painel: esta tarefa só recebe um sinal booleano.
 - HTTP 200: terminou sem trabalho elegível e sem falhas definitivas detetadas.
   **Não significa entrega no Gmail**, nem ausência de reservas em curso ou
   linhas ainda à espera da tentativa seguinte.
-- HTTP 503: falha, bloqueio, limite de duração/lotes, `limite-de-tempo` (o
+- HTTP 503: falha, bloqueio, `preparacao-falhou` (a expiração e os lembretes
+  não correram nesta volta), limite de duração/lotes, `limite-de-tempo` (o
   emissor esgotou os 45 s antes de tratar linhas já selecionadas, que ficam
   contadas em `adiados`) ou `intervencao-necessaria`. O resumo indica contagens e motivo, sem dados pessoais.
 - HTTP 401: segredo ausente/inválido ou bearer errado; não houve consulta.
@@ -179,9 +189,9 @@ precisar de evidência própria.
 
 ## Futuro e limites do âmbito
 
-Lembretes, expirações sem visitas, emails de propostas, gestão de falhados e
-integração da compra têm regras e revisões próprias. Nenhuma cadência de
-lembretes em aberto foi ativada. Quando os respetivos produtores gravarem a
+Os lembretes à loja (24 h e 40 h) e as expirações sem visitas correm nesta
+tarefa desde 28/11, antes do envio. Emails de propostas, gestão de falhados e
+integração da compra têm regras e revisões próprias. Quando os respetivos produtores gravarem a
 mesma fila, esta recuperação funciona sem conhecer o tipo de ação; o emissor
 continua a decidir que modelos suporta e quando salta um email.
 

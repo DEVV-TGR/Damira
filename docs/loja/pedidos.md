@@ -26,9 +26,9 @@ um estado que os pagamentos não sabem que existe.
 > alteração (#47). O aceite da proposta por link existe desde o #139. O
 > balcão já mostra os `confirmado` e confirma os `por-confirmar` tal como estão
 > (#125); faltam a transferência recebida e o cancelar por falta de pagamento das
-> entregas, e as próprias entregas. Dos emails faltam os lembretes e as tentativas
-> sem visitas (#149); a
-> expiração sem visitas também precisa de implementação. Os pontos marcados «(em aberto:
+> entregas, e as próprias entregas. Os lembretes à loja, a expiração e as
+> tentativas sem visitas correm na tarefa horária (#149, passo 4 de 28/11), que
+> continua desligada até ao PR de ativação. Os pontos marcados «(em aberto:
 > ver n.º X)» continuam por decidir — estão no fim, com a proposta e quem decide.
 
 ## A política da casa manda
@@ -254,7 +254,11 @@ em **horas corridas**. Decidido a 11/11 como se faz:
 - **Há lembretes à casa e aviso de expiração ao cliente sem depender de uma
   visita ao site.** Cada lembrete sai uma vez por pedido; o email de expiração
   sai uma vez por transição, mesmo que a limpeza encontre o mesmo pedido.
-  A cadência e o mecanismo são propostas a rever (n.º 11).
+  **Lembretes às 24 h e às 40 h de espera** (horas corridas desde `criadoEm`,
+  decidido pelo Tomás a 28/11, n.º 11), gravados pela tarefa horária
+  (`prepararTarefaHoraria`, em `bd-pedidos.ts`), que também corre a limpeza.
+  Uma tarefa atrasada não manda dois de seguida: passadas as 40 h sem nenhum,
+  sai só o das 40 h. Nunca depois de `expiraEm` — aí o aviso certo é o T10.
 
 ⚠️ **As 48 h e os lembretes só se aplicam à espera da resposta da casa.** Um
 `a-aguardar-aceite` já teve resposta. Estes avisos não cobram pagamentos, nem
@@ -570,7 +574,7 @@ referência.
 | resposta com preço ou hora novos (levantamento) | cliente | o valor das linhas sem preço, ou a hora nova; o total (indicativo, se houver ao quilo); e o link para aceitar. O texto passa pela Andreia (ver «O aceite do cliente») |
 | ao aceitar | cliente e loja | está confirmado |
 | ao reagendar um confirmado, após acordo | cliente e loja | a nova data e hora acordadas |
-| lembretes à casa (cadência por fechar, n.º 11) | loja | lembrete: este pedido ainda não teve resposta, e expira a … |
+| lembretes à casa, às 24 h e às 40 h de espera (n.º 11) | loja | lembrete: este pedido ainda não teve resposta, e expira a … |
 | ao expirar sem resposta da casa | cliente | a casa não respondeu a tempo; o pedido não segue e não há nada a pagar |
 | ao expirar sem aceite (24 h depois da proposta) | cliente | terminou o prazo de aceitação; o pedido não segue — não atribuir a falta de resposta à casa |
 | ao cancelar ou recusar | cliente | que não vai ser feito |
@@ -599,8 +603,11 @@ ecrã dos falhados é do painel.
 de morte depois do commit e antes do `after()`. A cadência pode acrescentar
 cerca de uma hora entre tentativas; preserva os mínimos, as cinco tentativas e
 as 24 h. A exceção à regra da base dormir e a ativação com alerta operacional
-exigem revisão (`recuperacao-emails.md`). Os lembretes e a expiração sem visitas
-ainda não correm nela.
+exigem revisão (`recuperacao-emails.md`). **Antes de enviar, a mesma volta
+expira e lembra** (`prepararTarefaHoraria`, num lote só): a limpeza do
+`limparExpirados` e os `lembrete-loja` devidos, para o que isso põe na fila
+sair logo nessa volta. Se essa preparação falhar, a fila sai na mesma, mas a
+volta responde 503 (`preparacao-falhou`).
 
 ⚠️ **Bloqueador do lançamento, já não de ligar:** até a recuperação estar
 ativada, com um 503 e sem mais ações a linha pode chegar a
@@ -912,13 +919,11 @@ regra que depende de um destes pontos remete para ele.
     alterar escolhas posteriores da gerente. *Decide:* Gonçalo. Uma linha sem
     preço exige sempre confirmação, mesmo que a caixa esteja desligada ou
     existam outras variantes com preço.
-11. **Lembretes e execução sem visitas.** *Proposta nossa:* lembretes às 24 h e
-    40 h, emitidos por uma tarefa horária que também materializa expirações.
-    O prazo efetivo continua exatamente em `expiraEm`; a tarefa não o prolonga.
-    Antes de escolher a solução, definir como se sabe que há pedidos à espera
-    sem consultas desnecessárias, ou acordar a exceção à regra de a base dormir.
-    *Decide:* Gonçalo e Sobral quanto à execução e cadência; a expiração às 48 h
-    e os lembretes são requisitos.
+11. ~~**Lembretes e execução sem visitas.**~~ **Decidido a 28/11 (Tomás):**
+    lembretes às 24 h e às 40 h, gravados pela tarefa horária que também
+    materializa as expirações, dentro da exceção à regra de a base dormir já
+    aceite para ela (`recuperacao-emails.md`). O prazo efetivo continua
+    exatamente em `expiraEm`; a tarefa não o prolonga.
 
 ## Impactos na base de dados — revisão e migração próprias
 

@@ -3,7 +3,8 @@ import type { OpcoesEmissor, ResumoEmissor } from "./executar";
 
 export type ResumoRecuperacao = ResumoEmissor & {
   voltas: number;
-  paragem: "sem-trabalho" | "falha" | "bloqueado" | "limite-de-voltas" | "limite-de-tempo" | "intervencao-necessaria";
+  paragem: "sem-trabalho" | "falha" | "bloqueado" | "limite-de-voltas" | "limite-de-tempo" | "intervencao-necessaria"
+    | "preparacao-falhou";
 };
 type Dependencias = {
   enviar: (opcoes: OpcoesEmissor) => Promise<ResumoEmissor>;

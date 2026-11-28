@@ -15,8 +15,8 @@ expirar os pedidos sem resposta da casa às 48 horas. **Com `DATABASE_URL`, a
 página de compra grava o pedido** nessa fonte (#126); sem base de dados continua
 a acabar num email à casa. A gerente vê-os na lista «Pedidos» da gestão e
 responde aos que esperam pela casa (#139); ⚠️ a vista do balcão ainda só conta
-os `pago` (#125). As entregas, o envio dos emails da fila e os lembretes
-continuam por ligar; o contrato completo não está todo ligado.
+os `pago` (#125). As entregas continuam por ligar, e a tarefa horária (novas
+tentativas, expiração e lembretes) está escrita mas por ativar; o contrato completo não está todo ligado.
 
 Como o dinheiro entra e sai. O que acontece ao pedido quando é pago, expira ou é
 cancelado está em `pedidos.md`; aqui está a ligação ao Stripe.

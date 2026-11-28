@@ -44,8 +44,8 @@ a tracejado 💡.
    não põe nenhum email na fila. **Sem isto, nada deste fluxo acontece no site.**
 2. **Os emails da fila saem desde o ponto 2 (26/11)**: o `enviarDepois()`
    (`src/lib/emails/depois.ts`) é chamado depois da compra, do aceite e da recusa
-   da proposta e das decisões do painel, incluindo o «Confirmar» do balcão. As novas tentativas sem visitas (#149)
-   ainda não entraram, e em modo de teste tudo vai para a caixa de `EMAILS_SO_PARA`.
+   da proposta e das decisões do painel, incluindo o «Confirmar» do balcão. As novas tentativas sem visitas (#149),
+   com a expiração e os lembretes, estão escritas mas a tarefa horária ainda não foi ativada, e em modo de teste tudo vai para a caixa de `EMAILS_SO_PARA`.
 3. **A referência.** O diagrama usa `#00001`; o código usa `DAM-2611-HYUS`. Fica
    para a Andreia dizer se aceita a do código.
 
@@ -197,8 +197,8 @@ flowchart TB
         B4["Confirmar ✅<br/>balcão ou gerente"]
         B5["Propor preço e/ou hora ✅<br/>só a gerente"]
         B6["Recusar ❌<br/>sem botão; a fonte grava «gerente»"]
-        B7["Sem resposta:<br/>lembrete-loja ❌ ninguém o grava"]
-        B8["Expira às 48 h 🟡<br/>só quando alguém visita o site"]
+        B7["Sem resposta:<br/>lembrete-loja às 24 h e 40 h 🟡<br/>tarefa horária por ativar"]
+        B8["Expira às 48 h 🟡<br/>sem visitas quando a tarefa horária for ativada"]
         B1 --> B2 --> B3
         B3 --> B4 & B5 & B6
         B2 --> B7 --> B8
@@ -414,12 +414,12 @@ que o modelo exige. Os textos estão em `src/lib/emails/textos.ts`, e a lista em
 | T08 | *(não existe)* | cliente | transferência recebida | ❌ | ❌ | ❌ |
 | T09 | `reagendado-cliente` | cliente | loja muda a data | ✅ `reagendarPedido` | ✅ com o `reagendadoDe` | 🟡 falta o botão em «confirmado» |
 | — | `reagendado-loja` | loja | loja muda a data | ✅ `reagendarPedido` | ✅ com o `reagendadoDe` | 🟡 falta o botão em «confirmado» |
-| — | `lembrete-loja` | loja | por-confirmar perto das 48 h | ❌ ninguém | ✅ (salta se já respondido) | ❌ |
-| T10 | `expirado-cliente` | cliente | 48 h sem resposta | ✅ `bd-pedidos.ts:105` | ✅ | 🟡 só com visitas |
+| — | `lembrete-loja` | loja | por-confirmar às 24 h e às 40 h de espera | ✅ `prepararTarefaHoraria` | ✅ (salta se já respondido) | 🟡 tarefa horária por ativar |
+| T10 | `expirado-cliente` | cliente | 48 h sem resposta | ✅ `limparExpirados` (visitas e tarefa horária) | ✅ | 🟡 sem visitas só com a tarefa ativada |
 | T11 | `cancelado-cliente` (`canceladoPor=cliente`) | cliente | loja regista o cancelamento pedido pelo cliente | ✅ `cancelarPedido` com `cliente` | ✅ | 🟡 falta a pergunta na interface |
 | T12 | `cancelado-cliente` (`canceladoPor=gerente`) | cliente | loja cancela | ✅ `cancelarPedido` com `gerente` | ✅ | 🟡 falta o botão em «confirmado» |
 | T13 | `proposta-recusada-cliente` | cliente | cliente recusa | ✅ `bd-pedidos.ts:386` | ✅ | ✅ |
-| T14 | `proposta-expirada-cliente` | cliente | 24 h sem aceite | ✅ `bd-pedidos.ts:105` | ✅ | 🟡 só com visitas |
+| T14 | `proposta-expirada-cliente` | cliente | 24 h sem aceite | ✅ `limparExpirados` (visitas e tarefa horária) | ✅ | 🟡 sem visitas só com a tarefa ativada |
 | T15 | `cancelado-sem-pagamento-cliente` | cliente | prazo da transferência passou | ❌ | ✅ | ❌ |
 | T16 | `recusado-cliente` | cliente | loja recusa antes de confirmar | ✅ `cancelarPedido` com `gerente`, sem `confirmadoEm` | ✅ | 🟡 falta o botão «Recusar» |
 | T17 | `alterado-cliente` | cliente | loja altera produtos | ❌ (não há operação) | ✅ | ❌ |
@@ -459,7 +459,13 @@ emails com o ponto 5.
 - **Uma data de corte para a fila acumulada:** o #139 já escreve na fila desde 26/11, e o primeiro envio não pode despejar emails antigos. As linhas anteriores ao corte ficam `saltado: anterior-ao-emissor`.
 - **Pronto quando:** responder a um pedido no painel faz chegar o T03 à caixa de ensaio, em segundos.
 
-### 3. Tentativas, expiração e lembretes sem visitas — Sobral (#149, Em aberto 11)
+### 3. Tentativas, expiração e lembretes sem visitas — Sobral (#149, Em aberto 11) 🟡 (código, 28/11)
+
+**Feito (28/11):** a tarefa horária expira e lembra antes de enviar
+(`prepararTarefaHoraria`, em `bd-pedidos.ts`), com lembretes às 24 h e às 40 h.
+**Falta a ativação:** o `CRON_SECRET`, `EMAILS_RECUPERACAO_ATIVA=1`, o monitor com
+heartbeat e o `crons` no `vercel.json`, num PR próprio (`recuperacao-emails.md` ›
+Ativar).
 
 **Para o Sobral:**
 - Fechar o #149, com o ponto 1 da revisão de 26/11: o alerta de falhas definitivas avisa uma vez, e não para sempre.
