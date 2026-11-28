@@ -442,6 +442,41 @@ as `cartas` e as `subcategorias` ficam como vieram do impresso. O
 `criarProduto` e o `editarProduto` recusam uma categoria que não esteja na
 ordem — ficava órfã, fora da «Da carta» (e, até 12/11, da `/ementa`).
 
+### `opcoes_bolo` — as opções do bolo personalizado (#152, migração `0016`)
+
+Também **uma linha só** (`id smallint`, `CHECK opcoes_bolo_uma_so`), com o
+objeto inteiro do `EsquemaOpcoesBolo` (`tipos.ts`): tamanhos, massas,
+coberturas, recheios, «à volta», toppings, toppings extra e fotos.
+
+| Coluna | Tipo | Do contrato |
+|---|---|---|
+| `opcoes` | `jsonb NOT NULL`, `CHECK opcoes_bolo_objeto` (um objeto) | `OpcoesBolo` |
+| `gravadas_em` | `timestamptz NOT NULL` | quando a gerente gravou por último (o `agora` de quem grava) |
+
+- **Em `jsonb` pela mesma razão dos horários**: a gerente grava-as inteiras
+  (`guardarOpcoesDoBolo`), o configurador e o servidor leem-nas inteiras, e
+  nenhuma consulta pergunta por uma massa. O `EsquemaOpcoesBolo` valida ao
+  gravar e outra vez ao ler; um `jsonb` que não passe é um erro, não um dado.
+  Os pedidos não apontam para aqui: guardam o texto das escolhas, e mudar uma
+  opção nunca muda um pedido feito.
+- **Tabela à parte, e não uma coluna da `casa`**: a `casa` lê-se inteira no
+  calendário, no checkout e em cada cotação, e as opções (21 massas × 48
+  coberturas…) iam em todas essas leituras sem ninguém as usar.
+- ⚠️ **Nasce vazia, e vazia quer dizer «as de partida»** — as do PDF da casa,
+  em `src/data/bolos-personalizados.json`. A migração não as copia (regra 1 do
+  catálogo do `production`: nada escrito à mão no SQL num valor que a gerente
+  edita). A fonte lê a linha e, sem ela, o JSON; a **primeira gravação** da
+  gerente cria a linha, e daí para a frente o JSON deixa de contar — um deploy
+  que mude o JSON já não mexe no que ela gravou.
+- **Ganha a última gravação**, como nos horários e nos produtos: o painel não
+  avisa se outra pessoa gravou entretanto.
+
+A **0016** só cria a tabela, vazia: não lê nem muda nenhuma das outras, e o
+código anterior não a usa. Ordem: PR de esquema → ramo de segurança
+`antes-0016` na Neon → aplicar no `desenvolvimento`, depois no `production` →
+PR da fonte, que só se publica com a tabela já nas duas bases (o `opcoesDoBolo`
+passa a lê-la).
+
 ## Os pedidos
 
 ### `pedidos`
