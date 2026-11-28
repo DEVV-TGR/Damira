@@ -460,7 +460,7 @@ coberturas, recheios, «à volta», toppings, toppings extra e fotos.
   Os pedidos não apontam para aqui: guardam o texto das escolhas, e mudar uma
   opção nunca muda um pedido feito.
 - **Tabela à parte, e não uma coluna da `casa`**: a `casa` lê-se inteira no
-  calendário, no checkout e em cada cotação, e as opções (21 massas × 48
+  calendário, no checkout e em cada cotação, e as opções (~150 KB: 21 massas × 48
   coberturas…) iam em todas essas leituras sem ninguém as usar.
 - ⚠️ **Nasce vazia, e vazia quer dizer «as de partida»** — as do PDF da casa,
   em `src/data/bolos-personalizados.json`. A migração não as copia (regra 1 do

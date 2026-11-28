@@ -586,7 +586,7 @@ export const casa = pgTable(
  *   de uma opção nunca muda um pedido feito.
  * - ⚠️ **Tabela à parte, e não uma coluna da `casa`.** A `casa` lê-se inteira
  *   (`lerCasa`) no calendário, no checkout e em cada cotação; as opções têm
- *   dezenas de KB (21 massas × 48 coberturas…), e iam em todas essas leituras
+ *   ~150 KB (21 massas × 48 coberturas…), e iam em todas essas leituras
  *   sem ninguém as usar.
  * - ⚠️ **Nasce vazia, e vazia quer dizer «as de partida»**: as do PDF da casa,
  *   em `src/data/bolos-personalizados.json`. A migração não as copia para aqui
