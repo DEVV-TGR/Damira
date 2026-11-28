@@ -14,7 +14,15 @@ import {
   type DadosDaCasa,
 } from "@/db/catalogo";
 import { OPCOES_BOLO } from "@/data/bolos-personalizados";
-import { casa as tabelaCasa, categorias, familias as tabelaFamilias, produtos, seccoes, variantes } from "@/db/esquema";
+import {
+  casa as tabelaCasa,
+  categorias,
+  familias as tabelaFamilias,
+  opcoesBolo as tabelaOpcoesBolo,
+  produtos,
+  seccoes,
+  variantes,
+} from "@/db/esquema";
 import { erroDoPostgres, violouChave } from "@/db/erros";
 import { arvoreDaLoja, planearFamilias, type ArvoreGravada } from "./familias";
 import type { ExecutarLote } from "@/db/lote";
@@ -27,9 +35,11 @@ import {
   EsquemaEntradaProduto,
   EsquemaHorarios,
   EsquemaLinhaCesto,
+  EsquemaOpcoesBolo,
   EsquemaOrdemCategorias,
   EsquemaProduto,
   type FonteDeDados,
+  type OpcoesBolo,
   type Produto,
   type ResultadoPainel,
 } from "./tipos";
@@ -115,6 +125,25 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
       );
     }
     return lida;
+  };
+
+  /* As opções do bolo (#152): as que a gerente gravou, ou — sem linha, que é
+     como a `0016` deixa a tabela — as de partida, do PDF da casa. ⚠️ Um `jsonb`
+     que não passe no esquema é um erro, não um dado: rebenta a dizer onde, em
+     vez de o configurador mostrar ou o servidor aceitar meia lista. */
+  const lerOpcoesBolo = async (): Promise<OpcoesBolo> => {
+    const [linha] = await db
+      .select({ opcoes: tabelaOpcoesBolo.opcoes })
+      .from(tabelaOpcoesBolo)
+      .where(eq(tabelaOpcoesBolo.id, 1));
+    if (!linha) return OPCOES_BOLO;
+    const lido = EsquemaOpcoesBolo.safeParse(linha.opcoes);
+    if (!lido.success) {
+      throw new Error(
+        `src/lib/dados/bd.ts: as opções do bolo gravadas (opcoes_bolo) não passam no EsquemaOpcoesBolo: ${lido.error.message}`,
+      );
+    }
+    return lido.data;
   };
 
   /* A casa muda-se numa instrução só, que devolve a linha já mudada. Sem linha,
@@ -244,7 +273,11 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
       const levados = simplesLevados(doCesto).filter((id) => !ids.includes(id));
       const dentro = levados.length > 0 ? await lerProdutos(db, inArray(produtos.id, levados)) : [];
       const porId = new Map([...doCesto, ...dentro].map((produto) => [produto.id, produto]));
-      return { ok: true, cotacao: cotarLinhas(lido.data, (id) => porId.get(id), OPCOES_BOLO) };
+      /* As opções do bolo só servem a uma linha que traga um bolo: um cesto sem
+         ele não lê os ~150 KB delas. Uma linha do bolo sem `bolo` é
+         recusada na mesma (`cotarUma`), com ou sem opções. */
+      const opcoes = lido.data.some((linha) => linha.bolo) ? await lerOpcoesBolo() : undefined;
+      return { ok: true, cotacao: cotarLinhas(lido.data, (id) => porId.get(id), opcoes) };
     },
 
     // ——— O painel: os produtos ———
@@ -383,15 +416,26 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
       return { ok: true, valor: (await mudarCasa({ pausaAte: ate })).definicoes };
     },
 
-    /* ⚠️ **Até ao PR de esquema, as opções do bolo leem-se dos JSON** (o PDF da
-       casa), e gravar responde `indisponivel`: não há tabela onde as pôr, e
-       fingir que gravou era a gerente a perder o que mudou no deploy seguinte. */
+    /* As opções do bolo personalizado (#152, tabela `opcoes_bolo`, migração
+       `0016`). A loja e o painel leem as mesmas: não há opções «de exemplo», e
+       a camada do modo de teste não as tapa. */
     async opcoesDoBolo() {
-      return OPCOES_BOLO;
+      return lerOpcoesBolo();
     },
 
-    async guardarOpcoesDoBolo() {
-      return { ok: false, erro: "indisponivel" };
+    /* Inteiras, numa instrução só: a primeira gravação cria a linha, as outras
+       substituem-na. ⚠️ Ganha a última gravação, como nos horários
+       (`base-de-dados.md` › `opcoes_bolo`). O que se devolve é o que ficou
+       gravado, lido pelo mesmo esquema que valida a leitura. */
+    async guardarOpcoesDoBolo(entrada, { agora }) {
+      const lido = EsquemaOpcoesBolo.safeParse(entrada);
+      if (!lido.success) return invalido(lido.error);
+      const [linha] = await db
+        .insert(tabelaOpcoesBolo)
+        .values({ id: 1, opcoes: lido.data, gravadasEm: agora })
+        .onConflictDoUpdate({ target: tabelaOpcoesBolo.id, set: { opcoes: lido.data, gravadasEm: agora } })
+        .returning({ opcoes: tabelaOpcoesBolo.opcoes });
+      return { ok: true, valor: EsquemaOpcoesBolo.parse(linha.opcoes) };
     },
 
     async guardarFamilias(entrada) {

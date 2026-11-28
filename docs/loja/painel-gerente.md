@@ -438,9 +438,13 @@ do site oferece, e nada que a gerente não tenha escrito lá.
 - **Fotos:** quantas de referência (0 a 3) e **que topping pede a foto para
   imprimir** («Foto em folha de hóstia»).
 - **Pré-visualizar no site** abre o configurador numa aba nova.
-- ⚠️ **Na base de dados, gravar responde `indisponivel`** até ao PR de esquema
-  que lhe dá a tabela: as opções leem-se do JSON. Nos JSON (modo de teste)
-  grava em memória, e o site mostra logo as novas.
+- **Na base de dados, grava na tabela `opcoes_bolo`** (#152, `base-de-dados.md`):
+  até à primeira gravação o painel e o site mostram as do PDF da casa
+  (`src/data/bolos-personalizados.json`); a partir dela, as gravadas, e o
+  servidor confere cada bolo do cesto e do pedido contra elas. ⚠️ **Ganha a
+  última gravação**: duas pessoas a gravar ao mesmo tempo ficam com a de quem
+  gravou depois. Nos JSON (modo de teste sem base de dados) grava em memória.
+  Nos dois casos o site mostra logo as novas (o «Gravar» revalida as páginas).
 
 ### Fotos
 

@@ -352,9 +352,11 @@ papel:
 | `encomendas.json` | kits de festa, kits de bolo, boxes | tem data, antecedência e orçamento |
 | `bolos.json` | catálogo de massas, recheios, coberturas | **não tem preços nenhuns** |
 
-⚠️ O configurador do bolo personalizado **não lê o `bolos.json`**: lê o
-`bolos-personalizados.json` (o PDF da casa de novembro de 2026, #51), pela
-fronteira. O `bolos.json` ficou para os textos da página inicial.
+⚠️ O configurador do bolo personalizado **não lê o `bolos.json`**: lê as
+opções pela fronteira (`opcoesDoBolo`) — com base de dados, as que a gerente
+gravou na tabela `opcoes_bolo` (#152); antes de ela gravar, e sem base de
+dados, o `bolos-personalizados.json` (o PDF da casa de novembro de 2026, #51).
+O `bolos.json` ficou para os textos da página inicial.
 | `casa.json` | morada, telefone, horário, entregas | é um objeto, não uma lista |
 
 Há ainda `marca.json` (nome e redes, fonte única do cabeçalho e do rodapé) e
@@ -576,8 +578,9 @@ conversa: não tem preço e o que se escolhe são massas e recheios. Entra na li
 para ter página e cartão, com `preco: null`, que é *sob orçamento* e não zero.
 Desde 26/11 (#51) chama-se **«Bolo personalizado»** no site (o id continua
 `bolo-por-medida`, que está nos cestos) e a página é o **configurador**
-(`ConfiguradorBolo`): as opções vêm de `bolos-personalizados.json` — o PDF da
-casa — pela fronteira (`opcoesDoBolo`), e as regras de combinação vivem em
+(`ConfiguradorBolo`): as opções vêm pela fronteira (`opcoesDoBolo`) — as que a
+gerente gravou (tabela `opcoes_bolo`, #152) ou, até lá, o
+`bolos-personalizados.json`, o PDF da casa —, e as regras de combinação vivem em
 `src/lib/bolo-personalizado.ts`, as mesmas no browser e no servidor. O
 `bolos.json` antigo fica só para os textos da página inicial.
 

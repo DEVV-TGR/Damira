@@ -1,4 +1,3 @@
-import { OPCOES_BOLO } from "@/data/bolos-personalizados";
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import type { BaseDeDados } from "@/db/catalogo";
@@ -37,7 +36,10 @@ import { DESTINO_PEDIDOS } from "@/lib/pedidos";
  * conferido com os valores gravados — sem tempos de produção — dava sempre
  * «indisponível», e o calendário mostrava vagas que o pedido recusava.
  */
-export type LeituraDoPedido = Pick<FonteLoja, "listarProdutos" | "configuracaoDaCasa" | "definicoesLoja" | "ocupacao">;
+export type LeituraDoPedido = Pick<
+  FonteLoja,
+  "listarProdutos" | "configuracaoDaCasa" | "definicoesLoja" | "ocupacao" | "opcoesDoBolo"
+>;
 
 export type OpcoesDosPedidos = {
   /**
@@ -380,19 +382,21 @@ export function criarPedidosBd(db: BaseDeDados, emLote: ExecutarLote, opcoes: Op
       if (repetido) return { ok: true, pedido: repetido };
 
       const leitura = opcoes.leitura();
-      const [definicoes, configuracao, catalogo] = await Promise.all([
+      const [definicoes, configuracao, catalogo, opcoesBolo] = await Promise.all([
         leitura.definicoesLoja(),
         leitura.configuracaoDaCasa(),
         /* Com os arquivados: é o `cotarLinhas` que os recusa, com o motivo. */
         leitura.listarProdutos({ incluirArquivados: true }),
+        /* As que a gerente gravou (#152), e só se o pedido trouxer um bolo — a
+           mesma regra do `cotarCesto`. */
+        dados.linhas.some((linha) => linha.bolo) ? leitura.opcoesDoBolo() : undefined,
       ]);
       const porId = new Map(catalogo.map((p) => [p.id, p]));
       /* A conferência de antes, com o motivo certo. A que decide é a do lote. */
       const conferido = await conferirPedido(dados, agora, {
         definicoes,
         configuracao,
-        /* As do JSON, como no `cotarCesto` da base de dados, até ao PR de esquema. */
-        opcoesBolo: OPCOES_BOLO,
+        opcoesBolo,
         produtoDe: (id) => porId.get(id),
         ocupacaoDaVaga: (vaga) => leitura.ocupacao(vaga, vaga),
       });
