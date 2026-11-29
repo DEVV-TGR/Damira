@@ -162,22 +162,27 @@ e [API de pings](https://healthchecks.io/docs/http_api/).
    sucesso e deixar o check sem sinais até confirmar o aviso de ausência;
    para este ensaio pode usar-se um intervalo curto. Confirmar no check de
    Production o período de 1 h, a tolerância de 1 h e a integração de email.
+   Em «Pinging a Paused Check», escolher «Ignore the ping, stay in the paused
+   state» para que um sinal em trânsito não levante uma pausa planeada.
 6. Só então, num PR próprio, acrescentar ao `vercel.json`
    `"crons": [{ "path": "/api/tarefas/emails", "schedule": "17 * * * *" }]`,
    definir `EMAILS_RECUPERACAO_ATIVA=1` e fazer novo deploy. Uma expressão
    horária exige plano Vercel pago (o Hobby só aceita crons diários e o deploy
-   falha). Validar no painel Vercel a tarefa horária e uma execução; separar esta confirmação de
-   plataforma dos testes locais. Não chamar a rota manualmente contra a BD de
-   produção como se fosse um ambiente de ensaio.
+   falha). Confirmar a primeira execução agendada no painel Vercel e o
+   respetivo sinal de sucesso no Healthchecks.io. Um monitor em estado
+   «New» ainda não alerta por ausência. Se a primeira volta não o deixar
+   «Up», investigar antes de dar a ativação por validada. Não chamar a rota
+   manualmente contra a BD de produção como ensaio.
 7. Antes de ligar a compra, ensaiar ainda o percurso que grava a fila e o helper
    após commit; filas de teste antigas exigem reconciliação, não reenvio em massa.
 
 Para pausar: retirar o valor `1` e fazer deploy (a tarefa continua a chamar e
 recebe 503 `recuperacao-desligada`; para a parar de vez, tirar também a entrada
 `crons`); a rota deixa de importar os
-dados. Pausar também o heartbeat durante a paragem planeada e retomá-lo ao
-voltar a ativar a tarefa. Uma execução já em curso pode ainda terminar. As
-alterações de variáveis só se aplicam a um novo deploy.
+dados. Pausar o heartbeat antes da paragem planeada e retomá-lo manualmente
+quando a tarefa voltar a estar ativa. Confirmar o primeiro sinal depois da
+retoma. Uma execução já em curso pode ainda terminar. As alterações de
+variáveis só se aplicam a um novo deploy.
 Um rollback pode restaurar flags/segredos antigos; verificar qual deployment
 serve Production e o estado da tarefa depois de cada rollback/promoção.
 
