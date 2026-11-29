@@ -38,7 +38,7 @@ Antes de dar trabalho por pronto, correr **`npm run lint`, `npm run build` e
 | `/` | homepage — um cartaz em capítulos, da porta aos reels (ver o `AGENTS.md`) |
 | `/encomendas` | índice: cartões dos doze produtos, **70 artigos «Do dia a dia» por encomenda**, cesto, histórico e pedido |
 | `/encomendas/<produto>` | uma página por produto — fotografia, o que leva, escalão, personalização e juntar ao pedido |
-| `/entrar` | entrar com o Google ou o Facebook — **só existe com chaves configuradas** |
+| `/entrar` | entrar com o Google ou o Facebook — ⚠️ **404 enquanto a conta estiver suspensa** (desde 29/11/2026) |
 | `/conta` | quem entrou, e o que a conta faz (e não faz) — idem |
 
 Em inglês, as mesmas com prefixo `/en`. O português não leva prefixo
@@ -46,11 +46,13 @@ Em inglês, as mesmas com prefixo `/en`. O português não leva prefixo
 
 ## A conta de cliente
 
-A conta existe sempre, em **dois modos** que nunca coexistem (ver
-`src/lib/conta.ts`):
+⚠️ **Desde 29/11/2026 a conta está suspensa** (`CONTA_SUSPENSA` em
+`src/lib/conta.ts`): a loja abre sem conta de cliente. Volta a ligar-se pondo
+essa constante a `false`; então funciona num destes dois modos:
 
 | Modo | Quando | O que é |
 |---|---|---|
+| `suspensa` | `CONTA_SUSPENSA = true` (a abertura) | sem botão, sem `/entrar` nem `/conta`, sem fornecedores |
 | `fornecedores` | há `AUTH_SECRET` e chaves | entra-se com o Google ou o Facebook, sessão em JWT num cookie |
 | `demonstracao` | não há chaves | escreve-se nome e email, e fica **só neste browser** |
 
@@ -203,10 +205,10 @@ falta, faz o site mentir a alguém:
 - [ ] **Escalões do Kit Premium.** O de 20 pax (335 €) fica 35 € acima do Médio
       (300 €), mas o de 40 salta de 590 € para 650 €. Confirmar que é mesmo assim.
 
-- [ ] ⚠️ **A conta está em modo de demonstração.** Sem chaves, o ecrã de entrada
-      aceita qualquer nome e email e guarda-os no browser. É de propósito, para o
-      cliente ver a funcionalidade — e **não pode ir para o ar assim**. Ou entram
-      as chaves do Google/Facebook (`.env.example`), ou a conta sai.
+- [x] ⚠️ **A conta estava em modo de demonstração**, que não pode ir para o ar.
+      Resolvido a 29/11/2026: a conta está suspensa (`CONTA_SUSPENSA`). Ao voltar
+      a ligá-la, ou entram as chaves do Google/Facebook (`.env.example`), ou a
+      demonstração volta — e essa não vai para o ar.
 
 ### A pedir ao cliente
 
