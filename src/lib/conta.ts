@@ -7,14 +7,13 @@
  * do site passava a arrastá-la — e um componente de cliente que a importasse
  * por engano rebentava o `build` com um erro que não diz o que se passou.
  *
- * ## ⚠️ Sem chaves, não há conta — e o site não se parte
+ * ## ⚠️ Sem conta, o site não se parte
  *
- * É a mesma regra do `RESEND_API_KEY` nas encomendas: **uma funcionalidade que
- * depende de uma chave que não temos esconde-se, não avaria.** Sem
- * `AUTH_GOOGLE_ID` nem `AUTH_FACEBOOK_ID`, o botão de entrar não aparece, a
- * página da conta redirecciona para as encomendas, e o cesto e o pedido
- * continuam a funcionar exactamente como funcionavam antes — porque **a conta
- * nunca foi obrigatória para encomendar** e não pode passar a sê-lo.
+ * **Uma funcionalidade que não está pronta esconde-se, não avaria.** Com a
+ * conta suspensa (`CONTA_SUSPENSA`), o botão de entrar não aparece, `/entrar` e
+ * `/conta` dão 404, e o cesto e o pedido continuam a funcionar exactamente como
+ * antes — porque **a conta nunca foi obrigatória para encomendar** e não pode
+ * passar a sê-lo.
  *
  * ## ⚠️ Isto lê-se no `build` e não a pedido
  *
@@ -30,7 +29,34 @@ const definida = (valor: string | undefined): boolean =>
 /** Os fornecedores de identidade que estão mesmo configurados. */
 export type Fornecedor = "google" | "facebook";
 
-export const FORNECEDORES: Fornecedor[] = [
+/**
+ * # ⚠️ A conta está suspensa até haver entrada a sério (decidido a 29/11/2026)
+ *
+ * A loja abre a 30/11 **sem conta de cliente**: sem o botão «Entrar», sem
+ * `/entrar` e sem `/conta`. Encomendar nunca precisou de conta, por isso nada
+ * mais muda — o cesto e a lista dos pedidos feitos neste browser (na
+ * `/encomendas`) continuam como estão.
+ *
+ * Porquê: a demonstração não pode ir para o ar (ver `MODO_CONTA`), o código por
+ * email (#120) não chegou a tempo, e o Google e o Facebook pedem o link da
+ * política de privacidade, que ainda está com a advogada (#52). A conta pouco
+ * dava a quem encomenda — preencher o nome e o email — e não valia o risco no
+ * dia da abertura.
+ *
+ * **Suspensa e não apagada:** o código fica todo. Para a voltar a ligar, pôr
+ * isto a `false`, rever as regras 2 e 3 de «A conta de cliente» no `AGENTS.md`
+ * e fazer deploy. Com as chaves postas, entra-se com o Google ou o Facebook;
+ * sem elas, volta a demonstração — que **não** pode estar no ar.
+ */
+export const CONTA_SUSPENSA = true;
+
+/**
+ * Os fornecedores com chaves postas. ⚠️ Com a conta suspensa, nenhum — mesmo
+ * que as chaves estejam na Vercel: senão a rota `/api/auth` continuava a deixar
+ * entrar pelo Google quem soubesse o endereço, numa conta que o site já não
+ * mostra.
+ */
+export const FORNECEDORES: Fornecedor[] = CONTA_SUSPENSA ? [] : [
   ...(definida(process.env.AUTH_GOOGLE_ID) &&
   definida(process.env.AUTH_GOOGLE_SECRET)
     ? (["google"] as const)
@@ -44,8 +70,10 @@ export const FORNECEDORES: Fornecedor[] = [
 /**
  * # Como é que a conta funciona nesta instalação
  *
- * Duas hipóteses, e nunca as duas ao mesmo tempo:
+ * Três hipóteses, e nunca duas ao mesmo tempo:
  *
+ * - **`suspensa`** — a conta não aparece em lado nenhum (`CONTA_SUSPENSA`). É o
+ *   modo da abertura da loja, e ganha às outras duas;
  * - **`fornecedores`** — há `AUTH_SECRET` e pelo menos um par de chaves. Entra-se
  *   com o Google ou o Facebook a sério, e a sessão é um JWT assinado num cookie;
  * - **`demonstracao`** — não há chaves. A conta existe na mesma, **só no
@@ -73,18 +101,17 @@ export const FORNECEDORES: Fornecedor[] = [
  * entrada que não autentica ninguém é pior do que não ter conta nenhuma. Está na
  * lista do README e na #3.
  */
-export type ModoConta = "fornecedores" | "demonstracao";
+export type ModoConta = "fornecedores" | "demonstracao" | "suspensa";
 
-export const MODO_CONTA: ModoConta =
-  FORNECEDORES.length > 0 && definida(process.env.AUTH_SECRET)
+/** `suspensa` ganha a tudo: ver `CONTA_SUSPENSA`. */
+export const MODO_CONTA: ModoConta = CONTA_SUSPENSA
+  ? "suspensa"
+  : FORNECEDORES.length > 0 && definida(process.env.AUTH_SECRET)
     ? "fornecedores"
     : "demonstracao";
 
 /**
- * A conta existe sempre — o que muda é o modo.
- *
- * ⚠️ **Isto era `false` sem chaves e passou a ser sempre `true`.** Fica com o
- * nome que tinha porque é o que os componentes perguntam, mas quem precisa de
- * saber *qual* dos dois modos usa o `MODO_CONTA`.
+ * Se o site mostra a conta. Só não mostra quando está suspensa: quem precisa de
+ * saber *qual* dos modos usa o `MODO_CONTA`.
  */
-export const CONTA_ATIVA = true;
+export const CONTA_ATIVA = MODO_CONTA !== "suspensa";
