@@ -12,10 +12,12 @@ import type {
   Produto,
 } from "@/lib/dados/tipos";
 import type { contarPorPreencher } from "@/lib/painel";
+import type { EmailsArrumados, PedidoDoEmail } from "@/lib/painel-emails";
 import { Atencao } from "./Atencao";
 import { BolosPersonalizados } from "./BolosPersonalizados";
 import { Definicoes } from "./Definicoes";
 import { DetalhePedido } from "./DetalhePedido";
+import { EmailsFalhados } from "./EmailsFalhados";
 import { Equipa } from "./Equipa";
 import { Horarios } from "./Horarios";
 import { FamiliasCategorias } from "./FamiliasCategorias";
@@ -48,6 +50,8 @@ export type DadosGestao = {
   familias: Familia[];
   /** As opções do bolo personalizado, desligadas incluídas. */
   opcoesBolo: OpcoesBolo;
+  /** Os emails dos pedidos que não saíram (#119), já arrumados no servidor. */
+  emails: EmailsArrumados & { pedidos: Record<string, PedidoDoEmail> };
 };
 
 export type VistaGestao =
@@ -59,6 +63,7 @@ export type VistaGestao =
   | "bolos"
   | "horarios"
   | "definicoes"
+  | "emails"
   | "equipa";
 
 export function Gestao({
@@ -104,6 +109,8 @@ export function Gestao({
       return <Horarios casa={dados.casa} />;
     case "definicoes":
       return <Definicoes definicoes={dados.definicoes} />;
+    case "emails":
+      return <EmailsFalhados emails={dados.emails} onAbrir={setAberto} />;
     case "equipa":
       return <Equipa />;
   }

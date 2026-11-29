@@ -38,8 +38,9 @@ export function criarEmailsJson(pedidos: () => Pedido[], linhas: LinhaEmail[] = 
     },
     async pedidoDoEmail(id) { return structuredClone(pedidos().find(p => p.id === id) ?? null); },
     async emailsFalhados(limite) {
+      // Os mais recentes primeiro, como na base de dados.
       return structuredClone(fila.filter(l => l.enviadoEm === null && (l.ultimoErro !== null || l.tentativas >= MAXIMO_TENTATIVAS))
-        .slice(0, limite).map(l => ({ ...l, saltado: l.ultimoErro?.startsWith("saltado: ") ?? false })));
+        .sort((a, b) => +b.criadoEm - +a.criadoEm || b.id.localeCompare(a.id)).slice(0, limite).map(l => ({ ...l, saltado: l.ultimoErro?.startsWith("saltado: ") ?? false })));
     },
   };
 }
