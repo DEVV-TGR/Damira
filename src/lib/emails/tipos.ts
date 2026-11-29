@@ -35,6 +35,11 @@ export type DadosEmailPedido = {
   criadoEm: Date;
   levantamentoEm: Date;
   levantamentoAnteriorEm?: Date;
+  entrega?: {
+    morada: string;
+    taxaCent: number | null;
+    transferencia?: { iban: string; beneficiario: string; prazoEm: Date };
+  };
   expiraEm?: Date;
   aceiteEm?: Date;
   reagendadoEm?: Date;

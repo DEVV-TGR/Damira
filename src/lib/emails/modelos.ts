@@ -12,6 +12,7 @@ import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 import { telefoneArrumado } from "@/lib/telefone";
 import { BLOCOS, NOME_REMETENTE, TEXTOS_EN, TEXTOS_LOJA, TEXTOS_PT, type ModeloCliente, type TextoModelo } from "./textos";
+import { TEXTOS_ENTREGA, temTextoDeEntrega } from "./textos-entrega";
 import { avisoDeTeste, escreverHtmlEmail } from "./html";
 import type { DadosCasa, DadosEmailPedido, ModeloEmail } from "./tipos";
 
@@ -21,7 +22,12 @@ export function escreverEmail(
   casa: DadosCasa,
   locale: Locale,
 ): { assunto: string; texto: string; html: string } {
-  const exigePrecos = [
+  const entrega = dados.entrega;
+  if (entrega && modelo === "aceite-cliente" &&
+    (dados.estado !== "confirmado" || !dados.aceiteEm || !Number.isFinite(+dados.aceiteEm))) {
+    throw new Error("aceite-cliente: a transferência exige um aceite registado.");
+  }
+  const exigePrecos = (entrega !== undefined && modelo === "resposta-cliente") || [
     "criado-confirmado-cliente", "confirmado-cliente", "aceite-cliente", "aceite-loja",
     "reagendado-cliente", "reagendado-loja", "alterado-cliente",
   ].includes(modelo) || (modelo === "criado-loja" && dados.estado === "confirmado");
@@ -32,7 +38,9 @@ export function escreverEmail(
   const loja = modelo.endsWith("-loja");
   const lingua = loja ? "pt" : locale;
   const blocos = BLOCOS[lingua];
-  const textos: TextoModelo = lingua === "pt" ? TEXTOS_PT[modelo] : TEXTOS_EN[modelo as ModeloCliente];
+  const textos: TextoModelo = entrega && temTextoDeEntrega(modelo)
+    ? TEXTOS_ENTREGA[lingua][modelo]
+    : lingua === "pt" ? TEXTOS_PT[modelo] : TEXTOS_EN[modelo as ModeloCliente];
   const opcoes = { in: tz(FUSO), locale: lingua === "pt" ? pt : enGB };
   // «10h30», como a Andreia escreve e como se diz em Portugal; o inglês fica com «10:30».
   const data = (instante: Date) => format(instante,
@@ -51,6 +59,11 @@ export function escreverEmail(
   const obrigatorio = <T,>(valor: T | undefined, campo: string): T => {
     if (valor === undefined || valor === "") throw new Error(`${modelo}: falta ${campo}.`);
     return valor;
+  };
+  const taxaEntrega = () => {
+    const taxa = obrigatorio(entrega?.taxaCent ?? undefined, "taxaEntrega");
+    if (!Number.isSafeInteger(taxa) || taxa < 0) throw new Error("A taxa de entrega tem de chegar em cêntimos inteiros não negativos.");
+    return taxa;
   };
   const nomeLinha = (linha: DadosEmailPedido["linhas"][number]) =>
     linha.detalhe ? `${linha.nome} (${linha.detalhe})` : linha.nome;
@@ -81,6 +94,12 @@ export function escreverEmail(
     nomeCasa: casa.nome,
     morada: [casa.morada, casa.localidade].filter(Boolean).join(", "),
     telefoneCasa: casa.telefone,
+    moradaEntrega: () => obrigatorio(entrega?.morada.trim(), "moradaEntrega"),
+    taxaEntrega: () => dinheiro(taxaEntrega()),
+    montanteEntrega: () => dinheiro(dados.totalCent + taxaEntrega()),
+    iban: () => obrigatorio(entrega?.transferencia?.iban.trim(), "iban"),
+    beneficiario: () => obrigatorio(entrega?.transferencia?.beneficiario.trim(), "beneficiario"),
+    prazoTransferencia: () => data(obrigatorio(entrega?.transferencia?.prazoEm, "prazoTransferencia")),
     levantamento: maiuscula(data(dados.levantamentoEm)),
     dataAssunto: format(dados.levantamentoEm,
       lingua === "pt" ? "EEEE, d 'de' MMMM, HH:mm" : "EEEE d MMMM, HH:mm", opcoes),
