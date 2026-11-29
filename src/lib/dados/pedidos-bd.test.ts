@@ -1,7 +1,7 @@
 import { TZDate } from "@date-fns/tz";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { casa, linhasPedido, pedidos, produtos, vagas } from "@/db/esquema";
+import { casa, emailsPorEnviar, linhasPedido, pedidos, produtos, vagas } from "@/db/esquema";
 import { loteEmTransacao } from "@/db/lote";
 import { catalogoDeTeste } from "@/db/teste";
 import { montarFonteBd, type OpcoesDaFonteBd } from "./bd";
@@ -10,6 +10,8 @@ import { comExemplo, fonteDoAmbiente } from "./exemplo";
 import { PRAZO_DA_RESPOSTA_MS, PRAZO_DO_PEDIDO_MS } from "./regras";
 import type { VagaOcupada } from "@/lib/horarios";
 import { FORMATO_REFERENCIA, type EntradaPedido } from "./tipos";
+import { DESTINO_PEDIDOS } from "@/lib/pedidos";
+import { BOLO_DE_TESTE } from "./fontes-de-teste";
 
 /**
  * # Os pedidos da loja na base de dados (#29, #41)
@@ -77,6 +79,7 @@ async function montar(
   const leitura: LeituraDoPedido = {
     listarProdutos: exemplo.listarProdutos,
     definicoesLoja: fonte.definicoesLoja,
+    opcoesDoBolo: fonte.opcoesDoBolo,
     /* Sem os pedidos de exemplo do calendário: cada teste sabe o que ocupa. */
     ocupacao: troca.ocupacao ?? fonte.ocupacao,
     async configuracaoDaCasa() {
@@ -112,13 +115,41 @@ const criado = async (resultado: Awaited<ReturnType<Awaited<ReturnType<typeof mo
 };
 
 describe("criar o pedido", () => {
+  it.each([false, true])("guarda os emails da criação no mesmo lote (por confirmar: %s)", async (porConfirmar) => {
+    const { fonte, db } = await montar();
+    if (porConfirmar) await pedeConfirmacao(db);
+    const dados = entrada();
+    const pedido = await criado(await fonte.criarPedido(dados, CONTEXTO));
+    await fonte.criarPedido(dados, CONTEXTO);
+    const emails = await db.select().from(emailsPorEnviar);
+    expect(emails).toHaveLength(2);
+    expect(emails).toEqual(expect.arrayContaining([
+      expect.objectContaining({ pedidoId: pedido.id, modelo: porConfirmar ? "criado-por-confirmar-cliente" : "criado-confirmado-cliente", destinatario: "teste@example.com", criadoEm: AGORA, enviadoEm: null, tentativas: 0 }),
+      expect.objectContaining({ pedidoId: pedido.id, modelo: "criado-loja", enviadoEm: null }),
+    ]));
+    expect(emails.find((e) => e.modelo === "criado-loja")?.destinatario).toBe(DESTINO_PEDIDOS);
+  });
+
+  it("se não pode guardar a notificação, não deixa um pedido nem meia reserva", async () => {
+    const { fonte, db } = await montar();
+    await db.execute(sql`create function recusar_email() returns trigger language plpgsql as $$ begin raise exception 'fila indisponível'; end $$`);
+    await db.execute(sql`create trigger recusar_email before insert on emails_por_enviar for each row execute function recusar_email()`);
+    await expect(fonte.criarPedido(entrada(), CONTEXTO)).rejects.toThrow();
+    expect(await db.select().from(pedidos)).toHaveLength(0);
+    expect(await db.select().from(linhasPedido)).toHaveLength(0);
+    expect(await db.select().from(vagas)).toHaveLength(0);
+    expect(await fonte.versaoPedidos()).toBe(0);
+  });
   it("cria o pedido confirmado, a pagar na loja, com o total do servidor, e guarda-o como a fonte dos JSON", async () => {
     const { fonte, db } = await montar();
     const pedido = await criado(await fonte.criarPedido(entrada(), CONTEXTO));
 
     expect(pedido).toMatchObject({
       estado: "confirmado",
-      totalCent: 33500,
+      // 335,00 € com os 10 % da loja; ler de volta o mesmo prova que passa o CHECK da 0013.
+      totalCent: 30150,
+      descontoPercentagem: 10,
+      descontoCent: 3350,
       modoPagamento: "na-loja",
       pagoOnlineCent: 0,
       confirmadoEm: AGORA,
@@ -202,7 +233,8 @@ describe("criar o pedido", () => {
     expect(pedido).toMatchObject({
       estado: "por-confirmar",
       modoPagamento: "na-loja",
-      totalCent: 33500,
+      totalCent: 30150,
+      descontoCent: 3350,
       confirmadoEm: null,
       expiraEm: new Date(AGORA.getTime() + 48 * 3_600_000),
     });
@@ -237,20 +269,49 @@ describe("criar o pedido", () => {
           /* O bolo por medida leva cinco dias de cozinha: a quarta seguinte chega. */
           levantamentoEm: new TZDate(2026, 9, 14, 7, 30, "Europe/Lisbon").toISOString(),
           linhas: [
-            { produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1 },
+            { produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE },
             { produtoId: "box-aniversario", varianteId: "unica", quantidade: 1 },
           ],
         }),
         CONTEXTO,
       ),
     );
-    expect(pedido).toMatchObject({ estado: "por-confirmar", totalCent: 3500 });
+    /* O desconto só sobre a parte conhecida; o bolo leva-o quando a gerente fixar o preço. */
+    expect(pedido).toMatchObject({ estado: "por-confirmar", totalCent: 3150, descontoPercentagem: 10, descontoCent: 350 });
     const linhas = await db.select().from(linhasPedido);
     expect(linhas.map((l) => [l.produtoId, l.precoUnitarioCent, l.totalCent])).toEqual([
       ["bolo-por-medida", null, null],
       ["box-aniversario", 3500, 3500],
     ]);
     expect(await fonte.pedidoPorReferencia(pedido.referencia)).toEqual(pedido);
+  });
+
+  it("confere o bolo contra as opções que a gerente gravou (#152), e escreve os nomes dela", async () => {
+    const { fonte, db } = await montar();
+    const gerente = { papel: "gerente" as const, agora: AGORA };
+    const opcoes = await fonte.opcoesDoBolo();
+    const linhas = [{ produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE }];
+    const levantamentoEm = new TZDate(2026, 9, 14, 7, 30, "Europe/Lisbon").toISOString();
+
+    /* A Red Velvet desligada: o pedido é recusado, e nada fica gravado. */
+    await fonte.guardarOpcoesDoBolo(
+      { ...opcoes, massas: opcoes.massas.map((m) => (m.id === "red-velvet" ? { ...m, ativa: false } : m)) },
+      gerente,
+    );
+    expect(await fonte.criarPedido(entrada({ levantamentoEm, linhas }), CONTEXTO)).toMatchObject({
+      ok: false,
+      erro: "artigo-invalido",
+    });
+    expect(await db.select().from(pedidos)).toHaveLength(0);
+
+    /* Ligada outra vez, com outro nome: a linha do pedido leva o nome gravado. */
+    await fonte.guardarOpcoesDoBolo(
+      { ...opcoes, massas: opcoes.massas.map((m) => (m.id === "red-velvet" ? { ...m, nome: "Red Velvet da casa" } : m)) },
+      gerente,
+    );
+    await criado(await fonte.criarPedido(entrada({ levantamentoEm, linhas }), CONTEXTO));
+    const [linha] = await db.select().from(linhasPedido);
+    expect(linha.escolhas.some((texto) => texto.includes("Red Velvet da casa"))).toBe(true);
   });
 
   it("sem o modo de teste, grava o pedido como verdadeiro", async () => {
@@ -526,5 +587,15 @@ describe("a fonte que o site monta", () => {
       montarFonteBd(db, loteEmTransacao(db), opcoes),
     );
     expect(await fonte.criarPedido(entrada(), CONTEXTO)).toEqual({ ok: false, erro: "indisponivel" });
+  });
+});
+
+describe("criar pedido com dias sem encomenda na base", () => {
+  it("recusa o produto bloqueado e aceita o kit sem herdar o que leva", async () => {
+    const { fonte, db } = await montar();
+    await db.update(produtos).set({ diasSemEncomenda: [{ de: "2026-10-07", ate: "2026-10-07" }] }).where(eq(produtos.id, "bolo-de-cenoura"));
+    await db.execute(sql`insert into variantes_leva (produto_id, variante_id, posicao, simples_id, quantidade) values ('festa-premium', '20', 0, 'bolo-de-cenoura', 12)`);
+    expect(await fonte.criarPedido(entrada({ linhas: [{ produtoId: "bolo-de-cenoura", varianteId: "unica", quantidade: 12 }] }), CONTEXTO)).toMatchObject({ ok: false, erro: "indisponivel" });
+    expect((await fonte.criarPedido(entrada(), CONTEXTO)).ok).toBe(true);
   });
 });

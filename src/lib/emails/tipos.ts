@@ -23,8 +23,14 @@ export type DadosEmailPedido = {
     aoQuilo: boolean;
     fixadoAgora?: boolean;
   }[];
-  /** Totais já calculados pelo servidor: nunca se recalcula um pedido antigo. */
+  /** Totais já calculados pelo servidor: nunca se recalcula um pedido antigo. O que se paga, já com o desconto. */
   totalCent: number;
+  /**
+   * O desconto da loja que o pedido teve (`pedidos.desconto_*`, migração `0013`). Sem ele, ou a
+   * `0`, o email fica como antes; com ele, o total leva por cima o subtotal e a linha do desconto.
+   */
+  descontoPercentagem?: number;
+  descontoCent?: number;
   faltamPrecos: boolean;
   criadoEm: Date;
   levantamentoEm: Date;
@@ -33,9 +39,19 @@ export type DadosEmailPedido = {
   aceiteEm?: Date;
   reagendadoEm?: Date;
   linkAceitar?: string;
+  pedidoId?: string;
   canceladoPor?: "cliente" | "gerente";
   observacoes: string | null;
   modoDeTeste: boolean;
+  /**
+   * O pedido **ainda não fica guardado**: existe só neste email à casa, como hoje
+   * (até a página de compra gravar o pedido, #126). Os modelos da loja foram
+   * escritos para quando ele estiver no painel — «responde-se no painel», «o
+   * talão sai no balcão», o prazo de 48 horas — e nenhuma dessas frases é
+   * verdade sem isso. Com esta marca, o email diz o que a casa tem de fazer hoje.
+   * Sai quando o pedido passar a ser gravado.
+   */
+  soPorEmail?: boolean;
 };
 
 export type DadosCasa = {

@@ -10,19 +10,29 @@ import {
   editarProduto,
   guardarDefinicoes,
   guardarHorarios,
-  guardarOrdemCategorias,
+  guardarOpcoesDoBolo,
+  guardarFamilias,
   listarPedidos,
   pedidoDoPainel,
   reagendarPedido,
   reembolsarPedido,
+  responderPedido,
   tratarAviso,
 } from "@/lib/dados";
-import { ESTADOS_PEDIDO, type AvisoTratavel, type EstadoPedido } from "@/lib/dados/tipos";
+import {
+  ESTADOS_PEDIDO,
+  type AvisoTratavel,
+  type EstadoPedido,
+  type IniciativaCancelamento,
+} from "@/lib/dados/tipos";
 import { apagarFotos, fotosQueSairam } from "@/lib/fotos";
 import { intervaloDeDias } from "@/lib/painel";
 import { comSessao, contextoDoPainel } from "@/lib/painel-servidor";
 import { sessao } from "@/lib/sessao-painel";
-import { horasDaLoja } from "@/lib/vagas-servidor";
+import { horasParaPedido } from "@/lib/vagas-servidor";
+import { caminhoDaProposta } from "@/lib/proposta";
+import { enviarDepois } from "@/lib/emails/depois";
+import { urlDosEmails } from "@/lib/emails/endereco";
 
 /**
  * # As ações da gestão (`painel-gerente.md`)
@@ -69,7 +79,9 @@ export async function detalheDoPedido(id: string) {
 }
 
 export async function gravarHorarios(entrada: unknown) {
-  return comSessao((ctx) => guardarHorarios(entrada, ctx));
+  const resultado = await comSessao((ctx) => guardarHorarios(entrada, ctx));
+  if (resultado.ok) revalidatePath("/", "layout");
+  return resultado;
 }
 
 export async function gravarDefinicoes(entrada: unknown) {
@@ -79,28 +91,76 @@ export async function gravarDefinicoes(entrada: unknown) {
 // ——— As decisões da gerente (`pedidos.md`) ———
 // Todas mudam um pedido: avisam o polling, e o balcão vê-as na volta seguinte.
 
+/**
+ * Pede o envio da fila depois de uma decisão que pode ter gravado emails, e só se
+ * ficou gravada: a fronteira põe-nos na fila na mesma instrução que muda o pedido,
+ * e um email nunca sai de uma mudança que falhou. Sem emails novos, o emissor lê a
+ * fila e não envia nada — a base já estava acordada pela decisão.
+ *
+ */
+async function eEnviaEmails<T extends { ok: boolean }>(resultado: Promise<T>): Promise<T> {
+  const lido = await resultado;
+  if (lido.ok) enviarDepois();
+  return lido;
+}
+
 /** «Aceitar», «manter neste dia», «já devolvi»: o facto fica, o aviso sai. */
 export async function tratar(id: string, tipo: AvisoTratavel) {
   return comSessao((ctx) => tratarAviso(id, tipo, ctx), true);
 }
 
 export async function reagendar(id: string, levantamentoEm: string) {
-  return comSessao((ctx) => reagendarPedido(id, levantamentoEm, ctx), true);
+  return eEnviaEmails(comSessao((ctx) => reagendarPedido(id, levantamentoEm, ctx), true));
 }
 
-export async function cancelar(id: string, reembolsoCent: number) {
-  return comSessao((ctx) => cancelarPedido(id, reembolsoCent, ctx), true);
+/**
+ * Cancelar, ou recusar (a casa a desistir de um pedido que nunca confirmou: `eRecusa`). A
+ * iniciativa decide o email ao cliente, e a fonte recusa outra coisa que não as do contrato.
+ */
+export async function cancelar(id: string, reembolsoCent: number, iniciativa: IniciativaCancelamento) {
+  return eEnviaEmails(comSessao((ctx) => cancelarPedido(id, reembolsoCent, iniciativa, ctx), true));
 }
 
 export async function reembolsar(id: string, valorCent: number) {
   return comSessao((ctx) => reembolsarPedido(id, valorCent, ctx), true);
 }
 
+/**
+ * A resposta a um pedido que espera pela casa: confirmar, ou propor preço e hora
+ * (`responderPedido`). A fronteira deixa o balcão confirmar e só a gerente propor.
+ */
+export async function responder(id: string, entrada: unknown) {
+  return eEnviaEmails(comSessao((ctx) => responderPedido(id, entrada, ctx), true));
+}
+
+/**
+ * O link da proposta, para a gerente o mandar ao cliente à mão (WhatsApp, SMS) além do email
+ * (o T04 leva o mesmo link, montado em `enviar.ts`). Só a gerente, e só de um pedido à espera
+ * do aceite.
+ * Assina-o o servidor; o browser nunca vê a chave.
+ */
+export async function linkDaProposta(id: string) {
+  const ctx = await soGerente();
+  if (!ctx) return { ok: false as const, erro: "sem-permissao" as const };
+  const lido = await pedidoDoPainel(id, ctx);
+  if (!lido.ok) return lido;
+  if (lido.valor.estado !== "a-aguardar-aceite") return { ok: false as const, erro: "estado-mudou" as const };
+  /* Sem a `PROPOSTA_SEGREDO` o link não se assina: o painel não mostra o link, em vez de rebentar. */
+  try {
+    return { ok: true as const, valor: `${urlDosEmails()}${caminhoDaProposta(lido.valor.referencia, lido.valor.propostaVersao)}` };
+  } catch {
+    console.error("[proposta] o link não se assinou: falta a PROPOSTA_SEGREDO?");
+    return { ok: false as const, erro: "dados-invalidos" as const };
+  }
+}
+
 /** As horas da loja num dia, para mudar o levantamento. Só para a gerente. */
-export async function horasParaMudar(data: string) {
+export async function horasParaMudar(data: string, pedidoId: string) {
   const ctx = await contextoDoPainel();
-  if (ctx?.papel !== "gerente") return [];
-  return horasDaLoja(data, dados, ctx.agora);
+  if (ctx?.papel !== "gerente") return { horas: [], produtosBloqueados: [] };
+  const pedido = await pedidoDoPainel(pedidoId, ctx);
+  if (!pedido.ok) return { horas: [], produtosBloqueados: [] };
+  return horasParaPedido(data, pedido.valor.linhas.map(l => l.produtoId), dados, ctx.agora);
 }
 
 // ——— Produtos (#40) ———
@@ -120,7 +180,18 @@ export async function gravarProduto(id: string | null, entrada: unknown) {
     revalidatePath("/", "layout");
     /* Depois de gravar, e nunca antes: um produto a apontar para uma foto apagada
        é pior do que uma foto esquecida no Blob. */
-    await apagarFotos(fotosQueSairam(antes?.fotos ?? [], resultado.valor.fotos));
+    const sairam = fotosQueSairam(antes?.fotos ?? [], resultado.valor.fotos);
+    if (sairam.length > 0) {
+      /* ⚠️ Uma foto que uma escolha ainda mostra fica no Blob (#88): a variância
+         pode estar ligada a outro produto, que continua a apontar para ela. Só
+         se lê o catálogo quando há fotos a apagar. */
+      const emUso = new Set(
+        (await dados.listarProdutos({ incluirArquivados: true })).flatMap((p) =>
+          p.variancias.flatMap((v) => v.escolhas.flatMap((e) => (e.foto ? [e.foto] : []))),
+        ),
+      );
+      await apagarFotos(sairam.filter((foto) => !emUso.has(foto)));
+    }
   }
   return resultado;
 }
@@ -132,15 +203,25 @@ export async function arquivar(id: string, arquivado: boolean) {
   return resultado;
 }
 
-// ——— A ordem das categorias (#87) ———
+// ——— As famílias e as categorias (26/11) ———
 
 /**
- * A ordem por que as categorias aparecem na ementa e nas encomendas. Como um
- * produto, muda páginas estáticas: sem revalidar, o site continuava na ordem
- * antiga até ao próximo deploy.
+ * A árvore inteira, como a gerente a deixou. Muda a `/encomendas` e o menu do
+ * cabeçalho, que são estáticos: sem revalidar, o site ficava como estava até ao
+ * deploy seguinte.
  */
-export async function gravarOrdemCategorias(categorias: string[]) {
-  const resultado = await comSessao((ctx) => guardarOrdemCategorias({ categorias }, ctx));
+export async function gravarFamilias(entrada: unknown) {
+  const resultado = await comSessao((ctx) => guardarFamilias(entrada, ctx));
+  if (resultado.ok) revalidatePath("/", "layout");
+  return resultado;
+}
+
+/**
+ * As opções do bolo personalizado. A página do bolo é estática: sem revalidar,
+ * o site mostrava as opções antigas até ao deploy seguinte.
+ */
+export async function gravarOpcoesDoBolo(opcoes: unknown) {
+  const resultado = await comSessao((ctx) => guardarOpcoesDoBolo(opcoes, ctx));
   if (resultado.ok) revalidatePath("/", "layout");
   return resultado;
 }

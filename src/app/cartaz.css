@@ -43,32 +43,15 @@
   --suave-sobre-tinta: #d3cec9;
   --suave-sobre-tijolo: #e0dcd8;
 
-  /* A margem que o vapor ocupa. O conteúdo afasta-se dela em vez de lhe passar
-     por baixo: um fio que corta texto é um risco, não uma marca. */
-  --margem-vapor: clamp(3rem, 7vw, 6.5rem);
+  --margem-cartaz: clamp(1.25rem, 5vw, 5rem);
 
   background: var(--sc-canvas);
   color: var(--sc-ink);
   overflow-x: clip;
 }
 
-/* ⚠️ **O cabeçalho do sítio destrava-se aqui.** A gramática de capítulos
-   proíbe barra fixa: a navegação de uma peça impressa é o fólio na margem, e é
-   o que o vapor faz. Uma barra de vidro colada ao topo passaria por cima de
-   cada capítulo e por cima da estampa do pico.
-
-   Não deixa de existir — passa a **cabeçalho de rosto**, que é o que uma peça
-   impressa põe na primeira página. Continua a ser a navegação entre as três
-   páginas do sítio, e continua a apanhar o salto de teclado.
-
-   O `:has()` prende isto à homepage. Nas outras duas páginas a barra continua
-   colada, que é o que lá faz sentido.
-
-   ⚠️ `relative` e não `static` (#82): o menu do «Encomendas» abre para fora da
-   barra, e num elemento estático o `z-50` não conta — o painel ficava por
-   baixo da capa, que vem depois no DOM, e o toque caía nela. `relative`
-   continua sem colar e dá ao menu um bloco de contenção garantido, também
-   quando o `prefers-reduced-transparency` tira o `backdrop-filter`. */
+/* Na página inicial o cabeçalho acompanha a capa na rolagem para deixar
+   os capítulos e as fotografias ocuparem o ecrã inteiro. */
 body:has(.cartaz) .barra-vidro {
   position: relative;
 }
@@ -87,31 +70,58 @@ body:has(.cartaz) .barra-vidro {
 .cap {
   position: relative;
   padding-block: clamp(4rem, 9vw, 8rem);
-  padding-inline: var(--margem-vapor) clamp(1.25rem, 5vw, 5rem);
+  padding-inline: var(--margem-cartaz);
 }
 .cap__caixa {
   max-width: 46rem;
 }
 
-/* ⚠️ **A folha de rosto é tijolo, e não papel.** A gramática de capítulos pede
-   tipografia no papel, e assim esteve; o cliente viu e pediu cor. Tem razão, e
-   a razão tem nome: a página abria num ecrã branco com letra preta e o primeiro
-   sinal de que ali havia uma marca era o logótipo de 28 px no cabeçalho. As
-   capas dos impressos da Damira são tijolo chapado — isto é o que a casa faz em
-   papel.
-
-   Papel sobre tijolo dá **6,87:1** e passa a qualquer tamanho. ⚠️ Tinta sobre
-   tijolo dá 2,36:1 e é a armadilha desta paleta: sobre tijolo escreve-se a
-   papel, e é a única opção. */
 .cap--capa {
   background: var(--color-tijolo);
   --sc-ink: var(--color-papel);
-  /* 5,23:1 sobre o tijolo. Ver a tabela no topo deste ficheiro. */
-  --sc-ink-soft: var(--suave-sobre-tijolo);
+  --sc-ink-soft: var(--color-papel);
   color: var(--sc-ink);
   min-height: 88svh;
   display: flex;
   align-items: center;
+  isolation: isolate;
+}
+
+.capa__ampliar {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.cap--capa:has(.capa__ampliar:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border: 2px solid var(--color-papel);
+  pointer-events: none;
+}
+.capa__foto {
+  object-fit: cover;
+  object-position: 65% center;
+}
+
+/* O boneco está a 70 % da largura: no telemóvel, ao centro do recorte, e não
+   cortado pela margem direita. */
+.capa__foto--natal {
+  object-position: 70% center;
+}
+
+/* A sombra acompanha a coluna de texto e deixa o letreiro visível à direita. */
+.cap--capa::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(31 29 27 / 82%), rgb(31 29 27 / 70%) 58%, rgb(31 29 27 / 18%));
+}
+
+.cap--capa .cap__caixa {
+  max-width: 52rem;
 }
 
 .capa__atalhos {
@@ -168,6 +178,11 @@ body:has(.cartaz) .barra-vidro {
      como se fazia antes de haver cinzentos. */
   --sc-ink-soft: var(--color-papel);
   color: var(--sc-ink);
+  /* O motor escreve o `--sc-p` (0 → 1) nesta secção. O «100%» enche entre
+     0,12 e 0,46 — não logo à entrada, que era cedo de mais (27/11): o palco
+     prende-se e só depois o número enche. Sem JavaScript o `--sc-p` não existe
+     e o número sai cheio. */
+  --raro-enche: clamp(0, (var(--sc-p, 1) - 0.12) / 0.34, 1);
 }
 .cap--festa {
   background: var(--color-tijolo);
@@ -202,12 +217,11 @@ body:has(.cartaz) .barra-vidro {
 .cap__titulo {
   font-size: clamp(2.2rem, 1.4rem + 3.6vw, 4.4rem);
 }
-/* A capa é o único momento de herói da página, e é onde o `taste.md` levanta o
-   tecto dos 6rem. A Bricolage tem eixo de largura, portanto condensa-se sem
-   trocar de família — é o registo dos impressos. */
+/* O título ganha escala com o ecrã sem ultrapassar a coluna de leitura. */
 .capa__titulo {
-  font-size: clamp(3rem, 1rem + 11vw, 10rem);
-  font-variation-settings: "wdth" 62, "opsz" 48;
+  font-size: clamp(2.5rem, 1rem + 8.5vw, 7.5rem);
+  line-height: 1.02;
+  margin-top: 0.75rem;
   text-transform: uppercase;
   letter-spacing: -0.02em;
 }
@@ -217,6 +231,11 @@ body:has(.cartaz) .barra-vidro {
   max-width: 40ch;
   margin: 1.75rem 0 0;
   text-wrap: pretty;
+}
+.capa__oferta {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 .cap__texto {
   max-width: 56ch;
@@ -245,6 +264,10 @@ body:has(.cartaz) .barra-vidro {
   text-decoration-thickness: 1px;
   transition: text-decoration-thickness 160ms var(--sc-ease-out, ease-out);
 }
+.cap__ligacao.cap__ligacao--em-linha {
+  display: inline;
+  margin: 0;
+}
 .cap__ligacao:hover {
   text-decoration-thickness: 3px;
 }
@@ -266,6 +289,17 @@ body:has(.cartaz) .barra-vidro {
     order: -1;
   }
 }
+/* ⚠️ **«Comemorativos» é uma palavra de treze letras e não parte.** No
+   tamanho dos outros títulos (até 4,4rem) não cabe na coluna estreita das duas
+   colunas: transbordava pelo espaço entre elas e encostava à fotografia, sem
+   erro nenhum. O título mede-se pela coluna (`cqi`), e não pelo ecrã:
+   13cqi é o que a palavra mais longa ocupa com folga na Caros. */
+.cap--bolos .cap__caixa {
+  container-type: inline-size;
+}
+.cap--bolos .cap__titulo {
+  font-size: min(clamp(2.2rem, 1.4rem + 3.6vw, 4.4rem), 13cqi);
+}
 .cap__estampa {
   margin: 0;
 }
@@ -274,10 +308,20 @@ body:has(.cartaz) .barra-vidro {
   height: auto;
   border-radius: 2px;
 }
+.cap--bolos .cap__estampa {
+  width: min(80%, 20rem);
+  justify-self: center;
+}
 .cap__estampa figcaption {
   font-size: 0.85rem;
   color: var(--sc-ink-soft);
   margin-top: 0.75rem;
+}
+
+.cap--maos .cap__estampa img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: center 34%;
 }
 
 .silencio__linha {
@@ -322,29 +366,79 @@ body:has(.cartaz) .barra-vidro {
      secção deixou a verificação a medir 3,84:1 outra vez, com o CSS da secção
      já corrigido e aparentemente certo. Duas camadas, uma cor. */
   background: var(--color-verde-forte);
-  padding-inline: var(--margem-vapor) clamp(1.25rem, 5vw, 5rem);
+  padding-inline: var(--margem-cartaz);
 }
 .raro__caixa {
   max-width: 44rem;
 }
-.raro__conta {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  margin: 1rem 0 0;
-  flex-wrap: wrap;
-}
-.raro__numero {
+/* O título é um cartaz em três linhas: «Opções», o número, «vegan». As
+   palavras ficam no tamanho dos outros títulos; o número é o que pesa. */
+.raro__titulo {
   font-family: var(--sc-font-display);
-  font-size: clamp(4rem, 2rem + 12vw, 11rem);
-  font-variation-settings: "wdth" 70;
-  line-height: 0.86;
-  letter-spacing: -0.04em;
-  color: var(--color-papel);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.94;
+  margin: 0;
 }
-.raro__de {
-  font-size: clamp(1rem, 0.9rem + 0.5vw, 1.3rem);
+.raro__linha {
+  display: block;
+  font-size: clamp(2.2rem, 1.4rem + 3.6vw, 4.4rem);
+}
+/* ⚠️ **O mínimo do `clamp` foi medido a 320 px**: com a margem do cartaz, o
+   «100%» cabe com folga até 1,5rem + 22vw; acima disso a página ganha rolagem
+   horizontal só no telemóvel mais estreito (armadilha 15). */
+.raro__cem {
+  display: block;
+  position: relative;
+  width: max-content;
+  font-size: clamp(5rem, 1.5rem + 22vw, 15rem);
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+  margin-block: 0.06em 0.1em;
+  /* O «1» traz espaço lateral próprio, e a 15rem lia-se como um recuo em
+     relação a «Opções» e «vegan». Puxa-se para a mesma linha de partida. */
+  margin-inline-start: -0.05em;
+}
+/* O contorno é o chão: está lá antes de o progresso sair do zero, por isso o
+   palco nunca aparece vazio. É decorativo (o `<h2>` tem `aria-label`), e a
+   frase lê-se também nas duas linhas de papel liso à volta dele. */
+.raro__cem-contorno {
+  color: transparent;
+  -webkit-text-stroke: max(1.5px, 0.012em) var(--color-papel);
+}
+/* ⚠️ **O enchimento é um recorte, não uma opacidade.** Papel a meia opacidade
+   sobre este verde cai abaixo de 4,5:1 (armadilha 5); recortado, cada píxel
+   pintado é papel a 100 %. */
+.raro__cem-cheio {
+  position: absolute;
+  inset: 0;
   color: var(--color-papel);
+  /* ⚠️ **Os lados do recorte saem da caixa.** Com `letter-spacing` negativo o
+     «%» passa a margem da caixa, e um recorte rente cortava-lhe o círculo da
+     direita (a captura de 27/11 mostrou-o). Só o topo é que se move. */
+  clip-path: inset(calc((1 - var(--raro-enche)) * 100%) -0.15em -0.1em -0.15em);
+}
+.raro__texto {
+  margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+}
+/* Cada linha entra quando o progresso passa o seu `--raro-a` e leva 0,1 de
+   curso a chegar; depois fica, porque o `--sc-p` pára em 1. Sem JavaScript o
+   `--sc-p` não existe e o texto está lá. */
+.raro__entra {
+  --raro-v: clamp(0, (var(--sc-p, 1) - var(--raro-a, 0)) / 0.1, 1);
+  opacity: var(--raro-v);
+  transform: translate3d(0, calc((1 - var(--raro-v)) * 0.9rem), 0);
+}
+.raro__acao {
+  margin-top: 1.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cap--raro {
+    --raro-enche: 1;
+  }
+  .raro__entra {
+    --raro-v: 1;
+  }
 }
 /* Com o chão já em `verde-forte`, o corpo e a ligação são papel liso: 4,67:1,
    sem pastilha nenhuma por baixo. A pastilha que aqui esteve era o
@@ -369,7 +463,7 @@ body:has(.cartaz) .barra-vidro {
      `padding-inline-end` o curso acabava cedo e o bloco de fecho ficava
      cortado pela berma — visível na captura, invisível em qualquer leitura do
      CSS. A margem do último filho conta. */
-  padding-inline-start: var(--margem-vapor);
+  padding-inline-start: var(--margem-cartaz);
 
   /* ⚠️ **165vw, e é isto que impede o acto de morrer num monitor largo.**
      Os itens têm larguras fixas em `rem`, portanto o carril tem largura
@@ -455,206 +549,8 @@ body:has(.cartaz) .barra-vidro {
 .festa__ate {
   font-family: var(--sc-font-display);
   font-size: clamp(2rem, 1.4rem + 3vw, 3.6rem);
-  font-variation-settings: "wdth" 66;
   line-height: 1;
   margin: 0;
-}
-
-/* ===========================================================================
-   O VAPOR — o movimento de assinatura
-
-   As três ondas do logótipo, esticadas à altura do ecrã, fixas na margem, com
-   o traçado conduzido pela posição de rolagem. Ver `Vapor.tsx` para os quatro
-   papéis que desempenha ao longo da página.
-   =========================================================================== */
-.vapor {
-  position: fixed;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: var(--margem-vapor);
-  z-index: 40;
-  /* ⚠️ O fio não apanha o rato: é desenho, e apanhá-lo roubava o clique a tudo
-     o que estivesse por baixo da margem. Só os botões do fólio o recuperam. */
-  pointer-events: none;
-  --fio: var(--color-tijolo);
-  --chao: var(--color-papel);
-  color: var(--fio);
-  /* Fora de camada é preciso nomear cada propriedade: um `transition: all`
-     está proibido e um atalho aqui não herdaria nada da camada. */
-  transition: color 420ms var(--sc-ease-out, ease-out);
-}
-
-.vapor__fio {
-  width: 100%;
-  height: 100%;
-  /* Discreto por omissão. A 0,85 os três traços liam-se como uma cercadura a
-     competir com o texto; o fio é para se dar por ele, não para tomar conta da
-     margem. O pico é que o acende. */
-  opacity: 0.55;
-  transition: opacity 420ms var(--sc-ease-out, ease-out);
-}
-/* ⚠️ Sem `transition` nos caminhos. Uma transição em `stroke-width` obrigava
-   o browser a redesenhar o SVG inteiro em cada quadro da transição, por cima do
-   redesenho que o traçado já custa. O engrossar no pico passa a ser seco. */
-
-/* ⚠️ **Duas variáveis, e não o `currentColor`.** Aqui esteve
-   `background: currentColor` na pastilha do numeral com `color: transparent`
-   no mesmo elemento — e o `currentColor` resolve para a cor **do próprio
-   elemento**, portanto a pastilha ficava transparente. Na captura leu-se como
-   blocos cinzentos em cima do fio, sem numeral nenhum.
-
-   Agora o capítulo activo declara duas coisas explícitas: `--fio`, a cor do
-   vapor, e `--chao`, a cor do fundo por baixo dele. A pastilha é fio com o
-   numeral em chão, que é legível por construção em vez de por sorte.
-
-   Uma matiz, duas claridades, keyed ao fundo: é a excepção que o `taste.md`
-   abre para páginas que cortam entre claro e escuro. */
-.vapor[data-capitulo-activo="capa"] {
-  --fio: var(--color-papel);
-  --chao: var(--color-tijolo);
-}
-.vapor[data-capitulo-activo="cap-porta"],
-.vapor[data-capitulo-activo="cap-maos"],
-.vapor[data-capitulo-activo="cap-provar"] {
-  --fio: var(--color-tijolo);
-  --chao: var(--color-papel-fundo);
-}
-.vapor[data-capitulo-activo="cap-vitrine"],
-.vapor[data-capitulo-activo="cap-encomendar"] {
-  --fio: var(--color-tijolo);
-  --chao: var(--color-papel);
-}
-/* ⚠️ Os reels vivem no escuro, e o tijolo sobre a tinta dá 2,36:1: o fio
-   desaparecia. Cada chão novo obriga a declarar as duas cores — esquecer-se
-   disto não rebenta nada, só apaga a assinatura durante uma secção inteira. */
-.vapor[data-capitulo-activo="cap-reels"] {
-  --fio: var(--color-papel);
-  --chao: var(--color-tinta);
-}
-.vapor[data-capitulo-activo="cap-raro"] {
-  --fio: var(--color-papel);
-  --chao: var(--color-verde-forte);
-}
-.vapor[data-capitulo-activo="cap-festa"] {
-  --fio: var(--color-papel);
-  --chao: var(--color-tijolo);
-}
-/* ⚠️ **O título do pão é um chão sem marcador, e existe por causa do vegan.**
-   Desde 12/10/2026 o capítulo vegan vem logo antes do pão (#79), e o título
-   do pão é papel: sem esta entrada o fio herdava o papel do vegan e
-   desaparecia em cima do papel durante meio ecrã. Antes da mudança herdava o
-   tijolo da porta e via-se — ninguém tinha de pensar nisto. Ver
-   `marcador: false` em `Vapor.tsx`. */
-.vapor[data-capitulo-activo="cap-pao-titulo"] {
-  --fio: var(--color-tijolo);
-  --chao: var(--color-papel);
-}
-
-/* Durante o silêncio o fio fica em tijolo sobre a tinta, que dá 2,36:1 e
-   portanto quase se apaga. É efeito secundário de o silêncio não ser capítulo
-   e herdar a cor do anterior — mas é o efeito certo, e fica: o fio esmorece na
-   pausa e reacende no ecrã seguinte, que é exactamente o que a pausa existe
-   para preparar. Se algum dia o silêncio ganhar marcador no fólio, isto tem de
-   voltar a ser decidido em vez de herdado.
-
-   **No pico o vapor nasce do pão.** É o único sítio da página onde os traços
-   engrossam, e é o que amarra a assinatura ao momento que o cliente escolheu:
-   o pão enche o ecrã, e o vapor sai dele. */
-.vapor[data-capitulo-activo="cap-pao"] {
-  --fio: var(--color-papel);
-  --chao: var(--color-tinta);
-}
-.vapor[data-capitulo-activo="cap-pao"] .vapor__fio {
-  opacity: 1;
-}
-.vapor[data-capitulo-activo="cap-pao"] .vapor__fio path {
-  stroke-width: 13;
-}
-
-/* ------------------------------------------------------------------ fólio --
-   Os marcadores são a navegação desta página, e não um indicador de posição.
-   O `uniqueness.md` §2.2 exige que a peça em capítulos se navegue por fólio na
-   margem, e um fólio que não se pode clicar não é navegação. */
-.vapor__folio {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.vapor__folio ol {
-  position: relative;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.vapor__folio li {
-  position: absolute;
-  inset-inline-start: 0;
-  translate: 0 -50%;
-  pointer-events: auto;
-}
-.vapor__folio button {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  /* ⚠️ **0,65 rem e não 0,5.** A pastilha desenhada tem 24 px; com 0,5 rem de
-     enchimento o alvo ficava em 40 px, quatro abaixo do mínimo a que um dedo
-     acerta sem pensar. O enchimento cresce sem a pastilha crescer: o desenho
-     não muda, o alvo muda. Medido, não estimado. */
-  padding: 0.65rem 0.4rem;
-  background: none;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  opacity: 0.4;
-  transition: opacity 240ms var(--sc-ease-out, ease-out);
-}
-.vapor__folio li[data-passado] button {
-  opacity: 0.75;
-}
-.vapor__folio li[data-activo] button,
-.vapor__folio button:hover,
-.vapor__folio button:focus-visible {
-  opacity: 1;
-}
-
-.vapor__numeral {
-  font-family: var(--sc-font-display);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  /* A pastilha assenta em cima do fio, que passa exactamente por ali. Por isso
-     é opaca e leva o numeral na cor do chão. */
-  background: var(--fio);
-  color: var(--chao);
-  width: 1.5rem;
-  height: 1.5rem;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-}
-
-/* O título do capítulo só aparece a quem o procura: com o rato em cima, ou com
-   o teclado lá. Sempre visível, seria uma coluna de texto a correr por cima de
-   seis fundos diferentes, e nenhum deles lhe garantia contraste. */
-.vapor__titulo {
-  display: none;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  padding: 0.25rem 0.6rem;
-  border-radius: 2px;
-  background: var(--fio);
-  color: var(--chao);
-}
-@media (hover: hover) and (pointer: fine) {
-  .vapor__folio button:hover .vapor__titulo,
-  .vapor__folio button:focus-visible .vapor__titulo {
-    display: block;
-  }
 }
 
 /* ⚠️ O botão flutuante das encomendas **esteve escondido nesta página** por a
@@ -663,43 +559,9 @@ body:has(.cartaz) .barra-vidro {
    numa página de dezanove ecrãs de altura vale mais do que a pureza da
    gramática. Fica como nas outras duas páginas. */
 
-/* ------------------------------------------------------------ telemóvel --
-   O fólio com títulos não cabe num ecrã de 390 px, e o fio numa margem de
-   6 rem comia um sexto da largura útil. Fica o fio, estreito, e os marcadores
-   como pontos. É navegação a menos, e é por isso que os capítulos levam as
-   suas ligações em texto e o rodapé repete as três páginas, a morada e o
-   horário: **o que carrega o sentido da página não pode viver só onde há
-   rato.** (O colofão, que fazia isto em texto corrido, saiu a 12/10/2026, #81.) */
-@media (max-width: 48rem) {
-  .cartaz {
-    /* Larga o suficiente para o fio não encostar à berma do conteúdo, estreita
-       o suficiente para não comer a largura de leitura de um ecrã de 390 px. */
-    --margem-vapor: 2.75rem;
-  }
-  .vapor__titulo {
-    display: none;
-  }
-  .vapor__numeral {
-    width: 1.1rem;
-    height: 1.1rem;
-    font-size: 0;
-  }
-}
-
-/* --------------------------------------------------------- menos movimento --
-   O `taste.md` é claro: menos movimento é **menos e mais suave, não nenhum**.
-   O que se perde é o avanço da câmara no pico, que é posição. O que fica é o
-   fio a desenhar-se, porque é ele que diz onde a pessoa vai, e o fólio, que é
-   navegação. */
 @media (prefers-reduced-motion: reduce) {
   .pao__estampa {
     transform: none;
-  }
-  .vapor,
-  .vapor__fio,
-  .vapor__fio path,
-  .vapor__folio button {
-    transition: none;
   }
 }
 
@@ -712,6 +574,12 @@ body:has(.cartaz) .barra-vidro {
    na parte de que ele não se vai lembrar.
    =========================================================================== */
 
+.cap--natal {
+  background: var(--color-tinta);
+  --sc-ink: var(--color-papel);
+  --sc-ink-soft: var(--suave-sobre-tinta);
+  color: var(--sc-ink);
+}
 .cap--vitrine {
   background: var(--color-papel);
   --sc-ink: var(--color-tinta);
@@ -723,6 +591,12 @@ body:has(.cartaz) .barra-vidro {
   --sc-ink: var(--color-papel);
   --sc-ink-soft: var(--suave-sobre-tinta);
   color: var(--sc-ink);
+  /* ⚠️ **De ponta a ponta, sem a margem do cartaz.** O palco preso corta o que
+     lhe sai fora, e dentro da margem cortava a 100 px da borda: o «Damira em
+     movimento» aparecia amputado a meio das letras ainda à vista, e o último
+     cartão cortado à direita. A margem passa para dentro do carril
+     (`padding-inline-start` e a margem do último filho) e do botão. */
+  padding-inline: 0;
 }
 .cap--provar {
   background: var(--color-papel-fundo);
@@ -741,28 +615,33 @@ body:has(.cartaz) .barra-vidro {
    ⚠️ Três larguras e não uma. Catorze células iguais são uma folha de contacto,
    que é o que o `taste.md` chama grelha de cartões como estrutura de página. */
 .vitrine__grelha {
+  /* ⚠️ **A altura é da fila, e não de cada célula** (27/11). A célula larga
+     tinha `aspect-ratio: 8 / 3`, que conta duas colunas e esquece a goteira
+     entre elas: saía sempre `3/8` da goteira mais alta do que as vizinhas, e as
+     filas do Natal e da vitrine ficavam desalinhadas em baixo. Agora a fila mede
+     `largura da coluna × 3/4` (4:3, como antes), tirada da largura da grelha
+     (`cqi`), e cada célula enche a fila que lhe calha, larga ou não. */
+  --vitrine-goteira: clamp(0.5rem, 1.2vw, 1rem);
+  --vitrine-colunas: 2;
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(0.5rem, 1.2vw, 1rem);
+  grid-template-columns: repeat(var(--vitrine-colunas), minmax(0, 1fr));
+  grid-auto-rows: calc(
+    (100cqi - (var(--vitrine-colunas) - 1) * var(--vitrine-goteira)) / var(--vitrine-colunas) * 3 / 4
+  );
+  gap: var(--vitrine-goteira);
   margin: clamp(2.5rem, 5vw, 4rem) 0 0;
   padding: 0;
   list-style: none;
 }
 @media (min-width: 48rem) {
   .vitrine__grelha {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    --vitrine-colunas: 4;
   }
-  /* ⚠️ **A célula larga também muda de proporção, e tem de mudar.** Ocupar duas
-     colunas com a mesma proporção 4:3 duplica a largura **e** a altura: a
-     captura mostrou uma fotografia com o dobro da altura das vizinhas, um
-     buraco branco ao lado dela, e — o pior — a maior imagem da página a não ser
-     a estampa do pão. Uma página com dois picos não tem nenhum.
-
-     8:3 é duas colunas mais a goteira, à altura de uma linha de 4:3. As linhas
-     ficam direitas e nenhuma célula passa à frente do pico. */
+  /* A célula larga ocupa duas colunas à altura de uma fila: nunca passa à
+     frente do pico da página com o dobro da altura das vizinhas. */
   .vitrine__celula[data-larga] {
     grid-column: span 2;
-    aspect-ratio: 8 / 3;
   }
 }
 .vitrine__celula {
@@ -770,7 +649,6 @@ body:has(.cartaz) .barra-vidro {
   overflow: hidden;
   border-radius: 2px;
   background: var(--color-papel-fundo);
-  aspect-ratio: 4 / 3;
 }
 /* A primeira fotografia que o «Ver mais» revela recebe o foco (ver
    `VitrineGrelha.tsx`). O contorno fica por fora: o `overflow: hidden` da
@@ -821,54 +699,36 @@ body:has(.cartaz) .barra-vidro {
   border-radius: 3px;
   overflow: hidden;
 }
-.reels__cela a,
-.reels__espaco {
+.reels__cela a {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
+  justify-content: end;
+  gap: 0.5rem;
   width: 100%;
   height: 100%;
-  text-align: center;
+  padding: clamp(0.75rem, 2.5vw, 1.75rem);
+  border: 1px solid color-mix(in oklab, var(--color-papel) 26%, transparent);
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--color-papel) 6%, var(--color-tinta));
+  transition: background-color 160ms ease;
 }
-.reels__cela a {
-  position: relative;
+.reels__cela a:hover,
+.reels__cela a:focus-visible {
+  background: var(--color-tijolo);
 }
-.reels__cela img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.reels__cela a:focus-visible {
+  outline: 2px solid var(--color-papel);
+  outline-offset: -4px;
 }
-.reels__cela a .reels__rotulo {
-  position: relative;
-  align-self: end;
-  width: 100%;
-  padding: 0.75rem;
-  background: linear-gradient(to top, rgb(31 29 27 / 0.85), transparent);
+.reels__play {
+  font-size: 0.8rem;
 }
-/* Um lugar por encher **diz que está por encher**. O tracejado e o vapor
-   apagado são a diferença entre um espaço reservado e um vídeo que não
-   carregou. */
-.reels__espaco {
-  border: 2px dashed color-mix(in oklab, var(--color-papel) 26%, transparent);
-  border-radius: 3px;
-}
-.reels__marca {
-  width: 1.75rem;
-  height: auto;
-  color: color-mix(in oklab, var(--color-papel) 40%, transparent);
-}
-.reels__marca path {
-  stroke-dasharray: none;
-  stroke-dashoffset: 0;
+.reels__titulo {
+  font-size: clamp(1.1rem, 2vw, 1.4rem);
+  font-weight: 600;
 }
 .reels__rotulo {
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
   color: var(--sc-ink-soft);
 }
 
@@ -1032,16 +892,12 @@ body:has(.cartaz) .barra-vidro {
   border-color: var(--color-tinta);
   color: var(--color-papel);
 }
-.cap__accao--contorno {
-  border-color: var(--color-papel);
-  color: var(--color-papel);
-}
-.cap__accao--contorno:hover,
-.cap__accao--contorno:focus-visible {
-  background: var(--color-papel);
-  color: var(--color-tijolo);
-}
 
+.capa__atalhos .cap__accao--claro:hover,
+.capa__atalhos .cap__accao--claro:focus-visible {
+  background: var(--color-tijolo);
+  border-color: var(--color-papel);
+}
 .cap__accao--principal {
   background: var(--color-tijolo);
   border-color: var(--color-tijolo);
@@ -1071,24 +927,6 @@ body:has(.cartaz) .barra-vidro {
    correcções que a verificação a 390×844 obrigou a fazer.
    =========================================================================== */
 @media (max-width: 48rem) {
-  /* ⚠️ **O fólio desaparece, e o fio fica.** Dez pastilhas empilhadas na berma
-     de um ecrã de 390 px não são navegação: são dez alvos de toque de 24 px a
-     um centímetro do polegar que está a rolar a página, e leem-se como sujidade
-     sobre o conteúdo. A navegação no telemóvel é o cabeçalho, que lá está, e
-     os atalhos grandes que a página tem de sobra. O fio continua, porque é
-     desenho e não interface. */
-  .vapor__folio {
-    display: none;
-  }
-  .vapor__fio {
-    opacity: 0.35;
-    /* Estático no telemóvel: desenhado por inteiro, sem trabalho por quadro.
-       Ver `Vapor.tsx`. */
-  }
-  .vapor__fio path {
-    stroke-dashoffset: 0 !important;
-  }
-
   /* A capa deixa de ser meio ecrã de ar. Num telemóvel o primeiro ecrã é o
      ecrã, e gastá-lo em espaço vazio é gastá-lo. */
   .cap--capa {
@@ -1096,12 +934,15 @@ body:has(.cartaz) .barra-vidro {
     padding-block: clamp(2.5rem, 9vw, 4rem);
   }
 
+  .cap--capa::before {
+    background: rgb(31 29 27 / 64%);
+  }
+
   .cap {
     padding-block: clamp(3rem, 11vw, 4.5rem);
   }
 
-  /* Os atalhos ocupam a largura toda: dois botões meio-a-meio num ecrã de
-     390 px dão alvos de 170 px, e um deles apanha sempre o polegar errado. */
+  /* O atalho ocupa a largura toda para ficar ao alcance do polegar. */
   .capa__atalhos .cap__accao {
     flex: 1 1 100%;
     justify-content: center;
@@ -1184,21 +1025,28 @@ body:has(.cartaz) .barra-vidro {
 /* ------------------------------------------------------------ V · os reels --
    Um `pan`, como o da festa: o palco prende-se e a rolagem faz o carril
    atravessar. Ver `Reels.tsx` e `.festa__carril`. */
+.reels__palco {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1.5rem, 4vh, 2.75rem);
+}
+.reels__abertura {
+  padding-inline: var(--margem-cartaz);
+}
+.reels__abertura .cap__titulo {
+  margin: 0;
+}
 .reels__carril {
   display: flex;
   align-items: center;
-  gap: clamp(1rem, 2.5vw, 2rem);
-  height: 100%;
-  padding-inline-start: var(--margem-vapor);
+  padding-inline-start: var(--margem-cartaz);
   /* ⚠️ 165vw: o curso é `scrollWidth - innerWidth`, e um carril de largura
      fixa morre à medida que o monitor cresce. Armadilha 11 do AGENTS.md. */
   min-width: 165vw;
 }
 .reels__carril > * {
   flex: 0 0 auto;
-}
-.reels__abertura {
-  width: min(28rem, 78vw);
 }
 .reels__fila {
   display: flex;
@@ -1207,17 +1055,27 @@ body:has(.cartaz) .barra-vidro {
   padding: 0;
   list-style: none;
 }
+/* Com o título por cima, a cela tem de caber no que sobra do ecrã: 58svh de
+   altura no máximo, e a largura sobe com o ecrã (até 20rem) para o carril
+   continuar a ter curso num monitor largo. */
 .reels__cela {
   flex: 0 0 auto;
-  width: clamp(11rem, 22vw, 15rem);
+  width: clamp(11rem, 19vw, 20rem);
   aspect-ratio: 9 / 16;
-  max-height: 72svh;
+  max-height: 58svh;
 }
 .reels__instagram {
-  width: min(22rem, 74vw);
-  margin-inline-end: 14vw;
-  display: grid;
-  gap: 1rem;
+  display: flex;
+  justify-content: center;
+  padding: 1rem var(--margem-cartaz) 0;
+}
+.reels__instagram a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.reels__fila:last-child {
+  margin-inline-end: var(--margem-cartaz);
 }
 @media (max-width: 48rem) {
   .reels__cela {
@@ -1245,9 +1103,63 @@ body:has(.cartaz) .barra-vidro {
   position: relative;
   z-index: 1;
   grid-row: 2;
-  padding: 0.75rem var(--margem-vapor) 0.9rem clamp(1.25rem, 5vw, 5rem);
-  padding-inline-start: var(--margem-vapor);
+  padding: 0.75rem var(--margem-cartaz) 0.9rem;
   background: var(--color-tinta);
   color: var(--suave-sobre-tinta);
   font-size: 0.85rem;
+}
+
+/* O pedido vem depois das fotografias: primeiro vê-se o que há, depois
+   encomenda-se. */
+.natal__accao {
+  margin: clamp(1.75rem, 3vw, 2.5rem) 0 0;
+}
+/* ⚠️ O estado de passagem do botão principal é tinta, e este capítulo **é**
+   tinta: sem contorno, o botão desaparecia debaixo do rato e ficava só o
+   texto a flutuar. */
+.cap--natal .cap__accao--principal:hover,
+.cap--natal .cap__accao--principal:focus-visible {
+  border-color: var(--color-papel);
+}
+
+/* ===========================================================================
+   AS ENTRADAS PRESAS À ROLAGEM (27/11)
+   ===========================================================================
+   ⚠️ **O motor dispara o `data-sc-in` cedo de mais para esta página.** Faz um
+   `IntersectionObserver` a 12 % do fundo do ecrã e depois corre 620 ms sozinho:
+   o bloco acabava de entrar enquanto estava no rodapé do ecrã, e quando o olho
+   lá chegava já não havia animação nenhuma — «as animações acontecem muito
+   cedo», disse o Gonçalo duas vezes. O motor é da skill e não se edita, por isso
+   a correcção vive aqui e só na página inicial.
+
+   Cada bloco passa a entrar **com a rolagem** (`animation-timeline: view()`),
+   entre `cover 6 %` e `cover 34 %` do percurso dele pelo ecrã: começa quando
+   entra pelo fundo e acaba com o topo a ~65 % da altura (medido a 1440×900 e
+   375×812), onde já se está a ler. `cover` e não `entry`: o
+   `entry` de um título de 60 px dura 60 px de rolagem e acabava outra vez no
+   fundo. Parado a meio, fica a meio — é a rolagem que manda.
+
+   - **Escalonados (`data-sc-stagger`), só os filhos.** O contentor fica quieto:
+     uma lista mais alta do que o ecrã (a vitrine aberta, no telemóvel) nunca
+     acabava o seu percurso e ficava meio transparente para sempre (a armadilha
+     2, vista de outro lado).
+   - **A capa fica de fora**: já está no ecrã quando a página abre, e com a
+     rolagem nunca chegaria a entrar. Fica com a entrada do motor.
+   - Sem `view()` (o Firefox, hoje) e com movimento reduzido, nada muda: vale a
+     entrada do motor. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cartaz .cap:not(.cap--capa) [data-sc-in][data-sc-stagger] {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    .cartaz .cap:not(.cap--capa) [data-sc-in]:not([data-sc-stagger]),
+    .cartaz .cap:not(.cap--capa) [data-sc-stagger] > * {
+      transition: none;
+      animation: surgir linear both;
+      animation-timeline: view();
+      animation-range: cover 6% cover 34%;
+    }
+  }
 }

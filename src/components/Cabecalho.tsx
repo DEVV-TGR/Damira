@@ -1,11 +1,12 @@
 "use client";
 
+import Image from "next/image";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
-import { Marca } from "./Marca";
 import { BotaoConta } from "./conta/BotaoConta";
-import { MenuEncomendas } from "./MenuEncomendas";
+import { MenuEncomendas, type SeccaoDoMenu } from "./MenuEncomendas";
 
 /* ⚠️ **A barra tem uma secção só, as encomendas.** Até 12/11 havia também a
    ementa, numa lista com as duas; a `/ementa` saiu (#123) e a lista com ela.
@@ -18,8 +19,17 @@ import { MenuEncomendas } from "./MenuEncomendas";
  * está para trocar de língua **sem sair dela** — mandar sempre para a homepage é
  * o erro clássico, e faz o visitante perder o sítio onde ia.
  */
-export function Cabecalho({ locale }: { locale: Locale }) {
+export function Cabecalho({
+  locale,
+  seccoes,
+  faixaDesconto,
+}: {
+  locale: Locale;
+  seccoes: SeccaoDoMenu[];
+  faixaDesconto?: ReactNode;
+}) {
   const t = useTranslations("nav");
+  const marca = useTranslations("marca");
   /**
    * ⚠️ **Este `usePathname` é o de `@/i18n/navigation`, não o do
    * `next/navigation`.** Só o primeiro devolve o caminho **sem** o prefixo de
@@ -31,17 +41,31 @@ export function Cabecalho({ locale }: { locale: Locale }) {
    * no sentido contrário não há prefixo para duplicar e parecia tudo bem.
    */
   const caminho = usePathname();
+  const noCatalogo = caminho === "/encomendas";
   const outra = routing.locales.find((l) => l !== locale) ?? routing.defaultLocale;
 
-  return (
-    /* Altura fixa, e não `py-*`: os títulos das secções da `/encomendas` colam-se
-       por baixo desta barra, e uma altura que muda com o conteúdo deixava uma
-       fresta ou uma sobreposição consoante o tamanho do ecrã.
+  const cabecalho = useRef<HTMLElement>(null);
 
-       `backdrop-blur` com o papel a 80%: a barra deixa adivinhar o que passa por
-       baixo em vez de a cortar a direito, que é o que a faz parecer pousada
-       sobre a página e não colada em cima dela. */
-    <header className="barra-vidro sticky top-0 z-50 h-16 border-b border-tinta/10 bg-papel/80 backdrop-blur-md">
+  // Os títulos fixos e as âncoras do catálogo acompanham as quebras da faixa.
+  useLayoutEffect(() => {
+    const elemento = cabecalho.current;
+    if (!elemento) return;
+
+    const raiz = document.documentElement;
+    const medir = () => raiz.style.setProperty("--altura-cabecalho", `${elemento.offsetHeight}px`);
+    const observador = new ResizeObserver(medir);
+    medir();
+    observador.observe(elemento);
+
+    return () => {
+      observador.disconnect();
+      raiz.style.removeProperty("--altura-cabecalho");
+    };
+  }, []);
+
+  return (
+    <header ref={cabecalho} data-catalogo={noCatalogo ? "" : undefined} className="cabecalho-publico sticky top-0 z-50">
+      <div className="barra-vidro h-[var(--altura-barra-principal)] border-b border-tinta/10 bg-papel/80 backdrop-blur-md">
       {/* ⚠️ **As folgas abaixo do `sm` foram apertadas quando a conta entrou.**
           A barra passou de quatro para cinco elementos e, a 320 px, o conteúdo
           somava 380 px — a página inteira ganhava rolagem horizontal, que é o
@@ -49,16 +73,16 @@ export function Cabecalho({ locale }: { locale: Locale }) {
           desenvolve. Medido à mão a 320, 340, 360, 375, 390 e 414 px. Nada disto
           muda a partir do `sm`. */}
       <div className="envolvente flex h-full items-center justify-between gap-2 sm:gap-6">
-        {/* O tamanho do logótipo sai daqui: a `Marca` desenha-se a `1em` de
-            altura, e a `text-xl` dava 20 px — a palavra "damira" a 52 px de
-            largura, que num cabeçalho não se lê, lê-se-lhe a forma. A 1,75 rem
-            passa a wordmark. */}
-        <Link
-          href="/"
-          className="alvo-toque text-[1.5rem] sm:text-[1.75rem]"
-          aria-label={t("inicio")}
-        >
-          <Marca />
+        <Link href="/" className="alvo-toque flex min-h-11 items-center">
+          <Image
+            src="/marca/damira-horizontal.png"
+            alt={marca("nomeCurto")}
+            width={2091}
+            height={290}
+            className="h-auto w-28 sm:w-44"
+            loading="eager"
+            unoptimized
+          />
         </Link>
 
         {/* ⚠️ **As encomendas estavam fora daqui**, e a chave `nav.encomendas`
@@ -68,7 +92,7 @@ export function Cabecalho({ locale }: { locale: Locale }) {
             se alcança a partir de outra não é uma página de topo.
 
             O «Início» saiu para lhe dar o lugar: o logótipo já é a ligação para
-            a homepage (tem o `aria-label` a dizê-lo) e dois caminhos para o
+            a homepage e dois caminhos para o
             mesmo sítio, lado a lado, gastam a largura que num telemóvel não
             sobra. `gap-4` até ao `sm` pela mesma razão. */}
         <nav className="flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.02em] sm:gap-6 sm:text-xs sm:tracking-widest">
@@ -85,7 +109,7 @@ export function Cabecalho({ locale }: { locale: Locale }) {
               não traz desenho novo, usa o que a casa tem. */}
           {/* As encomendas abrem um menu com as secções da página (#82). Ver
               `MenuEncomendas.tsx`. */}
-          <MenuEncomendas actual={caminho === "/encomendas"} />
+          <MenuEncomendas actual={noCatalogo} seccoes={seccoes} />
           {/* ⚠️ **A conta fica antes do idioma e depois das secções.** É
               navegação pessoal e não navegação do site: pô-la antes das
               encomendas dava-lhe o mesmo peso que à página que a casa quer que
@@ -96,30 +120,26 @@ export function Cabecalho({ locale }: { locale: Locale }) {
           <Link
             href={caminho}
             locale={outra}
-            className="alvo-toque rounded-full border border-tinta/25 px-2.5 py-2 transition-colors hover:bg-tinta hover:text-papel sm:px-3.5"
+            className="alvo-toque controlo-cabecalho inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-tinta/25 transition-colors hover:bg-tinta"
             /* `lang` no link diz aos leitores de ecrã para pronunciar "English"
                à inglesa, em vez de o lerem com fonética portuguesa. */
             lang={outra}
-            /* ⚠️ **O nome acessível vem daqui e não do que está escrito.** Num
-               telemóvel o botão mostra só «EN», que poupa a largura que a
-               entrada das encomendas passou a ocupar; sem este `aria-label`,
-               quem ouve a página passava a ouvir duas letras em vez da palavra.
-               A abreviatura é para os olhos, não para os ouvidos. */
+            hrefLang={outra}
             aria-label={t("mudarIdioma")}
           >
-            {/* Duas caixas e não uma cadeia cortada: o código do idioma **é**
-                o idioma (`outra` vale "pt" ou "en"), e escrevê-lo à mão era
-                mais um sítio para desirmanar quando aparecer uma terceira
-                língua. */}
-            <span aria-hidden className="sm:hidden">
-              {outra}
-            </span>
-            <span aria-hidden className="hidden sm:inline">
-              {t("mudarIdioma")}
-            </span>
+            <Image
+              src={`/idiomas/${outra}.png`}
+              alt=""
+              width={96}
+              height={outra === "pt" ? 64 : 58}
+              className="h-auto w-6 rounded-[2px]"
+              unoptimized
+            />
           </Link>
         </nav>
       </div>
+      </div>
+      {faixaDesconto}
     </header>
   );
 }

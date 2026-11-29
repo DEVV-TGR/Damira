@@ -45,9 +45,9 @@ export function usePainel(): ContextoPainel {
   return contexto;
 }
 
-type Props = { papel: Papel; versaoInicial: number; site: string; children: React.ReactNode };
+type Props = { papel: Papel; versaoInicial: number; site: string; pedidoId?: string; children: React.ReactNode };
 
-export function PainelAberto({ papel, versaoInicial, site, children }: Props) {
+export function PainelAberto({ papel, versaoInicial, site, pedidoId, children }: Props) {
   const ocupacoes = useRef(0);
   const ocupado = useCallback(() => {
     ocupacoes.current++;
@@ -71,7 +71,7 @@ export function PainelAberto({ papel, versaoInicial, site, children }: Props) {
           ⚠ {textoSemLigacao(atualizadoEm)}
         </div>
       )}
-      <Cabecalho papel={papel} atualizadoEm={atualizadoEm} ligado={ligado} />
+      <Cabecalho papel={papel} pedidoId={pedidoId} atualizadoEm={atualizadoEm} ligado={ligado} />
       <main className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">{children}</main>
       {!somAtivo && <AtivarSom onAtivar={ativarSom} />}
     </Contexto.Provider>
@@ -242,7 +242,7 @@ function useEcraAcordado() {
 
 // ——— O cabeçalho ———
 
-function Cabecalho({ papel, atualizadoEm, ligado }: { papel: Papel; atualizadoEm: Date; ligado: boolean }) {
+function Cabecalho({ papel, atualizadoEm, ligado, pedidoId }: { papel: Papel; atualizadoEm: Date; ligado: boolean; pedidoId?: string }) {
   const router = useRouter();
   const [aSair, iniciar] = useTransition();
   /* «Esquecer» pede dois toques, sem a caixa de confirmação do browser: no
@@ -272,7 +272,7 @@ function Cabecalho({ papel, atualizadoEm, ligado }: { papel: Papel; atualizadoEm
           </p>
         </div>
         {papel === "funcionario" ? (
-          <Link href="/painel?entrar=gerente" className={`${botao} inline-flex items-center`}>
+          <Link href={pedidoId ? `/painel?entrar=gerente&pedido=${encodeURIComponent(pedidoId)}` : "/painel?entrar=gerente"} className={`${botao} inline-flex items-center`}>
             Entrar como gerente
           </Link>
         ) : (

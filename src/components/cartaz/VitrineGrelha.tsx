@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import { AmpliarFotografia } from "@/components/PreviaFotografia";
 import { useEffect, useRef, useState } from "react";
 
 export type FotoDaVitrine = {
-  ficheiro: string;
+  src: string;
   /** Já traduzido: quem traduz é a `Vitrine`, que é de servidor. */
   alt: string;
   larga: boolean;
@@ -49,13 +50,17 @@ export type FotoDaVitrine = {
  * ordem de tabulação — e o foco vai lá.
  */
 export function VitrineGrelha({
+  id,
+  titulo,
   fotos,
-  visiveis,
+  visiveis = fotos.length,
   rotuloMais,
 }: {
+  id: string;
+  titulo: string;
   fotos: FotoDaVitrine[];
-  visiveis: number;
-  rotuloMais: string;
+  visiveis?: number;
+  rotuloMais?: string;
 }) {
   const [aberta, setAberta] = useState(false);
   const [entraram, setEntraram] = useState(false);
@@ -70,11 +75,12 @@ export function VitrineGrelha({
 
   const mostradas = aberta ? fotos : fotos.slice(0, visiveis);
   const haMais = fotos.length > visiveis;
+  const galeria = { titulo, fotos };
 
   return (
     <>
       <ul
-        id="vitrine-grelha"
+        id={id}
         className="vitrine__grelha"
         data-sc-in
         data-sc-stagger="40"
@@ -84,7 +90,7 @@ export function VitrineGrelha({
           const nova = i >= visiveis;
           return (
             <li
-              key={foto.ficheiro}
+              key={foto.src}
               ref={i === visiveis ? primeiraNova : undefined}
               tabIndex={i === visiveis ? -1 : undefined}
               /* ⚠️ As seis primeiras ficam com o `className` de sempre: o
@@ -95,20 +101,17 @@ export function VitrineGrelha({
               data-larga={foto.larga ? "" : undefined}
               suppressHydrationWarning
             >
-              <Image
-                src={`/vitrine/${foto.ficheiro}.webp`}
-                alt={foto.alt}
-                width={1400}
-                height={875}
-                loading="lazy"
-                /* ⚠️ 46vw e não 90vw no telemóvel: a grelha é de duas colunas,
-                   cada célula tem meio ecrã de largura, e pedir uma imagem de
-                   ecrã inteiro a 3× (1170 px) para uma célula de 170 px era
-                   descodificar as fotografias com quatro vezes os píxeis
-                   necessários. É o custo mais pesado que um telemóvel paga
-                   nesta página. */
-                sizes="(max-width: 48rem) 46vw, (max-width: 72rem) 45vw, 30vw"
-              />
+              <AmpliarFotografia src={foto.src} alt={foto.alt} galeria={galeria} className="block size-full">
+                <Image
+                  src={foto.src}
+                  alt=""
+                  width={1400}
+                  height={875}
+                  loading="lazy"
+                  /* Cada célula no telemóvel ocupa perto de metade do ecrã. */
+                  sizes="(max-width: 48rem) 46vw, (max-width: 72rem) 45vw, 30vw"
+                />
+              </AmpliarFotografia>
             </li>
           );
         })}
@@ -119,7 +122,7 @@ export function VitrineGrelha({
           <button
             type="button"
             className="cap__accao"
-            aria-controls="vitrine-grelha"
+            aria-controls={id}
             aria-expanded={false}
             onClick={() => setAberta(true)}
           >

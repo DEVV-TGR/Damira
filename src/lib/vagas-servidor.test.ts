@@ -1,14 +1,43 @@
 import { TZDate } from "@date-fns/tz";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fonteDeExemplo } from "./dados/exemplo";
 import { CATALOGO_JSON, CONFIGURACAO_JSON, criarFonteJson } from "./dados/json";
-import { afluenciaDe, confirmarLevantamento, vagasDoCesto } from "./vagas-servidor";
+import { horasParaPedido, afluenciaDe, confirmarLevantamento, consultarCompraDoCesto, vagasDoCesto } from "./vagas-servidor";
 
 /* Segunda, 5 de outubro de 2026, às 10h00 de Lisboa. Com a cozinha da casa
    (6h–11h) e um kit de festa de 2 dias, o primeiro levantamento é quarta às
    7h30, à abertura da loja. */
 const AGORA = new TZDate(2026, 9, 5, 10, 0, "Europe/Lisbon");
 const KIT = [{ produtoId: "festa-premium", varianteId: "20", quantidade: 1 }];
+
+describe("a consulta de compra", () => {
+  it("cota uma vez por chamada e volta a ler a ocupação com o mesmo cesto", async () => {
+    const fonte = fonteDeExemplo();
+    const cotarCesto = vi.spyOn(fonte, "cotarCesto");
+    const ocupacao = vi.spyOn(fonte, "ocupacao");
+
+    const primeira = await consultarCompraDoCesto(KIT, fonte, AGORA);
+    expect(primeira.cotacao).toMatchObject({ ok: true, cotacao: { valida: true } });
+    expect(primeira.vagas.ok).toBe(true);
+    expect(cotarCesto).toHaveBeenCalledExactlyOnceWith(KIT);
+    expect(ocupacao).toHaveBeenCalledTimes(1);
+
+    await consultarCompraDoCesto(KIT, fonte, AGORA);
+    expect(cotarCesto).toHaveBeenCalledTimes(2);
+    expect(ocupacao).toHaveBeenCalledTimes(2);
+  });
+
+  it("devolve o erro das linhas sem consultar a ocupação", async () => {
+    const fonte = fonteDeExemplo();
+    const ocupacao = vi.spyOn(fonte, "ocupacao");
+    const resultado = await consultarCompraDoCesto([{ ...KIT[0], produtoId: "nao-existe" }], fonte, AGORA);
+    expect(resultado.cotacao).toMatchObject({
+      ok: true, cotacao: { valida: false, linhas: [{ erro: "produto-desconhecido" }] },
+    });
+    expect(resultado.vagas).toEqual({ ok: false, motivo: "cesto-invalido" });
+    expect(ocupacao).not.toHaveBeenCalled();
+  });
+});
 
 describe("as vagas de um cesto", () => {
   it("sem tempos de produção, as horas são as da loja, a partir de amanhã, e a confirmar", async () => {
@@ -161,4 +190,53 @@ describe("a afluência, em percentagem do limite", () => {
     const exigente = { limitePorVaga: 4, limiaresAfluencia: { livre: 0, media: 25 } };
     expect(afluenciaDe(1, true, exigente)).toBe("media");
   });
+});
+
+describe("os dias bloqueados do cesto", () => {
+  const diasSemEncomenda = [{ de: "2026-10-07", ate: "2026-10-08" }];
+  const catalogo = CATALOGO_JSON.map(p => p.id === "festa-premium" ? { ...p, diasSemEncomenda } : p);
+  it.each([false, true])("inclui nomes e recusa a hora, também sem produção preenchida (%s)", async comTempos => {
+    const fonte = comTempos ? fonteDeExemplo({ catalogo }) : criarFonteJson({ catalogo });
+    const resultado = await vagasDoCesto(KIT, fonte, AGORA, "en");
+    expect(resultado.ok && resultado.diasSemEncomenda).toEqual([
+      { data: "2026-10-07", produtos: [catalogo.find(p => p.id === "festa-premium")!.nome.en ?? "Kit Premium"] },
+      { data: "2026-10-08", produtos: [catalogo.find(p => p.id === "festa-premium")!.nome.en ?? "Kit Premium"] },
+    ]);
+    expect(resultado.ok && resultado.vagas.some(v => v.data === "2026-10-07")).toBe(false);
+    expect(await confirmarLevantamento(KIT, new TZDate(2026, 9, 7, 15, 0, "Europe/Lisbon"), fonte, AGORA)).toEqual({ ok: false, motivo: "indisponivel" });
+    const semProduto = await vagasDoCesto([{ produtoId: "bolo-de-cenoura", varianteId: "unica", quantidade: 12 }], fonte, AGORA);
+    expect(semProduto.ok && semProduto.vagas.some(v => v.data === "2026-10-07")).toBe(true);
+  });
+});
+
+describe("aviso de bloqueio à gerente", () => {
+  it("informa os produtos do pedido sem tirar as horas da loja", async () => {
+    const fonte = fonteDeExemplo({ catalogo: CATALOGO_JSON.map(p => p.id === "festa-premium" ? { ...p, diasSemEncomenda: [{ de: "2026-10-07", ate: "2026-10-07" }] } : p) });
+    const resultado = await horasParaPedido("2026-10-07", ["festa-premium"], fonte, AGORA);
+    expect(resultado.produtosBloqueados).toEqual(["Kit Premium"]);
+    expect(resultado.horas.some(h => h.livre)).toBe(true);
+    expect((await horasParaPedido("2026-10-08", ["festa-premium"], fonte, AGORA)).produtosBloqueados).toEqual([]);
+  });
+});
+
+describe("a janela sem tempos de produção", () => {
+  it("não acrescenta um dia ao fim da janela ao começar amanhã", async () => {
+    const catalogo = CATALOGO_JSON.map(p => p.id === "festa-premium" ? { ...p, diasSemEncomenda: [{ de: "2026-10-07", ate: "2026-10-08" }] } : p);
+    const fonte = criarFonteJson({ catalogo, configuracao: { ...CONFIGURACAO_JSON, diasAFrente: 1 } });
+    const resultado = await vagasDoCesto(KIT, fonte, AGORA);
+    expect(resultado.ok && resultado.diasSemEncomenda).toEqual([]);
+    expect(resultado.ok && resultado.vagas.at(-1)?.data).toBe("2026-10-06");
+    expect(await confirmarLevantamento(KIT, new TZDate(2026, 9, 9, 15, 0, "Europe/Lisbon"), fonte, AGORA)).toEqual({ ok: false, motivo: "indisponivel" });
+  });
+});
+
+it("esgotado hoje sem tempos não esgota amanhã", async () => {
+  const fonte = criarFonteJson({ catalogo: CATALOGO_JSON.map(p => p.id === "festa-premium" ? { ...p, esgotadoNoDia: "2026-10-05" } : p) });
+  const resultado = await vagasDoCesto(KIT, fonte, AGORA);
+  expect(resultado.ok && resultado.vagas[0].data).toBe("2026-10-06");
+});
+
+it("o aviso da gerente inclui produtos entretanto arquivados", async () => {
+  const fonte = fonteDeExemplo({ catalogo: CATALOGO_JSON.map(p => p.id === "festa-premium" ? { ...p, arquivado: true, diasSemEncomenda: [{ de: "2026-10-07", ate: "2026-10-07" }] } : p) });
+  expect((await horasParaPedido("2026-10-07", ["festa-premium"], fonte, AGORA)).produtosBloqueados).toEqual(["Kit Premium"]);
 });

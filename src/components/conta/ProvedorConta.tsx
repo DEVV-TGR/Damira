@@ -41,7 +41,7 @@ export type Utilizador = {
 };
 
 type Conta = {
-  /** A conta existe sempre; o que muda é como. Ver `conta.ts`. */
+  /** Como a conta funciona aqui, ou se está suspensa. Ver `conta.ts`. */
   modo: ModoConta;
   /** `null` enquanto carrega e quando ninguém entrou. */
   utilizador: Utilizador | null;
@@ -84,6 +84,11 @@ export function ProvedorConta({
   modo: ModoConta;
   children: React.ReactNode;
 }) {
+  if (modo === "suspensa") {
+    return (
+      <ContextoConta.Provider value={SUSPENSA}>{children}</ContextoConta.Provider>
+    );
+  }
   if (modo === "fornecedores") {
     return (
       <SessionProvider>
@@ -93,6 +98,23 @@ export function ProvedorConta({
   }
   return <PonteDemonstracao>{children}</PonteDemonstracao>;
 }
+
+/**
+ * A conta suspensa: ninguém entrou, nem pode entrar, e não há nada a carregar.
+ *
+ * ⚠️ **Não se lê a conta de demonstração guardada no browser.** Quem a usou no
+ * site de teste fica com ela no `localStorage`, ignorada: lê-la aqui separava o
+ * cesto dessa pessoa numa chave de uma conta que o site já não mostra, e ela
+ * não teria como sair dela. O cesto passa a ser o anónimo, como o de toda a
+ * gente.
+ */
+const SUSPENSA: Conta = {
+  modo: "suspensa",
+  utilizador: null,
+  aCarregar: false,
+  entrarEmDemonstracao: null,
+  sair: () => {},
+};
 
 /**
  * A tradução do que o `next-auth` devolve para o que o site usa.

@@ -1,7 +1,9 @@
 import "server-only";
+import { cache } from "react";
 import { fonteDoAmbiente, type FonteDeExemplo } from "./exemplo";
 import { listarPelaOrdem } from "@/lib/ordenar";
 import { protegerPainel } from "./papeis";
+import { familiasComProdutos, type FamiliaComProdutos } from "@/lib/vista";
 import type { FonteDeDados } from "./tipos";
 
 /**
@@ -40,6 +42,30 @@ export const produtoPorId: FonteDeDados["produtoPorId"] = (id) => fonte.produtoP
 
 export const ordemDaEmenta: FonteDeDados["ordemDaEmenta"] = () => fonte.ordemDaEmenta();
 
+/** As famílias e as categorias, pela ordem da gerente (26/11). */
+export const familias: FonteDeDados["familias"] = () => fonte.familias();
+
+/**
+ * O que a loja vende, arrumado pelas famílias e categorias da gerente, só com o
+ * que tem produtos (`familiasComProdutos`): tudo o que se encomenda — os kits,
+ * os bolos, as boxes e a carta que está à venda online. É o que desenha a
+ * `/encomendas` e o menu «Encomendas» do cabeçalho: os dois leem a mesma coisa,
+ * e um link do menu nunca aponta para uma secção que a página não tem.
+ */
+/* ⚠️ **Em `cache()`**: o layout (o menu) e a `/encomendas` pedem-no na mesma
+   página, e cada chamada são três consultas. Com o `cache()` é uma vez por
+   render, no build e em cada revalidação (revisão do Sobral ao #162). Não
+   guarda nada entre pedidos: é a memória de um render, e o que a gerente grava
+   entra no seguinte. */
+export const familiasDaLoja = cache(async (): Promise<FamiliaComProdutos[]> => {
+  const [arvore, encomendas, daCarta] = await Promise.all([
+    fonte.familias(),
+    listarProdutos({ origem: "encomendas" }),
+    listarProdutos({ origem: "ementa", aVendaOnline: true }),
+  ]);
+  return familiasComProdutos(arvore, [...encomendas, ...daCarta]);
+});
+
 export const configuracaoDaCasa: FonteDeDados["configuracaoDaCasa"] = () =>
   fonte.configuracaoDaCasa();
 
@@ -60,6 +86,19 @@ export const criarPedido: FonteDeDados["criarPedido"] = (entrada, contexto) =>
 
 export const pedidoPorReferencia: FonteDeDados["pedidoPorReferencia"] = (referencia) =>
   fonte.pedidoPorReferencia(referencia);
+
+/** As opções do bolo personalizado (`bolos-personalizados.md`), desligadas incluídas. */
+export const opcoesDoBolo: FonteDeDados["opcoesDoBolo"] = () => fonte.opcoesDoBolo();
+
+/**
+ * O aceite e a recusa da proposta pelo link do email. ⚠️ Quem chama verifica primeiro a credencial
+ * do link (`src/lib/proposta.ts`): aqui chega só a referência e a versão que ela assina.
+ */
+export const aceitarProposta: FonteDeDados["aceitarProposta"] = (referencia, versao, agora) =>
+  fonte.aceitarProposta(referencia, versao, agora);
+
+export const recusarProposta: FonteDeDados["recusarProposta"] = (referencia, versao, agora) =>
+  fonte.recusarProposta(referencia, versao, agora);
 
 // ——— O painel ———
 
@@ -90,6 +129,10 @@ export const guardarDefinicoes = painel.guardarDefinicoes;
 export const pausarLoja = painel.pausarLoja;
 /** A ordem das categorias da ementa (#87). Só a gerente. Lê-se pelo `ordemDaEmenta`. */
 export const guardarOrdemCategorias = painel.guardarOrdemCategorias;
+/** As famílias e as categorias, a árvore inteira (26/11). Só a gerente. Lê-se pelo `familias`. */
+export const guardarFamilias = painel.guardarFamilias;
+/** As opções do bolo personalizado. Só a gerente. Lê-se pelo `opcoesDoBolo`. */
+export const guardarOpcoesDoBolo = painel.guardarOpcoesDoBolo;
 export const listarPedidos = painel.listarPedidos;
 export const pedidoDoPainel = painel.pedidoDoPainel;
 /** `pago → entregue`, condicional. Com dinheiro em falta, só com `faltaCobrada`. */
@@ -102,6 +145,8 @@ export const tratarAviso = painel.tratarAviso;
 export const reagendarPedido = painel.reagendarPedido;
 export const cancelarPedido = painel.cancelarPedido;
 export const reembolsarPedido = painel.reembolsarPedido;
+/** Confirmar (equipa) ou propor preço e hora (gerente). Quem chama avisa o polling. */
+export const responderPedido = painel.responderPedido;
 /**
  * ⚠️ O número do polling. Quem o serve (a rota do painel, #39) põe-no em cache
  * com uma etiqueta, e cada ação que muda um pedido invalida-a (`revalidateTag`):
@@ -116,3 +161,16 @@ export const versaoPedidos = painel.versaoPedidos;
  * (#42) põe um pedido a `pago` (regra 4).
  */
 export const simularPedidoDeTeste = fonte.simularPedidoPago ?? null;
+
+// Fila interna, nunca uma ação pública. Os chamadores só a usam depois de gravar.
+export const emailsPendentes: FonteDeDados["emailsPendentes"] = opcoes => fonte.emailsPendentes(opcoes);
+export const reservarEmail: FonteDeDados["reservarEmail"] = (id, agora) => fonte.reservarEmail(id, agora);
+export const marcarEmailEnviado: FonteDeDados["marcarEmailEnviado"] = (reserva, agora) => fonte.marcarEmailEnviado(reserva, agora);
+export const registarFalhaEmail: FonteDeDados["registarFalhaEmail"] = (reserva, codigo, definitiva) => fonte.registarFalhaEmail(reserva, codigo, definitiva);
+export const pedidoDoEmail: FonteDeDados["pedidoDoEmail"] = id => fonte.pedidoDoEmail(id);
+
+/** O ecrã dos emails que não saíram (Loja › Emails que não saíram). Só a gerente: mostra destinatários. */
+export const emailsFalhados = async (limite: number, ctx: import("./tipos").ContextoPainel) => {
+  if (ctx.papel !== "gerente") return { ok: false, erro: "sem-permissao" } as const;
+  return { ok: true, valor: await fonte.emailsFalhados(limite) } as const;
+};

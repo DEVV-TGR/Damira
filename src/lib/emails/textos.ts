@@ -379,6 +379,10 @@ Para qualquer questão, entre em contacto connosco através do {telefoneCasa}.
     semPreco: "Sob orçamento",
     total: "Total: {valor}{indicativo}",
     totalConhecido: "Total: A confirmar",
+    // O desconto da loja (27/11): só aparece num pedido que o teve (`src/lib/desconto.ts`).
+    subtotal: "Subtotal: {subtotal}",
+    desconto: "Desconto ({percentagem}%): −{desconto}",
+    descontoAConfirmar: "Desconto de {percentagem}% aplicado ao total final",
     sufixoIndicativo: " (Valor indicativo)",
     mudancaHora: "Nova hora de levantamento: {depois} (em vez das {antes})",
     mudancaData: "Nova data de levantamento: {depois} (em vez de {antes})",
@@ -404,6 +408,9 @@ If you have any questions, please contact us on {telefoneCasa}.
     semPreco: "To be quoted",
     total: "Total: {valor}{indicativo}",
     totalConhecido: "Total: To be confirmed",
+    subtotal: "Subtotal: {subtotal}",
+    desconto: "Discount ({percentagem}%): −{desconto}",
+    descontoAConfirmar: "{percentagem}% discount applied to the final total",
     sufixoIndicativo: " (estimated amount)",
     mudancaHora: "New pick-up time: {depois} (instead of {antes})",
     mudancaData: "New pick-up date: {depois} (instead of {antes})",
@@ -421,6 +428,12 @@ export const TEXTOS_LOJA = {
   pretendida: " — pretendida",
   fimConfirmado: "Confirmado: o talão sai no balcão.",
   fimPorConfirmar: "Responde-se no painel, em «Por confirmar».",
+  // Só para os pedidos que ainda não ficam guardados (`soPorEmail`): nada os confirmou, e não há painel nem talão.
+  novo: "NOVO",
+  // O site está no ar em modo de teste até ao lançamento, e um cliente pode encomendar a sério:
+  // dizer à casa que «não corresponde a um pedido real» fazia-a ignorar um pedido verdadeiro.
+  testeSite: "⚠️ MODO DE TESTE no site — os prazos são de exemplo e não se cobrou nada. O pedido pode ser verdadeiro: confirme com o cliente.",
+  fimSoPorEmail: "Este pedido ainda não fica no painel nem sai talão: existe só neste email. Responder a este email chega ao cliente.",
   pagamento: "Na loja, ao levantar: {valor}{indicativo}",
   pagamentoIncompleto: "Na loja, ao levantar. Conhecido até agora: {valor}{indicativo} (sem preço: {semPrecos}).",
 } as const;

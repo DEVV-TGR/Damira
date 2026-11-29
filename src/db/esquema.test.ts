@@ -1,7 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { HorarioSemanal } from "@/lib/horarios";
-import { casa, codigosGerente, limites, produtos, sessoesPainel, variantes } from "./esquema";
+import { OPCOES_BOLO } from "@/data/bolos-personalizados";
+import { casa, codigosGerente, limites, opcoesBolo, produtos, sessoesPainel, variantes } from "./esquema";
 import { baseDeTeste, recusado } from "./teste";
 
 /**
@@ -21,7 +22,8 @@ const { db, cliente } = await baseDeTeste();
 afterAll(() => cliente.close());
 /* Os produtos apontam para uma categoria (#124): as que estes usam nascem com cada transação. */
 const COMECAR = `begin;
-  insert into categorias (id, nome_pt, posicao) values ('casa-doces', 'Doces', 0), ('festas', 'Kit Festas', 1), ('kits-bolo', 'Bolo e mesa decorada', 2);`;
+  insert into familias (id, nome_pt, posicao) values ('festas', 'Kit Festas', 0), ('kits-bolo', 'Bolo e mesa decorada', 1), ('da-ementa', 'Da carta', 3);
+  insert into categorias (id, nome_pt, posicao, familia_id) values ('casa-doces', 'Doces', 0, 'da-ementa'), ('festas', 'Kit Festas', 1, 'festas'), ('kits-bolo', 'Bolo e mesa decorada', 2, 'kits-bolo');`;
 beforeEach(() => cliente.exec(COMECAR));
 afterEach(() => cliente.exec("rollback"));
 
@@ -283,5 +285,48 @@ describe("a entrada no painel: cada regra recusa o que é para recusar", () => {
   it("limite: uma contagem negativa", async () => {
     const negativo = db.insert(limites).values({ chave: "pin:203.0.113.1", janela: HOJE, contagem: -1 });
     expect(await recusado(negativo)).toBe("limites_contagem");
+  });
+});
+
+describe("dias sem encomenda do produto", () => {
+  it("nascem vazios e guardam os intervalos sem mudar o produto", async () => {
+    await db.insert(produtos).values(NATA);
+    const [antes] = await db.select().from(produtos).where(eq(produtos.id, "nata"));
+    expect(antes.diasSemEncomenda).toEqual([]);
+    const intervalos = [{ de: "2026-12-23", ate: "2026-12-24" }];
+    await db.update(produtos).set({ diasSemEncomenda: intervalos }).where(eq(produtos.id, "nata"));
+    const [depois] = await db.select().from(produtos).where(eq(produtos.id, "nata"));
+    expect(depois.diasSemEncomenda).toEqual(intervalos);
+    expect(depois.nomePt).toBe(antes.nomePt);
+  });
+
+  it("recusa conteúdo que não seja uma lista", async () => {
+    await db.insert(produtos).values(NATA);
+    expect(await recusado(db.execute(sql`update produtos set dias_sem_encomenda = '{}'::jsonb where id = 'nata'`))).toBe("produtos_dias_sem_encomenda");
+  });
+});
+
+describe("as opções do bolo personalizado (#152)", () => {
+  const GRAVADAS_EM = new Date("2026-11-28T15:00:00Z");
+
+  it("a tabela nasce vazia: sem linha, valem as de partida (o PDF da casa)", async () => {
+    expect(await db.select().from(opcoesBolo)).toEqual([]);
+  });
+
+  it("guarda o objeto inteiro e devolve-o igual", async () => {
+    await db.insert(opcoesBolo).values({ opcoes: OPCOES_BOLO, gravadasEm: GRAVADAS_EM });
+    const [linha] = await db.select().from(opcoesBolo);
+    expect(linha).toEqual({ id: 1, opcoes: OPCOES_BOLO, gravadasEm: GRAVADAS_EM });
+  });
+
+  it("recusa uma segunda linha: as opções são uma só", async () => {
+    await db.insert(opcoesBolo).values({ opcoes: OPCOES_BOLO, gravadasEm: GRAVADAS_EM });
+    const segunda = db.insert(opcoesBolo).values({ id: 2, opcoes: OPCOES_BOLO, gravadasEm: GRAVADAS_EM });
+    expect(await recusado(segunda)).toBe("opcoes_bolo_uma_so");
+  });
+
+  it("recusa o que não seja um objeto", async () => {
+    const lista = db.execute(sql`insert into opcoes_bolo (opcoes, gravadas_em) values ('[]'::jsonb, now())`);
+    expect(await recusado(lista)).toBe("opcoes_bolo_objeto");
   });
 });

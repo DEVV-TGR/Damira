@@ -71,11 +71,23 @@ type Opcoes = {
   corpo: string;
   campos: Campos;
   partesLinhas: (paraLoja: boolean, comUnitario: boolean) => { nome: string; valor: string }[];
+  /** «Subtotal: …» e «Desconto (10%): −…», já preenchidos, em texto; vazio sem desconto. */
+  linhasDoDesconto: () => string[];
   blocos: (typeof BLOCOS)[keyof typeof BLOCOS];
   dados: DadosEmailPedido;
   casa: DadosCasa;
   lingua: "pt" | "en";
 };
+
+/**
+ * O aviso de modo de teste: o dos exemplos, ou — num pedido só por email, com o
+ * site em teste — o que diz que o pedido pode ser verdadeiro. Vive aqui e não
+ * nos modelos porque o texto e o HTML usam o mesmo, e os modelos importam este
+ * ficheiro.
+ */
+export function avisoDeTeste(dados: Pick<DadosEmailPedido, "soPorEmail">, blocos: { teste: string }): string {
+  return dados.soPorEmail ? TEXTOS_LOJA.testeSite : blocos.teste;
+}
 
 export function escaparHtml(texto: string): string {
   return texto.replace(/[&<>"']/g, (caracter) => ({
@@ -95,7 +107,7 @@ const ESTILO_ABERTURA = `margin:0 0 24px;font-family:${TITULOS};font-size:22px;l
 /** Um valor em euros não se parte a meio («15,60 / €»); um texto como «a fixar pela casa» pode. */
 const eDinheiro = (valor: string) => /^(€\s?)?[\d.,\s]+(\s?€)?$/.test(valor.trim());
 
-export function escreverHtmlEmail({ corpo, campos, partesLinhas, blocos, dados, casa, lingua }: Opcoes): string {
+export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasDoDesconto, blocos, dados, casa, lingua }: Opcoes): string {
   const ler = (chave: string) => {
     const campo = campos[chave];
     if (campo === undefined) throw new Error(`Marcador de email desconhecido: ${chave}`);
@@ -176,6 +188,17 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, blocos, dados, 
         + `<td align="right" class="caixa" style="${fio}text-align:right;${eDinheiro(valor) ? "white-space:nowrap;" : `font-size:14px;line-height:22px;color:${SUAVE};`}">${escaparHtml(valor)}</td></tr>`;
     }).join("");
     let rodapeTabela = "";
+    /* O desconto da loja, por cima do total ou do pagamento: o subtotal como as linhas, e o desconto a
+       tijolo, com o valor à direita. Sem desconto não há linhas, e a tabela fica como antes. */
+    const linhasDesconto = total ? linhasDoDesconto().map((linha, indice) => {
+      const corte = linha.lastIndexOf(": ");
+      const destaque = indice > 0 || corte < 0 ? `color:${TIJOLO};font-weight:bold;` : "";
+      if (corte < 0) {
+        return `<tr class="linha-desconto"><td colspan="2" class="caixa" style="${celula}${destaque}">${escaparHtml(linha)}</td></tr>`;
+      }
+      return `<tr class="linha-desconto"><td class="caixa" style="${celula}${destaque}">${escaparHtml(linha.slice(0, corte))}</td>`
+        + `<td align="right" class="caixa" style="${celula}text-align:right;white-space:nowrap;${destaque}">${escaparHtml(linha.slice(corte + 2))}</td></tr>`;
+    }).join("") : "";
     if (total) {
       const modelo = total === "{total}" ? (dados.faltamPrecos ? blocos.totalConhecido : blocos.total) : total;
       const partes = total === "{total}" ? modelo.split("{valor}") : [];
@@ -193,18 +216,18 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, blocos, dados, 
             : `<div style="font-weight:bold;">${[primeira, ...resto].join("<br>")}</div>`;
         })()}</td></tr>`;
     }
-    return tabela(`${cabeca}${corpoTabela}${rodapeTabela}`, `margin:0 0 24px;background-color:${FUNDO};border-radius:8px;`);
+    return tabela(`${cabeca}${corpoTabela}${linhasDesconto}${rodapeTabela}`, `margin:0 0 24px;background-color:${FUNDO};border-radius:8px;`);
   };
 
-  const botao = () => {
-    const endereco = ler("linkAceitar");
+  const botao = (marcador: "linkAceitar" | "linkPainel", rotulo: string) => {
+    const endereco = ler(marcador);
     // O endereço vai num atributo: além de escapar aspas, só aceitamos navegação HTTP(S).
-    if (!/^https?:\/\//i.test(endereco)) throw new Error("O link de aceitação tem de usar HTTP ou HTTPS.");
+    if (!/^https?:\/\//i.test(endereco)) throw new Error("O link do botão tem de usar HTTP ou HTTPS.");
     const url = escaparHtml(endereco);
     // Um botão «à prova de bala»: a cor está na célula, para o Outlook, que ignora o fundo de um <a>.
     return tabela(
       `<tr><td align="center" bgcolor="${TIJOLO}" style="background-color:${TIJOLO};border-radius:8px;">`
-        + `<a class="botao" href="${url}" style="display:block;padding:16px 24px;font-family:${TITULOS};font-size:17px;line-height:24px;font-weight:bold;color:${PAPEL};text-decoration:none;border-radius:8px;">${preencher(blocos.botaoAceitar)}</a></td></tr>`,
+        + `<a class="botao" href="${url}" style="display:block;padding:16px 24px;font-family:${TITULOS};font-size:17px;line-height:24px;font-weight:bold;color:${PAPEL};text-decoration:none;border-radius:8px;">${escaparHtml(rotulo)}</a></td></tr>`,
       "margin:0 0 12px;",
     ) + `<p style="margin:0 0 24px;font-size:13px;line-height:20px;overflow-wrap:anywhere;word-break:break-all;color:${SUAVE};"><a href="${url}" style="color:${SUAVE};">${url}</a></p>`;
   };
@@ -241,7 +264,8 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, blocos, dados, 
       if (indicePagamento >= 0) paragrafos[indicePagamento] = "";
       return pedido(marcadorLinhas[1], original.replace(marcadorLinhas[0], "").trim(), temTotal ? "{total}" : pagamento);
     }
-    if (original.includes("{linkAceitar}")) return botao();
+    if (original.includes("{linkAceitar}")) return botao("linkAceitar", blocos.botaoAceitar);
+    if (original === "{linkPainel}") return botao("linkPainel", "Abrir o pedido");
     if (original.includes("{levantamento}")) {
       const linhas = original.split("\n");
       const posicao = linhas.findIndex((linha) => linha.includes("{levantamento}"));
@@ -257,7 +281,7 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, blocos, dados, 
   }).join("");
 
   const faixaTeste = dados.modoDeTeste
-    ? `<tr><td align="center" style="padding:10px 24px;background-color:${TINTA};font-size:13px;line-height:20px;color:${PAPEL};border-radius:12px 12px 0 0;">${preencher(blocos.teste)}</td></tr>`
+    ? `<tr><td align="center" style="padding:10px 24px;background-color:${TINTA};font-size:13px;line-height:20px;color:${PAPEL};border-radius:12px 12px 0 0;">${preencher(avisoDeTeste(dados, blocos))}</td></tr>`
     : "";
   // Com a imagem bloqueada, o texto alternativo aparece no lugar dela: daí o estilo no próprio <img>.
   const topo = `<tr><td class="topo" align="center" bgcolor="${TIJOLO}" style="padding:32px 24px;background-color:${TIJOLO};${dados.modoDeTeste ? "" : "border-radius:12px 12px 0 0;"}">`

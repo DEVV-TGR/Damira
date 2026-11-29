@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { linhasDoCesto, normalizarCesto } from "@/lib/cesto";
 import { formatarCent } from "@/lib/preco";
 import { enviarCompra } from "./acoes";
-import { consultarVagas } from "../vagas";
+import { consultarCompra } from "../vagas";
 
 vi.mock("next-intl/server", async () => (await import("./traducoes-de-teste")).nextIntlDeTeste);
 
@@ -55,8 +55,11 @@ describe("enviarCompra: o email por secções, com os preços do servidor", () =
     const { corpo, registo } = await corpoDe({ linhas: JSON.stringify(adulterado) });
     expect(corpo).toContain(`- 1× Kit Premium (20 pessoas) — ${formatarCent(33500, "pt")}`);
     expect(corpo).toContain(`- 12× Bolo de Cenoura — ${formatarCent(3600, "pt")}`);
-    expect(corpo).toContain(`Estimativa: ${formatarCent(37100, "pt")}`);
-    expect(registo).toMatchObject({ totalCent: 37100, semPreco: 0, tipo: "outro", pessoas: 20, data: "2099-01-15" });
+    // O desconto da loja também sem base de dados: 371,00 € − 37,10 € = 333,90 €.
+    expect(corpo).toContain(`Subtotal: ${formatarCent(37100, "pt")}`);
+    expect(corpo).toContain(`Desconto (10%): −${formatarCent(3710, "pt")}`);
+    expect(corpo).toContain(`Estimativa: ${formatarCent(33390, "pt")}`);
+    expect(registo).toMatchObject({ totalCent: 33390, semPreco: 0, tipo: "outro", pessoas: 20, data: "2099-01-15" });
   });
 
   it("começa pela referência, e tem as secções todas, pela ordem", async () => {
@@ -144,12 +147,44 @@ describe("enviarCompra: o que não segue", () => {
 
 describe("enviarCompra: sem dados da cozinha, a hora é pretendida", () => {
   it("o calendário oferece as horas da loja, e o email diz que a hora é a confirmar", async () => {
-    const vagas = await consultarVagas(linhasDoCesto(CESTO));
+    const { vagas } = await consultarCompra(linhasDoCesto(CESTO));
     if (!vagas.ok) throw new Error("devia haver horas");
     expect(vagas.aConfirmar).toBe(true);
     const vaga = vagas.vagas[3];
-    const { corpo, registo } = await corpoDe({ levantamento: vaga.inicio, data: "" });
-    expect(corpo).toMatch(/LEVANTAMENTO NA LOJA\n.* \(hora de Lisboa\) — HORA PRETENDIDA, a confirmar com o cliente/);
+    const { corpo, registo, assunto } = await corpoDe({ levantamento: vaga.inicio, data: "" });
+    /* Com hora, o email é o modelo `criado-loja` (#137): por confirmar, porque a
+       hora é pretendida — e sem painel nem prazo, porque o pedido ainda não fica
+       guardado. */
+    expect(assunto).toMatch(new RegExp(`^Pedido ${registo.referencia} — POR CONFIRMAR · Cliente de Teste · `));
+    expect(corpo).toMatch(/LEVANTAMENTO NA LOJA\n.* \(hora de Lisboa\) — pretendida/);
+    expect(corpo).toContain("Este pedido ainda não fica no painel nem sai talão");
+    expect(corpo).not.toContain("Responde-se no painel");
+    expect(corpo).not.toContain("Responder até");
     expect(registo.data).toBe(vaga.data);
+  });
+
+  it("com chave, vai também o HTML com o logótipo embutido", async () => {
+    process.env.RESEND_API_KEY = "re_teste";
+    const enviado = vi.fn<(url: string, pedido: { body: string }) => Promise<Response>>(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", enviado);
+    const { vagas } = await consultarCompra(linhasDoCesto(CESTO));
+    if (!vagas.ok) throw new Error("devia haver horas");
+    expect((await enviar({ levantamento: vagas.vagas[3].inicio, data: "" })).estado).toBe("enviado");
+    const corpo = JSON.parse(enviado.mock.calls[0][1].body);
+    expect(corpo.html).toContain("cid:");
+    expect(corpo.attachments).toHaveLength(1);
+    expect(corpo.text).toContain("O QUE LEVA");
+    expect(corpo.subject).toContain("POR CONFIRMAR");
+  });
+
+  it("sem hora, vai o texto simples de antes e sem HTML", async () => {
+    process.env.RESEND_API_KEY = "re_teste";
+    const enviado = vi.fn<(url: string, pedido: { body: string }) => Promise<Response>>(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", enviado);
+    expect((await enviar()).estado).toBe("enviado");
+    const corpo = JSON.parse(enviado.mock.calls[0][1].body);
+    expect(corpo.html).toBeUndefined();
+    expect(corpo.attachments).toBeUndefined();
+    expect(corpo.text).toContain("hora a combinar com o cliente");
   });
 });

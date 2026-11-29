@@ -1,23 +1,25 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useMemo, useState } from "react";
+import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { cotarPedido } from "@/app/[locale]/encomendas/pedido/cotacao";
 import { enviarCompra, type Resultado } from "@/app/[locale]/encomendas/pedido/acoes";
-import { consultarVagas } from "@/app/[locale]/encomendas/vagas";
+import { consultarCompra } from "@/app/[locale]/encomendas/vagas";
 import { useConta } from "@/components/conta/ProvedorConta";
 import { pausaDaLoja } from "@/app/[locale]/encomendas/pedido/pausa";
 import { CampoTelefone } from "./CampoTelefone";
 import { linhasDoCesto, quantidadeEmTexto, totalDaLinha, type ItemCesto } from "@/lib/cesto";
-import type { ResultadoCotacao } from "@/lib/dados/tipos";
 import { itensGuardados } from "@/lib/historico";
 import { formatarCent } from "@/lib/preco";
-import type { ResultadoVagas, VagaDoCalendario } from "@/lib/vagas-servidor";
+import type { ConsultaCompra, VagaDoCalendario } from "@/lib/vagas-servidor";
+import { mostrarEnvioDoPedido } from "@/components/espera/PassagemPublica";
 import { CalendarioLevantamento } from "./CalendarioLevantamento";
 import { useCesto } from "./CestoProvider";
 import { useHistorico } from "./ProvedorHistorico";
+import { chaveDaCompra, concluirCompra } from "@/lib/chave-compra";
+import { apagarTentativa, guardarTentativa, lerTentativa, podeEsvaziarCesto, type TentativaCompra } from "@/lib/tentativa-compra";
+import { DetalhesDoBolo } from "./DetalhesDoBolo";
 
 /**
  * # A página de compra
@@ -27,13 +29,12 @@ import { useHistorico } from "./ProvedorHistorico";
  *
  * Três coisas que o servidor decide e o browser só mostra:
  *
- * - **o preço** — o total ao lado é o do servidor (`cotarPedido`), comparado
+ * - **o preço** — o total ao lado é o do servidor, comparado
  *   linha a linha com o que o cesto guardou: se mudou, diz-se antes de enviar;
- * - **as vagas** — o calendário pede-as ao servidor (`consultarVagas`) sempre
- *   que o cesto muda, e nunca vão para cache;
- * - **o pedido** — `enviarCompra` refaz o cesto, confirma a hora e escreve o
- *   email. Até ao Stripe (#38) o pedido acaba num email; com ele, o botão passa
- *   a «Pagar».
+ * - **as vagas** — a mesma consulta traz o preço e as vagas sempre que
+ *   o cesto muda, com a ocupação lida de novo;
+ * - **o pedido** — com BD, a fonte reserva a vaga e grava o pedido e os emails
+ *   por enviar; sem ela mantém-se o percurso provisório por email.
  *
  * ⚠️ **Um erro nunca esvazia o cesto nem apaga o que se escreveu**
  * (`robustez.md` › Erros): os campos guardam o que a pessoa escreveu entre
@@ -43,40 +44,88 @@ import { useHistorico } from "./ProvedorHistorico";
 const INICIAL: Resultado = { estado: "inicial" };
 const SEM_CESTO: ItemCesto[] = [];
 
-/** Pede ao servidor, de novo, sempre que a chave muda; esquece a resposta antiga. */
-function useDoServidor<T>(chave: string, ativo: boolean, pedir: (linhas: unknown) => Promise<T>) {
-  const [resposta, setResposta] = useState<{ chave: string; valor: T } | null>(null);
+function useConsultaCompra(chave: string, ativo: boolean, revisao: number) {
+  const [resposta, setResposta] = useState<{ chave: string; revisao: number; valor: ConsultaCompra | null } | null>(null);
   useEffect(() => {
     if (!ativo) return;
-    let actual = true;
-    pedir(JSON.parse(chave)).then((valor) => {
-      if (actual) setResposta({ chave, valor });
-    });
-    return () => {
-      actual = false;
+    let atual = true;
+    const guardar = (valor: ConsultaCompra | null) => {
+      if (atual) setResposta({ chave, revisao, valor });
     };
-  }, [chave, ativo, pedir]);
-  return resposta?.chave === chave ? resposta.valor : null;
+    void consultarCompra(JSON.parse(chave)).then(guardar, () => guardar(null));
+    return () => {
+      atual = false;
+    };
+  }, [chave, ativo, revisao]);
+  const desteCesto = ativo && resposta?.chave === chave ? resposta : null;
+  const destaRevisao = desteCesto?.revisao === revisao ? desteCesto : null;
+  return {
+    vagas: destaRevisao?.valor?.vagas ?? null,
+    cotacao: desteCesto?.valor?.cotacao ?? null,
+    falhaConsulta: destaRevisao?.valor === null,
+  };
 }
 
-export function Checkout({ locale, telefone }: { locale: Locale; telefone: string | null }) {
+export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale: Locale; telefone: string | null; comBaseDeDados?: boolean }) {
   const t = useTranslations("encomendas.compra");
   const tf = useTranslations("encomendas.formulario");
+  const td = useTranslations("desconto");
   const tc = useTranslations("encomendas.cesto");
   const tcal = useTranslations("encomendas.calendario");
   const id = useId();
   const contexto = useCesto();
+  const caminho = usePathname();
   const historico = useHistorico();
   const { utilizador } = useConta();
-  const [resultado, agir, aPendente] = useActionState(enviarCompra, INICIAL);
+  const tentativa = useRef<{ pessoa: string; chave: string } | null>(null);
+  const [envioPendente, setEnvioPendente] = useState<TentativaCompra | null>(null);
+  /* O envio em curso fica guardado logo no clique, mas o cartão de recuperação
+     só aparece quando a resposta se perdeu (ou depois de recarregar): durante um
+     envio normal a pessoa continua a ver o formulário, com o botão a enviar. */
+  const [aRecuperar, setARecuperar] = useState(false);
+  const [tentativaLida, setTentativaLida] = useState(false);
+  const [revisaoVagas, setRevisaoVagas] = useState(0);
+  const [resultado, agir, aPendente] = useActionState(async (anterior: Resultado, dados: FormData): Promise<Resultado> => {
+    try {
+      const resposta = await enviarCompra(anterior, dados);
+      const final = resposta.estado === "enviado" || (resposta.estado === "erro" && !resposta.repetirEnvio);
+      if (tentativa.current && final) {
+        try {
+          apagarTentativa(window.sessionStorage, tentativa.current.chave);
+          if (resposta.estado !== "erro") concluirCompra(window.sessionStorage, tentativa.current.pessoa, tentativa.current.chave);
+        } catch { /* O armazenamento pode estar bloqueado. */ }
+        /* Um pedido concluído não empresta a chave ao seguinte: reutilizá-la
+           devolvia este mesmo pedido em vez de criar o novo. */
+        if (resposta.estado !== "erro") tentativa.current = null;
+        if (resposta.estado === "erro") setEnvioPendente(null);
+      }
+      setARecuperar(!final && comBaseDeDados);
+      if (resposta.estado === "erro" && resposta.campos.data) setRevisaoVagas((antes) => antes + 1);
+      return resposta;
+    } catch {
+      // Uma resposta perdida preserva os campos e a chave para recuperar o mesmo pedido.
+      if (comBaseDeDados) setARecuperar(true);
+      return { estado: "erro", campos: { geral: tf("erros.falha-registo") }, repetirEnvio: true };
+    }
+  }, INICIAL);
+
+  function enviar(dados: FormData) {
+    mostrarEnvioDoPedido();
+    startTransition(() => agir(dados));
+  }
 
   const cesto = contexto?.cesto ?? SEM_CESTO;
   const pronto = contexto?.pronto ?? false;
   const comCesto = pronto && cesto.length > 0;
   const linhas = useMemo(() => JSON.stringify(linhasDoCesto(cesto)), [cesto]);
 
-  const vagas = useDoServidor<ResultadoVagas>(linhas, comCesto, consultarVagas);
-  const cotacao = useDoServidor<ResultadoCotacao>(linhas, comCesto, cotarPedido);
+  const { vagas, cotacao, falhaConsulta } = useConsultaCompra(linhas, comCesto, revisaoVagas);
+  /* ⚠️ **Com BD, uma hora «pretendida» não se pode gravar.** Sem a cozinha ou sem
+     o tempo de um produto, o calendário oferece as horas da loja a confirmar,
+     mas o `criarPedido` recusa-as (`indisponivel`): a pessoa escolhia, enviava e
+     ouvia sempre «essa hora já não está disponível». Diz-se logo que não se
+     marca online, com o telefone, e o botão fica desligado. */
+  const semHorasNaBd = comBaseDeDados && vagas?.ok === true && vagas.aConfirmar;
   const [escolhida, setEscolhida] = useState<VagaDoCalendario | null>(null);
   /* A loja em pausa (o balcão com a cozinha cheia): diz-se até quando, e o botão
      fica desligado. O servidor confirma outra vez ao enviar. */
@@ -103,6 +152,24 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
   const mudar = (nome: string) => (evento: { target: { value: string } }) =>
     setCampos((antes) => ({ ...antes, [nome]: evento.target.value }));
   const [autorizado, setAutorizado] = useState(false);
+  useEffect(() => {
+    if (!comBaseDeDados) return;
+    // Como no usePorPessoa: ler armazenamento depois da primeira pintura evita diferenças na hidratação.
+    const quadro = requestAnimationFrame(() => {
+      try {
+        const guardada = lerTentativa(window.sessionStorage);
+        if (guardada) {
+          tentativa.current = guardada;
+          setEnvioPendente(guardada);
+          setARecuperar(true);
+          setCampos(guardada.dados);
+          setAutorizado(guardada.dados.consentimento === "sim");
+        }
+      } catch { /* No modo privado a tentativa continua apenas em memória. */ }
+      setTentativaLida(true);
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [comBaseDeDados]);
   const escolhidaValida =
     escolhida && vagas?.ok && vagas.vagas.some((v) => v.inicio === escolhida.inicio && v.livre) ? escolhida : null;
 
@@ -120,21 +187,48 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
       tipo: registo.tipo,
       data: registo.data,
       pessoas: registo.pessoas,
-      itens: itensGuardados(cesto),
+      itens: itensGuardados(envioPendente?.itens ?? cesto),
       estimativaCent: registo.totalCent,
       semPreco: registo.semPreco,
     });
-    if (enviado) contexto?.esvaziar();
-  }, [registo, enviado, historico, cesto, contexto]);
+    if (enviado && (!envioPendente || podeEsvaziarCesto(envioPendente, cesto, utilizador?.id ?? "visitante"))) contexto?.esvaziar();
+  }, [registo, enviado, historico, cesto, contexto, envioPendente, utilizador?.id]);
 
   const erros = resultado.estado === "erro" ? resultado.campos : {};
+  const [primeiraConsultaTerminou, setPrimeiraConsultaTerminou] = useState(false);
+  const primeiraConsultaResolvida = pronto && (!comCesto || vagas !== null || falhaConsulta);
+  if (!primeiraConsultaTerminou && primeiraConsultaResolvida) {
+    setPrimeiraConsultaTerminou(true);
+  }
+  const esperaPelaPrimeiraConsulta = !primeiraConsultaTerminou && !primeiraConsultaResolvida;
 
   if (resultado.estado === "enviado" || resultado.estado === "sem-servico") {
     return <Enviado resultado={resultado} />;
   }
 
-  if (!pronto) {
-    return <div aria-busy className="h-96 animate-pulse rounded-2xl bg-tinta/5" />;
+  if (envioPendente && aRecuperar) {
+    return (
+      <div className="max-w-[40rem] rounded-2xl border border-tinta/15 p-8">
+        {aPendente && <span hidden className="etapa-espera-envio" />}
+        <h2 className="titulo-display titulo-gama">{tf("recuperar.titulo")}</h2>
+        <p className="mt-3 text-tinta-suave">{tf("recuperar.texto")}</p>
+        {erros.geral && <Erro>{erros.geral}</Erro>}
+        <button type="button" disabled={aPendente} className="premivel mt-6 min-h-14 rounded-full bg-tijolo px-7 text-sm font-semibold text-papel disabled:opacity-60" onClick={() => {
+          const dados = new FormData();
+          for (const [campo, valor] of Object.entries(envioPendente.dados)) dados.set(campo, valor);
+          dados.set("chaveIdempotencia", envioPendente.chave);
+          enviar(dados);
+        }}>{aPendente ? tf("aEnviar") : tf("recuperar.botao")}</button>
+      </div>
+    );
+  }
+
+  if (!pronto || (comBaseDeDados && !tentativaLida)) {
+    return (
+      <div aria-busy className="h-96 animate-pulse rounded-2xl bg-tinta/5">
+        {esperaPelaPrimeiraConsulta && <span hidden className="etapa-espera-compra" />}
+      </div>
+    );
   }
 
   if (!comCesto) {
@@ -153,7 +247,10 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
   }
 
   const cotadas = cotacao?.ok ? cotacao.cotacao.linhas : null;
+  /* Os três números são os do servidor: o subtotal, o desconto da loja e o total a
+     pagar, que é o que o pedido grava. O browser não faz conta nenhuma ao dinheiro. */
   const totalCent = cotacao?.ok ? cotacao.cotacao.totalCent : null;
+  const desconto = cotacao?.ok && cotacao.cotacao.descontoCent > 0 ? cotacao.cotacao : null;
   const semPreco = cotacao?.ok ? cotacao.cotacao.semPreco : cesto.filter((i) => i.precoCent === null).length;
 
   return (
@@ -161,16 +258,34 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
       onSubmit={(evento) => {
         evento.preventDefault();
         const dados = new FormData(evento.currentTarget);
-        startTransition(() => agir(dados));
+        const pessoa = utilizador?.id ?? "visitante";
+        let armazenamento: Storage | null = null;
+        try { armazenamento = window.sessionStorage; } catch { /* Pode estar bloqueado. */ }
+        const chave = chaveDaCompra(armazenamento, pessoa, tentativa.current?.pessoa === pessoa ? tentativa.current.chave : null);
+        tentativa.current = { pessoa, chave };
+        dados.set("chaveIdempotencia", chave);
+        if (comBaseDeDados) {
+          const pendente = { pessoa, chave, dados: Object.fromEntries(Array.from(dados.entries(), ([campo, valor]) => [campo, String(valor)])), itens: cesto };
+          setEnvioPendente(pendente);
+          guardarTentativa(armazenamento, pendente);
+        }
+        enviar(dados);
       }}
       className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-14">
+      {aPendente && <span hidden className="etapa-espera-envio" />}
       {/* ── O resumo: primeiro no telemóvel, ao lado e colado no computador ── */}
       <aside className="min-w-0 rounded-2xl border border-tinta/15 p-5 lg:sticky lg:top-24 lg:order-2">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="titulo-display titulo-gama">{t("resumo")}</h2>
-          <Link href="/encomendas" className="alvo-toque text-xs font-semibold uppercase tracking-widest text-tijolo underline underline-offset-4">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="cartao-cesto"
+            onClick={() => contexto?.definirCestoAbertoEm(caminho)}
+            className="alvo-toque cursor-pointer text-left text-xs font-semibold uppercase tracking-widest text-tijolo underline underline-offset-4"
+          >
             {t("alterar")}
-          </Link>
+          </button>
         </div>
         <ul className="mt-4 divide-y divide-tinta/10">
           {cesto.map((item, i) => {
@@ -190,6 +305,7 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
                     {agora === null ? tc("semPreco") : formatarCent(totalDaLinha(agora, item.quantidade), locale)}
                   </span>
                 </div>
+                <DetalhesDoBolo item={item} />
                 {item.notas && <p className="mt-1 whitespace-pre-line text-sm text-tinta-suave">{item.notas}</p>}
                 {mudou && (
                   <p className="mt-1 text-sm font-semibold text-tijolo">
@@ -204,19 +320,43 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
             );
           })}
         </ul>
+        {/* O desconto da loja, com os valores do servidor. Com artigos sob orçamento, o que se sabe já
+            vem descontado, e o resto leva o mesmo desconto quando a casa fixar o preço: diz-se isso,
+            para um bolo personalizado não parecer sem desconto. */}
+        {desconto && (
+          <div className="mt-2 grid gap-1 border-t border-tinta/15 pt-4 text-sm">
+            <p className="flex items-baseline justify-between gap-4">
+              <span>{td("subtotal")}</span>
+              <span className="tabular-nums">{formatarCent(desconto.subtotalCent, locale)}</span>
+            </p>
+            <p className="flex items-baseline justify-between gap-4 font-semibold text-tijolo">
+              <span>{td("linha", { n: desconto.descontoPercentagem })}</span>
+              <span className="tabular-nums">−{formatarCent(desconto.descontoCent, locale)}</span>
+            </p>
+          </div>
+        )}
+        {cotacao?.ok && cotacao.cotacao.descontoPercentagem > 0 && semPreco > 0 && (
+          <p className={`mt-2 text-sm font-semibold text-tijolo${desconto ? "" : " border-t border-tinta/15 pt-4"}`}>
+            {td("aplicadoNoFim", { n: cotacao.cotacao.descontoPercentagem })}
+          </p>
+        )}
         <p className="mt-2 flex items-baseline justify-between gap-4 border-t border-tinta/15 pt-4 font-semibold">
-          <span>{semPreco > 0 ? tc("aPartirDe") : tc("estimativa")}</span>
+          <span>{totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("estimativa")}</span>
           <span className="titulo-display text-2xl tabular-nums text-tijolo" aria-live="polite">
-            {totalCent === null ? "…" : formatarCent(totalCent, locale)}
+            {/* Só com artigos sob orçamento, «0,00 €» lia-se como um bolo de graça. */}
+            {totalCent === null ? "…" : totalCent === 0 && semPreco > 0 ? tc("semPreco") : formatarCent(totalCent, locale)}
           </span>
         </p>
-        <p className="mt-2 text-sm text-tinta-suave">{t("semPagamento")}</p>
+        {/* Com BD o pedido nasce confirmado (ou à espera da casa) e paga-se na
+            loja; o «confirmamos consigo o valor e a hora» só vale para o email. */}
+        <p className="mt-2 text-sm text-tinta-suave">{t(comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
         {erros.cesto && <Erro>{erros.cesto}</Erro>}
       </aside>
 
       <div className="grid min-w-0 gap-12 lg:order-1">
         {/* ── 1 · Quando levanta ───────────────────────────────────────── */}
         <section aria-labelledby={`${id}-quando`} className="grid gap-4">
+          {esperaPelaPrimeiraConsulta && !aPendente && <span hidden className="etapa-espera-compra" />}
           <h2 id={`${id}-quando`} className="titulo-display titulo-gama">
             <span className="text-tijolo">1</span> · {t("quando")}
           </h2>
@@ -226,14 +366,31 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
               eles (a casa ainda não os deu e o modo de teste está desligado), são
               as horas em que a loja abre, como hora **pretendida**, e o
               calendário di-lo — confirma-se com a pessoa. */}
-          {vagas === null ? (
+          {falhaConsulta ? (
+            <div role="alert" className="grid justify-items-start gap-3">
+              <p>{tcal("falhaConsulta")}</p>
+              <button type="button" className="min-h-11 underline" onClick={() => setRevisaoVagas(revisao => revisao + 1)}>
+                {tcal("repetirConsulta")}
+              </button>
+            </div>
+          ) : vagas === null ? (
             <p className="text-sm text-tinta-suave" aria-live="polite">
               {tcal("aCarregar")}
+            </p>
+          ) : semHorasNaBd ? (
+            <p className="rounded-2xl bg-papel px-5 py-4 text-sm text-tinta">
+              {t("semHorasBd")}{" "}
+              {telefone && (
+                <a href={`tel:${telefone.replace(/\s/g, "")}`} className="font-semibold underline underline-offset-4">
+                  {telefone}
+                </a>
+              )}
             </p>
           ) : vagas.ok ? (
             <div className="rounded-2xl border border-tinta/15">
               <CalendarioLevantamento
                 vagas={vagas.vagas}
+                diasSemEncomenda={vagas.diasSemEncomenda}
                 aConfirmar={vagas.aConfirmar}
                 escolhida={escolhidaValida?.inicio ?? null}
                 aoEscolher={setEscolhida}
@@ -347,7 +504,7 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
         {erros.geral && <Erro>{erros.geral}</Erro>}
         <button
           type="submit"
-          disabled={aPendente || pausa !== null}
+          disabled={aPendente || pausa !== null || semHorasNaBd}
           className="premivel flex min-h-14 items-center justify-center rounded-full bg-tijolo px-8 text-sm font-semibold uppercase tracking-widest text-papel disabled:opacity-60"
         >
           {aPendente ? tf("aEnviar") : tf("enviar")}
@@ -361,14 +518,22 @@ export function Checkout({ locale, telefone }: { locale: Locale; telefone: strin
 function Enviado({ resultado }: { resultado: Extract<Resultado, { estado: "enviado" | "sem-servico" }> }) {
   const tf = useTranslations("encomendas.formulario");
   const referencia = resultado.registo?.referencia;
+  /* Com o pedido guardado, o ecrã diz em que ficou, com as palavras da Andreia (24/11): confirmado
+     logo, ou em análise. Sem ele (o pedido ainda acaba num email), diz só que foi enviado.
+     ⚠️ Um envio repetido (a resposta perdeu-se) devolve o pedido como está agora: se a loja já o
+     cancelou ou propôs outra hora, dizer «confirmada» seria mentir — diz que já estava registado. */
+  const estadoPedido = resultado.estado === "enviado" ? resultado.estadoPedido : undefined;
+  const chave = estadoPedido === "confirmado" ? "recebido.confirmado"
+    : estadoPedido === "por-confirmar" ? "recebido.porConfirmar"
+    : estadoPedido ? "recebido.existente" : null;
 
   return (
     <div className="max-w-[40rem] rounded-2xl border border-tinta/15 p-8">
       <p className="titulo-display titulo-gama">
-        {resultado.estado === "enviado" ? tf("sucesso.titulo") : tf("semServico.titulo")}
+        {chave ? tf(`${chave}.titulo`) : resultado.estado === "enviado" ? tf("sucesso.titulo") : tf("semServico.titulo")}
       </p>
       <p className="mt-3 max-w-[52ch] text-tinta-suave">
-        {resultado.estado === "enviado" ? tf("sucesso.texto") : tf("semServico.texto")}
+        {chave ? tf(`${chave}.texto`) : resultado.estado === "enviado" ? tf("sucesso.texto") : tf("semServico.texto")}
       </p>
       {/* A referência é o que a pessoa pode precisar de dizer ao telefone: em
           grande, e a mesma que foi no assunto do email. */}

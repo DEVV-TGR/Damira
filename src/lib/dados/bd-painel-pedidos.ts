@@ -5,12 +5,24 @@ import { erroDoPostgres } from "@/db/erros";
 import { pedidos } from "@/db/esquema";
 import { validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { avisosDosPedidos, porDevolverCent } from "@/lib/painel";
+import { DESTINO_PEDIDOS } from "@/lib/pedidos";
 import { lerPedidos } from "./bd-pedidos";
-import { invalido, naoExiste, paraProcura, podeCancelar as podeCancelarPedido, REAGENDAVEIS } from "./regras";
+import {
+  invalido,
+  naoExiste,
+  paraProcura,
+  planearResposta,
+  podeCancelar as podeCancelarPedido,
+  podeResponder,
+  REAGENDAVEIS,
+} from "./regras";
 import {
   AVISOS_TRATAVEIS,
   EsquemaFiltroPedidos,
+  EsquemaResposta,
+  INICIATIVAS_CANCELAMENTO,
   type ConfiguracaoDaCasa,
+  type IniciativaCancelamento,
   type ContextoPainel,
   type FontePainel,
   type Pedido,
@@ -48,6 +60,7 @@ export type FontePedidosDoPainelBd = Pick<
   | "reagendarPedido"
   | "cancelarPedido"
   | "reembolsarPedido"
+  | "responderPedido"
 >;
 
 const CINCO_MINUTOS = 5 * 60_000;
@@ -55,8 +68,8 @@ const CINCO_MINUTOS = 5 * 60_000;
 /* O `podeCancelar` do `regras.ts`, no `WHERE`: a leitura de antes responde com o
    motivo, mas quem decide é a condição da instrução. */
 const podeCancelar = (agora: Date) => sql`(estado = 'pago'
-  or (modo_pagamento = 'na-loja' and estado in ('por-confirmar', 'a-aguardar-aceite', 'confirmado')))
-  and (estado <> 'por-confirmar' or expira_em > ${instante(agora)})`;
+  or (modo_pagamento not in ('total', 'sinal') and estado in ('por-confirmar', 'a-aguardar-aceite', 'confirmado')))
+  and (estado not in ('por-confirmar', 'a-aguardar-aceite') or expira_em > ${instante(agora)})`;
 
 /* Superior a qualquer dia de Lisboa, mudança de hora incluída. A conta exata do
    «hoje» é do `avisosDosPedidos`; aqui só se evita ler o arquivo inteiro. */
@@ -102,7 +115,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       with mudado as (
         update pedidos set ${mudanca}
         where id = ${id}::uuid and ${condicao}
-        returning id, levantamento_em
+        returning id, levantamento_em, cliente_email, modo_pagamento, confirmado_em, entrega_rua
       ),
       ${passos}
       versao as (
@@ -122,11 +135,12 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
   };
 
   /* Liberta a vaga de quem deixou de a ocupar. Nunca mexe no limite
-     (`base-de-dados.md` › Vagas e quantidades). */
+     (`base-de-dados.md` › Vagas e quantidades). ⚠️ Uma entrega nunca ocupou vaga
+     (`criarPedido`): descontá-la tirava a de outro pedido à mesma hora. */
   const descontarVaga = sql`
     descontada as (
       update vagas set ocupadas = vagas.ocupadas - 1
-      from mudado where vagas.inicio = mudado.levantamento_em
+      from mudado where vagas.inicio = mudado.levantamento_em and mudado.entrega_rua is null
       returning 1
     )`;
 
@@ -137,6 +151,54 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       insert into reembolsos (id, pedido_id, valor_cent, estado, pedido_em)
       select ${randomUUID()}, mudado.id, ${valorCent}::integer, 'pendente', ${instante(agora)}
       from mudado
+      returning 1
+    )`;
+
+  /* Muda a vaga de uma hora para outra, no mesmo `WITH` (`reagendarPedido`, `responderPedido`).
+     ⚠️ Quem decide a última vaga é o `CHECK`, e não a validação de antes. Uma entrega não
+     ocupa vaga, nem na hora de antes nem na nova. */
+  const moverVaga = (anterior: Date, novo: Date, limite: number | null) => [
+    sql`
+      a_antiga as (
+        update vagas set ocupadas = vagas.ocupadas - 1
+        where vagas.inicio = ${instante(anterior)} and exists (select 1 from mudado where mudado.entrega_rua is null)
+        returning 1
+      )`,
+    sql`
+      a_nova as (
+        insert into vagas (inicio, ocupadas, limite)
+        select ${instante(novo)}, 1, ${limite}::integer from mudado where mudado.entrega_rua is null
+        on conflict (inicio) do update
+          set ocupadas = vagas.ocupadas + 1, limite = excluded.limite
+        returning 1
+      )`,
+  ];
+
+  /* O email que a mudança deixa por enviar, na mesma instrução: um email nunca sai de uma mudança
+     que não ficou gravada (`base-de-dados.md` › Os emails por enviar). Quem envia é a fila (#119). */
+  const emailAoCliente = (modelo: string, agora: Date) => sql`
+    email_por_enviar as (
+      insert into emails_por_enviar (pedido_id, modelo, destinatario, criado_em)
+      select mudado.id, ${modelo}, mudado.cliente_email, ${instante(agora)} from mudado
+      returning 1
+    )`;
+
+  /* Os emails de uma decisão do painel sobre um pedido pago fora do site, na mesma instrução, como
+     o `emailAoCliente`. Fora do Stripe: os textos são os de quem ainda não pagou nada online («não
+     será necessário efetuar qualquer pagamento»), e o Stripe, que dorme, terá os seus. Numa
+     entrega, hoje, só se recusa um `por-confirmar` (#186, etapa 3), em que nada se pagou; cancelar
+     uma entrega com a transferência já recebida pede outro texto, e chega com a etapa 4. Cada par é o modelo e o
+     destinatário, em SQL, lidos do `mudado` — o modelo pode depender do pedido como ficou. */
+  const emailsNaLoja = (agora: Date, pares: [modelo: SQL, destinatario: SQL][]) => sql`
+    emails_na_loja as (
+      insert into emails_por_enviar (pedido_id, modelo, destinatario, criado_em)
+      ${sql.join(
+        pares.map(
+          ([modelo, destinatario]) =>
+            sql`select mudado.id, ${modelo}, ${destinatario}, ${instante(agora)} from mudado where mudado.modo_pagamento not in ('total', 'sinal')`,
+        ),
+        sql` union all `,
+      )}
       returning 1
     )`;
 
@@ -195,6 +257,8 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       if (!FORMATO_UUID.test(id)) return naoExiste;
       /* Pago na loja, o dinheiro entra no mesmo toque em que o pedido sai do
          balcão: não há falta a perguntar (`pedidos.md` › Os estados). */
+      /* ⚠️ `na-loja` de propósito: uma entrega só se dá por entregue com a transferência
+         recebida, e isso é a etapa 4 da #186. */
       const mudou = await mudar(
         sql`estado = 'entregue', entregue_em = ${instante(agora)}`,
         sql`((estado = 'pago' and (${faltaCobrada}::boolean or total_cent <= pago_online_cent))
@@ -216,7 +280,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       const limite = new Date(agora.getTime() - CINCO_MINUTOS);
       /* Volta ao estado de onde veio: `pago` no Stripe, `confirmado` na loja. */
       const mudou = await mudar(
-        sql`estado = case when modo_pagamento = 'na-loja' then 'confirmado' else 'pago' end, entregue_em = null`,
+        sql`estado = case when modo_pagamento in ('total', 'sinal') then 'pago' else 'confirmado' end, entregue_em = null`,
         sql`estado = 'entregue' and (${papel !== "funcionario"}::boolean or entregue_em >= ${instante(limite)})`,
         id,
       );
@@ -282,44 +346,34 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       const novo = typeof entrada === "string" ? new Date(entrada) : null;
       if (!novo || Number.isNaN(novo.getTime())) return recusar;
       const anterior = pedido.levantamentoEm;
-      const mesmaHora = novo.getTime() === anterior.getTime();
+      /* A mesma hora não é um reagendamento: nada a gravar, e um email «nova data» com a data de
+         sempre só confundia. Também deixava o `reagendado_em` mais novo do que um email de um
+         reagendamento verdadeiro ainda na fila, e o emissor saltava-o como ultrapassado. */
+      if (novo.getTime() === anterior.getTime()) return { ok: true, valor: pedido };
 
       /* Uma hora da loja, com vaga, no futuro: o motor do calendário, com o horário
-         da loja no lugar do da cozinha — a gerente sabe se a cozinha consegue. O
-         próprio pedido não conta para a ocupação da hora dele. */
+         da loja no lugar do da cozinha — a gerente sabe se a cozinha consegue. */
       const casa = await leituras.configuracao(ctx);
-      const ocupadas = (await leituras.ocupacao(novo, novo)).map((o) =>
-        mesmaHora ? { ...o, pedidos: o.pedidos - 1 } : o,
-      );
+      const ocupadas = await leituras.ocupacao(novo, novo);
       const validacao = validarLevantamento([], novo, agora, { ...casa, cozinha: casa.loja }, ocupadas);
       if (!validacao.ok) return recusar;
 
       /* ⚠️ `levantamento_em = anterior` na condição: outro aparelho que o tenha
-         movido primeiro não pode ver a vaga errada descontada. */
+         movido primeiro não pode ver a vaga errada descontada. O `reagendado_de` lê o
+         `levantamento_em` de antes da instrução (é assim o `UPDATE` do Postgres), que a condição
+         garante ser o `anterior`. */
       const condicao = sql`estado in ('pago', 'confirmado') and levantamento_em = ${instante(anterior)}`;
-      const mudanca = sql`levantamento_em = ${instante(novo)}, reagendado_em = ${instante(agora)}`;
+      const mudanca = sql`levantamento_em = ${instante(novo)}, reagendado_de = levantamento_em,
+                          reagendado_em = ${instante(agora)}`;
       try {
-        /* A vaga é a mesma: nada a mover, e duas escritas na mesma linha na mesma
-           instrução são recusadas pelo Postgres. */
-        const mudou = mesmaHora
-          ? await mudar(mudanca, condicao, id)
-          : await mudar(mudanca, condicao, id, [
-              sql`
-                a_antiga as (
-                  update vagas set ocupadas = vagas.ocupadas - 1
-                  where vagas.inicio = ${instante(anterior)} and exists (select 1 from mudado)
-                  returning 1
-                )`,
-              /* Quem decide a última vaga é o `CHECK`, e não a validação de cima. */
-              sql`
-                a_nova as (
-                  insert into vagas (inicio, ocupadas, limite)
-                  select ${instante(novo)}, 1, ${casa.limitePorVaga}::integer from mudado
-                  on conflict (inicio) do update
-                    set ocupadas = vagas.ocupadas + 1, limite = excluded.limite
-                  returning 1
-                )`,
-            ]);
+        const mudou = await mudar(mudanca, condicao, id, [
+          ...moverVaga(anterior, novo, casa.limitePorVaga),
+          /* O T09 ao cliente e o aviso à loja: o talão da hora antiga já não vale. */
+          emailsNaLoja(agora, [
+            [sql`'reagendado-cliente'`, sql`mudado.cliente_email`],
+            [sql`'reagendado-loja'`, sql`${DESTINO_PEDIDOS}`],
+          ]),
+        ]);
         return mudou ? depoisDeMudar(id) : { ok: false, erro: "estado-mudou" };
       } catch (erro) {
         if (erroDoPostgres(erro).constraint === "vagas_no_limite") return recusar;
@@ -327,7 +381,11 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       }
     },
 
-    async cancelarPedido(id, reembolsoCent, { agora }) {
+    async cancelarPedido(id, reembolsoCent, iniciativa, { agora }) {
+      if (!INICIATIVAS_CANCELAMENTO.includes(iniciativa as IniciativaCancelamento)) {
+        return { ok: false, erro: "dados-invalidos", campos: ["iniciativa"] };
+      }
+      const de = iniciativa as IniciativaCancelamento;
       const pedido = await lerUm(id);
       if (!pedido) return naoExiste;
       if (!podeCancelarPedido(pedido, agora)) return { ok: false, erro: "estado-mudou" };
@@ -335,17 +393,111 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       const recusar: ResultadoPainel<Pedido> = { ok: false, erro: "dados-invalidos", campos: ["reembolsoCent"] };
       if (!centValido(reembolsoCent, porDevolverCent(pedido), true)) return recusar;
 
+      /* ⚠️ Recusa ou cancelamento decide-o o pedido **como a instrução o encontra**, e não a leitura
+         de antes: o balcão pode tê-lo confirmado entretanto, e então já é o T12 e não o T16. É a
+         mesma conta do `eRecusa`, em SQL. */
+      const modelo = de === "gerente"
+        ? sql`case when mudado.confirmado_em is null then 'recusado-cliente' else 'cancelado-cliente' end`
+        : sql`'cancelado-cliente'`;
       try {
         const mudou = await mudar(
-          sql`estado = 'cancelado', cancelado_em = ${instante(agora)}, cancelado_por = 'gerente',
+          sql`estado = 'cancelado', cancelado_em = ${instante(agora)}, cancelado_por = ${de},
               reembolso_reservado_cent = reembolso_reservado_cent + ${reembolsoCent}::integer`,
           podeCancelar(agora),
           id,
-          [descontarVaga, ...(reembolsoCent > 0 ? [novoReembolso(reembolsoCent, agora)] : [])],
+          [
+            descontarVaga,
+            ...(reembolsoCent > 0 ? [novoReembolso(reembolsoCent, agora)] : []),
+            emailsNaLoja(agora, [[modelo, sql`mudado.cliente_email`]]),
+          ],
         );
         return mudou ? depoisDeMudar(id) : { ok: false, erro: "estado-mudou" };
       } catch (erro) {
         if (passouDoPago(erro)) return recusar;
+        throw erro;
+      }
+    },
+
+    async responderPedido(id, entrada, ctx) {
+      const { agora, papel } = ctx;
+      const pedido = await lerUm(id);
+      if (!pedido) return naoExiste;
+      if (!podeResponder(pedido, agora)) return { ok: false, erro: "estado-mudou" };
+      const lido = EsquemaResposta.safeParse(entrada);
+      if (!lido.success) return invalido(lido.error);
+      const recusarHora: ResultadoPainel<Pedido> = { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
+      const novo = lido.data.levantamentoEm === null ? null : new Date(lido.data.levantamentoEm);
+      if (novo && Number.isNaN(novo.getTime())) return recusarHora;
+      const planeado = planearResposta(pedido, { precos: lido.data.precos, levantamentoEm: novo }, papel, agora);
+      if (!planeado.ok) return planeado;
+      const { plano } = planeado;
+      const mudaHora = plano.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime();
+
+      const casa = await leituras.configuracao(ctx);
+      if (mudaHora) {
+        /* A hora nova, como no reagendar: da loja, com vaga, no futuro. */
+        const ocupadas = await leituras.ocupacao(plano.levantamentoEm, plano.levantamentoEm);
+        const validacao = validarLevantamento([], plano.levantamentoEm, agora, { ...casa, cozinha: casa.loja }, ocupadas);
+        if (!validacao.ok) return recusarHora;
+      }
+
+      /* ⚠️ Condicional ao pedido estar como foi lido — estado, versão e hora —, e ainda à espera:
+         outro aparelho que tenha respondido primeiro não pode ver a resposta duas vezes. */
+      /* `na-loja` de propósito, como no `podeResponder`: o orçamento de uma entrega é a etapa 4. */
+      const condicao = sql`modo_pagamento = 'na-loja'
+        and estado = ${pedido.estado}
+        and proposta_versao = ${pedido.propostaVersao}::integer
+        and levantamento_em = ${instante(pedido.levantamentoEm)}
+        and estado in ('por-confirmar', 'a-aguardar-aceite') and expira_em > ${instante(agora)}`;
+
+      try {
+        if (plano.tipo === "confirmar") {
+          const mudou = await mudar(
+            sql`estado = 'confirmado', confirmado_em = ${instante(agora)}`,
+            condicao,
+            id,
+            [emailAoCliente("confirmado-cliente", agora)],
+          );
+          return mudou ? depoisDeMudar(id) : { ok: false, erro: "estado-mudou" };
+        }
+
+        const fixadas = plano.fixadas.map((posicao) => {
+          const linha = plano.linhas[posicao];
+          return sql`(${posicao}::integer, ${linha.precoUnitarioCent}::integer, ${linha.totalCent}::integer)`;
+        });
+        const efeitos = [
+          ...(fixadas.length > 0
+            ? [
+                sql`
+                  linhas_fixadas as (
+                    update linhas_pedido
+                    set preco_unitario_cent = v.preco, total_cent = v.total, preco_da_proposta = true
+                    from (values ${sql.join(fixadas, sql`, `)}) as v(posicao, preco, total)
+                    where linhas_pedido.pedido_id = ${id}::uuid and linhas_pedido.posicao = v.posicao
+                      and exists (select 1 from mudado)
+                    returning 1
+                  )`,
+              ]
+            : []),
+          ...(mudaHora ? moverVaga(pedido.levantamentoEm, plano.levantamentoEm, casa.limitePorVaga) : []),
+          emailAoCliente("resposta-cliente", agora),
+        ];
+        const mudou = await mudar(
+          sql`estado = 'a-aguardar-aceite',
+              total_cent = ${plano.totalCent}::integer,
+              desconto_cent = ${plano.descontoCent}::integer,
+              levantamento_em = ${instante(plano.levantamentoEm)},
+              levantamento_anterior_em = ${plano.levantamentoAnteriorEm ? instante(plano.levantamentoAnteriorEm) : sql`null`},
+              proposta_versao = proposta_versao + 1,
+              proposta_em = ${instante(agora)},
+              expira_em = ${instante(plano.expiraEm!)}`,
+          condicao,
+          id,
+          efeitos,
+        );
+        return mudou ? depoisDeMudar(id) : { ok: false, erro: "estado-mudou" };
+      } catch (erro) {
+        if (erroDoPostgres(erro).constraint === "vagas_no_limite") return recusarHora;
         throw erro;
       }
     },

@@ -10,9 +10,10 @@ import { enGB, pt } from "date-fns/locale";
 import type { Locale } from "@/i18n/routing";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
+import { urlDosEmails } from "./endereco";
 import { telefoneArrumado } from "@/lib/telefone";
 import { BLOCOS, NOME_REMETENTE, TEXTOS_EN, TEXTOS_LOJA, TEXTOS_PT, type ModeloCliente, type TextoModelo } from "./textos";
-import { escreverHtmlEmail } from "./html";
+import { avisoDeTeste, escreverHtmlEmail } from "./html";
 import type { DadosCasa, DadosEmailPedido, ModeloEmail } from "./tipos";
 
 export function escreverEmail(
@@ -91,6 +92,7 @@ export function escreverEmail(
     expiraCurta: () => dataCurta(obrigatorio(dados.expiraEm, "expiraEm")),
     aceite: () => data(obrigatorio(dados.aceiteEm, "aceiteEm")),
     reagendado: () => data(obrigatorio(dados.reagendadoEm, "reagendadoEm")),
+    linkPainel: () => `${urlDosEmails()}/painel?pedido=${encodeURIComponent(obrigatorio(dados.pedidoId, "pedidoId"))}`,
     linkAceitar: () => obrigatorio(dados.linkAceitar, "linkAceitar"),
     linhas: () => linhas(false, false),
     linhasLoja: () => linhas(true, true),
@@ -100,13 +102,21 @@ export function escreverEmail(
     indicativo,
     semPrecos: () => dados.linhas.filter((linha) => linha.totalCent === null)
       .map((linha) => nomeLinha(linha)).join(", "),
-    estado: dados.estado === "confirmado" ? TEXTOS_LOJA.confirmado : TEXTOS_LOJA.porConfirmar,
-    estadoAssunto: () => dados.estado === "confirmado" ? TEXTOS_LOJA.confirmado : preencher(TEXTOS_LOJA.porConfirmarAte),
-    levantamentoAssunto: dados.estado === "confirmado" ? ` · ${dataCurta(dados.levantamentoEm)}` : "",
-    avisoPrazo: () => dados.estado === "por-confirmar" ? `\n${preencher(TEXTOS_LOJA.avisoPrazo)}` : "",
+    // Sem o pedido guardado (`soPorEmail`) não há prazo, nem painel, nem talão, e nada o confirmou: o
+    // assunto leva sempre a data, que é o que a casa procura, e o fim diz como se responde hoje.
+    estado: dados.estado === "confirmado" ? (dados.soPorEmail ? TEXTOS_LOJA.novo : TEXTOS_LOJA.confirmado) : TEXTOS_LOJA.porConfirmar,
+    estadoAssunto: () => dados.estado === "confirmado"
+      ? (dados.soPorEmail ? TEXTOS_LOJA.novo : TEXTOS_LOJA.confirmado)
+      : dados.soPorEmail ? TEXTOS_LOJA.porConfirmar : preencher(TEXTOS_LOJA.porConfirmarAte),
+    levantamentoAssunto: dados.estado === "confirmado" || dados.soPorEmail ? ` · ${dataCurta(dados.levantamentoEm)}` : "",
+    avisoPrazo: () => dados.estado === "por-confirmar" && !dados.soPorEmail ? `\n${preencher(TEXTOS_LOJA.avisoPrazo)}` : "",
     pretendida: dados.estado === "por-confirmar" ? TEXTOS_LOJA.pretendida : "",
-    fimLoja: dados.estado === "confirmado" ? TEXTOS_LOJA.fimConfirmado : TEXTOS_LOJA.fimPorConfirmar,
-    pagamentoLoja: () => preencher(dados.faltamPrecos ? TEXTOS_LOJA.pagamentoIncompleto : TEXTOS_LOJA.pagamento),
+    fimLoja: dados.soPorEmail ? TEXTOS_LOJA.fimSoPorEmail
+      : dados.estado === "confirmado" ? TEXTOS_LOJA.fimConfirmado : TEXTOS_LOJA.fimPorConfirmar,
+    pagamentoLoja: () => [
+      ...linhasDoDesconto(),
+      preencher(dados.faltamPrecos ? TEXTOS_LOJA.pagamentoIncompleto : TEXTOS_LOJA.pagamento),
+    ].join("\n"),
     saudacao: () => preencher(blocos.saudacao),
     pagar: blocos.pagar,
     fila: blocos.fila,
@@ -115,7 +125,10 @@ export function escreverEmail(
     assinatura: () => preencher(blocos.assinatura),
     nomeRemetente: NOME_REMETENTE,
     blocoIndicativo: temAoQuilo ? `\n\n${blocos.indicativo}` : "",
-    total: () => preencher(dados.faltamPrecos ? blocos.totalConhecido : blocos.total),
+    total: () => [...linhasDoDesconto(), preencher(dados.faltamPrecos ? blocos.totalConhecido : blocos.total)].join("\n"),
+    subtotal: () => dinheiro(dados.totalCent + (dados.descontoCent ?? 0)),
+    desconto: () => dinheiro(dados.descontoCent ?? 0),
+    percentagem: String(dados.descontoPercentagem ?? 0),
     mudancas: () => {
       const precos = dados.linhas.filter((linha) => linha.fixadoAgora).map((linha) =>
         `${nomeLinha(linha)}: ${linha.totalCent === null ? blocos.semPreco : dinheiro(linha.totalCent)}`);
@@ -127,6 +140,16 @@ export function escreverEmail(
       return precos.join("\n");
     },
   };
+  /**
+   * O desconto da loja, por cima do total: «Subtotal» e «Desconto (10%): −…», só num pedido que
+   * o teve. Com preços por fixar não há subtotal que valha: diz-se só que se aplica ao total final.
+   */
+  function linhasDoDesconto(): string[] {
+    if (!(dados.descontoPercentagem ?? 0)) return [];
+    if (dados.faltamPrecos) return [preencher(blocos.descontoAConfirmar)];
+    if (!(dados.descontoCent ?? 0)) return [];
+    return [preencher(blocos.subtotal), preencher(blocos.desconto)];
+  }
   function preencher(texto: string, adicionais: Partial<Record<string, string>> = {}): string {
     // Uma só passagem: um nome ou uma observação com chavetas nunca vira um marcador.
     return texto.replace(/\{(\w+)\}/g, (_, chave: string) => {
@@ -135,12 +158,17 @@ export function escreverEmail(
       return typeof valor === "function" ? valor() : valor;
     });
   }
-  const corpo = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "gerente"
+  const corpoModelo = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "gerente"
     ? (textos.corpoGerente ?? textos.corpo) : textos.corpo;
+  // A encomenda que existe apenas por email não tem detalhe no painel.
+  const corpo = loja && dados.pedidoId && !dados.soPorEmail
+    ? `${corpoModelo}\n\n{linkPainel}`
+    : corpoModelo;
   const texto = preencher(corpo);
   return {
-    assunto: `${dados.modoDeTeste ? "[TESTE] " : ""}${preencher(textos.assunto)}`,
-    texto: `${dados.modoDeTeste ? `${blocos.teste}\n\n` : ""}${texto}`,
-    html: escreverHtmlEmail({ corpo, campos, partesLinhas, blocos, dados, casa, lingua }),
+    // Num pedido só por email (o site em modo de teste) o assunto fica sem «[TESTE]»: pode ser verdadeiro.
+    assunto: `${dados.modoDeTeste && !dados.soPorEmail ? "[TESTE] " : ""}${preencher(textos.assunto)}`,
+    texto: `${dados.modoDeTeste ? `${avisoDeTeste(dados, blocos)}\n\n` : ""}${texto}`,
+    html: escreverHtmlEmail({ corpo, campos, partesLinhas, linhasDoDesconto, blocos, dados, casa, lingua }),
   };
 }

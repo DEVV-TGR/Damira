@@ -10,16 +10,25 @@ um estado que os pagamentos não sabem que existe.
 > (25/11/2026, #132 e #133). A entrada verdadeira do painel está ligada à base de dados.
 > A fonte já cria levantamentos `confirmado` ou `por-confirmar`, a pagar na loja,
 > e expira os pedidos sem resposta às 48 horas, nas leituras da ocupação e na
-> criação de pedidos. **A compra continua a acabar num email à casa**: ainda não
-> chama essa fonte. A fonte do painel já entrega, desfaz, cancela e muda a hora
-> dos confirmados, e mostra os avisos de dia fechado e possível duplicado. O
-> cancelamento ainda grava sempre iniciativa da gerente: falta o parâmetro do
-> contrato para distinguir a iniciativa do cliente. O reagendamento ainda só
-> grava a nova hora e `reagendadoEm`: faltam o registo do acordo, o aviso ao
-> cliente e o talão de alteração. Estas peças continuam necessárias antes do
-> uso real destes fluxos. Faltam os ecrãs do balcão para estes estados (#125), o aceite por
-> link, as entregas e os emails automáticos; a expiração sem visitas e os
-> lembretes também precisam de implementação. Os pontos marcados «(em aberto:
+> criação de pedidos. Os dois emails de criação ficam na fila, no mesmo lote
+> que o pedido, as linhas e a vaga, e o emissor (#141) envia-os depois de a
+> escrita ficar gravada: a compra, o aceite e a recusa da proposta e as decisões
+> do painel e do balcão chamam o `enviarDepois()` (#119).
+> **Com `DATABASE_URL`, a compra já chama essa fonte** e devolve a referência e
+> o total gravados. Sem base de dados, mantém o percurso provisório por email.
+> A fonte do painel já entrega, desfaz, cancela e muda a hora
+> dos confirmados, e mostra os avisos de dia fechado e possível duplicado. Desde
+> 28/11 (ponto 5) o cancelamento recebe a iniciativa (`cliente` ou `gerente`) e
+> grava na mesma instrução o email ao cliente — o T11, o T12, ou o T16 quando a
+> casa recusa um pedido que nunca confirmou —, e o reagendamento guarda a hora de
+> antes (`reagendadoDe`, migração `0015`) e grava o T09 e o aviso à loja. Falta a
+> interface perguntar a iniciativa e mostrar o «Recusar» (Gonçalo), e o talão de
+> alteração (#47). O aceite da proposta por link existe desde o #139. O
+> balcão já mostra os `confirmado` e confirma os `por-confirmar` tal como estão
+> (#125); faltam a transferência recebida e o cancelar por falta de pagamento das
+> entregas, e as próprias entregas. Os lembretes à loja, a expiração e as
+> tentativas sem visitas correm na tarefa horária (#149, passo 4 de 28/11), que
+> continua desligada até ao PR de ativação. Os pontos marcados «(em aberto:
 > ver n.º X)» continuam por decidir — estão no fim, com a proposta e quem decide.
 
 ## A política da casa manda
@@ -83,7 +92,7 @@ dados.
 | `a-aguardar-aceite` | a casa respondeu com preço ou hora que o cliente ainda não viu, e espera que ele aceite | a gerente, ao responder | sim, como «à espera do cliente» | não |
 | `confirmado` | a casa vai fazê-lo | servidor, ao criar (sem nada a confirmar); a equipa, ao confirmar um «sim» sem nada novo; o aceite do cliente | sim | sim, uma vez |
 | `entregue` | o cliente levantou e pagou na loja; ou a entrega foi feita | balcão, com um toque | sim, no arquivo | não |
-| `expirado` | a casa não respondeu até `expiraEm`; ou, se aprovado o n.º 2, o cliente não aceitou a resposta a tempo | servidor (ver «Expirar às 48 horas» e «O aceite do cliente») | sim, à parte dos cancelados | não |
+| `expirado` | a casa não respondeu até `expiraEm` (48 h); ou o cliente não aceitou a proposta nas 24 h (decidido a 25/11, n.º 2) | servidor (ver «Expirar às 48 horas» e «O aceite do cliente») | sim, à parte dos cancelados | não |
 | `cancelado` | a casa recusou ou cancelou, ou o cliente desistiu ou cancelou por contacto | a gerente; ou qualquer pessoa da equipa, numa entrega por falta de pagamento (ver «Desistir, cancelar e alterar») | sim, riscado | talão de cancelamento, se o pedido já tinha talão |
 
 Transições permitidas — **e mais nenhuma**, salvo a proposta explicitamente
@@ -100,8 +109,8 @@ marcada como ainda não ativa:
   hora mudada. Dá-a a gerente (ver «O aceite do cliente»)
 - `a-aguardar-aceite → confirmado` — o cliente aceita; grava `aceiteEm`
 - `por-confirmar → expirado` — o servidor, a partir de `expiraEm`
-- **Proposta, ainda não ativa:** `a-aguardar-aceite → expirado`, com causa
-  `sem-aceite-do-cliente`. A transição e o prazo dependem da decisão do n.º 2.
+- `a-aguardar-aceite → expirado`, com causa `sem-aceite-do-cliente` — o
+  servidor, passadas as 24 h da proposta (decidido pela Andreia a 25/11, n.º 2).
 - `por-confirmar → cancelado` e `a-aguardar-aceite → cancelado` — a casa recusa
   ou retira a resposta; ou o cliente desiste, por contacto, registado pela
   gerente
@@ -114,11 +123,11 @@ marcada como ainda não ativa:
   orçamento e o aceite»)
 
 ⚠️ **`expirado` e `cancelado` não se confundem** (pedido da Andreia). Um pedido
-que expirou ficou sem resposta **da casa**, ou, se aprovado o n.º 2, sem aceite do
-cliente depois da resposta; um cancelado pelo cliente foi decisão **dele**. São causas
+que expirou ficou sem resposta **da casa**, ou sem aceite do cliente depois da
+resposta; um cancelado pelo cliente foi decisão **dele**. São causas
 diferentes, e o painel mostra-as separadas. O pedido guarda a causa da
 expiração (`causaExpiracao`): `sem-resposta-da-casa`; a causa
-`sem-aceite-do-cliente` é proposta do n.º 2;
+`sem-aceite-do-cliente`, a da proposta que passou as 24 h;
 `sem-pagamento` é a do pagamento online, e dorme.
 
 ⚠️ **`entregue` quer dizer «levantou e pagou»** num levantamento. Sem pagamento
@@ -245,7 +254,11 @@ em **horas corridas**. Decidido a 11/11 como se faz:
 - **Há lembretes à casa e aviso de expiração ao cliente sem depender de uma
   visita ao site.** Cada lembrete sai uma vez por pedido; o email de expiração
   sai uma vez por transição, mesmo que a limpeza encontre o mesmo pedido.
-  A cadência e o mecanismo são propostas a rever (n.º 11).
+  **Lembretes às 24 h e às 40 h de espera** (horas corridas desde `criadoEm`,
+  decidido pelo Tomás a 28/11, n.º 11), gravados pela tarefa horária
+  (`prepararTarefaHoraria`, em `bd-pedidos.ts`), que também corre a limpeza.
+  Uma tarefa atrasada não manda dois de seguida: passadas as 40 h sem nenhum,
+  sai só o das 40 h. Nunca depois de `expiraEm` — aí o aviso certo é o T10.
 
 ⚠️ **As 48 h e os lembretes só se aplicam à espera da resposta da casa.** Um
 `a-aguardar-aceite` já teve resposta. Estes avisos não cobram pagamentos, nem
@@ -277,8 +290,9 @@ Decidido a 11/11:
 - **A aceitação fica registada** no pedido (`aceiteEm`).
 - O orçamento fixa dinheiro, por isso **é da gerente**.
 - Responder com um orçamento **é a resposta da casa**: as 48 h do §1 deixam de
-  correr, e o pedido passa a `a-aguardar-aceite`. Quanto tempo o cliente tem
-  para aceitar: (em aberto: ver n.º 2).
+  correr, e o pedido passa a `a-aguardar-aceite`. **O cliente tem 24 horas para
+  aceitar** (decidido pela Andreia a 25/11): a proposta grava-as no `expiraEm`,
+  e uma proposta revista começa outra vez as 24 horas.
 
 ⚠️ **Abrir o link não aceita nada.** Os filtros de correio abrem os links dos
 emails sozinhos. O link mostra o orçamento; aceitar é um botão na página. O acesso usa uma
@@ -351,12 +365,20 @@ O estado fica entre `por-confirmar` e `confirmado`:
   casa».
 - **A tarefa das 48 h não lhe toca:** a casa já respondeu, e os lembretes são
   para a casa.
-- **Desistir é sem custos** (§4): o cliente liga, e a gerente regista
-  `a-aguardar-aceite → cancelado`, com `canceladoPor = cliente`.
+- **Desistir é sem custos** (§4): o cliente **recusa na própria página do link**
+  (decidido a 24/11, o T13 da Andreia), ou liga, e a gerente regista
+  `a-aguardar-aceite → cancelado`, com `canceladoPor = cliente`. A recusa pela
+  página pede uma segunda confirmação e liberta a vaga.
+- **A gerente responde no painel** (#126, passo 2): no detalhe de um pedido que
+  espera pela casa, confirma, ou fixa o preço das linhas sem preço e propõe outra
+  hora. Pode rever a proposta; a versão sobe e o link antigo deixa de aceitar. O
+  link (`/pedido/proposta/<referência>/<versão>-<assinatura>`) aparece no painel,
+  para o mandar à mão enquanto os emails não saem sozinhos.
 
-⚠️ **A expiração por falta de aceite e o prazo são propostas** (n.º 2), não
-regras em vigor. Até serem aprovadas, nada passa um `a-aguardar-aceite` a
-`expirado`: a vaga fica ocupada até o cliente aceitar ou a gerente cancelar.
+**Passadas as 24 horas sem resposta, a proposta expira** (decidido a 25/11):
+o pedido passa a `expirado` com `sem-aceite-do-cliente`, a vaga liberta-se, e o
+cliente recebe o email `proposta-expirada-cliente`. A página e o painel dizem
+até quando se pode aceitar. Depois disso o link já não aceita nem recusa.
 
 ## Entrega ao domicílio
 
@@ -377,11 +399,57 @@ O pedido guarda:
 A hora do pedido (`levantamentoEm`) é, numa entrega, **a hora combinada para
 entregar, ou o início do intervalo**, se o orçamento propuser um intervalo; o
 fim do intervalo guarda-se ao lado. A que o cliente escolhe na página é
-pretendida: quem a fixa é o orçamento (§3). As regras da zona, do custo e do
-horário estão em «Em aberto» (n.º 8): até a casa as dar, a página recolhe a
-morada e o dia/hora pretendidos, e diz que a casa responde com um orçamento.
-A ligação entre a hora de entrega e a capacidade de produção fica por fechar
-no n.º 8; não se promete que uma vaga de levantamento seja uma vaga de entrega.
+pretendida: quem a fixa é o orçamento (§3). As regras do custo e do horário
+estão em «Em aberto» (n.º 8): até a casa as dar, a página recolhe a morada e o
+dia/hora pretendidos, e diz que a casa responde com um orçamento.
+
+**Como nasce** (#186, etapa 3, 29/11). O browser manda a morada e a hora
+pretendida; **a distância mede-a o servidor** (`medirEntrega`, em `regras.ts`),
+com o mapa que a ação lhe passa pelo contexto, e nunca se lê do formulário. A
+fronteira confere primeiro tudo o que não precisa de rede (pausa, artigos,
+mínimo, cozinha e antecedência) e só depois vai ao mapa; uma repetição da mesma
+chave devolve o pedido gravado sem lá voltar. Numa entrega dentro da zona, o
+pedido nasce **`por-confirmar` mesmo que nenhum produto precise de confirmação**,
+com `modoPagamento = transferencia`, o custo `null` e a distância arredondada ao
+metro (a comparação com o raio faz-se antes, sem arredondar). Os emails de
+criação são os de sempre (`criado-por-confirmar-cliente` e `criado-loja`), e o
+texto de entrega escolhe-o o modelo pela morada do pedido (#185).
+
+⚠️ **Uma entrega não ocupa uma vaga de levantamento** (proposta nossa, 29/11,
+n.º 8): não a reserva ao nascer, não é recusada por uma vaga cheia, e expirar,
+recusar ou cancelar não lhe desconta nada — descontar tirava a vaga de outro
+pedido à mesma hora. A cozinha e a antecedência conferem-se como num
+levantamento. Uma loja cheia às 10h00 não diz nada sobre levar um bolo a casa às
+10h00; quantas entregas cabem num dia é a casa que diz.
+
+⚠️ **Está desligada** (`ENTREGAS_ATIVAS = false`, em `src/lib/zona-entrega.ts`):
+a ação recusa qualquer pedido com o campo `entrega` (`entrega-indisponivel`), e
+sem base de dados também — o pedido acabava num email, sem sítio para o
+orçamento. Até à etapa 4 a gerente não responde a uma entrega (`podeResponder`
+só aceita `na-loja`): só a pode recusar. Liga-se no PR que fechar o orçamento, o
+aceite e a transferência, depois dos cenários 13 e 14 do `fluxo-do-pedido.md`.
+
+**A zona: até 6 km da porta da loja, em linha reta, inclusivo** (a Andreia, 26/11
+e 29/11). Decide-a o servidor antes de criar o pedido (`src/lib/zona-entrega.ts`),
+a partir da morada no mapa (`src/lib/geocodificador.ts`, o Nominatim do
+OpenStreetMap). É um **primeiro filtro**: quem decide se entrega é a gerente, no
+orçamento. O veredicto tem cinco saídas, e cada uma a sua mensagem:
+
+| Veredicto | Quando | O que o cliente vê |
+|---|---|---|
+| `dentro` | a porta encontrada, ou a área inteira, dentro do raio | segue; a distância fica no pedido para a gerente |
+| `fora` | a porta, ou a área inteira, fora do raio | «Esta morada está fora do limite de entrega disponível no momento.» (texto aprovado) |
+| `inconclusiva` | nada encontrado; zona postal diferente da escrita; candidatos que não concordam; ou, sem a porta, uma rua ou área a cavalo da linha | pede para rever a morada, ou telefonar |
+| `falha-servico` | o mapa não respondeu em 4 s, ou respondeu com erro | tentar daqui a pouco, ou telefonar |
+| `morada-invalida` | um campo vazio, comprido demais, ou o código postal fora de `0000-000` | o campo errado |
+
+Nos três últimos **não se cria uma entrega**, e o levantamento continua
+disponível sem perder o cesto. ⚠️ **Sem a porta, conta a área inteira, e não o
+meio dela**: o mapa nem sempre conhece o número (não conhece o 155 da loja), e
+uma rua comprida pode começar a 5 km e acabar a 7. A praça da Câmara da Maia é
+exatamente isso — 5 971 a 6 044 m, consoante o troço — e dá `inconclusiva`.
+⚠️ **A morada vai para um serviço de fora**: não se guarda em cache nem se
+escreve nos registos, e a política de privacidade tem de o dizer (#136).
 
 ## Não há «aceite» nem «pronta», e é de propósito
 
@@ -407,7 +475,9 @@ Tudo em **cêntimos, inteiros**. Nunca `number` decimal num valor a cobrar.
 
 | Campo | O que é |
 |---|---|
-| `totalCent` | o valor dos produtos, calculado no servidor. Num `por-confirmar` com linhas sem preço, é só a parte conhecida, e fica completo quando a gerente as fixa |
+| `totalCent` | o valor dos produtos, calculado no servidor, **já com o desconto da loja**. Num `por-confirmar` com linhas sem preço, é só a parte conhecida, e fica completo quando a gerente as fixa |
+| `descontoPercentagem` | o desconto da loja com que o pedido nasceu (`10` desde 27/11; `0` sem desconto). Fica no pedido: a resposta da gerente reaplica-o |
+| `descontoCent` | o desconto em cêntimos, sobre o subtotal (`totalCent + descontoCent`), com o meio cêntimo para cima |
 | `entregaCent` | o custo da entrega: `0` num levantamento, `null` numa entrega por responder (ver acima) |
 | `modoPagamento` | `na-loja` num levantamento, `transferencia` numa entrega. (`total` e `sinal` são do pagamento online — `pagamentos.md`) |
 | `pagoOnlineCent` | o que o Stripe cobrou. Sem pagamento online, é sempre 0 |
@@ -416,7 +486,22 @@ Tudo em **cêntimos, inteiros**. Nunca `number` decimal num valor a cobrar.
 O que o cliente paga é `totalCent + entregaCent − pagoOnlineCent` — na loja,
 num levantamento; por transferência, numa entrega. **Calcula-se, não se guarda**
 — um campo derivado guardado é um campo que um dia não bate certo. O talão de um
-levantamento diz `A PAGAR NA LOJA · 23,50 €`.
+levantamento diz `A PAGAR NA LOJA · 23,50 €`, e com o desconto da loja
+`A PAGAR NA LOJA · 23,50 € · DESCONTO DE 10% INCLUÍDO` — o total já o traz, e o
+balcão não o desconta outra vez.
+
+⚠️ **O desconto da loja** (decidido pelo Tomás a 27/11): **10 % em toda a loja,
+para toda a gente**, sem códigos nem «primeiras encomendas», até a casa dizer que
+acabou. A percentagem vive num sítio só (`DESCONTO_PERCENTAGEM`, em
+`src/lib/desconto.ts`); desligar é pô-la a `0`. **Calcula-o o servidor**, na
+cotação e ao criar o pedido, sobre a parte com preço; o mínimo da loja confere-se
+sobre o subtotal, antes dele. O `descontoCent` guarda-se, apesar de ser uma conta,
+porque a percentagem tem de ficar no pedido (um preço sob orçamento fixado depois
+de o desconto da loja desligar mantém o desconto com que o pedido nasceu) — e o
+`CHECK pedidos_desconto` (migração `0013`) obriga os dois a baterem sempre com o
+total. O checkout, os emails ao cliente e à casa, o painel, a página da proposta e
+o talão mostram subtotal, desconto e total; com preços por fixar, dizem que o
+desconto se aplica ao total final.
 
 ⚠️ **O cliente vê o total proposto antes de aceitar.** Com os preços das linhas
 e o custo de entrega fixados, o orçamento mostra o total ainda em
@@ -447,10 +532,60 @@ variante e as escolhas em texto, a unidade e o preço unitário **tal como estav
 no momento do pedido**, mais a quantidade e as notas do cliente. Uma linha sem
 preço guarda o preço `null` até a gerente o fixar, e a partir daí guarda esse.
 
-**As escolhas** (sabores, recheios) confirmam-se no servidor: um produto com
-escolhas leva **exatamente uma** por linha, e das dele; um sem escolhas, nenhuma
-(`escolha-invalida`). Para misturar sabores, uma linha por sabor, e cada uma
-conta o seu mínimo — 12 de alheira e 12 de legumes (decidido a 05/10).
+**As escolhas** guardam-se em texto, uma por linha («Sabor: Alheira», «SEM
+fiambre», «+ 1 × Molho», «10 × Cão quente — Americana»): é o que o painel, o
+email e o talão escrevem. Confirmam-se no servidor (› Personalização, abaixo).
+Para misturar sabores, uma linha por sabor, e cada uma conta o seu mínimo — 12
+de alheira e 12 de legumes (decidido a 05/10).
+
+### Personalização (#88)
+
+Decidido a 25/11 (`painel-gerente.md` › Simples e compostos), feito a 26/11
+(`personalizar` e `cotarLinhas`, em `regras.ts`). O browser manda só ids e
+quantidades (regra 1) — as `variancias`, `opcoes` e `extras` da linha do cesto
+—, e o servidor calcula o **preço da unidade**:
+
+- **simples** = preço do tamanho escolhido (ou o preço do produto, se não tiver
+  tamanhos) + variâncias escolhidas + Σ (extra × quantidade). Tirar não
+  desconta;
+- **composto** = preço do grupo escolhido. O que vem dentro não soma.
+
+⚠️ **O bolo personalizado fica de fora** (26/11): manda o `bolo` e nenhuma
+peça da #88; a linha que as traga é recusada (`bolo-invalido`), e o preço dele é
+sempre por saber (ver «O bolo personalizado», em › O que o pedido guarda).
+
+Tudo × quantidade da linha (unidades ou quilos), em cêntimos. E recusa:
+
+- o que não existe no produto ou está desligado;
+- num simples, uma variância sem escolha ou com mais de uma, ou um extra acima
+  do máximo que a gerente definiu;
+- num composto, um grupo que não seja dele, ou uma variância em falta num
+  simples lá dentro.
+
+**Não valida mais nada**: o conteúdo é da gerente. Um preço sob orçamento
+(tamanho ou grupo) põe a linha sob orçamento, com o resto escrito ao lado. A
+linha guarda **uma cópia** do que foi escolhido — variâncias, opções, extras,
+e no composto o nome do grupo e os produtos que levava, com as quantidades —, e
+a regra de baixo vale para ela. A cópia vai em dois sítios da linha: em texto nas
+`escolhas` (o que se lê) e inteira na `personalizacao` (`EsquemaPersonalizacao`,
+coluna `jsonb`), com os preços de cada peça; `null` nas linhas de antes.
+
+⚠️ **Em aberto — o mínimo por linha.** A regra de cima (05/10) faz cada linha
+contar o seu mínimo. Com opções e extras, «6 com queijo e 6 sem» são duas linhas
+de 6, e as duas são recusadas por um mínimo de 12. Ou continua por linha (cada
+lote de 12 sai igual da cozinha), ou passa a contar pela soma do produto no
+pedido. *Decide:* Gonçalo, com a casa.
+
+**O bolo personalizado** (#51) vai na linha como **`bolo`**: os ids do tamanho,
+massa, cobertura, recheio, «à volta», topping e toppings extra, as fotos e a
+autorização — nunca nomes nem preços, e nenhuma peça da #88. O servidor confere-o contra as opções da casa
+(`validarBolo`, em `src/lib/bolo-personalizado.ts`) e recusa a linha com
+`bolo-invalido` se a combinação não existir, se uma opção estiver desligada, se
+faltar a foto para imprimir (ou vier sem o topping que a pede) ou a autorização,
+ou se os toppings extra passarem do máximo. Nenhum outro produto traz `bolo`. A
+linha guardada leva as escolhas em texto («Massa: Red Velvet», uma por escolha,
+em `escolhas`) e as fotos na **`personalizacao`** (`bolo.fotos`), com a de
+imprimir à parte das de referência — o mesmo `jsonb` da #88, sem migração.
 
 ⚠️ **Nunca se recalcula um pedido antigo a partir do produto atual.** A gerente
 muda preços e nomes quando quer; um pedido de ontem tem de continuar a dizer o
@@ -485,9 +620,9 @@ referência.
 | resposta com preço ou hora novos (levantamento) | cliente | o valor das linhas sem preço, ou a hora nova; o total (indicativo, se houver ao quilo); e o link para aceitar. O texto passa pela Andreia (ver «O aceite do cliente») |
 | ao aceitar | cliente e loja | está confirmado |
 | ao reagendar um confirmado, após acordo | cliente e loja | a nova data e hora acordadas |
-| lembretes à casa (cadência por fechar, n.º 11) | loja | lembrete: este pedido ainda não teve resposta, e expira a … |
+| lembretes à casa, às 24 h e às 40 h de espera (n.º 11) | loja | lembrete: este pedido ainda não teve resposta, e expira a … |
 | ao expirar sem resposta da casa | cliente | a casa não respondeu a tempo; o pedido não segue e não há nada a pagar |
-| ao expirar sem aceite, se aprovado o n.º 2 | cliente | terminou o prazo de aceitação; o pedido não segue — não atribuir a falta de resposta à casa |
+| ao expirar sem aceite (24 h depois da proposta) | cliente | terminou o prazo de aceitação; o pedido não segue — não atribuir a falta de resposta à casa |
 | ao cancelar ou recusar | cliente | que não vai ser feito |
 
 ⚠️ **A fila única vai escrita** (§2). Quem chega para levantar entra na fila de
@@ -499,6 +634,92 @@ Os emails gravam-se na mesma instrução que muda o estado, e só depois se envi
 (`base-de-dados.md` › Os emails por enviar): um email nunca sai de uma mudança
 que não ficou gravada. Os lembretes à loja, que não mudam estado, gravam-se na
 instrução da tarefa que os decide.
+
+### O emissor da fila (#119, etapa 1)
+
+`enviarEmailsPendentes({ agora, limite })` entrega um email de cada vez ao Resend,
+com o logótipo embutido, até 10 por volta. `enviarDepois()` usa `after()` do Next:
+chama-se **depois da transação bem-sucedida**, na ação que acabou de pôr emails na
+fila. **Ligado desde 26/11** na compra, no aceite e na recusa da proposta e nas
+decisões do painel e do balcão (responder, confirmar, reagendar, cancelar). O
+ecrã dos falhados é do painel (Loja › Emails que não saíram, `painel-gerente.md`).
+
+**A recuperação horária independente de visitas** está em `/api/tarefas/emails`
+(#149), **desligada por defeito**. Reutiliza o emissor e recupera também o caso
+de morte depois do commit e antes do `after()`. A cadência pode acrescentar
+cerca de uma hora entre tentativas; preserva os mínimos, as cinco tentativas e
+as 24 h. A exceção à regra da base dormir e a ativação com alerta operacional
+exigem revisão (`recuperacao-emails.md`). **Antes de enviar, a mesma volta
+expira e lembra** (`prepararTarefaHoraria`, num lote só): a limpeza do
+`limparExpirados` e os `lembrete-loja` devidos, para o que isso põe na fila
+sair logo nessa volta. Se essa preparação falhar, a fila sai na mesma, mas a
+volta responde 503 (`preparacao-falhou`).
+
+⚠️ **Bloqueador do lançamento, já não de ligar:** até a recuperação estar
+ativada, com um 503 e sem mais ações a linha pode chegar a
+`idempotencia-expirada` sem ter sido repetida. Enquanto o site está em modo de
+teste, todos os emails vão para a caixa de ensaio, e o risco é só de ensaio;
+**a loja não abre sem a recuperação do #149 ativada e confirmada** — testes da
+rota não provam agendamento real. Antes do lançamento, confirmar na Vercel
+`RESEND_API_KEY`, `EMAIL_REMETENTE` e `EMAILS_SO_PARA` (vazia em Production,
+para os emails chegarem aos destinatários gravados). A existência da integração
+ou do domínio verificado não confirma estas variáveis.
+
+**O modo de teste prende os envios** (`executar.ts`): com `LOJA_EM_TESTE=1`, sem
+`EMAILS_SO_PARA` válida o emissor não consulta nem envia, também em produção.
+
+**O corte da fila** (`CORTE_DA_FILA`, `emissor.ts`): o #139 gravou emails na fila
+antes de haver quem os enviasse. As linhas criadas antes do corte ficam
+`saltado: anterior-ao-emissor`, com as tentativas no máximo e sem chegar ao Resend.
+
+Uma reserva condicional incrementa `tentativas` e grava `ultima_tentativa_em`;
+só quem a recebe envia. A conclusão confere a tentativa, para um processo antigo
+não concluir uma reserva nova. O cabeçalho `Idempotency-Key` leva o UUID da fila;
+o Resend guarda-o **24 horas**. Depois de uma tentativa, se passaram 24 horas desde
+a criação da linha, o emissor bloqueia novas tentativas com `idempotencia-expirada`:
+é conservador porque o esquema não guarda o instante do primeiro envio. Exige
+reconciliação manual antes de qualquer reenvio. Uma repetição com conteúdo alterado
+pode receber 409 do Resend; fica falhada definitivamente, sem trocar a chave.
+
+O destinatário é sempre o gravado na fila (salvo o redirecionamento de ensaio).
+O pedido é lido como está agora, com nomes, detalhes, preços e totais gravados;
+não se consulta o catálogo para refazer dinheiro. **A língua é sempre PT**, porque
+o pedido ainda não guarda a língua. Nome, morada e contactos da casa vêm da mesma
+fonte do site (`casa.json`): esses campos ainda não existem na tabela `casa`, que
+só guarda configuração. O remetente é «Confeitaria Damira» com `REMETENTE_PEDIDOS` (`EMAIL_REMETENTE`,
+ou o remetente de teste já existente);
+responder a um email da loja abre uma resposta ao cliente; responder a um do
+cliente abre uma resposta ao email público da casa, em vez do endereço técnico.
+
+Um `lembrete-loja` cujo pedido já não está `por-confirmar` é saltado:
+`ultimo_erro = 'saltado: lembrete-sem-espera'`, tentativas no máximo, enviado nulo.
+Para o mesmo pedido e destinatário, o recibo inicial tem prioridade; as
+restantes linhas seguem `criado_em, id`. Uma só se reserva quando as anteriores
+saíram ou ficaram definitivamente falhadas. A seleção ignora as bloqueadas por
+antecessores reservados ou à espera de nova tentativa, sem ocultar outros pedidos. Assim duas
+voltas ou uma espera de nova tentativa não invertem os envios.
+O recibo `criado-por-confirmar-cliente` segue mesmo que o pedido tenha mudado:
+documenta o envio inicial; o novo estado tem o seu próprio email na fila.
+**Até o emissor passar a escrever a proposta, `resposta-cliente` fica pendente sem
+gastar tentativas** e não ocupa o limite da volta. O #139 já grava as propostas; ao
+ligá-las, juntar a credencial de proposta (`caminhoDaProposta` e `PROPOSTA_SEGREDO`),
+`precoDaProposta` e os critérios de saltar (estado, proposta mais recente, prazo).
+Os restantes modelos usam os dados disponíveis; se faltar um dado obrigatório,
+ficam falhados com `dados-do-modelo`, nunca saem incompletos. Os de reagendamento
+levam a hora de antes do reagendamento (`reagendadoDe`, `0015`), e não a hora pedida
+antes de uma proposta (`levantamentoAnteriorEm`, que só vai no T04); um pedido
+reagendado antes da `0015` não a tem, e o email falha em vez de a inventar. Como a
+proposta, escrevem-se com o pedido como está agora: o de um reagendamento que outro
+mais novo ultrapassou sai como `saltado: reagendamento-substituido`, e o de um pedido
+que já não está por levantar como `saltado: reagendamento-fechado`. O texto de
+cancelamento depende de `canceladoPor`: a recusa pelo link grava `cliente` (#139), e
+o cancelar do painel grava a iniciativa que a gerente escolhe (ponto 5).
+
+A integração: o helper chama-se depois de criar com sucesso e depois de cada
+decisão que pode gravar emails. Uma repetição idempotente chama-o para escoar a
+fila, sem inserir emails outra vez. A limpeza dos expirados corre à boleia das
+leituras da fronteira e não o chama: o email dela sai no envio seguinte (o próprio
+`criarPedido` limpa antes de criar) ou na volta horária do #149.
 
 ## O levantamento
 
@@ -575,9 +796,18 @@ a permissão do balcão para confirmar não lhe dá permissão para cancelar. **
 qualquer pessoa da equipa, nas condições de «O orçamento e o aceite».
 O pedido guarda `canceladoPor` — de quem foi a iniciativa,
 `cliente` ou `gerente` (a casa) — e `canceladoEm`. A gerente cancela e recusa
-com a mesma ação (`cancelarPedido`): o estado muda e a vaga e as quantidades
-libertam-se, juntos. O papel verifica-se no servidor — e, para o balcão, também
-que o pedido é uma entrega `confirmado` sem a transferência marcada.
+com a mesma ação (`cancelarPedido`), que recebe a iniciativa: o estado muda, a
+vaga e as quantidades libertam-se e o email ao cliente fica na fila, juntos.
+**Recusar é a casa cancelar um pedido que nunca confirmou** (`por-confirmar`, ou
+`a-aguardar-aceite` sem aceite): sai o T16, e não o T12, que fala de uma encomenda
+já combinada. Não tem estado nem coluna próprios — é o `cancelado` com
+`canceladoPor = gerente` e sem `confirmadoEm` (`eRecusa` e `foiRecusado`, em
+`src/lib/painel.ts`) —, e quem decide entre os dois é a instrução, com o pedido
+como o encontra: se o balcão o confirmou entretanto, já é o T12. Com a iniciativa
+do cliente, sai o T11 («conforme solicitado»), confirmado ou não. Com o Stripe,
+que dorme, nenhum email: os textos são os do pagamento na loja. O papel
+verifica-se no servidor — e, para o balcão, também que o pedido é uma entrega
+`confirmado` sem a transferência marcada.
 
 ⚠️ **Cancelar não é só mudar um estado.** Se o pedido já estava `confirmado`, o
 talão já está na cozinha. Seja quem for a pedir, o balcão é avisado como num
@@ -604,7 +834,9 @@ alternativa que o cliente já aceitou (§6). O fecho do dia não autoriza mudar
 para uma hora que o cliente ainda não aceitou. **Só para uma hora em
 que a loja esteja aberta e com vaga**, validada com o mesmo motor do calendário
 (`horarios.md`); a vaga antiga liberta-se e a nova ocupa-se na mesma transação
-(`robustez.md`). O pedido guarda `reagendadoEm`, e o histórico mostra-o.
+(`robustez.md`). O pedido guarda `reagendadoEm` e a hora de antes
+(`reagendadoDe`, migração `0015`), e o histórico mostra-o. **A mesma hora não é um
+reagendamento**: a ação devolve o pedido como está, sem gravar nem avisar ninguém.
 O prazo original pode ficar guardado para histórico, mas só se aplica enquanto
 o estado for `por-confirmar`. Ao passar a `a-aguardar-aceite`, o prazo da
 resposta da casa termina; não se inicia automaticamente outro.
@@ -622,7 +854,8 @@ aceitou a nova hora. Sem esse acordo, não se reagenda: o fluxo para propor uma
 alteração a um pedido já confirmado está em aberto (n.º 9).
 
 Um reagendamento acordado num pedido confirmado avisa o balcão e o cliente
-com a nova hora e gera um talão de alteração, para a cozinha não continuar com
+com a nova hora (o `reagendado-loja` e o T09, na mesma instrução, desde 28/11) e
+gera um talão de alteração (por fazer, #47), para a cozinha não continuar com
 a hora antiga. A operação não se confunde com uma nova confirmação nem duplica
 o pedido. O formato do talão é definido em `impressao.md` na implementação.
 
@@ -656,7 +889,9 @@ regra que depende de um destes pontos remete para ele.
    nossa:* `expiraEm` é o mais cedo entre `criadoEm + 48 h` e a hora em que a
    produção teria de começar; a página diz ao cliente até quando tem resposta.
    *Decide:* Andreia.
-2. **Quanto tempo vale uma resposta à espera do aceite?** As 48 h são da
+2. ✅ **Decidido pela Andreia a 25/11: 24 horas**, a contar da proposta; passado
+   isso, expira com `sem-aceite-do-cliente`. O texto abaixo fica como registo.
+   **Quanto tempo vale uma resposta à espera do aceite?** As 48 h são da
    resposta da casa; a política não diz quanto tempo o cliente tem para aceitar
    um orçamento — nem, fora das entregas, um preço ou uma hora nova. *Exemplo:*
    a casa envia o orçamento às 47 h e o cliente não responde — a vaga fica
@@ -712,6 +947,11 @@ regra que depende de um destes pontos remete para ele.
      aceitar. As regras de horário de loja e reagendamento acima aplicam-se a
      levantamentos; não autorizam, por si, entregas nesse horário. Esta parte
      do contrato tem de ficar fechada antes de ativar pedidos de entrega.
+     *Proposta nossa (29/11, etapa 3):* enquanto espera, uma entrega **não
+     reserva vaga nenhuma** — nem de levantamento, nem de entrega —, e confere só
+     a cozinha e a antecedência (ver «Entrega ao domicílio» › Como nasce). O que
+     se reserva ao aceitar fica para a etapa 4, com a resposta da Andreia sobre
+     quantas entregas por dia. *Decide:* Andreia, com o Gonçalo.
 
    Já respondidas e retiradas: como se paga uma entrega (por transferência,
    depois do orçamento, §3), quem confirma (decidido a 11/11), quando é preciso
@@ -730,13 +970,11 @@ regra que depende de um destes pontos remete para ele.
     alterar escolhas posteriores da gerente. *Decide:* Gonçalo. Uma linha sem
     preço exige sempre confirmação, mesmo que a caixa esteja desligada ou
     existam outras variantes com preço.
-11. **Lembretes e execução sem visitas.** *Proposta nossa:* lembretes às 24 h e
-    40 h, emitidos por uma tarefa horária que também materializa expirações.
-    O prazo efetivo continua exatamente em `expiraEm`; a tarefa não o prolonga.
-    Antes de escolher a solução, definir como se sabe que há pedidos à espera
-    sem consultas desnecessárias, ou acordar a exceção à regra de a base dormir.
-    *Decide:* Gonçalo e Sobral quanto à execução e cadência; a expiração às 48 h
-    e os lembretes são requisitos.
+11. ~~**Lembretes e execução sem visitas.**~~ **Decidido a 28/11 (Tomás):**
+    lembretes às 24 h e às 40 h, gravados pela tarefa horária que também
+    materializa as expirações, dentro da exceção à regra de a base dormir já
+    aceite para ela (`recuperacao-emails.md`). O prazo efetivo continua
+    exatamente em `expiraEm`; a tarefa não o prolonga.
 
 ## Impactos na base de dados — revisão e migração próprias
 

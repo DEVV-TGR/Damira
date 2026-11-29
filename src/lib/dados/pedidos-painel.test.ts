@@ -1,6 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
-import { porDevolverCent } from "@/lib/painel";
+import { foiRecusado, porDevolverCent } from "@/lib/painel";
 import { fonteComPedidos, idDeTeste as u, type CasaDeTeste } from "./fontes-de-teste";
 import { protegerPainel } from "./papeis";
 import type { ContextoPainel, FonteDeDados, Papel, Pedido } from "./tipos";
@@ -32,19 +32,24 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
       nome: "Kit Premium",
       variante: "20 pessoas",
       escolhas: [],
+      personalizacao: null,
       unidade: "un",
       quantidade: 1,
       precoUnitarioCent: 33500,
       totalCent: 33500,
       notas: null,
+      precoDaProposta: false,
     },
   ],
   observacoes: null,
   totalCent: 33500,
   modoPagamento: "total",
+  entrega: null,
   pagoOnlineCent: 33500,
+  descontoPercentagem: 0, descontoCent: 0,
   reembolsadoCent: 0,
   chegouTarde: false,
+  propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9, 5),
   impressoEm: null,
   entregueEm: null,
@@ -53,6 +58,7 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   reembolsos: [],
   avisosTratados: [],
   reagendadoEm: null,
+  reagendadoDe: null,
   confirmadoEm: null,
   expiraEm: null,
   aceiteEm: null,
@@ -236,7 +242,7 @@ describe("as decisões da gerente", () => {
   it("só a gerente decide: o balcão não cancela, não reembolsa, não muda datas nem trata avisos", async () => {
     const f = await fonte([pedido("a", { chegouTarde: true })]);
     for (const tentativa of [
-      await f.cancelarPedido(u("a"), 0, BALCAO),
+      await f.cancelarPedido(u("a"), 0, "gerente", BALCAO),
       await f.reembolsarPedido(u("a"), 100, BALCAO),
       await f.reagendarPedido(u("a"), lisboa(9, 10).toISOString(), BALCAO),
       await f.tratarAviso(u("a"), "chegou-tarde", BALCAO),
@@ -254,7 +260,7 @@ describe("as decisões da gerente", () => {
 
   it("cancelar com reembolso total: cancelado, reembolsado e a vaga livre", async () => {
     const f = await fonte([pedido("a")]);
-    const resultado = await f.cancelarPedido(u("a"), 33500, GERENTE);
+    const resultado = await f.cancelarPedido(u("a"), 33500, "gerente", GERENTE);
     if (!resultado.ok) throw new Error("devia cancelar");
     expect(resultado.valor).toMatchObject({
       estado: "cancelado",
@@ -267,9 +273,9 @@ describe("as decisões da gerente", () => {
 
   it("cancelar sem reembolso, e nunca reembolsar mais do que foi pago", async () => {
     const f = await fonte([pedido("a"), pedido("b")]);
-    expect((await f.cancelarPedido(u("a"), 0, GERENTE)).ok).toBe(true);
-    expect(await f.cancelarPedido(u("b"), 33501, GERENTE)).toEqual({ ok: false, erro: "dados-invalidos", campos: ["reembolsoCent"] });
-    expect(await f.cancelarPedido(u("b"), 10.5, GERENTE)).toMatchObject({ ok: false });
+    expect((await f.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect(await f.cancelarPedido(u("b"), 33501, "gerente", GERENTE)).toEqual({ ok: false, erro: "dados-invalidos", campos: ["reembolsoCent"] });
+    expect(await f.cancelarPedido(u("b"), 10.5, "gerente", GERENTE)).toMatchObject({ ok: false });
   });
 
   it("um reembolso parcial sem cancelar, e o que sobra para devolver diminui", async () => {
@@ -282,7 +288,7 @@ describe("as decisões da gerente", () => {
 
   it("cancelar um pedido que já não está pago diz que mudou", async () => {
     const f = await fonte([pedido("a", { estado: "entregue", entregueEm: AGORA })]);
-    expect(await f.cancelarPedido(u("a"), 0, GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
+    expect(await f.cancelarPedido(u("a"), 0, "gerente", GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
   });
 
   it("mudar o levantamento para uma hora da loja, no futuro", async () => {
@@ -334,7 +340,7 @@ describe("os pedidos pagos na loja", () => {
     const f = await fonte([naLoja("a", {
       estado: "por-confirmar", confirmadoEm: null, expiraEm: new Date(AGORA.getTime() + desvio),
     })]);
-    expect(await f.cancelarPedido(u("a"), 0, GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
+    expect(await f.cancelarPedido(u("a"), 0, "gerente", GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
     const resultado = await f.pedidoDoPainel(u("a"), GERENTE);
     expect(resultado.ok && resultado.valor.canceladoEm).toBeNull();
   });
@@ -343,7 +349,7 @@ describe("os pedidos pagos na loja", () => {
     const f = await fonte([naLoja("a", {
       estado: "por-confirmar", confirmadoEm: null, expiraEm: new Date(AGORA.getTime() + 1),
     })]);
-    expect((await f.cancelarPedido(u("a"), 0, GERENTE)).ok).toBe(true);
+    expect((await f.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
   });
 
   it("o balcão entrega um confirmado com um toque: paga-se na loja, nesse toque", async () => {
@@ -376,12 +382,12 @@ describe("os pedidos pagos na loja", () => {
     const f = await fonte([naLoja("a")]);
     expect(await f.ocupacao(quando, quando)).toEqual([{ inicio: quando, pedidos: 1 }]);
     /* Nada se pagou online: não há nada a devolver. */
-    expect(await f.cancelarPedido(u("a"), 100, GERENTE)).toEqual({
+    expect(await f.cancelarPedido(u("a"), 100, "gerente", GERENTE)).toEqual({
       ok: false,
       erro: "dados-invalidos",
       campos: ["reembolsoCent"],
     });
-    const cancelado = await f.cancelarPedido(u("a"), 0, GERENTE);
+    const cancelado = await f.cancelarPedido(u("a"), 0, "gerente", GERENTE);
     expect(cancelado.ok && cancelado.valor).toMatchObject({ estado: "cancelado", canceladoEm: AGORA, canceladoPor: "gerente" });
     expect(cancelado.ok && cancelado.valor.reembolsos).toEqual([]);
     expect(await f.ocupacao(quando, quando)).toEqual([]);
@@ -390,18 +396,50 @@ describe("os pedidos pagos na loja", () => {
   it("e cancela um que ainda espera pela casa ou pelo cliente", async () => {
     const f = await fonte([
       naLoja("a", { estado: "por-confirmar", confirmadoEm: null, expiraEm: lisboa(8, 9) }),
-      naLoja("b", { estado: "a-aguardar-aceite", confirmadoEm: null, expiraEm: lisboa(8, 9) }),
+      naLoja("b", { estado: "a-aguardar-aceite", confirmadoEm: null, expiraEm: lisboa(8, 9), propostaVersao: 1, propostaEm: lisboa(7, 9) }),
     ]);
     for (const nome of ["a", "b"]) {
-      const cancelado = await f.cancelarPedido(u(nome), 0, GERENTE);
+      const cancelado = await f.cancelarPedido(u(nome), 0, "gerente", GERENTE);
       expect(cancelado.ok && cancelado.valor.estado).toBe("cancelado");
     }
   });
 
-  it("a gerente muda a hora de um confirmado", async () => {
+  it("a gerente muda a hora de um confirmado, e a hora de antes fica (0015)", async () => {
     const f = await fonte([naLoja("a")]);
     const mudado = await f.reagendarPedido(u("a"), lisboa(9, 11).toISOString(), GERENTE);
-    expect(mudado.ok && mudado.valor).toMatchObject({ estado: "confirmado", levantamentoEm: lisboa(9, 11), reagendadoEm: AGORA });
+    expect(mudado.ok && mudado.valor).toMatchObject({
+      estado: "confirmado", levantamentoEm: lisboa(9, 11), reagendadoEm: AGORA, reagendadoDe: lisboa(8, 15),
+    });
+    /* Uma segunda vez: a hora de antes é a do reagendamento anterior, e não a primeira de todas. */
+    const outraVez = await f.reagendarPedido(u("a"), lisboa(9, 12).toISOString(), { ...GERENTE, agora: lisboa(7, 11) });
+    expect(outraVez.ok && outraVez.valor).toMatchObject({ levantamentoEm: lisboa(9, 12), reagendadoDe: lisboa(9, 11) });
+  });
+
+  it("reagendar para a mesma hora não é reagendar: nada muda", async () => {
+    const f = await fonte([naLoja("a")]);
+    const mesma = await f.reagendarPedido(u("a"), lisboa(8, 15).toISOString(), GERENTE);
+    expect(mesma.ok && mesma.valor).toMatchObject({ levantamentoEm: lisboa(8, 15), reagendadoEm: null, reagendadoDe: null });
+    expect(await f.ocupacao(lisboa(8, 15), lisboa(8, 15))).toEqual([{ inicio: lisboa(8, 15), pedidos: 1 }]);
+  });
+
+  it("cancelar guarda de quem foi a iniciativa, e recusa outra que não as do contrato", async () => {
+    const f = await fonte([naLoja("a"), naLoja("b")]);
+    const doCliente = await f.cancelarPedido(u("a"), 0, "cliente", GERENTE);
+    expect(doCliente.ok && doCliente.valor).toMatchObject({ estado: "cancelado", canceladoPor: "cliente" });
+    for (const iniciativa of ["balcao", undefined, null, 1]) {
+      expect(await f.cancelarPedido(u("b"), 0, iniciativa, GERENTE)).toEqual({
+        ok: false, erro: "dados-invalidos", campos: ["iniciativa"],
+      });
+    }
+    const b = await f.pedidoDoPainel(u("b"), GERENTE);
+    expect(b.ok && b.valor.estado).toBe("confirmado");
+  });
+
+  it("recusar é a casa a cancelar o que nunca confirmou: fica cancelado, sem confirmadoEm", async () => {
+    const f = await fonte([naLoja("a", { estado: "por-confirmar", confirmadoEm: null, expiraEm: lisboa(8, 9) })]);
+    const recusado = await f.cancelarPedido(u("a"), 0, "gerente", GERENTE);
+    expect(recusado.ok && recusado.valor).toMatchObject({ estado: "cancelado", canceladoPor: "gerente", confirmadoEm: null });
+    expect(recusado.ok && foiRecusado(recusado.valor)).toBe(true);
   });
 
   it("um entregue ou um expirado não se cancela por aqui", async () => {
@@ -409,7 +447,186 @@ describe("os pedidos pagos na loja", () => {
       naLoja("a", { estado: "entregue", entregueEm: lisboa(7, 9) }),
       naLoja("b", { estado: "expirado", confirmadoEm: null, expiraEm: lisboa(7, 9), causaExpiracao: "sem-resposta-da-casa" }),
     ]);
-    expect(await f.cancelarPedido(u("a"), 0, GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
-    expect(await f.cancelarPedido(u("b"), 0, GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
+    expect(await f.cancelarPedido(u("a"), 0, "gerente", GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
+    expect(await f.cancelarPedido(u("b"), 0, "gerente", GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
+  });
+});
+
+describe("a resposta da casa e o aceite do cliente (pedidos.md › O aceite do cliente)", () => {
+  /* Um pedido com um bolo por medida: espera pela casa, com uma linha sem preço. */
+  const comBolo = (nome: string, alteracoes: Partial<Pedido> = {}) => {
+    const base = naLoja(nome, { estado: "por-confirmar", confirmadoEm: null, expiraEm: lisboa(8, 9) });
+    return {
+      ...base,
+      linhas: [
+        base.linhas[0],
+        { ...base.linhas[0], nome: "Bolo por medida", variante: null,
+          precoUnitarioCent: null, totalCent: null },
+      ],
+      ...alteracoes,
+    };
+  };
+  const SEM_NADA = { precos: [], levantamentoEm: null };
+  const PRECO_DO_BOLO = { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null };
+
+  it("o balcão confirma um por-confirmar sem nada novo", async () => {
+    const f = await fonte([naLoja("a", { estado: "por-confirmar", confirmadoEm: null, expiraEm: lisboa(8, 9) })]);
+    const resposta = await f.responderPedido(u("a"), SEM_NADA, BALCAO);
+    expect(resposta.ok && resposta.valor).toMatchObject({ estado: "confirmado", confirmadoEm: AGORA, propostaVersao: 0 });
+  });
+
+  it("não confirma com uma linha ainda sem preço", async () => {
+    const f = await fonte([comBolo("a")]);
+    expect(await f.responderPedido(u("a"), SEM_NADA, GERENTE)).toMatchObject({ ok: false, campos: ["precos"] });
+  });
+
+  it("o balcão não fixa preços: a proposta é da gerente", async () => {
+    const f = await fonte([comBolo("a")]);
+    expect(await f.responderPedido(u("a"), PRECO_DO_BOLO, BALCAO)).toEqual({ ok: false, erro: "sem-permissao" });
+  });
+
+  it("a gerente propõe o preço do bolo: fica à espera do cliente, com o total refeito", async () => {
+    const f = await fonte([comBolo("a")]);
+    const resposta = await f.responderPedido(u("a"), PRECO_DO_BOLO, GERENTE);
+    expect(resposta.ok && resposta.valor).toMatchObject({
+      estado: "a-aguardar-aceite",
+      propostaVersao: 1,
+      propostaEm: AGORA,
+      totalCent: 33500 + 4500,
+      levantamentoAnteriorEm: null,
+    });
+    expect(resposta.ok && resposta.valor.linhas[1]).toMatchObject({ precoUnitarioCent: 4500, totalCent: 4500, precoDaProposta: true });
+    expect(resposta.ok && resposta.valor.linhas[0].precoDaProposta).toBe(false);
+  });
+
+  it("não muda o preço que o cliente viu ao pedir", async () => {
+    const f = await fonte([comBolo("a")]);
+    const resposta = await f.responderPedido(u("a"), { precos: [{ posicao: 0, precoUnitarioCent: 1 }], levantamentoEm: null }, GERENTE);
+    expect(resposta).toMatchObject({ ok: false, campos: ["precos"] });
+  });
+
+  it("uma hora nova guarda a que o cliente pediu", async () => {
+    /* Ler a ocupação limpa os expirados com a hora real (`bd-pedidos.ts`): o prazo fica no futuro
+       de verdade, e não só no do teste. */
+    const f = await fonte([naLoja("a", { estado: "por-confirmar", confirmadoEm: null, expiraEm: new Date("2099-01-01T00:00:00Z") })]);
+    const resposta = await f.responderPedido(u("a"), { precos: [], levantamentoEm: lisboa(9, 11).toISOString() }, GERENTE);
+    expect(resposta.ok && resposta.valor).toMatchObject({
+      estado: "a-aguardar-aceite",
+      levantamentoEm: lisboa(9, 11),
+      levantamentoAnteriorEm: lisboa(8, 15),
+    });
+  });
+
+  it("o prazo do cliente nunca passa da hora de levantamento", async () => {
+    /* Levanta amanhã às 9h00: menos de 24 horas depois da proposta. */
+    const f = await fonte([comBolo("a", { levantamentoEm: lisboa(8, 9) })]);
+    const proposta = await f.responderPedido(u("a"), PRECO_DO_BOLO, GERENTE);
+    expect(proposta.ok && proposta.valor.expiraEm).toEqual(lisboa(8, 9));
+  });
+
+  it("não envia uma proposta sem tempo nenhum para a aceitar", async () => {
+    /* O levantamento já passou (o prazo da casa ainda não): não há prazo que caiba. */
+    const f = await fonte([comBolo("a", { levantamentoEm: lisboa(7, 9) })]);
+    expect(await f.responderPedido(u("a"), PRECO_DO_BOLO, GERENTE)).toMatchObject({
+      ok: false,
+      erro: "dados-invalidos",
+      campos: ["levantamentoEm"],
+    });
+  });
+
+  it("uma proposta fora de prazo já não é ativa: não se cancela", async () => {
+    const f = await fonte([
+      comBolo("a", { estado: "a-aguardar-aceite", propostaVersao: 1, propostaEm: lisboa(6, 9), expiraEm: lisboa(7, 9) }),
+    ]);
+    expect(await f.cancelarPedido(u("a"), 0, "gerente", GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
+  });
+
+  it("rever a proposta de volta à hora pedida deixa de mudar a hora", async () => {
+    /* Em 2099: mudar a hora lê a ocupação, que limpa os expirados com a hora real, e as 24 horas
+       da proposta têm de estar no futuro de verdade. */
+    const em2099 = (dia: number, h: number) => new TZDate(2099, 9, dia, h, 0, "Europe/Lisbon");
+    const ctx: ContextoPainel = { papel: "gerente", agora: em2099(7, 10) };
+    const f = await fonte([
+      comBolo("a", { criadoEm: em2099(6, 9), levantamentoEm: em2099(8, 15), expiraEm: em2099(8, 9) }),
+    ]);
+    await f.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: em2099(9, 11).toISOString() }, ctx);
+    const revista = await f.responderPedido(u("a"), { precos: [], levantamentoEm: em2099(8, 15).toISOString() }, ctx);
+    expect(revista.ok && revista.valor).toMatchObject({ levantamentoEm: em2099(8, 15), levantamentoAnteriorEm: null, propostaVersao: 2 });
+  });
+
+  it("a proposta dá 24 horas ao cliente, e depois delas já não se aceita nem recusa", async () => {
+    const f = await fonte([comBolo("a")]);
+    const proposta = await f.responderPedido(u("a"), PRECO_DO_BOLO, GERENTE);
+    expect(proposta.ok && proposta.valor.expiraEm).toEqual(new Date(AGORA.getTime() + 24 * 3_600_000));
+    const referencia = proposta.ok ? proposta.valor.referencia : "";
+    const tarde = new Date(AGORA.getTime() + 24 * 3_600_000);
+    expect(await f.aceitarProposta(referencia, 1, tarde)).toMatchObject({ ok: false, erro: "estado-mudou" });
+    expect(await f.recusarProposta(referencia, 1, tarde)).toMatchObject({ ok: false, erro: "estado-mudou" });
+    const aTempo = await f.aceitarProposta(referencia, 1, new Date(tarde.getTime() - 60_000));
+    expect(aTempo.ok).toBe(true);
+  });
+
+  it("recusa um preço absurdo como dado inválido, sem chegar a gravar", async () => {
+    const f = await fonte([comBolo("a")]);
+    const resposta = await f.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 1_000_001 }], levantamentoEm: null }, GERENTE);
+    expect(resposta).toMatchObject({ ok: false, erro: "dados-invalidos" });
+  });
+
+  it("não responde a quem já passou o prazo", async () => {
+    const f = await fonte([comBolo("a", { expiraEm: lisboa(7, 9) })]);
+    expect(await f.responderPedido(u("a"), PRECO_DO_BOLO, GERENTE)).toEqual({ ok: false, erro: "estado-mudou" });
+  });
+
+  it("o cliente aceita a versão do link, e uma segunda vez não muda nada", async () => {
+    const f = await fonte([comBolo("a")]);
+    const proposta = await f.responderPedido(u("a"), PRECO_DO_BOLO, GERENTE);
+    const referencia = proposta.ok ? proposta.valor.referencia : "";
+    const aceite = await f.aceitarProposta(referencia, 1, AGORA);
+    expect(aceite.ok && aceite.pedido).toMatchObject({ estado: "confirmado", aceiteEm: AGORA, confirmadoEm: AGORA });
+    const outraVez = await f.aceitarProposta(referencia, 1, AGORA);
+    expect(outraVez).toMatchObject({ ok: false, erro: "estado-mudou", pedido: { estado: "confirmado" } });
+  });
+
+  it("uma proposta revista não se aceita pelo link antigo", async () => {
+    const f = await fonte([comBolo("a")]);
+    await f.responderPedido(u("a"), PRECO_DO_BOLO, GERENTE);
+    const revista = await f.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4000 }], levantamentoEm: null }, GERENTE);
+    expect(revista.ok && revista.valor).toMatchObject({ estado: "a-aguardar-aceite", propostaVersao: 2, totalCent: 33500 + 4000 });
+    const referencia = revista.ok ? revista.valor.referencia : "";
+    expect(await f.aceitarProposta(referencia, 1, AGORA)).toMatchObject({ ok: false, erro: "estado-mudou" });
+    const aceite = await f.aceitarProposta(referencia, 2, AGORA);
+    expect(aceite.ok && aceite.pedido.estado).toBe("confirmado");
+  });
+
+  it("o cliente recusa: cancelado por ele, sem custos", async () => {
+    const f = await fonte([comBolo("a")]);
+    const proposta = await f.responderPedido(u("a"), PRECO_DO_BOLO, GERENTE);
+    const referencia = proposta.ok ? proposta.valor.referencia : "";
+    const recusa = await f.recusarProposta(referencia, 1, AGORA);
+    expect(recusa.ok && recusa.pedido).toMatchObject({ estado: "cancelado", canceladoPor: "cliente", canceladoEm: AGORA });
+    expect(await f.aceitarProposta(referencia, 1, AGORA)).toMatchObject({ ok: false, erro: "estado-mudou" });
+  });
+
+  it("uma referência que não existe", async () => {
+    const f = await fonte([]);
+    expect(await f.aceitarProposta("DAM-0710-ZZZZ", 1, AGORA)).toEqual({ ok: false, erro: "nao-existe" });
+  });
+});
+
+describe("a gerente pode combinar um dia bloqueado", () => {
+  it("reagenda e propõe outra hora sem impor os bloqueios à gerente, nas duas fontes", async () => {
+    const confirmado = pedido("a", { estado: "confirmado", modoPagamento: "na-loja", pagoEm: null, pagoOnlineCent: 0, confirmadoEm: lisboa(6, 9) });
+    const porConfirmar = pedido("b", { expiraEm: new Date("2099-10-08T09:00:00Z"), estado: "por-confirmar", modoPagamento: "na-loja", pagoEm: null, pagoOnlineCent: 0, confirmadoEm: null });
+    const f = await fonteComPedidos([confirmado, porConfirmar]);
+    const produto = (await f.produtosDoPainel(GERENTE)).find(p => p.id === "festa-premium")!;
+    const entrada: Partial<typeof produto> = { ...produto };
+    delete entrada.id;
+    delete entrada.arquivado;
+    delete entrada.foraDeVenda;
+    delete entrada.esgotadoNoDia;
+    const gravado = await f.editarProduto(produto.id, { ...entrada, alergenios: [], diasSemEncomenda: [{ de: "2026-10-09", ate: "2026-10-09" }] }, GERENTE);
+    expect(gravado.ok).toBe(true);
+    expect((await f.reagendarPedido(confirmado.id, lisboa(9, 11).toISOString(), GERENTE)).ok).toBe(true);
+    expect((await f.responderPedido(porConfirmar.id, { precos: [], levantamentoEm: lisboa(9, 11).toISOString() }, GERENTE)).ok).toBe(true);
   });
 });

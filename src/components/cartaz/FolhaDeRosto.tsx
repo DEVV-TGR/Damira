@@ -1,21 +1,13 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { casa } from "@/data/casa";
+import Image from "next/image";
+import { AmpliarFotografia } from "@/components/PreviaFotografia";
 
 /**
- * Capítulo zero: a **folha de rosto**.
- *
- * A gramática editorial em capítulos (`uniqueness.md` §2.2) é explícita: o
- * primeiro ecrã é uma folha de rosto, com tipografia no papel e **sem imagem
- * acima da dobra**. A imagem começa no capítulo I.
- *
- * ⚠️ **É uma mudança em relação ao que aqui estava**, e é deliberada. O herói
- * anterior punha a fachada em cheio com o título por cima e um véu de tijolo a
- * 55% a segurar o contraste. Aquilo era a gramática filmica, e esta página não
- * é essa: aqui a fachada é o capítulo I, com a sua legenda, e o primeiro ecrã é
- * a frase da casa sozinha, à escala a que uma capa a poria.
- *
- * A frase continua a ser a da montra, e continua a não ser nossa.
+ * A capa tem uma fotografia só. ⚠️ **No Natal é o boneco de gengibre**, e só ele
+ * (pedido do Gonçalo, 27/11): a troca a cada cinco segundos com a montra saiu,
+ * e com ela o `CarrosselCapa`. A fachada e a montra (`capa-fachada.webp`,
+ * `capa-montra.webp`) ficam em `public/fotos/` para voltarem depois das festas.
  */
 export function FolhaDeRosto() {
   const t = useTranslations("cartaz.capa");
@@ -23,40 +15,41 @@ export function FolhaDeRosto() {
 
   return (
     <section className="cap cap--capa" data-sc-act="flow" aria-labelledby="capa">
+      <AmpliarFotografia src="/fotos/capa-natal.webp" alt={t("fotografia")} className="capa__ampliar">
+        <Image
+          src="/fotos/capa-natal.webp"
+          alt=""
+          fill
+          sizes="100vw"
+          preload
+          className="capa__foto capa__foto--natal"
+        />
+      </AmpliarFotografia>
       <div className="cap__caixa" data-sc-in data-sc-stagger="70">
         <p className="cap__olho">
-          {t("olho")}, {marca("desde", { ano: casa.desde })}
+          {t("olho")}
         </p>
 
-        {/* A assinatura da casa, em caixa alta e muito condensada: é o registo
-            dos impressos, e a Bricolage tem eixo de largura para lá chegar sem
-            trocar de família. O ponto final é da montra e fica. */}
+        {/* O ponto final faz parte da assinatura pintada na montra. */}
         <h1 id="capa" className="capa__titulo">
           {marca("assinatura")}.
         </h1>
 
-        <p className="cap__lede">{t("lede")}</p>
+        <div className="cap__lede">
+          <p><strong>{t("lede")}</strong></p>
+          <ul className="capa__oferta">
+            <li>{t("refeicoes")}</li>
+            <li>{t("padaria")}</li>
+            <li>{t("vegan")}</li>
+          </ul>
+        </div>
 
-        {/* ⚠️ **Os dois atalhos vivem aqui, no primeiro ecrã.** A gramática de
-            capítulos abre em folha de rosto e o instinto é deixá-la só com o
-            título — mas a maior parte das visitas chega de telemóvel e a
-            pergunta que traz é *o que têm* ou *como encomendo*. Obrigá-la a
-            rolar catorze ecrãs até à secção IX para descobrir que se pode
-            encomendar é fazer o sítio parecer um cartaz e não uma casa aberta.
-
-            São dois e não quatro: o `taste.md` limita o primeiro ecrã a quatro
-            elementos de texto, e já lá estão o olho, o título e a linha de
-            abertura. */}
+        {/* O catálogo reúne toda a oferta num só destino, incluindo a carta. */}
         <p className="capa__atalhos">
-          <Link className="cap__accao cap__accao--claro" href="/encomendas#da-ementa">
-            {t("verEmenta")}
-          </Link>
-          <Link className="cap__accao cap__accao--contorno" href="/encomendas">
+          <Link className="cap__accao cap__accao--claro" href="/encomendas">
             {t("encomendar")}
           </Link>
         </p>
-
-        <p className="cap__nota">{t("credito")}</p>
       </div>
     </section>
   );

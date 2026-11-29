@@ -7,6 +7,7 @@ import { baseDeTeste } from "@/db/teste";
 import { criarFonteBd } from "./bd";
 import { CATALOGO_JSON, criarFonteJson } from "./json";
 import type { FiltroProdutos } from "./tipos";
+import { BOLO_DE_TESTE } from "./fontes-de-teste";
 
 /**
  * # A fonte da base de dados dá as mesmas respostas que a dos JSON
@@ -57,7 +58,13 @@ describe("as leituras dão o mesmo", () => {
 });
 
 describe("o preço do cesto dá o mesmo", () => {
-  const unica = (produtoId: string, quantidade: number) => ({ produtoId, varianteId: "unica", quantidade });
+  /* O bolo por medida só se cota montado (#51). */
+  const unica = (produtoId: string, quantidade: number) => ({
+    produtoId,
+    varianteId: "unica",
+    quantidade,
+    ...(produtoId === "bolo-por-medida" ? { bolo: BOLO_DE_TESTE } : {}),
+  });
 
   it.each<[string, unknown]>([
     ["um kit de festa", [{ produtoId: "festa-premium", varianteId: "20", quantidade: 1 }]],
@@ -90,7 +97,7 @@ describe("as perguntas têm respostas a sério", () => {
 
     const precoAoQuilo = AO_QUILO.variantes[0].precoCent!;
     const quilo = await bd.cotarCesto([{ produtoId: AO_QUILO.id, varianteId: "unica", quantidade: 1.5 }]);
-    expect(quilo.ok && quilo.cotacao.totalCent).toBe(Math.round(precoAoQuilo * 1.5));
+    expect(quilo.ok && quilo.cotacao.subtotalCent).toBe(Math.round(precoAoQuilo * 1.5));
   });
 });
 

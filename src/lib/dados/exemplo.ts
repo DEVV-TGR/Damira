@@ -6,7 +6,9 @@ import type { OpcoesDaFonteBd } from "./bd";
 import { fonteDaNeon } from "./bd-neon";
 import { CATALOGO_JSON, CONFIGURACAO_JSON, criarFonteJson, criarFonteJsonComEstado, type OpcoesFonteJson } from "./json";
 import { diaDeLisboa } from "@/lib/painel";
-import type { ConfiguracaoDaCasa, FonteDeDados, Pedido, Produto } from "./tipos";
+import type { ConfiguracaoDaCasa, EscolhaBolo, FonteDeDados, Pedido, Produto } from "./tipos";
+import { OPCOES_BOLO } from "@/data/bolos-personalizados";
+import { linhasDoBolo, ROTULOS_PT } from "@/lib/bolo-personalizado";
 
 /**
  * # ⚠️ Valores de exemplo — **não são da casa**
@@ -145,9 +147,12 @@ export function fonteDeExemplo(
       observacoes: talaoFalhou ? "Simulado com o talão a falhar." : null,
       totalCent,
       modoPagamento: "total",
+      entrega: null,
       pagoOnlineCent: totalCent,
+      descontoPercentagem: 0, descontoCent: 0,
       reembolsadoCent: 0,
       chegouTarde: false,
+      propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
       pagoEm,
       impressoEm: talaoFalhou ? null : new Date(pagoEm.getTime() + 5_000),
       entregueEm: null,
@@ -156,6 +161,7 @@ export function fonteDeExemplo(
       reembolsos: [],
       avisosTratados: [],
       reagendadoEm: null,
+      reagendadoDe: null,
       confirmadoEm: null,
       expiraEm: null,
       aceiteEm: null,
@@ -292,6 +298,7 @@ const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CLIENTES = [
   "Ana Exemplo", "Rui Teste", "Marta Exemplo", "João Teste", "Inês Exemplo", "Pedro Teste", "Carla Exemplo",
   "Tiago Teste", "Sofia Exemplo", "Bruno Teste", "Rita Exemplo", "Nuno Teste", "Luísa Exemplo", "Hugo Teste",
+  "Marco Exemplo",
 ] as const;
 
 const paraEmail = (nome: string) =>
@@ -313,11 +320,13 @@ const linhaDoPedido = (
     nome: produto.nome.pt,
     variante: variante.rotulo?.pt ?? null,
     escolhas: [],
+    personalizacao: null,
     unidade: produto.unidade,
     quantidade: qtd,
     precoUnitarioCent: preco,
     totalCent: Math.round(preco * qtd),
     notas: null,
+    precoDaProposta: false,
   };
 };
 
@@ -344,6 +353,11 @@ type Pedir = {
   /** Minutos depois do pagamento do pedido anterior — o duplicado. */
   pagoMinutosDepoisDe?: number;
   notas?: string;
+  /**
+   * Pago na loja e à espera da casa, com um bolo por medida ainda sem preço: é o que deixa
+   * experimentar, sem base de dados, a resposta da gerente e a página do aceite (#119).
+   */
+  porConfirmar?: true;
 };
 
 /**
@@ -429,6 +443,7 @@ export function pedidosDoPainelDeExemplo(
     { dia: daquiA4, hora: "10:00", produtos: [{ produto: box }], cliente: 11 },
     { dia: ontem, hora: "12:30", produtos: [{ produto: festa }], cliente: 12, estado: "entregue" },
     { dia: anteontem, hora: "09:00", produtos: [{ produto: carta }], cliente: 13, estado: "entregue" },
+    { dia: depois, hora: "15:30", produtos: [{ produto: carta }, { produto: bolo }], cliente: 14, porConfirmar: true },
   ];
 
   const referencias = new Set<string>();
@@ -445,12 +460,17 @@ export function pedidosDoPainelDeExemplo(
         : instante(dataEm(Math.min(p.dia - 2, -1)), "10:00");
     const pagoEm = new Date(criadoEm.getTime() + (p.chegouTarde ? 35 : 3) * 60_000);
 
-    const linhas = p.produtos.map(({ produto, quantidade }) => linhaDoPedido(produto, quantidade));
-    const totalCent = linhas.reduce((soma, l) => soma + l.totalCent, 0);
+    const linhas: Pedido["linhas"] = p.produtos.map(({ produto, quantidade }, i) =>
+      /* No que espera pela casa, a última linha é o bolo por medida: ainda sem preço. */
+      p.porConfirmar && i === p.produtos.length - 1
+        ? { ...linhaDoPedido(produto, 1), nome: "Bolo por medida", variante: null, precoUnitarioCent: null, totalCent: null }
+        : linhaDoPedido(produto, quantidade),
+    );
+    const totalCent = linhas.reduce((soma, l) => soma + (l.totalCent ?? 0), 0);
     const referencia = referenciaUnica(`${hoje} ${n}`, criadoEm, (r) => referencias.has(r));
     referencias.add(referencia);
 
-    const estado = p.estado ?? "pago";
+    const estado = p.porConfirmar ? "por-confirmar" : (p.estado ?? "pago");
     const nome = CLIENTES[p.cliente];
     pedidos.push({
       id: `exemplo-${hoje}-${n + 1}`,
@@ -468,25 +488,114 @@ export function pedidosDoPainelDeExemplo(
       linhas,
       observacoes: p.notas ?? null,
       totalCent,
-      modoPagamento: p.sinal ? "sinal" : "total",
-      /* Com sinal, 30 % pago online; o resto cobra-se na loja. */
-      pagoOnlineCent: p.sinal ? Math.round(totalCent * 0.3) : totalCent,
+      modoPagamento: p.porConfirmar ? "na-loja" : p.sinal ? "sinal" : "total",
+      entrega: null,
+      /* Com sinal, 30 % pago online; o resto cobra-se na loja. Pago na loja, nada online. */
+      pagoOnlineCent: p.porConfirmar ? 0 : p.sinal ? Math.round(totalCent * 0.3) : totalCent,
+      descontoPercentagem: 0, descontoCent: 0,
       reembolsadoCent: 0,
       chegouTarde: p.chegouTarde ?? false,
-      pagoEm,
-      impressoEm: new Date(pagoEm.getTime() + 60_000),
+      propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
+      pagoEm: p.porConfirmar ? null : pagoEm,
+      impressoEm: p.porConfirmar ? null : new Date(pagoEm.getTime() + 60_000),
       entregueEm: estado === "entregue" ? new Date(levantamentoEm.getTime() + 5 * 60_000) : null,
       canceladoEm: estado === "cancelado" ? new Date(pagoEm.getTime() + 60 * 60_000) : null,
       canceladoPor: estado === "cancelado" ? "gerente" : null,
       reembolsos: [],
       avisosTratados: [],
       reagendadoEm: null,
+      reagendadoDe: null,
       confirmadoEm: null,
-      expiraEm: null,
+      /* As 48 horas da casa, a contar de quando nasceu (`pedidos.md`). */
+      expiraEm: p.porConfirmar ? new Date(criadoEm.getTime() + 48 * 3_600_000) : null,
       aceiteEm: null,
       causaExpiracao: null,
     });
   });
+
+  /* O bolo personalizado (#51): à espera da casa, sem preço e sem talão, com as
+     duas fotos em campos separados — é para isto que o painel tem de as mostrar.
+     Com uma dúzia de natas ao lado, para se ver o total da parte conhecida e o
+     bolo «sob orçamento». As fotos são desenhos gerados (`public/exemplo/`):
+     nunca uma foto de banco de imagens, nem a cara de ninguém. */
+  const medida = catalogo.find((p) => p.familia === "medida" && !p.arquivado);
+  if (medida) {
+    const criadoEm = new Date(agora.getTime() - 3 * 60 * 60_000);
+    const escolha: EscolhaBolo = {
+      tamanhoId: null,
+      massaId: "red-velvet",
+      coberturaId: "butter-cream",
+      recheioId: "cream-cheese",
+      aVoltaId: "migalhas-red-velvet",
+      toppingId: "foto-em-folha-de-hostia",
+      toppingsExtra: [],
+      fotosReferencia: [],
+      fotoImprimir: null,
+      autorizaFoto: true,
+    };
+    const natas = linhaDoPedido(carta);
+    const nome = CLIENTES[10];
+    pedidos.push({
+      id: `exemplo-${hoje}-bolo`,
+      referencia: referenciaUnica(`${hoje} bolo`, criadoEm, (r) => referencias.has(r)),
+      estado: "por-confirmar",
+      criadoEm,
+      levantamentoEm: instante(dataEm(daquiA4), "16:00"),
+      cliente: { nome, email: paraEmail(nome), telefone: "+351910001010", nif: null, contaId: null },
+      linhas: [
+        {
+          produtoId: medida.id,
+          varianteId: medida.variantes[0].id,
+          nome: medida.nome.pt,
+          variante: null,
+          escolhas: linhasDoBolo(OPCOES_BOLO, escolha, ROTULOS_PT),
+          unidade: "un",
+          quantidade: 1,
+          precoUnitarioCent: null,
+          totalCent: null,
+          notas: "Mensagem: Parabéns, Rita! 7 anos",
+          precoDaProposta: false,
+          personalizacao: {
+            variancias: [],
+            opcoes: [],
+            extras: [],
+            leva: [],
+            bolo: {
+              fotos: {
+                referencia: ["/exemplo/bolo-referencia-1.webp", "/exemplo/bolo-referencia-2.webp"],
+                imprimir: "/exemplo/bolo-imprimir.webp",
+              },
+            },
+          },
+        },
+        natas,
+      ],
+      observacoes: "Pode ser com velas? Obrigada!",
+      totalCent: natas.totalCent,
+      modoPagamento: "na-loja",
+      entrega: null,
+      pagoOnlineCent: 0,
+      descontoPercentagem: 0, descontoCent: 0,
+      reembolsadoCent: 0,
+      chegouTarde: false,
+      pagoEm: null,
+      impressoEm: null,
+      entregueEm: null,
+      canceladoEm: null,
+      canceladoPor: null,
+      reembolsos: [],
+      avisosTratados: [],
+      reagendadoEm: null,
+      reagendadoDe: null,
+      confirmadoEm: null,
+      expiraEm: new Date(criadoEm.getTime() + 48 * 60 * 60_000),
+      aceiteEm: null,
+      causaExpiracao: null,
+      propostaVersao: 0,
+      propostaEm: null,
+      levantamentoAnteriorEm: null,
+    });
+  }
   return pedidos;
 }
 

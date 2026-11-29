@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { tratar } from "@/app/painel/acoes-gestao";
+import { podeCancelar, REAGENDAVEIS } from "@/lib/dados/regras";
 import type { AvisoAtencao, AvisoTratavel, Pedido } from "@/lib/dados/tipos";
 import type { contarPorPreencher } from "@/lib/painel";
 import { diaPorExtenso } from "@/lib/painel";
@@ -43,21 +44,26 @@ const TEXTO: Record<AvisoAtencao["tipo"], { titulo: string; explicacao: string }
   },
 };
 
+export type PedidoEmEspera = Pick<Pedido, "id" | "estado" | "referencia"> & { nome: string; expiraEm: Date };
+
 type Aberta = { pedidoId: string; acao: "data" | "cancelar" } | null;
 
 export function Atencao({
   avisos,
+  emEspera,
   pedidos,
   porPreencher,
   onAbrir,
 }: {
   avisos: AvisoAtencao[];
+  emEspera: PedidoEmEspera[];
   /** Os pedidos de que os avisos falam, já lidos no servidor. */
   pedidos: Record<string, Pedido>;
   porPreencher: ReturnType<typeof contarPorPreencher>;
   onAbrir: (pedidoId: string) => void;
 }) {
   const router = useRouter();
+  const [agora] = useState(() => new Date());
   const [aberta, setAberta] = useState<Aberta>(null);
   const [comparar, setComparar] = useState<[Pedido, Pedido] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -73,13 +79,25 @@ export function Atencao({
   if (comparar) return <Comparar a={comparar[0]} b={comparar[1]} onFechar={() => setComparar(null)} />;
 
   const faltaPreencher = porPreencher.produtos.length > 0;
-  if (avisos.length === 0 && !faltaPreencher) {
+  if (avisos.length === 0 && emEspera.length === 0 && !faltaPreencher) {
     return <p className="rounded-2xl border border-tinta/15 bg-papel p-8 text-tinta-suave">Nada à espera da gerente.</p>;
   }
 
   return (
     <section aria-label="Precisa de atenção" className="space-y-3">
       {erro && <p className="font-semibold text-tijolo">{erro}</p>}
+      {emEspera.map(({ id, estado, referencia, nome, expiraEm }) => (
+        <article key={id} className="rounded-2xl border border-tinta/15 bg-papel p-4">
+          <h3 className="font-semibold">{referencia} · {nome}</h3>
+          <p className="mt-1 text-sm text-tinta-suave">
+            {estado === "por-confirmar" ? "Resposta da loja" : "Aceite do cliente"} até{" "}
+            <time dateTime={expiraEm.toISOString()} className="font-semibold">{diaPorExtenso(expiraEm)}, {horaDeLisboa(expiraEm)}</time>
+          </p>
+          <button type="button" onClick={() => onAbrir(id)} className={`${BOTAO_SECUNDARIO} mt-3`}>
+            Abrir o pedido
+          </button>
+        </article>
+      ))}
       {avisos.map((aviso) => {
         const texto = TEXTO[aviso.tipo];
         if (aviso.tipo === "possivel-duplicado") {
@@ -103,6 +121,9 @@ export function Atencao({
 
         const pedido = pedidos[aviso.pedidoId];
         const tratavel = aviso.tipo !== "disputa" && aviso.tipo !== "apanhado-pela-verificacao";
+        const corrigirData = pedido && (aviso.tipo === "chegou-tarde" || aviso.tipo === "dia-fechado");
+        const podeMudarData = corrigirData && REAGENDAVEIS.includes(pedido.estado);
+        const cancelavel = corrigirData && podeCancelar(pedido, agora);
         const aqui = aberta?.pedidoId === aviso.pedidoId;
         return (
           <article key={`${aviso.tipo}-${aviso.pedidoId}`} className="rounded-2xl border-2 border-tijolo bg-papel p-4">
@@ -126,19 +147,19 @@ export function Atencao({
                   Já devolvi por outra via
                 </button>
               )}
-              {pedido?.estado === "pago" && (aviso.tipo === "chegou-tarde" || aviso.tipo === "dia-fechado") && (
-                <>
-                  <button type="button" onClick={() => setAberta({ pedidoId: pedido.id, acao: "data" })} className={BOTAO_SECUNDARIO}>
-                    Mudar a data
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAberta({ pedidoId: pedido.id, acao: "cancelar" })}
-                    className={`${BOTAO} border border-tijolo text-tijolo`}
-                  >
-                    Cancelar e reembolsar
-                  </button>
-                </>
+              {podeMudarData && (
+                <button type="button" onClick={() => setAberta({ pedidoId: pedido.id, acao: "data" })} className={BOTAO_SECUNDARIO}>
+                  Mudar a data
+                </button>
+              )}
+              {cancelavel && (
+                <button
+                  type="button"
+                  onClick={() => setAberta({ pedidoId: pedido.id, acao: "cancelar" })}
+                  className={`${BOTAO} border border-tijolo text-tijolo`}
+                >
+                  Cancelar
+                </button>
               )}
               {aviso.tipo === "dia-fechado" && tratavel && (
                 <button type="button" disabled={aEnviar} onClick={() => darPorTratado(aviso.pedidoId, "dia-fechado")} className={BOTAO_SECUNDARIO}>
@@ -149,8 +170,8 @@ export function Atencao({
                 Ver o pedido
               </button>
             </div>
-            {pedido && aqui && aberta?.acao === "data" && <MudarData pedido={pedido} onFechar={() => setAberta(null)} onFeito={() => setAberta(null)} />}
-            {pedido && aqui && aberta?.acao === "cancelar" && <Cancelar pedido={pedido} onFechar={() => setAberta(null)} onFeito={() => setAberta(null)} />}
+            {podeMudarData && aqui && aberta?.acao === "data" && <MudarData pedido={pedido} onFechar={() => setAberta(null)} onFeito={() => setAberta(null)} />}
+            {cancelavel && aqui && aberta?.acao === "cancelar" && <Cancelar pedido={pedido} onFechar={() => setAberta(null)} onFeito={() => setAberta(null)} />}
           </article>
         );
       })}

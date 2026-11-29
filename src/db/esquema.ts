@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -13,6 +14,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -23,15 +25,20 @@ import {
   CAUSAS_EXPIRACAO,
   ESTADOS_EM_CURSO,
   ESTADOS_PEDIDO,
+  FORMATO_CODIGO_POSTAL,
   FORMATO_NIF,
   FORMATO_REFERENCIA,
   FORMATO_TELEFONE,
   type GrupoComposicao,
   MODOS_ONLINE,
+  type Personalizacao,
+  TIPOS_PRODUTO,
+  type TipoProduto,
   MODOS_PAGAMENTO,
+  type OpcoesBolo,
   type OrdemEmenta,
 } from "../lib/dados/tipos";
-import type { DiaFechado, HorarioSemanal } from "@/lib/horarios";
+import type { DiaFechado, DiasSemEncomenda, HorarioSemanal } from "@/lib/horarios";
 
 /**
  * # O esquema da base de dados
@@ -56,15 +63,51 @@ const umDe = (valores: readonly string[]) => sql.raw(valores.map((v) => `'${v}'`
    por isso: mudar a constante gera uma migração. */
 const formato = (expressao: RegExp) => sql.raw(`'${expressao.source}'`);
 
-/**
- * Os dois tipos de produto (#124). Aqui e não no contrato: até a fronteira os
- * expor (Gonçalo), só a base de dados os conhece — e o contrato importa-os
- * daqui nesse dia, para os dois não se afastarem.
- */
-export const TIPOS_PRODUTO = ["simples", "composto"] as const;
-export type TipoProduto = (typeof TIPOS_PRODUTO)[number];
+/* Os dois tipos de produto (#124) vêm do contrato desde a #88: o contrato vai
+   para o browser e não pode importar daqui. */
+export { TIPOS_PRODUTO, type TipoProduto };
 
 // ——— O catálogo ———
+
+/**
+ * As famílias (pedido de 26/11): o nível de cima da `/encomendas` — Kit Festas,
+ * Bolo e mesa decorada, Boxes, Da carta, Natal. **Cada categoria vive numa
+ * família, e cada produto numa categoria**: a gerente ordena as famílias, e
+ * dentro de cada uma as categorias, num sítio só do painel. Desfaz a parte
+ * «acabam as famílias» da decisão de 15/11: a casa quer as secções de volta,
+ * mas agora dela — criadas, renomeadas e ordenadas no painel, e não escritas
+ * no código.
+ *
+ * ⚠️ **Não é a `produtos.familia`**, que decide o cartão e a página do produto
+ * (um kit de festa tem pessoas, o bolo por medida tem configurador). Essa fica
+ * como está: um bolo de Natal pode ser um `bolo` na família «Natal».
+ */
+export const familias = pgTable(
+  "familias",
+  {
+    /**
+     * Vai na âncora da secção (`/encomendas#festas`) e nunca muda. As de partida
+     * ficam com as âncoras de hoje, `da-ementa` incluída: o cabeçalho, o rodapé
+     * e a página inicial já levam lá.
+     */
+    id: text("id").primaryKey(),
+    nomePt: text("nome_pt").notNull(),
+    nomeEn: text("nome_en"),
+    /** A ordem da loja. Sem `UNIQUE`, pela mesma razão das categorias. */
+    posicao: integer("posicao").notNull(),
+    arquivada: boolean("arquivada").notNull().default(false),
+  },
+  (t) => [
+    check("familias_id_formato", sql`${t.id} ~ '^[a-z0-9-]+$'`),
+    check("familias_nome_pt", sql`btrim(${t.nomePt}) <> '' and char_length(${t.nomePt}) <= 60`),
+    check("familias_nome_en", sql`btrim(${t.nomeEn}) <> '' and char_length(${t.nomeEn}) <= 60`),
+    check("familias_posicao", sql`${t.posicao} >= 0`),
+    /* Duas famílias com o mesmo nome eram duas secções iguais na loja. */
+    uniqueIndex("familias_nome_unico")
+      .on(sql`lower(${t.nomePt})`)
+      .where(sql`not ${t.arquivada}`),
+  ],
+);
 
 /**
  * As categorias da gerente (#124, decidido a 15/11): **todas** as do catálogo,
@@ -85,7 +128,22 @@ export const categorias = pgTable(
     nomePt: text("nome_pt").notNull(),
     nomeEn: text("nome_en"),
     /**
-     * A ordem da loja. ⚠️ **Sem `UNIQUE`, de propósito**: reordenar é trocar
+     * A família onde a categoria aparece (26/11). Uma categoria com produtos
+     * muda de família sem os produtos saberem: vão com ela.
+     */
+    familiaId: text("familia_id")
+      .notNull()
+      /* ⚠️ **O `DEFAULT` é para o deploy, e não para o código novo**, que
+         escreve sempre a família. Entre aplicar a `0012` no production e o
+         deploy deste código, o código antigo ainda grava categorias sem
+         `familia_id` (o `categoriaNova`, a cada produto gravado) — e só as da
+         carta, que é a `da-ementa`. Sem isto, o `NOT NULL` recusava-as e
+         gravar um produto no painel dava erro durante esses minutos (revisão do
+         Sobral ao #161). Sai numa limpeza, quando nenhum código antigo correr. */
+      .default("da-ementa")
+      .references(() => familias.id),
+    /**
+     * A ordem **dentro da família**. ⚠️ **Sem `UNIQUE`, de propósito**: reordenar é trocar
      * posições, e uma regra de unicidade recusava a troca a meio da instrução.
      * Quem lê desempata pelo `id`.
      */
@@ -104,13 +162,52 @@ export const categorias = pgTable(
     check("categorias_nome_pt", sql`btrim(${t.nomePt}) <> '' and char_length(${t.nomePt}) <= 60`),
     check("categorias_nome_en", sql`btrim(${t.nomeEn}) <> '' and char_length(${t.nomeEn}) <= 60`),
     check("categorias_posicao", sql`${t.posicao} >= 0`),
-    /* ⚠️ **Duas categorias com o mesmo nome são a armadilha 8 de volta**: duas
-       secções iguais na loja, e a gerente sem saber em qual pôs o produto.
-       Sem distinguir maiúsculas, e só entre as que estão em uso — a do Natal
-       arquivada não impede a do Natal seguinte. */
+    /* ⚠️ **Duas categorias com o mesmo nome na mesma família são a armadilha 8
+       de volta**: duas secções iguais, e a gerente sem saber em qual pôs o
+       produto. Sem distinguir maiúsculas, e só entre as que estão em uso — a
+       do Natal arquivada não impede a do Natal seguinte. **Em famílias
+       diferentes podem repetir-se** (26/11): uns «Doces» no Natal e outros na
+       carta lêem-se cada um debaixo da sua família, na loja e no painel. */
     uniqueIndex("categorias_nome_unico")
-      .on(sql`lower(${t.nomePt})`)
+      .on(t.familiaId, sql`lower(${t.nomePt})`)
       .where(sql`not ${t.arquivada}`),
+  ],
+);
+
+/**
+ * As secções de uma categoria (pedido de 27/11): o terceiro nível da
+ * `/encomendas` — «Da carta › Doces › Vegan». **Cada uma é de uma categoria só**,
+ * pela ordem da gerente, e uma categoria sem secções mostra os produtos
+ * diretamente. Nascem vazias: é ela quem as cria e arruma os produtos
+ * (decidido a 27/11 — nenhuma migração as tira da carta).
+ */
+export const seccoes = pgTable(
+  "seccoes",
+  {
+    /** Nunca muda, mesmo quando o nome muda. Não vai em âncora nenhuma. */
+    id: text("id").primaryKey(),
+    /** Ao mudar a categoria de família, as secções vão com ela. */
+    categoriaId: text("categoria_id")
+      .notNull()
+      .references(() => categorias.id),
+    nomePt: text("nome_pt").notNull(),
+    nomeEn: text("nome_en"),
+    /** A ordem dentro da categoria. Sem `UNIQUE`, pela mesma razão das categorias. */
+    posicao: integer("posicao").notNull(),
+    arquivada: boolean("arquivada").notNull().default(false),
+  },
+  (t) => [
+    check("seccoes_id_formato", sql`${t.id} ~ '^[a-z0-9-]+$'`),
+    check("seccoes_nome_pt", sql`btrim(${t.nomePt}) <> '' and char_length(${t.nomePt}) <= 60`),
+    check("seccoes_nome_en", sql`btrim(${t.nomeEn}) <> '' and char_length(${t.nomeEn}) <= 60`),
+    check("seccoes_posicao", sql`${t.posicao} >= 0`),
+    /* Duas «Vegan» na mesma categoria eram dois títulos iguais seguidos. */
+    uniqueIndex("seccoes_nome_unico")
+      .on(t.categoriaId, sql`lower(${t.nomePt})`)
+      .where(sql`not ${t.arquivada}`),
+    /* O alvo da chave estrangeira composta dos produtos: é ela que garante que a
+       secção de um produto é da categoria dele. */
+    unique("seccoes_categoria_id_unico").on(t.categoriaId, t.id),
   ],
 );
 
@@ -131,6 +228,14 @@ export const produtos = pgTable(
       .notNull()
       .references(() => categorias.id),
     /**
+     * A secção dentro da categoria (27/11), ou `NULL` — sem secção, o produto
+     * aparece diretamente na categoria. ⚠️ **Tem de ser da categoria do
+     * produto**, e quem o garante é a chave estrangeira composta
+     * (`produtos_seccao_da_categoria`, mais abaixo): mudar o produto de
+     * categoria obriga a mudar ou largar a secção na mesma instrução.
+     */
+    seccaoId: text("seccao_id"),
+    /**
      * `simples` — um artigo, com preço — ou `composto` — um kit, com o que leva
      * (#124). O que leva continua na `composicao` das variantes, porque muda com
      * o tamanho: 20 pessoas não levam o mesmo que 70.
@@ -146,6 +251,11 @@ export const produtos = pgTable(
     /** ⚠️ Em `kg`, o preço é ao quilo e a quantidade são quilos. */
     unidade: text("unidade").notNull(),
     escolhas: text("escolhas").array().notNull().default(sql`'{}'`),
+    /**
+     * As **opções** (#88): tirar — «sem queijo». São de cada produto e não se
+     * ligam a outros, e nada aponta para elas: vão em `jsonb`.
+     */
+    opcoes: jsonb("opcoes").$type<OpcaoGravada[]>().notNull().default(sql`'[]'::jsonb`),
     /** Os dois `null` é «por preencher»: a casa ainda não o deu. */
     tempoProducaoUnidade: text("tempo_producao_unidade"),
     tempoProducaoValor: numeric("tempo_producao_valor", { mode: "number" }),
@@ -179,8 +289,11 @@ export const produtos = pgTable(
     foraDeVenda: boolean("fora_de_venda").notNull().default(false),
     /** O dia de Lisboa em que o balcão o esgotou. Amanhã já não vale. */
     esgotadoNoDia: date("esgotado_no_dia", { mode: "string" }),
+    /** Nasce vazio: só a gerente conhece os dias em que não aceita este produto. */
+    diasSemEncomenda: jsonb("dias_sem_encomenda").$type<DiasSemEncomenda[]>().notNull().default(sql`'[]'::jsonb`),
   },
   (t) => [
+    check("produtos_dias_sem_encomenda", sql`jsonb_typeof(${t.diasSemEncomenda}) = 'array'`),
     check("produtos_id_formato", sql`${t.id} ~ '^[a-z0-9-]+$'`),
     check("produtos_origem", sql`${t.origem} in (${umDe(["ementa", "encomendas"])})`),
     check("produtos_familia", sql`${t.familia} in (${umDe(["ementa", "festa", "bolo", "box", "medida"])})`),
@@ -193,6 +306,12 @@ export const produtos = pgTable(
       sql`${t.familia} <> 'ementa' or (${t.carta} is not null and ${t.categoria} is not null)`,
     ),
     check("produtos_tipo", sql`${t.tipo} in (${umDe(TIPOS_PRODUTO)})`),
+    /* Com `seccao_id` nulo não se confere (MATCH SIMPLE): sem secção é válido. */
+    foreignKey({
+      name: "produtos_seccao_da_categoria",
+      columns: [t.categoriaId, t.seccaoId],
+      foreignColumns: [seccoes.categoriaId, seccoes.id],
+    }),
     check("produtos_unidade", sql`${t.unidade} in (${umDe(["un", "kg"])})`),
     /* O inglês pode faltar; o português não, se houver descrição. */
     check("produtos_descricao_pt", sql`${t.descricaoEn} is null or ${t.descricaoPt} is not null`),
@@ -240,6 +359,11 @@ export const variantes = pgTable(
      * o `EsquemaGrupoComposicao` do contrato, ao gravar e ao ler.
      */
     composicao: jsonb("composicao").$type<GrupoComposicao[]>().notNull().default(sql`'[]'::jsonb`),
+    /**
+     * Desligado sem se apagar (#88): «este mês não fazemos o de 70». Sai do site
+     * e do checkout, e volta como estava.
+     */
+    ativa: boolean("ativa").notNull().default(true),
   },
   (t) => [
     /* A `unica` repete-se em todos os produtos: a chave é o par. */
@@ -247,6 +371,158 @@ export const variantes = pgTable(
     check("variantes_rotulo_pt", sql`${t.rotuloEn} is null or ${t.rotuloPt} is not null`),
     check("variantes_pessoas", sql`${t.pessoas} > 0`),
     check("variantes_preco", sql`${t.precoCent} >= 0`),
+  ],
+);
+
+// ——— A personalização (#88) ———
+
+/**
+ * Uma escolha de uma variância e uma opção, em português e inglês. As formas
+ * vivem aqui e não no contrato até a fronteira as expor; nesse dia o contrato
+ * valida-as ao ler, como faz à `composicao`.
+ */
+type NomeGravado = { pt: string; en: string | null };
+export type EscolhaGravada = {
+  id: string;
+  nome: NomeGravado;
+  acrescimoCent: number;
+  ativa: boolean;
+  /** Desde a página por produto: a foto da escolha. Pode faltar nas gravadas antes. */
+  foto?: string | null;
+};
+export type OpcaoGravada = { id: string; nome: NomeGravado; ativa: boolean };
+
+/**
+ * Uma **variância** (`painel-gerente.md` › Simples e compostos): trocar uma
+ * coisa por outra — «Salsicha: alemã / americana». O cliente escolhe uma.
+ *
+ * ⚠️ **Não é do produto: liga-se a ele** (`produtos_variancias`). É o «Usar de
+ * outro produto › ligar»: a mesma variância em vários produtos, e mudar o preço
+ * de uma escolha muda-o em todos. Copiar é criar outra.
+ *
+ * As escolhas vão em `jsonb`: nada aponta para elas (o pedido guarda uma cópia
+ * do nome e do preço), e numa tabela à parte eram mais uma ida e volta por
+ * leitura do catálogo.
+ */
+export const variancias = pgTable(
+  "variancias",
+  {
+    id: text("id").primaryKey(),
+    nomePt: text("nome_pt").notNull(),
+    nomeEn: text("nome_en"),
+    escolhas: jsonb("escolhas").$type<EscolhaGravada[]>().notNull(),
+  },
+  (t) => [
+    check("variancias_id_formato", sql`${t.id} ~ '^[a-z0-9-]+$'`),
+    check("variancias_nome_pt", sql`btrim(${t.nomePt}) <> ''`),
+    /* Uma variância sem escolhas é uma pergunta sem respostas: o cliente ficava
+       preso nela. */
+    check(
+      "variancias_escolhas",
+      sql`jsonb_typeof(${t.escolhas}) = 'array' and jsonb_array_length(${t.escolhas}) > 0`,
+    ),
+  ],
+);
+
+export const produtosVariancias = pgTable(
+  "produtos_variancias",
+  {
+    produtoId: text("produto_id")
+      .notNull()
+      .references(() => produtos.id),
+    varianciaId: text("variancia_id")
+      .notNull()
+      .references(() => variancias.id),
+    /** A ordem por que o cliente as vê, neste produto. */
+    posicao: integer("posicao").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.produtoId, t.varianciaId] }),
+    check("produtos_variancias_posicao", sql`${t.posicao} >= 0`),
+  ],
+);
+
+/**
+ * Um **extra**: pôr a mais — «+ fatia de queijo», «topper». Um nome, um preço
+ * por unidade (0 € também vale) e o máximo que se pode pôr numa unidade do
+ * produto. Liga-se aos produtos como a variância, e desliga-se em todos ao
+ * mesmo tempo («acabou o queijo»).
+ */
+export const extras = pgTable(
+  "extras",
+  {
+    id: text("id").primaryKey(),
+    nomePt: text("nome_pt").notNull(),
+    nomeEn: text("nome_en"),
+    precoCent: integer("preco_cent").notNull(),
+    maximo: integer("maximo").notNull(),
+    ativo: boolean("ativo").notNull().default(true),
+  },
+  (t) => [
+    check("extras_id_formato", sql`${t.id} ~ '^[a-z0-9-]+$'`),
+    check("extras_nome_pt", sql`btrim(${t.nomePt}) <> ''`),
+    check("extras_preco", sql`${t.precoCent} >= 0`),
+    check("extras_maximo", sql`${t.maximo} >= 1`),
+  ],
+);
+
+export const produtosExtras = pgTable(
+  "produtos_extras",
+  {
+    produtoId: text("produto_id")
+      .notNull()
+      .references(() => produtos.id),
+    extraId: text("extra_id")
+      .notNull()
+      .references(() => extras.id),
+    posicao: integer("posicao").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.produtoId, t.extraId] }),
+    check("produtos_extras_posicao", sql`${t.posicao} >= 0`),
+  ],
+);
+
+/**
+ * **O que um grupo leva** (o grupo de um composto é a sua `variante`): produtos
+ * simples, cada um com a quantidade que a gerente quiser, ou sem quantidade.
+ *
+ * ⚠️ **Tabela com chave estrangeira para `produtos`, e não `jsonb`**: é por ela
+ * que o painel sabe em que kits está um produto antes de o arquivar («está em 3
+ * kits»). A `composicao` em texto fica para os kits que ainda não passaram a
+ * produtos (`base-de-dados.md` › Simples e composto).
+ *
+ * Que o `simples_id` seja mesmo simples — não há kits dentro de kits — confere-o
+ * a fonte ao gravar: um `CHECK` não vê outras tabelas.
+ */
+export const variantesLeva = pgTable(
+  "variantes_leva",
+  {
+    produtoId: text("produto_id").notNull(),
+    varianteId: text("variante_id").notNull(),
+    posicao: integer("posicao").notNull(),
+    simplesId: text("simples_id")
+      .notNull()
+      .references(() => produtos.id),
+    /* `numeric`: um kit pode levar meio quilo de qualquer coisa. `NULL` é «sem
+       quantidade», que a gerente escolhe quando o número não diz nada. */
+    quantidade: numeric("quantidade", { mode: "number" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.produtoId, t.varianteId, t.posicao] }),
+    /* Em cascata: as variantes de um produto trocam-se inteiras ao gravar
+       (`editarProduto`), e o que levam vai com elas. */
+    foreignKey({
+      name: "variantes_leva_variante_fk",
+      columns: [t.produtoId, t.varianteId],
+      foreignColumns: [variantes.produtoId, variantes.id],
+    }).onDelete("cascade"),
+    /* Uma vez cada um, por grupo: é por produto que o cliente escolhe as
+       variâncias de dentro, e duas linhas do mesmo davam duas perguntas iguais. */
+    uniqueIndex("variantes_leva_unico").on(t.produtoId, t.varianteId, t.simplesId),
+    check("variantes_leva_posicao", sql`${t.posicao} >= 0`),
+    check("variantes_leva_quantidade", sql`${t.quantidade} > 0`),
+    check("variantes_leva_nao_a_si", sql`${t.simplesId} <> ${t.produtoId}`),
   ],
 );
 
@@ -295,6 +571,45 @@ export const casa = pgTable(
       sql`${t.limiarLivre} between 0 and 100 and ${t.limiarMedia} between 0 and 100 and ${t.limiarLivre} < ${t.limiarMedia}`,
     ),
     check("casa_valor_minimo", sql`${t.valorMinimoCent} >= 0`),
+  ],
+);
+
+/**
+ * As opções do bolo personalizado (#152, `bolos-personalizados.md`): tamanhos,
+ * massas, coberturas, recheios, «à volta», toppings e fotos, **como a gerente
+ * as gravou** em Produtos › Bolos personalizados.
+ *
+ * - **Uma linha só, com o objeto inteiro em `jsonb`**, como os horários da
+ *   `casa`: a gerente grava-as inteiras (`EsquemaOpcoesBolo`), o configurador e
+ *   o servidor leem-nas inteiras, e nenhuma consulta pergunta por uma massa. Os
+ *   pedidos não apontam para aqui: guardam o texto das escolhas
+ *   (`pedidos.md` › fotografia do momento), por isso desligar ou mudar o nome
+ *   de uma opção nunca muda um pedido feito.
+ * - ⚠️ **Tabela à parte, e não uma coluna da `casa`.** A `casa` lê-se inteira
+ *   (`lerCasa`) no calendário, no checkout e em cada cotação; as opções têm
+ *   ~150 KB (21 massas × 48 coberturas…), e iam em todas essas leituras
+ *   sem ninguém as usar.
+ * - ⚠️ **Nasce vazia, e vazia quer dizer «as de partida»**: as do PDF da casa,
+ *   em `src/data/bolos-personalizados.json`. A migração não as copia para aqui
+ *   (regra 1 do catálogo do `production`, `base-de-dados.md`: nunca escreve à
+ *   mão no SQL um valor que a gerente edita). A primeira gravação dela cria a
+ *   linha; daí para a frente o JSON já não conta.
+ */
+export const opcoesBolo = pgTable(
+  "opcoes_bolo",
+  {
+    id: smallint("id").primaryKey().default(1),
+    /** Validadas pelo `EsquemaOpcoesBolo` antes de gravar, e outra vez ao ler. */
+    opcoes: jsonb("opcoes").$type<OpcoesBolo>().notNull(),
+    /** Quando a gerente gravou por último. O `agora` de quem grava, nunca o relógio da base. */
+    gravadasEm: timestamp("gravadas_em", { withTimezone: true, mode: "date" }).notNull(),
+  },
+  (t) => [
+    check("opcoes_bolo_uma_so", sql`${t.id} = 1`),
+    /* O resto (as listas, os ids, a lista positiva) confere-o o `EsquemaOpcoesBolo`:
+       repeti-lo em SQL era ter duas regras a manter iguais. Aqui só o que impede
+       um valor que nenhum código escreveria. */
+    check("opcoes_bolo_objeto", sql`jsonb_typeof(${t.opcoes}) = 'object'`),
   ],
 );
 
@@ -411,12 +726,40 @@ export const pedidos = pgTable(
     expiraEm: instante("expira_em"),
     /** Quando o cliente aceitou a resposta da casa, pelo link (`pedidos.md` › O aceite do cliente). */
     aceiteEm: instante("aceite_em"),
+    /**
+     * A versão da proposta da casa (`pedidos.md` › O aceite do cliente): sobe a cada resposta com
+     * preço ou hora que o cliente ainda não viu. O link do email leva-a, assinada pelo servidor; uma
+     * resposta revista sobe a versão, e o link anterior deixa de aceitar — «uma resposta alterada
+     * não pode ser aceite através de uma versão anterior». `0` é «nunca houve proposta».
+     *
+     * Guarda-se a versão e não a credencial: a credencial é uma assinatura (HMAC) da referência e
+     * da versão, refeita no servidor para a comparar. Sem segredo nenhum na base de dados, uma
+     * cópia dela não deixa aceitar nada.
+     */
+    propostaVersao: integer("proposta_versao").notNull().default(0),
+    /** Quando a casa fez a última proposta. */
+    propostaEm: instante("proposta_em"),
+    /**
+     * A hora que o cliente tinha pedido, quando a proposta a mudou: é o «em vez das 10h30» do email
+     * e da página do aceite. `NULL` quando a proposta não mexeu na hora.
+     */
+    levantamentoAnteriorEm: instante("levantamento_anterior_em"),
     /** `sem-resposta-da-casa` ou `sem-pagamento`; só num `expirado`, e sempre nele. */
     causaExpiracao: text("causa_expiracao"),
     impressoEm: instante("impresso_em"),
     entregueEm: instante("entregue_em"),
     canceladoEm: instante("cancelado_em"),
     reagendadoEm: instante("reagendado_em"),
+    /**
+     * A hora de levantamento **antes do último reagendamento** (migração `0015`): é o «inicialmente
+     * previsto» do `reagendado-cliente` e o «Antes» do `reagendado-loja`. Grava-se na mesma instrução
+     * que muda o `levantamento_em` e o `reagendado_em`, e a linha da fila entra com elas: um email de
+     * reagendamento mais antigo do que o `reagendado_em` é de um reagendamento já ultrapassado.
+     *
+     * ⚠️ Não é o `levantamento_anterior_em`: esse é a hora que o cliente pediu antes de uma
+     * **proposta**, e só vai no email da proposta. Os dois podem existir no mesmo pedido.
+     */
+    reagendadoDe: instante("reagendado_de"),
     /** O cliente vive no pedido: é a fotografia do momento, não uma conta. */
     clienteNome: text("cliente_nome").notNull(),
     clienteEmail: text("cliente_email").notNull(),
@@ -425,8 +768,58 @@ export const pedidos = pgTable(
     /** O id da conta Google, se o cliente tinha sessão. Sai da sessão, nunca do formulário. */
     contaId: text("conta_id"),
     observacoes: text("observacoes"),
+    /** O que o cliente paga: **já com o desconto** (o subtotal é `total_cent + desconto_cent`). */
     totalCent: integer("total_cent").notNull(),
+    /**
+     * O desconto da loja que este pedido teve, em percentagem (os 10 % de boas-vindas
+     * de 27/11; `0` sem desconto). Fica gravado no pedido, e não se lê do código ao
+     * mostrar, porque o preço de uma linha sob orçamento só se fixa na resposta da
+     * casa: a proposta reaplica a percentagem com que o pedido nasceu, mesmo que a
+     * loja já tenha deixado de fazer desconto.
+     */
+    descontoPercentagem: integer("desconto_percentagem").notNull().default(0),
+    /** O desconto em cêntimos: a percentagem sobre o subtotal, arredondada ao cêntimo. */
+    descontoCent: integer("desconto_cent").notNull().default(0),
     modoPagamento: text("modo_pagamento").notNull(),
+    /*
+     * A entrega ao domicílio (migração `0017`, `pedidos.md` › Entrega ao domicílio).
+     * Sem morada é um levantamento na loja. A morada vai em colunas e não num JSON
+     * porque a base de dados tem de as conferir: uma rua sem código postal, ou um
+     * código postal sem rua, era uma entrega que ninguém conseguia fazer.
+     */
+    entregaRua: text("entrega_rua"),
+    /** Pode faltar: há moradas sem número («s/n»), e a rua já diz onde é. */
+    entregaPorta: text("entrega_porta"),
+    entregaCodigoPostal: text("entrega_codigo_postal"),
+    entregaLocalidade: text("entrega_localidade"),
+    /**
+     * A distância em linha reta da porta da loja, em metros, como o servidor a mediu
+     * ao criar o pedido. Fica para a gerente a ver no painel; o limite (6 km, hoje)
+     * **não** vive aqui: é uma regra da casa e muda sem migração.
+     */
+    entregaDistanciaM: integer("entrega_distancia_m"),
+    /**
+     * O custo da entrega, em cêntimos. **`0` num levantamento** (o valor por defeito,
+     * que os pedidos de antes da `0017` recebem). Numa entrega é `NULL` enquanto a
+     * casa não responde, e a gerente fixa-o no orçamento: a partir daí é um inteiro
+     * `>= 0`, mesmo que a entrega seja grátis. `NULL` é «ainda não se sabe»; `0` é
+     * «não custa nada» — lido como zero, um `NULL` anunciava uma entrega grátis.
+     */
+    entregaCent: integer("entrega_cent").default(0),
+    /**
+     * O fim do intervalo de entrega, quando o orçamento propõe um intervalo (§3 da
+     * política). O início é o `levantamento_em`, que numa entrega é a hora combinada.
+     */
+    entregaAte: instante("entrega_ate"),
+    /** Até quando o cliente tem para transferir: fixa-o o orçamento. */
+    transferenciaPrazo: instante("transferencia_prazo"),
+    /**
+     * Quando alguém da equipa marcou a transferência como recebida, e com que papel
+     * (`funcionario` ou `gerente`: o painel não sabe *que* funcionário foi — `painel.md`).
+     * **Não muda o estado**: uma entrega paga continua `confirmado` até `entregue`.
+     */
+    transferenciaRecebidaEm: instante("transferencia_recebida_em"),
+    transferenciaRecebidaPor: text("transferencia_recebida_por"),
     pagoOnlineCent: integer("pago_online_cent").notNull().default(0),
     chegouTarde: boolean("chegou_tarde").notNull().default(false),
     canceladoPor: text("cancelado_por"),
@@ -488,6 +881,16 @@ export const pedidos = pgTable(
        ainda não tem regra (`pagamentos.md` › Em aberto, 8), e um `CHECK` que
        recusasse um pagamento recebido perdia um pedido pago. */
     check("pedidos_valores", sql`${t.totalCent} >= 0 and ${t.pagoOnlineCent} >= 0`),
+    /* O desconto é sempre a conta da percentagem sobre o subtotal, arredondada ao
+       cêntimo (meio cêntimo para cima) — a mesma de `src/lib/desconto.ts`. Quem muda
+       o total sem refazer o desconto (uma proposta que fixa um preço) é recusado aqui,
+       em vez de gravar um email e um talão com contas que não batem. O `bigint` é
+       para a multiplicação não transbordar num total grande. */
+    check(
+      "pedidos_desconto",
+      sql`${t.descontoPercentagem} between 0 and 100 and ${t.descontoCent} >= 0
+        and ${t.descontoCent} = ((${t.totalCent} + ${t.descontoCent})::bigint * ${t.descontoPercentagem} + 50) / 100`,
+    ),
     check(
       "pedidos_reembolso_reservado",
       sql`${t.reembolsoReservadoCent} >= 0 and ${t.reembolsoReservadoCent} <= ${t.pagoOnlineCent}`,
@@ -509,27 +912,85 @@ export const pedidos = pgTable(
         and (${t.confirmadoEm} is not null or not (${t.estado} = 'confirmado'
           or (${t.estado} = 'entregue' and ${t.modoPagamento} not in (${umDe(MODOS_ONLINE)}))))`,
     ),
+    /* Um `a-aguardar-aceite` também: as 24 horas do cliente para aceitar (decidido a 25/11), que
+       a proposta grava no mesmo `expira_em` — a resposta da casa acaba com as 48 horas dela. */
     /* Um `por-confirmar` sabe até quando espera — é por ele que expira — e o
        prazo é sempre depois de nascer. Só existe fora do Stripe, que tem o seu
        (os 31 minutos da sessão, contados do `criado_em`). */
     check(
       "pedidos_expira_em",
-      sql`(${t.estado} <> 'por-confirmar' or ${t.expiraEm} is not null)
+      sql`(${t.estado} not in ('por-confirmar', 'a-aguardar-aceite') or ${t.expiraEm} is not null)
         and (${t.expiraEm} is null
           or (${t.expiraEm} > ${t.criadoEm} and ${t.modoPagamento} not in (${umDe(MODOS_ONLINE)})))`,
     ),
     /* Aceitar é o que confirma: quem tem `aceite_em` tem `confirmado_em`. */
     check("pedidos_aceite_em", sql`${t.aceiteEm} is null or ${t.confirmadoEm} is not null`),
-    /* Um expirado diz porquê, e só ele: a casa não respondeu (que só acontece a
-       quem tinha prazo), ou o Stripe não recebeu (que só acontece com ele). */
+    /* Uma proposta tem versão e data, as duas ou nenhuma; quem espera o aceite tem uma; e só uma
+       proposta muda a hora pedida. Um `a-aguardar-aceite` sem versão não tinha link que o aceitasse. */
+    check(
+      "pedidos_proposta",
+      sql`${t.propostaVersao} >= 0
+        and (${t.propostaVersao} = 0) = (${t.propostaEm} is null)
+        and (${t.estado} <> 'a-aguardar-aceite' or ${t.propostaVersao} > 0)
+        and (${t.levantamentoAnteriorEm} is null or ${t.propostaVersao} > 0)`,
+    ),
+    /* Um expirado diz porquê, e só ele: a casa não respondeu, ou o cliente não aceitou a proposta
+       (os dois só a quem tinha prazo, e o segundo só a quem teve proposta), ou o Stripe não recebeu
+       (que só acontece com ele). */
     check(
       "pedidos_causa_expiracao",
       sql`(${t.estado} = 'expirado') = (${t.causaExpiracao} is not null)
         and (${t.causaExpiracao} is null or (${t.causaExpiracao} in (${umDe(CAUSAS_EXPIRACAO)})
           and (${t.causaExpiracao} = 'sem-pagamento') = (${t.modoPagamento} in (${umDe(MODOS_ONLINE)}))
-          and (${t.causaExpiracao} <> 'sem-resposta-da-casa' or ${t.expiraEm} is not null)))`,
+          and (${t.causaExpiracao} not in ('sem-resposta-da-casa', 'sem-aceite-do-cliente') or ${t.expiraEm} is not null)
+          and (${t.causaExpiracao} <> 'sem-aceite-do-cliente' or ${t.propostaVersao} > 0)))`,
     ),
     check("pedidos_entregue_em", sql`${t.estado} <> 'entregue' or ${t.entregueEm} is not null`),
+    /* Só um reagendamento guarda a hora de antes. Num sentido só, de propósito: os pedidos
+       reagendados antes da `0015` têm `reagendado_em` sem a hora de antes, e ficam válidos. */
+    check("pedidos_reagendado_de", sql`${t.reagendadoDe} is null or ${t.reagendadoEm} is not null`),
+    /* A morada de uma entrega vem inteira — rua, código postal, localidade e a distância
+       medida —, ou não vem; a porta pode faltar, mas só numa entrega. E uma entrega paga-se
+       por transferência (§3 da política). Num sentido só, de propósito: a Andreia já falou
+       em aceitar transferência noutros pedidos (16/11), e isso não pode obrigar a uma morada. */
+    check(
+      "pedidos_entrega_morada",
+      sql`(${t.entregaRua} is null) = (${t.entregaCodigoPostal} is null)
+        and (${t.entregaRua} is null) = (${t.entregaLocalidade} is null)
+        and (${t.entregaRua} is null) = (${t.entregaDistanciaM} is null)
+        and (${t.entregaPorta} is null or ${t.entregaRua} is not null)
+        and (${t.entregaRua} is null or ${t.modoPagamento} = 'transferencia')
+        and (${t.entregaCodigoPostal} is null or ${t.entregaCodigoPostal} ~ ${formato(FORMATO_CODIGO_POSTAL)})
+        and (${t.entregaDistanciaM} is null or ${t.entregaDistanciaM} >= 0)`,
+    ),
+    /* O custo da entrega: `0` num levantamento, e nunca `NULL` nele (o `is not distinct from`
+       é porque um `CHECK` deixa passar o que dá `NULL`, e `NULL = 0` dá `NULL`). Numa entrega,
+       `NULL` até ao orçamento; quem espera o aceite, ou já o deu, tem-no fixado. */
+    check(
+      "pedidos_entrega_cent",
+      sql`(${t.entregaCent} is null or ${t.entregaCent} >= 0)
+        and (${t.entregaRua} is not null or ${t.entregaCent} is not distinct from 0)
+        and (${t.entregaRua} is null or ${t.estado} not in ('a-aguardar-aceite', 'confirmado', 'entregue')
+          or ${t.entregaCent} is not null)`,
+    ),
+    /* Um intervalo de entrega acaba depois de começar, e só existe numa entrega. */
+    check(
+      "pedidos_entrega_ate",
+      sql`${t.entregaAte} is null or (${t.entregaRua} is not null and ${t.entregaAte} > ${t.levantamentoEm})`,
+    ),
+    /* A transferência: o prazo vem de um orçamento; marcá-la recebida diz quando e com que
+       papel, as duas coisas ou nenhuma, e só depois do aceite — antes disso o cliente ainda
+       não tinha a quem transferir. O `confirmado_em` fica depois de cancelado, e por isso
+       uma transferência recebida num pedido cancelado continua válida (a devolução é da
+       gerente, `pedidos.md` › Desistir, cancelar e alterar). */
+    check(
+      "pedidos_transferencia",
+      sql`(${t.transferenciaPrazo} is null or (${t.modoPagamento} = 'transferencia' and ${t.propostaVersao} > 0))
+        and (${t.transferenciaRecebidaEm} is null) = (${t.transferenciaRecebidaPor} is null)
+        and (${t.transferenciaRecebidaPor} is null or ${t.transferenciaRecebidaPor} in (${umDe(["funcionario", "gerente"])}))
+        and (${t.transferenciaRecebidaEm} is null
+          or (${t.modoPagamento} = 'transferencia' and ${t.confirmadoEm} is not null))`,
+    ),
     /* Cancelado é final: quando, por quem, e o estado, os três ou nenhum. */
     check(
       "pedidos_cancelado",
@@ -589,6 +1050,18 @@ export const linhasPedido = pgTable(
     precoUnitarioCent: integer("preco_unitario_cent"),
     totalCent: integer("total_cent"),
     notas: text("notas"),
+    /**
+     * O preço foi fixado pela casa numa proposta, e não visto pelo cliente ao pedir: é o que a página
+     * do aceite e o email destacam («Bolo por medida: 45,00 €»).
+     */
+    precoDaProposta: boolean("preco_da_proposta").notNull().default(false),
+    /**
+     * **A cópia do que se escolheu** (#88): variâncias, opções e extras, com os
+     * nomes e os preços daquele momento, e num composto o grupo e o que levava.
+     * `NULL` nas linhas de antes da #88. Só se mostra e imprime, nunca se
+     * pesquisa — e o produto pode mudar amanhã (`pedidos.md` › Personalização).
+     */
+    personalizacao: jsonb("personalizacao").$type<Personalizacao>(),
   },
   (t) => [
     /* É também o índice `linhas_pedido(pedido_id)` do `robustez.md`. */
@@ -602,6 +1075,8 @@ export const linhasPedido = pgTable(
       sql`(${t.precoUnitarioCent} is null) = (${t.totalCent} is null)
         and (${t.precoUnitarioCent} is null or (${t.precoUnitarioCent} >= 0 and ${t.totalCent} >= 0))`,
     ),
+    /* Um preço da proposta é um preço: a casa não propõe «sem preço». */
+    check("linhas_pedido_preco_da_proposta", sql`not ${t.precoDaProposta} or ${t.precoUnitarioCent} is not null`),
   ],
 );
 
