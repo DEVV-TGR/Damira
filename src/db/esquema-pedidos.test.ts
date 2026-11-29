@@ -107,6 +107,33 @@ const PROPOSTA = {
   expiraEm: new Date(CRIADO.getTime() + 25 * 60 * 60 * 1000),
 } as const;
 
+/**
+ * Uma entrega ao domicílio acabada de pedir (migração `0017`): espera sempre pela casa,
+ * paga-se por transferência, e o custo da entrega ainda não se sabe (`NULL`, nunca `0`).
+ */
+const ENTREGA = {
+  ...POR_CONFIRMAR,
+  modoPagamento: "transferencia",
+  entregaRua: "Rua de Exemplo",
+  entregaPorta: "12, 3.º esq.",
+  entregaCodigoPostal: "4445-000",
+  entregaLocalidade: "Ermesinde",
+  entregaDistanciaM: 1850,
+  entregaCent: null,
+} as const;
+
+/** A mesma entrega, com o orçamento da casa: 3,50 € de entrega e o prazo da transferência. */
+const ENTREGA_ORCAMENTADA = {
+  ...ENTREGA,
+  ...PROPOSTA,
+  estado: "a-aguardar-aceite",
+  entregaCent: 350,
+  transferenciaPrazo: new Date(CRIADO.getTime() + 72 * 60 * 60 * 1000),
+} as const;
+
+/** E aceite pelo cliente: confirmada, com a transferência ainda por receber. */
+const ENTREGA_ACEITE = { ...ENTREGA_ORCAMENTADA, estado: "confirmado", aceiteEm: PAGO, confirmadoEm: PAGO } as const;
+
 const LINHA = {
   pedidoId: PENDENTE.id,
   posicao: 0,
@@ -285,6 +312,54 @@ describe("o que é válido entra", () => {
     expect(await db.select().from(pedidos)).toHaveLength(4);
   });
 
+  it("um levantamento de antes das entregas fica com o custo de entrega a zero", async () => {
+    await comPedido(NA_LOJA);
+    const [guardado] = await db.select().from(pedidos);
+    expect(guardado).toMatchObject({
+      entregaRua: null,
+      entregaCent: 0,
+      transferenciaPrazo: null,
+      transferenciaRecebidaEm: null,
+    });
+  });
+
+  it("uma entrega em cada passo: pedida, orçamentada, aceite, paga, entregue e cancelada", async () => {
+    await db.insert(produtos).values(NATA);
+    const outro = (n: number) => ({
+      id: `7a1c1f5e-8c1b-4d5a-9a43-1d2f3c4b5a6${n}`,
+      referencia: `DAM-0311-ENT${"ABCDEFGHJ"[n - 1]}`,
+      chaveIdempotencia: `6b7e1516-28ae-4d2a-8f15-0a1b2c3d4e5${n}`,
+    });
+    await db.insert(pedidos).values([
+      /* Pedida: à espera da casa, sem custo de entrega por saber. */
+      { ...ENTREGA, ...outro(1) },
+      /* Uma morada sem número de porta («s/n»). */
+      { ...ENTREGA, ...outro(2), entregaPorta: null },
+      /* Orçamentada, com um intervalo de entrega das 15h às 17h. */
+      { ...ENTREGA_ORCAMENTADA, ...outro(3), entregaAte: new Date("2026-11-07T17:00:00Z") },
+      /* Aceite, com a entrega grátis: `0` é «não custa nada», e é um valor fixado. */
+      { ...ENTREGA_ACEITE, ...outro(4), entregaCent: 0 },
+      /* Paga: alguém do balcão marcou a transferência. O estado não muda. */
+      { ...ENTREGA_ACEITE, ...outro(5), transferenciaRecebidaEm: PAGO, transferenciaRecebidaPor: "funcionario" },
+      /* Entregue em casa do cliente. */
+      {
+        ...ENTREGA_ACEITE, ...outro(6), estado: "entregue", entregueEm: PAGO,
+        transferenciaRecebidaEm: PAGO, transferenciaRecebidaPor: "gerente",
+      },
+      /* A casa recusou antes do orçamento: o custo fica por saber, e está bem. */
+      { ...ENTREGA, ...outro(7), estado: "cancelado", canceladoEm: PAGO, canceladoPor: "gerente" },
+      /* Cancelada já paga: a transferência recebida fica, e a devolução é da gerente. */
+      {
+        ...ENTREGA_ACEITE, ...outro(8), estado: "cancelado", canceladoEm: PAGO, canceladoPor: "cliente",
+        transferenciaRecebidaEm: PAGO, transferenciaRecebidaPor: "gerente",
+      },
+      /* Uma transferência sem morada: a Andreia falou em aceitá-la também nos bolos (16/11).
+         A regra é num sentido só — uma entrega paga-se por transferência, não o contrário. */
+      { ...POR_CONFIRMAR, ...outro(9), modoPagamento: "transferencia" },
+    ]);
+    expect(await db.select().from(pedidos)).toHaveLength(9);
+  });
+
   it("um reembolso com o estado do Stripe, de cada um dos cinco", async () => {
     await comPedido(PAGO_ONLINE);
     await db.insert(reembolsos).values([
@@ -459,6 +534,62 @@ describe("um pedido recusa", () => {
 
   it("a hora de antes de um reagendamento sem ter havido reagendamento", async () => {
     expect(await tenta({ ...NA_LOJA, reagendadoDe: PENDENTE.levantamentoEm })).toBe("pedidos_reagendado_de");
+  });
+
+  it("uma morada de entrega a meio, ou paga de outra maneira que não por transferência", async () => {
+    expect(await tenta({ ...ENTREGA, entregaCodigoPostal: null })).toBe("pedidos_entrega_morada");
+    expect(await tenta({ ...ENTREGA, entregaLocalidade: null })).toBe("pedidos_entrega_morada");
+    /* Sem a distância medida, o servidor não chegou a ver se a morada estava no limite. */
+    expect(await tenta({ ...ENTREGA, entregaDistanciaM: null })).toBe("pedidos_entrega_morada");
+    expect(await tenta({ ...NA_LOJA, entregaPorta: "12" })).toBe("pedidos_entrega_morada");
+    expect(await tenta({ ...ENTREGA, modoPagamento: "na-loja" })).toBe("pedidos_entrega_morada");
+    expect(await tenta({ ...ENTREGA, entregaCodigoPostal: "4445397" })).toBe("pedidos_entrega_morada");
+    expect(await tenta({ ...ENTREGA, entregaCodigoPostal: "4445-39" })).toBe("pedidos_entrega_morada");
+    expect(await tenta({ ...ENTREGA, entregaDistanciaM: -1 })).toBe("pedidos_entrega_morada");
+  });
+
+  it("um custo de entrega num levantamento, negativo, ou por fixar numa entrega já orçamentada", async () => {
+    /* `NULL` num levantamento lia-se como «não se sabe» onde a resposta é «não há». */
+    expect(await tenta({ ...NA_LOJA, entregaCent: null })).toBe("pedidos_entrega_cent");
+    expect(await tenta({ ...NA_LOJA, entregaCent: 350 })).toBe("pedidos_entrega_cent");
+    expect(await tenta({ ...ENTREGA, entregaCent: -50 })).toBe("pedidos_entrega_cent");
+    expect(await tenta({ ...ENTREGA_ORCAMENTADA, entregaCent: null })).toBe("pedidos_entrega_cent");
+    expect(await tenta({ ...ENTREGA_ACEITE, entregaCent: null })).toBe("pedidos_entrega_cent");
+    expect(await tenta({ ...ENTREGA_ACEITE, estado: "entregue", entregueEm: PAGO, entregaCent: null })).toBe(
+      "pedidos_entrega_cent",
+    );
+  });
+
+  it("um intervalo de entrega num levantamento, ou que acaba antes de começar", async () => {
+    expect(await tenta({ ...NA_LOJA, entregaAte: new Date("2026-11-07T17:00:00Z") })).toBe("pedidos_entrega_ate");
+    expect(await tenta({ ...ENTREGA_ORCAMENTADA, entregaAte: ENTREGA.levantamentoEm })).toBe("pedidos_entrega_ate");
+  });
+
+  it("um prazo de transferência sem orçamento, e uma transferência recebida a meio ou antes do aceite", async () => {
+    expect(await tenta({ ...ENTREGA, transferenciaPrazo: PRAZO })).toBe("pedidos_transferencia");
+    expect(await tenta({ ...NA_LOJA, ...PROPOSTA, transferenciaPrazo: PRAZO })).toBe("pedidos_transferencia");
+    expect(await tenta({ ...ENTREGA_ACEITE, transferenciaRecebidaEm: PAGO })).toBe("pedidos_transferencia");
+    expect(await tenta({ ...ENTREGA_ACEITE, transferenciaRecebidaPor: "gerente" })).toBe("pedidos_transferencia");
+    expect(
+      await tenta({ ...ENTREGA_ACEITE, transferenciaRecebidaEm: PAGO, transferenciaRecebidaPor: "cozinha" }),
+    ).toBe("pedidos_transferencia");
+    /* Antes do aceite o cliente ainda não tinha o IBAN: não havia o que receber. */
+    expect(
+      await tenta({ ...ENTREGA_ORCAMENTADA, transferenciaRecebidaEm: PAGO, transferenciaRecebidaPor: "gerente" }),
+    ).toBe("pedidos_transferencia");
+    expect(await tenta({ ...NA_LOJA, transferenciaRecebidaEm: PAGO, transferenciaRecebidaPor: "gerente" })).toBe(
+      "pedidos_transferencia",
+    );
+  });
+
+  it("um modo de pagamento que não existe", async () => {
+    expect(await tenta({ ...NA_LOJA, modoPagamento: "mbway" })).toBe("pedidos_modo_pagamento");
+  });
+
+  it("uma transferência com os estados do Stripe", async () => {
+    expect(await tenta({ ...PAGO_ONLINE, modoPagamento: "transferencia", pagoOnlineCent: 0 })).toBe(
+      "pedidos_estado_do_modo",
+    );
   });
 
   it("um cancelado sem dizer quando ou por quem, e o contrário", async () => {

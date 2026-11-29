@@ -449,6 +449,8 @@ export type LinhaCesto = z.input<typeof EsquemaLinhaCesto>;
    e pode aceitar dígitos que aqui se recusam. */
 export const FORMATO_TELEFONE = /^\+[1-9][0-9]{6,14}$/;
 export const FORMATO_NIF = /^[0-9]{9}$/;
+/** O código postal português, `4445-397`: a morada de uma entrega (migração `0017`). */
+export const FORMATO_CODIGO_POSTAL = /^[0-9]{4}-[0-9]{3}$/;
 
 export const EsquemaCliente = z
   .object({
@@ -587,10 +589,16 @@ export const CAUSAS_EXPIRACAO = ["sem-resposta-da-casa", "sem-pagamento", "sem-a
 /**
  * Como se paga (`pedidos.md` › Dinheiro): `na-loja` é o levantamento pago ao
  * balcão, no toque do `entregue`. O `total` e o `sinal` são do Stripe, e dormem
- * com ele. A `transferencia` das entregas entra quando a entrega for decidida
- * (`pedidos.md` › Em aberto, 8).
+ * com ele. A `transferencia` é a das entregas ao domicílio (`pedidos.md` › O
+ * orçamento e o aceite): paga-se depois do aceite, e não é pagamento online — o
+ * site não vê a conta da casa, e alguém da equipa marca-a como recebida.
+ *
+ * ⚠️ Entrou com o esquema das entregas (migração `0017`), antes de haver um pedido
+ * de entrega. O código que hoje lê `modoPagamento === "na-loja"` para separar a
+ * loja do Stripe trata uma transferência como se fosse do Stripe: tem de ser
+ * revisto no PR que cria o primeiro pedido de entrega, não antes.
  */
-export const MODOS_PAGAMENTO = ["na-loja", "total", "sinal"] as const;
+export const MODOS_PAGAMENTO = ["na-loja", "total", "sinal", "transferencia"] as const;
 
 /**
  * Os pedidos ainda em curso, que contam nos limites de criar pedidos

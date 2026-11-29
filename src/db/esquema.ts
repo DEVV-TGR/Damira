@@ -25,6 +25,7 @@ import {
   CAUSAS_EXPIRACAO,
   ESTADOS_EM_CURSO,
   ESTADOS_PEDIDO,
+  FORMATO_CODIGO_POSTAL,
   FORMATO_NIF,
   FORMATO_REFERENCIA,
   FORMATO_TELEFONE,
@@ -780,6 +781,45 @@ export const pedidos = pgTable(
     /** O desconto em cêntimos: a percentagem sobre o subtotal, arredondada ao cêntimo. */
     descontoCent: integer("desconto_cent").notNull().default(0),
     modoPagamento: text("modo_pagamento").notNull(),
+    /*
+     * A entrega ao domicílio (migração `0017`, `pedidos.md` › Entrega ao domicílio).
+     * Sem morada é um levantamento na loja. A morada vai em colunas e não num JSON
+     * porque a base de dados tem de as conferir: uma rua sem código postal, ou um
+     * código postal sem rua, era uma entrega que ninguém conseguia fazer.
+     */
+    entregaRua: text("entrega_rua"),
+    /** Pode faltar: há moradas sem número («s/n»), e a rua já diz onde é. */
+    entregaPorta: text("entrega_porta"),
+    entregaCodigoPostal: text("entrega_codigo_postal"),
+    entregaLocalidade: text("entrega_localidade"),
+    /**
+     * A distância em linha reta da porta da loja, em metros, como o servidor a mediu
+     * ao criar o pedido. Fica para a gerente a ver no painel; o limite (6 km, hoje)
+     * **não** vive aqui: é uma regra da casa e muda sem migração.
+     */
+    entregaDistanciaM: integer("entrega_distancia_m"),
+    /**
+     * O custo da entrega, em cêntimos. **`0` num levantamento** (o valor por defeito,
+     * que os pedidos de antes da `0017` recebem). Numa entrega é `NULL` enquanto a
+     * casa não responde, e a gerente fixa-o no orçamento: a partir daí é um inteiro
+     * `>= 0`, mesmo que a entrega seja grátis. `NULL` é «ainda não se sabe»; `0` é
+     * «não custa nada» — lido como zero, um `NULL` anunciava uma entrega grátis.
+     */
+    entregaCent: integer("entrega_cent").default(0),
+    /**
+     * O fim do intervalo de entrega, quando o orçamento propõe um intervalo (§3 da
+     * política). O início é o `levantamento_em`, que numa entrega é a hora combinada.
+     */
+    entregaAte: instante("entrega_ate"),
+    /** Até quando o cliente tem para transferir: fixa-o o orçamento. */
+    transferenciaPrazo: instante("transferencia_prazo"),
+    /**
+     * Quando alguém da equipa marcou a transferência como recebida, e com que papel
+     * (`funcionario` ou `gerente`: o painel não sabe *que* funcionário foi — `painel.md`).
+     * **Não muda o estado**: uma entrega paga continua `confirmado` até `entregue`.
+     */
+    transferenciaRecebidaEm: instante("transferencia_recebida_em"),
+    transferenciaRecebidaPor: text("transferencia_recebida_por"),
     pagoOnlineCent: integer("pago_online_cent").notNull().default(0),
     chegouTarde: boolean("chegou_tarde").notNull().default(false),
     canceladoPor: text("cancelado_por"),
@@ -909,6 +949,48 @@ export const pedidos = pgTable(
     /* Só um reagendamento guarda a hora de antes. Num sentido só, de propósito: os pedidos
        reagendados antes da `0015` têm `reagendado_em` sem a hora de antes, e ficam válidos. */
     check("pedidos_reagendado_de", sql`${t.reagendadoDe} is null or ${t.reagendadoEm} is not null`),
+    /* A morada de uma entrega vem inteira — rua, código postal, localidade e a distância
+       medida —, ou não vem; a porta pode faltar, mas só numa entrega. E uma entrega paga-se
+       por transferência (§3 da política). Num sentido só, de propósito: a Andreia já falou
+       em aceitar transferência noutros pedidos (16/11), e isso não pode obrigar a uma morada. */
+    check(
+      "pedidos_entrega_morada",
+      sql`(${t.entregaRua} is null) = (${t.entregaCodigoPostal} is null)
+        and (${t.entregaRua} is null) = (${t.entregaLocalidade} is null)
+        and (${t.entregaRua} is null) = (${t.entregaDistanciaM} is null)
+        and (${t.entregaPorta} is null or ${t.entregaRua} is not null)
+        and (${t.entregaRua} is null or ${t.modoPagamento} = 'transferencia')
+        and (${t.entregaCodigoPostal} is null or ${t.entregaCodigoPostal} ~ ${formato(FORMATO_CODIGO_POSTAL)})
+        and (${t.entregaDistanciaM} is null or ${t.entregaDistanciaM} >= 0)`,
+    ),
+    /* O custo da entrega: `0` num levantamento, e nunca `NULL` nele (o `is not distinct from`
+       é porque um `CHECK` deixa passar o que dá `NULL`, e `NULL = 0` dá `NULL`). Numa entrega,
+       `NULL` até ao orçamento; quem espera o aceite, ou já o deu, tem-no fixado. */
+    check(
+      "pedidos_entrega_cent",
+      sql`(${t.entregaCent} is null or ${t.entregaCent} >= 0)
+        and (${t.entregaRua} is not null or ${t.entregaCent} is not distinct from 0)
+        and (${t.entregaRua} is null or ${t.estado} not in ('a-aguardar-aceite', 'confirmado', 'entregue')
+          or ${t.entregaCent} is not null)`,
+    ),
+    /* Um intervalo de entrega acaba depois de começar, e só existe numa entrega. */
+    check(
+      "pedidos_entrega_ate",
+      sql`${t.entregaAte} is null or (${t.entregaRua} is not null and ${t.entregaAte} > ${t.levantamentoEm})`,
+    ),
+    /* A transferência: o prazo vem de um orçamento; marcá-la recebida diz quando e com que
+       papel, as duas coisas ou nenhuma, e só depois do aceite — antes disso o cliente ainda
+       não tinha a quem transferir. O `confirmado_em` fica depois de cancelado, e por isso
+       uma transferência recebida num pedido cancelado continua válida (a devolução é da
+       gerente, `pedidos.md` › Desistir, cancelar e alterar). */
+    check(
+      "pedidos_transferencia",
+      sql`(${t.transferenciaPrazo} is null or (${t.modoPagamento} = 'transferencia' and ${t.propostaVersao} > 0))
+        and (${t.transferenciaRecebidaEm} is null) = (${t.transferenciaRecebidaPor} is null)
+        and (${t.transferenciaRecebidaPor} is null or ${t.transferenciaRecebidaPor} in (${umDe(["funcionario", "gerente"])}))
+        and (${t.transferenciaRecebidaEm} is null
+          or (${t.modoPagamento} = 'transferencia' and ${t.confirmadoEm} is not null))`,
+    ),
     /* Cancelado é final: quando, por quem, e o estado, os três ou nenhum. */
     check(
       "pedidos_cancelado",
