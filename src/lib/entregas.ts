@@ -44,3 +44,16 @@ export const horarioEntregaEmTexto = (locale: string) => ({
   abre: horaEmTexto(HORARIO_ENTREGA.abre, locale),
   fecha: horaEmTexto(HORARIO_ENTREGA.fecha, locale),
 });
+
+/**
+ * O que o cliente paga por um pedido com orçamento: os produtos, **já com o desconto**, e numa
+ * entrega a taxa, que não leva desconto (`pedidos.md` › O desconto). É o montante da
+ * transferência, o mesmo que o T07 escreve.
+ *
+ * ⚠️ Numa entrega sem taxa (`custoCent: null`, antes do orçamento) devolve `null`: a taxa não se
+ * sabe, e somá-la como zero anunciava uma entrega grátis que a casa não deu.
+ */
+export const totalAPagarCent = (pedido: { totalCent: number; entrega: { custoCent: number | null } | null }): number | null => {
+  if (pedido.entrega === null) return pedido.totalCent;
+  return pedido.entrega.custoCent === null ? null : pedido.totalCent + pedido.entrega.custoCent;
+};

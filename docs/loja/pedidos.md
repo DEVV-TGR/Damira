@@ -309,7 +309,9 @@ testes. Vem de duas variáveis de ambiente, `ENTREGA_IBAN` e `ENTREGA_BENEFICIAR
 escritas só no T07 (`src/lib/emails/transferencia.ts`). O IBAN confere-se pelos
 dígitos de controlo antes de sair: sem as duas, ou com um IBAN que não confere, o
 T07 fica nos falhados (`dados-do-modelo`) em vez de sair sem conta ou com uma
-conta errada. A página do orçamento nunca o mostra.
+conta errada. A página do orçamento nunca o mostra: diz que os dados da conta
+seguem por email, com o montante (`totalAPagarCent`, em `src/lib/entregas.ts`) e o
+prazo, e mais nada — o link pode ser reencaminhado.
 
 Se houver produtos ao quilo numa entrega, a casa combina diretamente com o
 cliente, **antes do aceite**, como se apura e paga o valor final (§3). O site

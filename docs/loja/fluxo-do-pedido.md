@@ -285,7 +285,10 @@ por falta de pagamento e o «entregue» de uma entrega também (etapa 4b), e os
 emails (parte 5): o T05, o T07 com o IBAN e o T08 com os textos do PDF, e os
 nossos para o resto (`src/lib/emails/textos-entrega.ts`). E o checkout (parte 6):
 «Levanto na loja» ou «Entrega ao domicílio», a morada, e o calendário com as
-horas das entregas. Falta a página do orçamento e o painel. O `pedidos.md` tem as
+horas das entregas. E a página do orçamento (parte 7): a proposta mostra a morada,
+a taxa por cima do total, a data com o intervalo e o pagamento por transferência; depois
+do aceite, o montante e o prazo da transferência, e que os dados da conta seguem por
+email — o IBAN nunca na página. Falta o painel. O `pedidos.md` tem as
 regras (› Entrega ao domicílio), com o que a Andreia decidiu a 29/11 (a zona, o
 custo em cada orçamento, todos os dias das 7h00 às 19h00, sem máximo por dia,
 quem entrega, as 24 h). O diagrama de baixo é o percurso completo, e ainda está
@@ -297,7 +300,7 @@ flowchart TB
     subgraph CLI["Cliente"]
         A1["Compra com «entrega ao domicílio» + morada<br/>🟡 checkout ✅, desligado"]
         A2["Recebe T05 «proposta — entrega»<br/>produtos + taxa de entrega + data/hora + morada ✅ modelo"]
-        A3["Página da proposta: Aceitar / Recusar<br/>(a de C3, com a entrega) ❌"]
+        A3["Página da proposta: Aceitar / Recusar<br/>(a de C3, com a entrega) ✅<br/>morada · taxa · total · intervalo; sem IBAN"]
         A4["Recebe T07 «aguarda pagamento»<br/>Beneficiário · IBAN · Montante · Referência · prazo de 24 h ✅ modelo"]
         A5["Faz a transferência no banco"]
         A6["Recebe T08 «pagamento recebido»<br/>«será entregue na data e hora combinadas» ✅ modelo"]
@@ -324,8 +327,8 @@ flowchart TB
 
     classDef falta fill:#fde8e8,stroke:#c62828,color:#5a1414
     classDef ok fill:#e6f4ea,stroke:#2e7d32,color:#1b3d1f
-    class A1,A2,A3,A4,A6,A7,B1,B2,B3,B4,B5,B6 falta
-    class A5 ok
+    class A1,A2,A4,A6,A7,B1,B2,B3,B4,B5,B6 falta
+    class A3,A5 ok
 ```
 
 ### C5. Depois de confirmado
