@@ -156,8 +156,9 @@ export function Cancelar({ pedido, onFeito, onFechar, recusar = false }: {
       <p className="font-semibold">{verbo} o {pedido.referencia}</p>
       <p className="text-sm text-tinta-suave">
         {pedido.confirmadoEm || pedido.estado === "pago"
-          ? "O cliente recebe um email e o balcão é avisado para o talão de cancelamento."
-          : "O cliente recebe um email e a vaga fica livre."}
+          ? "O balcão é avisado para o talão de cancelamento."
+          : "A vaga fica livre."}
+        {pedido.modoPagamento === "na-loja" && " O email ao cliente fica na fila de envio."}
       </p>
       {!recusar && (
         <fieldset className="mt-3">
