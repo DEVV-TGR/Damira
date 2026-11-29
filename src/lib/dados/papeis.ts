@@ -66,6 +66,11 @@ export function protegerPainel(fonte: FontePainel): FontePainel {
     /* Os dois papéis entram; os 5 minutos do balcão verifica-os a fonte, porque
        dependem do pedido. */
     desfazerEntregue: exigirPapel(EQUIPA, (id: string, ctx) => fonte.desfazerEntregue(id, ctx)),
+    /* O dinheiro de uma entrega (`pedidos.md` › O orçamento e o aceite): quem foi ao banco é quem
+       marca, e quem vê o prazo passar é quem cancela — o balcão também. As condições (sem a marca,
+       com o prazo acabado) verifica-as a fonte, porque dependem do pedido. */
+    marcarTransferenciaRecebida: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarTransferenciaRecebida(id, ctx)),
+    cancelarSemPagamento: exigirPapel(EQUIPA, (id: string, ctx) => fonte.cancelarSemPagamento(id, ctx)),
     precisaDeAtencao: exigirPapel(SO_GERENTE, (ctx) => fonte.precisaDeAtencao(ctx)),
     /* As decisões da gerente: cancelar, reembolsar, mudar a data, dar por tratado. */
     tratarAviso: exigirPapel(SO_GERENTE, (id: string, tipo: AvisoTratavel, ctx) => fonte.tratarAviso(id, tipo, ctx)),

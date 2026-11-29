@@ -1045,6 +1045,8 @@ export type ErroPainel =
   | "estado-mudou"
   | "falta-cobrar"
   | "fora-do-prazo"
+  /** Cancelar uma entrega por falta de pagamento antes de acabar o prazo da transferência. */
+  | "ainda-no-prazo"
   | "indisponivel";
 
 /**
@@ -1380,6 +1382,24 @@ export type FontePainel = {
    * `entregueEm`; a gerente a qualquer momento (`pedidos.md`).
    */
   desfazerEntregue(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  /**
+   * Marca a transferência de uma entrega como recebida (`pedidos.md` › O orçamento e o aceite):
+   * **qualquer pessoa da equipa**, porque quem foi ao banco é quem o regista. Guarda quando e com
+   * que papel, e **não muda o estado**. Só numa entrega aceite (`confirmado`) ou já `entregue` — a
+   * cozinha não espera pela transferência. **Condicional**: o segundo toque encontra-a marcada e
+   * recebe o pedido como está, com a primeira marca. Num `confirmado`, grava na mesma instrução o
+   * `transferencia-recebida-cliente` (T08); numa já entregue não, que dizia «será entregue».
+   */
+  marcarTransferenciaRecebida(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  /**
+   * `confirmado → cancelado` de uma entrega cuja transferência não chegou: **qualquer pessoa da
+   * equipa**, mas só sem a transferência marcada e **com o prazo dela acabado** — antes disso é
+   * `ainda-no-prazo`, e cancelar por outra razão é o `cancelarPedido` da gerente. O servidor
+   * confere as três coisas na própria instrução. Fica `canceladoPor = gerente` («a casa», seja quem
+   * tocar), e grava na mesma instrução o `cancelado-sem-pagamento-cliente` (T15). Nada no site
+   * chama isto sozinho. O segundo toque encontra-a cancelada e recebe-a como está.
+   */
+  cancelarSemPagamento(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
   precisaDeAtencao(ctx: ContextoPainel): Promise<ResultadoPainel<AvisoAtencao[]>>;
 
   // As decisões da gerente (`pedidos.md`): só gerente.

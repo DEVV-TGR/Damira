@@ -25,8 +25,9 @@ um estado que os pagamentos não sabem que existe.
 > interface perguntar a iniciativa e mostrar o «Recusar» (Gonçalo), e o talão de
 > alteração (#47). O aceite da proposta por link existe desde o #139. O
 > balcão já mostra os `confirmado` e confirma os `por-confirmar` tal como estão
-> (#125); faltam a transferência recebida e o cancelar por falta de pagamento das
-> entregas, e as próprias entregas. Os lembretes à loja, a expiração e as
+> (#125). A transferência recebida e o cancelar por falta de pagamento das
+> entregas estão na fonte desde 29/11 (#186, etapa 4b); faltam os botões, e as
+> entregas continuam desligadas (`ENTREGAS_ATIVAS`). Os lembretes à loja, a expiração e as
 > tentativas sem visitas correm na tarefa horária (#149, passo 4 de 28/11), que
 > continua desligada até ao PR de ativação. Os pontos marcados «(em aberto:
 > ver n.º X)» continuam por decidir — estão no fim, com a proposta e quem decide.
@@ -323,11 +324,20 @@ ao ponto 3 da política):
   o risco que aceitou.
 - **Se a transferência não chegar no prazo, a casa pode** cancelar e informar o
   cliente (§3). «Pode» não é automático: **qualquer pessoa da equipa** cancela
-  por falta de pagamento — mas só uma entrega `confirmado` **sem a
-  transferência marcada**, e o servidor verifica as duas coisas. Fica
-  `canceladoPor = gerente` (que quer dizer «a casa», seja quem tocar) e o
-  motivo, e o cliente recebe o email de cancelamento. Nada no site cancela uma
-  entrega sozinho por falta de pagamento.
+  por falta de pagamento (`cancelarSemPagamento`) — mas só uma entrega
+  `confirmado` **sem a transferência marcada** e **com o prazo dela acabado**, e
+  o servidor verifica as três coisas na mesma instrução. Antes do prazo responde
+  `ainda-no-prazo`: o cliente ainda pode transferir, e se desistiu é o cancelar
+  da gerente. Fica `canceladoPor = gerente` (que quer dizer «a casa», seja quem
+  tocar), e o cliente recebe o T15 (`cancelado-sem-pagamento-cliente`). O motivo
+  não tem coluna: fica no email da fila. Nada no site cancela uma entrega
+  sozinho por falta de pagamento.
+- **Marcar a transferência** (`marcarTransferenciaRecebida`) é condicional: o
+  segundo toque encontra-a marcada e a primeira marca fica. Marca-se numa entrega
+  aceite ou já entregue — a cozinha não espera pelo dinheiro, e ele pode chegar
+  depois. Num `confirmado` sai o T08 (`transferencia-recebida-cliente`, «será
+  entregue na data e hora combinadas»); numa já entregue não sai nada. Depois de
+  cancelada já não se marca: um dinheiro que chegue tarde devolve-o a gerente.
 - **Fazer e enviar o orçamento continua a ser só da gerente**: fixa dinheiro.
 
 ⚠️ **Ninguém cancela um pedido pago com este botão.** Com a transferência

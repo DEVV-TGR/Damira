@@ -26,6 +26,7 @@ import {
 import {
   comPecasPartilhadas,
   emId,
+  cancelavelSemPagamento,
   estadoAntesDeEntregue,
   invalido,
   livre,
@@ -35,6 +36,7 @@ import {
   datasDaResposta,
   planearResposta,
   podeCancelar,
+  podeMarcarTransferencia,
   podeResponder,
   prepararProduto,
   REAGENDAVEIS,
@@ -412,9 +414,9 @@ export function criarPainelJson(
       if (pedido.estado === "entregue") return { ok: true, valor: pedido };
       /* Pago na loja, o dinheiro entra no mesmo toque em que o pedido sai do
          balcão: não há falta a perguntar (`pedidos.md` › Os estados). */
-      /* `na-loja` de propósito, como na base de dados: uma entrega só se dá por entregue com a
-         transferência recebida (#186, etapa 4). Sem base de dados nem há entregas. */
-      const naLoja = pedido.estado === "confirmado" && pedido.modoPagamento === "na-loja";
+      /* Como na base de dados: pago na loja, ou uma entrega por transferência, que se dá por
+         entregue com a transferência ainda por receber. Sem base de dados nem há entregas. */
+      const naLoja = pedido.estado === "confirmado" && (pedido.modoPagamento === "na-loja" || pedido.modoPagamento === "transferencia");
       if (pedido.estado !== "pago" && !naLoja) return { ok: false, erro: "estado-mudou" };
       if (!naLoja && faltaPagarCent(pedido) > 0 && !faltaCobrada) return { ok: false, erro: "falta-cobrar" };
       const entregue: Pedido = { ...pedido, estado: "entregue", entregueEm: agora };
@@ -434,6 +436,28 @@ export function criarPainelJson(
       estado.pedidos.set(id, devolvido);
       estado.versao++;
       return { ok: true, valor: devolvido };
+    },
+
+    /* Sem base de dados não há entregas (`criarPedido` recusa-as); as mesmas regras, para os
+       pedidos de exemplo e para os testes do contrato. Sem fila de emails, como no cancelar. */
+    async marcarTransferenciaRecebida(id, { papel, agora }) {
+      const pedido = estado.pedidos.get(id);
+      if (!pedido) return naoExiste;
+      if (pedido.entrega?.transferenciaRecebidaEm) return { ok: true, valor: pedido };
+      if (!podeMarcarTransferencia(pedido) || !pedido.entrega) return { ok: false, erro: "estado-mudou" };
+      return gravarPedido({
+        ...pedido,
+        entrega: { ...pedido.entrega, transferenciaRecebidaEm: agora, transferenciaRecebidaPor: papel },
+      });
+    },
+
+    async cancelarSemPagamento(id, { agora }) {
+      const pedido = estado.pedidos.get(id);
+      if (!pedido) return naoExiste;
+      const pode = cancelavelSemPagamento(pedido, agora);
+      if (pode === "ainda-no-prazo") return { ok: false, erro: "ainda-no-prazo" };
+      if (pode === "nao") return { ok: false, erro: "estado-mudou" };
+      return gravarPedido({ ...pedido, estado: "cancelado", canceladoEm: agora, canceladoPor: "gerente" });
     },
 
     async precisaDeAtencao({ agora }) {

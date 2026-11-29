@@ -470,6 +470,31 @@ export const PRAZO_DA_TRANSFERENCIA_MS = 24 * 3_600_000;
 export const prazoDaTransferencia = (pedido: Pick<Pedido, "levantamentoEm">, aceiteEm: Date): Date =>
   new Date(Math.min(aceiteEm.getTime() + PRAZO_DA_TRANSFERENCIA_MS, pedido.levantamentoEm.getTime()));
 
+/**
+ * Se a transferência de uma entrega se pode marcar como recebida: aceite (`confirmado`) ou já
+ * `entregue`, e ainda por marcar (`marcarTransferenciaRecebida`). A base de dados decide o mesmo no
+ * `WHERE`; isto é para a fonte provisória e para o painel saber que botão mostrar.
+ */
+export const podeMarcarTransferencia = (pedido: Pick<Pedido, "estado" | "modoPagamento" | "entrega">): boolean =>
+  pedido.modoPagamento === "transferencia" &&
+  (pedido.estado === "confirmado" || pedido.estado === "entregue") &&
+  pedido.entrega?.transferenciaRecebidaEm === null;
+
+/**
+ * Se uma entrega se pode cancelar por falta de pagamento (`cancelarSemPagamento`): aceite, sem a
+ * transferência marcada e com o prazo dela acabado. Sem prazo — antes do aceite — não há falta de
+ * pagamento. Devolve o motivo, para o painel dizer até quando o cliente ainda tem.
+ */
+export const cancelavelSemPagamento = (
+  pedido: Pick<Pedido, "estado" | "modoPagamento" | "entrega">,
+  agora: Date,
+): "sim" | "ainda-no-prazo" | "nao" => {
+  const entrega = pedido.entrega;
+  if (pedido.estado !== "confirmado" || pedido.modoPagamento !== "transferencia" || !entrega) return "nao";
+  if (entrega.transferenciaRecebidaEm !== null || entrega.transferenciaPrazo === null) return "nao";
+  return entrega.transferenciaPrazo.getTime() <= agora.getTime() ? "sim" : "ainda-no-prazo";
+};
+
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /**

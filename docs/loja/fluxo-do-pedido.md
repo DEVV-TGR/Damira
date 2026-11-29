@@ -66,8 +66,8 @@ stateDiagram-v2
     a_aguardar_aceite --> aguarda_transferencia: cliente aceita, entrega (T07) ❌
     a_aguardar_aceite --> cancelado: cliente recusa (T13) ✅
     a_aguardar_aceite --> expirado: 24 h sem aceite (T14) 🟡
-    aguarda_transferencia --> confirmado: transferência recebida (T08) ❌
-    aguarda_transferencia --> cancelado: sem pagamento (T15) ❌
+    aguarda_transferencia --> confirmado: transferência recebida (T08) 🟡 fonte ✅, botão ❌
+    aguarda_transferencia --> cancelado: sem pagamento, passado o prazo (T15) 🟡 fonte ✅, botão ❌
     confirmado --> confirmado: reagendar (T09) 🟡 fonte ✅, botão ❌ / alterar produtos (T17) ❌
     confirmado --> cancelado: cliente, por contacto (T11) / loja (T12) 🟡 fonte ✅, botão ❌
     confirmado --> entregue: balcão entrega 🟡
@@ -280,9 +280,9 @@ Está no diagrama da Andreia e foi pedida para 29/11. **29/11 (#186):** o esquem
 zona dos 6 km (`zona-entrega.ts`, `geocodificador.ts`) e a fronteira que cria a
 entrega `por-confirmar`, sem ocupar vaga (etapa 3), e o orçamento com a taxa e o
 aceite que conta o prazo da transferência (etapa 4, a fronteira) estão no código,
-**atrás de `ENTREGAS_ATIVAS = false`**. Falta a transferência recebida e o
-cancelamento por falta de pagamento (o resto da etapa 4), os modelos de entrega do
-#185 e a interface. O
+**atrás de `ENTREGAS_ATIVAS = false`**. A transferência recebida, o cancelamento
+por falta de pagamento e o «entregue» de uma entrega também (etapa 4b). Faltam os
+modelos de entrega do #185 e a interface. O
 `pedidos.md` tem as regras (› Entrega ao domicílio), e o n.º 8 do «Em aberto»
 (custo, quem entrega, capacidade) ainda espera pela Andreia. O diagrama de baixo
 é o percurso completo, e ainda está todo por ligar.
@@ -304,9 +304,9 @@ flowchart TB
         B1["Pedido de entrega sempre em análise<br/>(a casa tem de dar a taxa e a hora) ❌"]
         B2["Gerente propõe: preço, taxa, data/hora ❌"]
         B3["Pedido «aguarda transferência» ❌<br/>prazo de 24 h após o aceite"]
-        B4["Confere o banco → «Transferência recebida»<br/>quem e quando ❌"]
-        B5["Prazo passou → cancelar por falta de pagamento ❌<br/>(automático ou à mão? por decidir)"]
-        B6["Entrega na morada → Entregue ❌"]
+        B4["Confere o banco → «Transferência recebida»<br/>quem e quando 🟡 fonte ✅, botão ❌"]
+        B5["Prazo passou → cancelar por falta de pagamento<br/>à mão, qualquer pessoa da equipa 🟡 fonte ✅, botão ❌"]
+        B6["Entrega na morada → Entregue<br/>(não espera pela transferência) 🟡 fonte ✅"]
         B1 --> B2 --> B3
         B3 --> B4 & B5
         B4 --> B6
@@ -416,7 +416,7 @@ que o modelo exige. Os textos estão em `src/lib/emails/textos.ts`, e a lista em
 | T06 | `aceite-cliente` | cliente | cliente aceita | ✅ `bd-pedidos.ts:373` | ✅ | ✅ |
 | — | `aceite-loja` | loja | cliente aceita | ✅ `bd-pedidos.ts:373` | ✅ | ✅ |
 | T07 | *(não existe)* | cliente | aceite com entrega: IBAN | ❌ | ❌ | ❌ |
-| T08 | *(não existe)* | cliente | transferência recebida | ❌ | ❌ | ❌ |
+| T08 | `transferencia-recebida-cliente` | cliente | transferência recebida | ✅ `marcarTransferenciaRecebida` | 🟡 nosso, falta a Andreia | ❌ |
 | T09 | `reagendado-cliente` | cliente | loja muda a data | ✅ `reagendarPedido` | ✅ com o `reagendadoDe` | 🟡 falta o botão em «confirmado» |
 | — | `reagendado-loja` | loja | loja muda a data | ✅ `reagendarPedido` | ✅ com o `reagendadoDe` | 🟡 falta o botão em «confirmado» |
 | — | `lembrete-loja` | loja | por-confirmar às 24 h e às 40 h de espera | ✅ `prepararTarefaHoraria` | ✅ (salta se já respondido) | 🟡 tarefa horária por ativar |
@@ -425,13 +425,14 @@ que o modelo exige. Os textos estão em `src/lib/emails/textos.ts`, e a lista em
 | T12 | `cancelado-cliente` (`canceladoPor=gerente`) | cliente | loja cancela | ✅ `cancelarPedido` com `gerente` | ✅ | 🟡 falta o botão em «confirmado» |
 | T13 | `proposta-recusada-cliente` | cliente | cliente recusa | ✅ `bd-pedidos.ts:386` | ✅ | ✅ |
 | T14 | `proposta-expirada-cliente` | cliente | 24 h sem aceite | ✅ `limparExpirados` (visitas e tarefa horária) | ✅ | 🟡 sem visitas só com a tarefa ativada |
-| T15 | `cancelado-sem-pagamento-cliente` | cliente | prazo da transferência passou | ❌ | ✅ | ❌ |
+| T15 | `cancelado-sem-pagamento-cliente` | cliente | prazo da transferência passou | ✅ `cancelarSemPagamento` | ✅ | ❌ |
 | T16 | `recusado-cliente` | cliente | loja recusa antes de confirmar | ✅ `cancelarPedido` com `gerente`, sem `confirmadoEm` | ✅ | 🟡 falta o botão «Recusar» |
 | T17 | `alterado-cliente` | cliente | loja altera produtos | ❌ (não há operação) | ✅ | ❌ |
 
 **Os textos.** Os 17 modelos do código seguem o PDF, com duas diferenças
 pequenas: o T13 diz «o pedido» onde o PDF diz «o seu pedido», e a assinatura
-leva 😊. O T05, o T07 e o T08 estão no PDF, mas não no código. Falta a
+leva 😊. O T05 e o T07 estão no PDF, mas não no código; o T08 está, com um
+texto nosso a partir da frase do PDF. Falta a
 aprovação final da Andreia (#119).
 
 **Os emails à loja não levam link para o pedido** (`textos.ts:230,423`). É o
@@ -546,8 +547,8 @@ A validação da morada (a zona dos 6 km) está em `src/lib/zona-entrega.ts` e
 cria a entrega `por-confirmar`, paga por transferência e sem ocupar vaga (etapa 3,
 atrás de `ENTREGAS_ATIVAS = false`). A gerente já orçamenta (o `responderPedido`
 leva `entrega: { custoCent, ate }`) e o aceite conta o prazo da transferência
-(etapa 4, a fronteira). Falta a transferência recebida, o cancelamento por falta
-de pagamento e o «entregue» de uma entrega (o resto da etapa 4, #186).
+(etapa 4, a fronteira). A transferência recebida, o cancelamento por falta de
+pagamento (só passado o prazo) e o «entregue» de uma entrega também (etapa 4b).
 
 **Para o Sobral (PR só de esquema):**
 - o modo `transferencia`;
@@ -556,12 +557,11 @@ de pagamento e o «entregue» de uma entrega (o resto da etapa 4, #186).
 - quem marcou a transferência recebida, e quando;
 - o IBAN e o beneficiário na configuração da casa, **nunca no repositório** (`pedidos.md:292`).
 
-**Para o Gonçalo:**
+**Era do Gonçalo, e desde 29/11 é nosso** (decidido pelo Tomás, no PR #193):
 - a opção «entrega» e a morada na compra;
 - a taxa e a hora na resposta da gerente;
-- os modelos T05, T07 e T08 a partir do PDF;
-- o botão «Transferência recebida» no detalhe;
-- o T15 quando o prazo passa.
+- os modelos T05 e T07 a partir do PDF, com o IBAN da configuração;
+- os botões «Transferência recebida» e «Cancelar por falta de pagamento».
 
 ### 9. Alterar produtos de um confirmado (T17) — decide o Gonçalo (Em aberto 6)
 

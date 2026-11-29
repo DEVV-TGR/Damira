@@ -405,6 +405,168 @@ describe("o orçamento da entrega (etapa 4)", () => {
   });
 });
 
+describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
+  const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
+  const ACEITE_EM = new Date(AGORA.getTime() + 3_600_000);
+  const PRAZO = new Date(ACEITE_EM.getTime() + PRAZO_DA_TRANSFERENCIA_MS);
+  const gerente = { papel: "gerente" as const, agora: AGORA };
+  const balcao = (agora: Date) => ({ papel: "funcionario" as const, agora });
+
+  /* Uma entrega às 9h00 de quarta, orçamentada e aceite segunda às 11h00: a transferência tem até
+     terça às 11h00. */
+  async function aceite(levantamentoNaVaga = true) {
+    const montada = await montar(1);
+    if (levantamentoNaVaga) await montada.fonte.criarPedido(entrada({ entrega: null }), contexto());
+    const criada = await montada.fonte.criarPedido(entrada({ levantamentoEm: QUARTA_9H.toISOString() }), contexto(mapaA(2500)));
+    if (!criada.ok) throw new Error("devia ter criado a entrega");
+    const proposta = await montada.fonte.responderPedido(
+      criada.pedido.id,
+      { precos: [], levantamentoEm: null, entrega: { custoCent: 450, ate: null } },
+      gerente,
+    );
+    if (!proposta.ok) throw new Error("devia ter proposto");
+    const aceitou = await montada.fonte.aceitarProposta(criada.pedido.referencia, 1, ACEITE_EM);
+    if (!aceitou.ok) throw new Error("devia ter aceite");
+    return { ...montada, entrega: aceitou.pedido };
+  }
+  const modelosDe = async (db: Awaited<ReturnType<typeof montar>>["db"], id: string) =>
+    (await db.select().from(emailsPorEnviar).where(eq(emailsPorEnviar.pedidoId, id))).map((e) => e.modelo);
+  const vagasGravadas = async (db: Awaited<ReturnType<typeof montar>>["db"]) =>
+    (await db.select({ inicio: vagas.inicio, ocupadas: vagas.ocupadas }).from(vagas)).map((v) => [v.inicio.toISOString(), v.ocupadas]);
+
+  describe("transferência recebida", () => {
+    it("o balcão marca-a: guarda quando e quem, não muda o estado, e o cliente é avisado uma vez", async () => {
+      const { fonte, db, entrega } = await aceite();
+      const quando = new Date(ACEITE_EM.getTime() + 2 * 3_600_000);
+      const marcada = await fonte.marcarTransferenciaRecebida(entrega.id, balcao(quando));
+      expect(marcada).toMatchObject({
+        ok: true,
+        valor: {
+          estado: "confirmado",
+          entrega: { transferenciaRecebidaEm: quando, transferenciaRecebidaPor: "funcionario" },
+        },
+      });
+      /* O segundo toque, ou o outro tablet: o que se queria aconteceu, e a primeira marca fica. */
+      const outra = await fonte.marcarTransferenciaRecebida(entrega.id, { papel: "gerente", agora: new Date(quando.getTime() + 60_000) });
+      expect(outra).toMatchObject({
+        ok: true,
+        valor: { entrega: { transferenciaRecebidaEm: quando, transferenciaRecebidaPor: "funcionario" } },
+      });
+      expect((await modelosDe(db, entrega.id)).filter((m) => m === "transferencia-recebida-cliente")).toHaveLength(1);
+    });
+
+    it("também depois do prazo, enquanto ninguém cancelou: o dinheiro chegou", async () => {
+      const { fonte, entrega } = await aceite();
+      const tarde = new Date(PRAZO.getTime() + 3_600_000);
+      expect(await fonte.marcarTransferenciaRecebida(entrega.id, balcao(tarde))).toMatchObject({
+        ok: true,
+        valor: { entrega: { transferenciaRecebidaEm: tarde } },
+      });
+    });
+
+    it("depois de entregue marca-se na mesma, sem o email «será entregue»", async () => {
+      const { fonte, db, entrega } = await aceite();
+      expect(await fonte.marcarEntregue(entrega.id, false, balcao(AGORA))).toMatchObject({ ok: true, valor: { estado: "entregue" } });
+      expect(await fonte.marcarTransferenciaRecebida(entrega.id, balcao(AGORA))).toMatchObject({
+        ok: true,
+        valor: { estado: "entregue", entrega: { transferenciaRecebidaPor: "funcionario" } },
+      });
+      expect(await modelosDe(db, entrega.id)).not.toContain("transferencia-recebida-cliente");
+    });
+
+    it("antes do aceite não há a quem transferir", async () => {
+      const { fonte, db } = await montar();
+      const criada = await fonte.criarPedido(entrada(), contexto(mapaA(2500)));
+      if (!criada.ok) throw new Error("devia ter criado a entrega");
+      expect(await fonte.marcarTransferenciaRecebida(criada.pedido.id, balcao(AGORA))).toEqual({ ok: false, erro: "estado-mudou" });
+      expect(await modelosDe(db, criada.pedido.id)).toHaveLength(2);
+    });
+
+    it("um levantamento paga-se na loja, não por transferência", async () => {
+      const { fonte } = await montar();
+      const levantamento = await fonte.criarPedido(entrada({ entrega: null }), contexto());
+      if (!levantamento.ok) throw new Error("devia ter criado o levantamento");
+      expect(await fonte.marcarTransferenciaRecebida(levantamento.pedido.id, balcao(AGORA))).toEqual({
+        ok: false,
+        erro: "estado-mudou",
+      });
+    });
+
+    it("um id que não existe", async () => {
+      const { fonte } = await montar();
+      expect(await fonte.marcarTransferenciaRecebida("nao-e-um-uuid", balcao(AGORA))).toEqual({ ok: false, erro: "nao-existe" });
+    });
+  });
+
+  describe("cancelar por falta de pagamento", () => {
+    it("dentro do prazo não se cancela: o cliente ainda pode transferir", async () => {
+      const { fonte, db, entrega } = await aceite();
+      const antes = new Date(PRAZO.getTime() - 60_000);
+      expect(await fonte.cancelarSemPagamento(entrega.id, balcao(antes))).toEqual({ ok: false, erro: "ainda-no-prazo" });
+      expect(await fonte.pedidoPorReferencia(entrega.referencia)).toMatchObject({ estado: "confirmado" });
+      expect(await modelosDe(db, entrega.id)).not.toContain("cancelado-sem-pagamento-cliente");
+    });
+
+    it("passado o prazo, o balcão cancela: é a casa, com o T15, sem tocar nas vagas, uma vez só", async () => {
+      const { fonte, db, entrega } = await aceite();
+      const vagasAntes = await vagasGravadas(db);
+      const cancelada = await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO));
+      expect(cancelada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "gerente", canceladoEm: PRAZO } });
+      expect(await vagasGravadas(db)).toEqual(vagasAntes);
+      /* O segundo toque encontra-a cancelada: nada a fazer, e nenhum email a mais. */
+      expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toMatchObject({ ok: true, valor: { estado: "cancelado" } });
+      expect((await modelosDe(db, entrega.id)).filter((m) => m === "cancelado-sem-pagamento-cliente")).toHaveLength(1);
+    });
+
+    it("com a transferência marcada, este botão não cancela: o pedido está pago", async () => {
+      const { fonte, db, entrega } = await aceite();
+      await fonte.marcarTransferenciaRecebida(entrega.id, balcao(AGORA));
+      expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toEqual({ ok: false, erro: "estado-mudou" });
+      expect(await modelosDe(db, entrega.id)).not.toContain("cancelado-sem-pagamento-cliente");
+    });
+
+    it("cancelado por outra razão não se cancela outra vez", async () => {
+      const { fonte, db, entrega } = await aceite();
+      await fonte.cancelarPedido(entrega.id, 0, "cliente", gerente);
+      expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toEqual({ ok: false, erro: "estado-mudou" });
+      expect(await modelosDe(db, entrega.id)).not.toContain("cancelado-sem-pagamento-cliente");
+    });
+
+    it("uma entrega já entregue não se cancela", async () => {
+      const { fonte, entrega } = await aceite();
+      await fonte.marcarEntregue(entrega.id, false, balcao(AGORA));
+      expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toEqual({ ok: false, erro: "estado-mudou" });
+    });
+
+    it("um levantamento não tem prazo de transferência", async () => {
+      const { fonte } = await montar();
+      const levantamento = await fonte.criarPedido(entrada({ entrega: null }), contexto());
+      if (!levantamento.ok) throw new Error("devia ter criado o levantamento");
+      expect(await fonte.cancelarSemPagamento(levantamento.pedido.id, balcao(PRAZO))).toEqual({ ok: false, erro: "estado-mudou" });
+    });
+  });
+
+  describe("entregue", () => {
+    it("uma entrega confirmada dá-se por entregue, com ou sem a transferência, e desfaz-se", async () => {
+      const { fonte, db, entrega } = await aceite(false);
+      const vagasAntes = await vagasGravadas(db);
+      expect(await fonte.marcarEntregue(entrega.id, false, balcao(AGORA))).toMatchObject({
+        ok: true,
+        valor: { estado: "entregue", entregueEm: AGORA, entrega: { transferenciaRecebidaEm: null } },
+      });
+      expect(await fonte.desfazerEntregue(entrega.id, balcao(AGORA))).toMatchObject({ ok: true, valor: { estado: "confirmado" } });
+      expect(await vagasGravadas(db)).toEqual(vagasAntes);
+    });
+
+    it("à espera do aceite ainda não se entrega", async () => {
+      const { fonte } = await montar();
+      const criada = await fonte.criarPedido(entrada(), contexto(mapaA(2500)));
+      if (!criada.ok) throw new Error("devia ter criado a entrega");
+      expect(await fonte.marcarEntregue(criada.pedido.id, false, balcao(AGORA))).toEqual({ ok: false, erro: "estado-mudou" });
+    });
+  });
+});
+
 describe("sem base de dados", () => {
   it("não há entregas: o pedido acabava num email, sem sítio para o orçamento", async () => {
     const fonte = criarFonteJson();

@@ -67,11 +67,14 @@ Os `a-aguardar-aceite` aparecem por baixo, em «À espera do cliente», com o pr
 do cliente: o balcão não pode fazer nada por eles, mas quem atende o telefone
 tem de saber que existem.
 
-⚠️ **Ainda não há «pagamento recebido» nem «cancelar por falta de pagamento».**
-Pelo contrato são só das entregas pagas por transferência (`pedidos.md` › O
-orçamento e o aceite), e esse modo de pagamento ainda não existe no esquema
-(`MODOS_PAGAMENTO`): falta decidir a entrega (`pedidos.md` › Em aberto, 8) e a
-leitura da Andreia sobre os levantamentos sob orçamento (Em aberto, 3).
+⚠️ **«Transferência recebida» e «cancelar por falta de pagamento» existem na
+fonte, ainda sem botão** (#186, etapa 4b). São só das entregas pagas por
+transferência (`pedidos.md` › O orçamento e o aceite), e o balcão pode os dois:
+as ações são `transferenciaRecebida` e `cancelarPorFaltaDePagamento`, em
+`acoes-balcao.ts`. Cancelar só passa com o prazo da transferência acabado e sem
+ela marcada; antes disso a fronteira responde `ainda-no-prazo`. O «✓ Entregue»
+de uma entrega não espera pela transferência. As entregas continuam desligadas
+(`ENTREGAS_ATIVAS`).
 
 ## Um pedido novo
 
