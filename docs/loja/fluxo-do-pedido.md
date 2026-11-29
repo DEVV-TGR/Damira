@@ -536,7 +536,9 @@ Pedido para 29/11. ⚠️ Ver «Riscos», no fim.
 do checkout é a do #185, e o NIB chegou. O esquema é a migração `0017`
 (`base-de-dados.md` › A entrega ao domicílio vive no pedido): a «aguarda
 transferência» é um `confirmado` sem `transferencia_recebida_em`, e não um estado.
-Falta a fronteira, a validação da morada e a proposta com a taxa (#186).
+A validação da morada (a zona dos 6 km) está em `src/lib/zona-entrega.ts` e
+`src/lib/geocodificador.ts` (`pedidos.md` › Entrega ao domicílio). Falta a
+fronteira e a proposta com a taxa (#186).
 
 **Para o Sobral (PR só de esquema):**
 - o modo `transferencia`;

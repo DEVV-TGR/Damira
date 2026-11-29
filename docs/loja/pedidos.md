@@ -405,6 +405,28 @@ morada e o dia/hora pretendidos, e diz que a casa responde com um orçamento.
 A ligação entre a hora de entrega e a capacidade de produção fica por fechar
 no n.º 8; não se promete que uma vaga de levantamento seja uma vaga de entrega.
 
+**A zona: até 6 km da porta da loja, em linha reta, inclusivo** (a Andreia, 26/11
+e 29/11). Decide-a o servidor antes de criar o pedido (`src/lib/zona-entrega.ts`),
+a partir da morada no mapa (`src/lib/geocodificador.ts`, o Nominatim do
+OpenStreetMap). É um **primeiro filtro**: quem decide se entrega é a gerente, no
+orçamento. O veredicto tem cinco saídas, e cada uma a sua mensagem:
+
+| Veredicto | Quando | O que o cliente vê |
+|---|---|---|
+| `dentro` | a porta encontrada, ou a área inteira, dentro do raio | segue; a distância fica no pedido para a gerente |
+| `fora` | a porta, ou a área inteira, fora do raio | «Esta morada está fora do limite de entrega disponível no momento.» (texto aprovado) |
+| `inconclusiva` | nada encontrado; zona postal diferente da escrita; candidatos que não concordam; ou, sem a porta, uma rua ou área a cavalo da linha | pede para rever a morada, ou telefonar |
+| `falha-servico` | o mapa não respondeu em 4 s, ou respondeu com erro | tentar daqui a pouco, ou telefonar |
+| `morada-invalida` | um campo vazio, comprido demais, ou o código postal fora de `0000-000` | o campo errado |
+
+Nos três últimos **não se cria uma entrega**, e o levantamento continua
+disponível sem perder o cesto. ⚠️ **Sem a porta, conta a área inteira, e não o
+meio dela**: o mapa nem sempre conhece o número (não conhece o 155 da loja), e
+uma rua comprida pode começar a 5 km e acabar a 7. A praça da Câmara da Maia é
+exatamente isso — 5 971 a 6 044 m, consoante o troço — e dá `inconclusiva`.
+⚠️ **A morada vai para um serviço de fora**: não se guarda em cache nem se
+escreve nos registos, e a política de privacidade tem de o dizer (#136).
+
 ## Não há «aceite» nem «pronta», e é de propósito
 
 Decisão da reunião de 23/09/2026: a equipa não usa colunas de estado. No fluxo de confirmação imediata, o pedido
