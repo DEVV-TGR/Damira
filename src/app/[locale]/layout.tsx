@@ -9,6 +9,7 @@ import { familiasDaLoja } from "@/lib/dados";
 import { emLingua } from "@/lib/vista";
 import { Rodape } from "@/components/Rodape";
 import { BotaoEncomendar } from "@/components/BotaoEncomendar";
+import { ComPreviaFotografia } from "@/components/PreviaFotografia";
 import { FaixaDesconto } from "@/components/FaixaDesconto";
 import { FaixaModoTeste } from "@/components/FaixaModoTeste";
 import { DadosEstruturados } from "@/components/DadosEstruturados";
@@ -145,7 +146,9 @@ export default async function LayoutIdioma({
             seccoes={seccoesDoMenu}
             faixaDesconto={<FaixaDesconto />}
           />
-          <main id="conteudo">{children}</main>
+          <ComPreviaFotografia>
+            <main id="conteudo">{children}</main>
+          </ComPreviaFotografia>
           <Rodape />
           {/* Fica fora do `<main>`: é navegação persistente, não conteúdo da
               página. Ver o componente para as duas regras que o mantêm

@@ -18,6 +18,7 @@
   },
   "cartaz": {
     "capa": {
+      "fotografia": "Gingerbread figure",
       "olho": "Tradition and innovation — bringing generations together for 30 years.",
       "lede": "Drop in for any of these, no booking needed",
       "encomendar": "Order",
@@ -158,11 +159,6 @@
     "natal": {
       "titulo": "Christmas flavours",
       "texto": "you won’t want to miss this year",
-      "fechar": "Close",
-      "anterior": "Previous photo",
-      "seguinte": "Next photo",
-      "pausar": "Pause",
-      "reproduzir": "Play",
       "encomendar": "Order for Christmas"
     },
     "bolos": {
@@ -549,6 +545,16 @@
     "apagar": "Delete",
     "limparTudo": "Delete all"
   },
+  "fotografia": {
+    "anterior": "Previous photo",
+    "seguinte": "Next photo",
+    "posicao": "Photo {numero} of {total}",
+    "aCarregar": "Loading photo…",
+    "indisponivel": "Photo unavailable",
+    "titulo": "Photo",
+    "fechar": "Close",
+    "ampliar": "Enlarge photo of {nome}"
+  },
   "produto": {
     "voltar": "← All orders",
     "familias": {
@@ -583,7 +589,6 @@
     "cadaCurto": "ea.",
     "escolher": "Choose",
     "fotografias": "Product photos",
-    "verFotografia": "Show photo {n} of {total}",
     "bolo": {
       "passos": {
         "tamanho": "Size",
@@ -637,7 +642,7 @@
     "diasSemEncomendaDias": "on {dias}"
   },
   "desconto": {
-    "faixa": "Enjoy <destaque>{n}% off</destaque> every order",
+    "faixa": "<parte><destaque>{n}% off</destaque></parte> <parte>every order</parte>",
     "subtotal": "Subtotal",
     "linha": "Discount ({n}%)",
     "aplicadoNoFim": "{n}% discount applied to the final total"

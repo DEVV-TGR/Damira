@@ -18,6 +18,7 @@
   },
   "cartaz": {
     "capa": {
+      "fotografia": "Boneco de gengibre",
       "olho": "Tradição e inovação — ponto de encontro de gerações, há 30 anos.",
       "lede": "Tudo o que podes encontrar, sem hora marcada",
       "encomendar": "Encomendar",
@@ -158,11 +159,6 @@
     "natal": {
       "titulo": "Sabores de Natal",
       "texto": "que não podem faltar este ano",
-      "fechar": "Fechar",
-      "anterior": "Fotografia anterior",
-      "seguinte": "Fotografia seguinte",
-      "pausar": "Pausar",
-      "reproduzir": "Reproduzir",
       "encomendar": "Encomendar o Natal"
     },
     "bolos": {
@@ -549,6 +545,16 @@
     "apagar": "Apagar",
     "limparTudo": "Apagar tudo"
   },
+  "fotografia": {
+    "anterior": "Fotografia anterior",
+    "seguinte": "Fotografia seguinte",
+    "posicao": "Fotografia {numero} de {total}",
+    "aCarregar": "A carregar fotografia…",
+    "indisponivel": "Fotografia indisponível",
+    "titulo": "Fotografia",
+    "fechar": "Fechar",
+    "ampliar": "Ampliar fotografia de {nome}"
+  },
   "produto": {
     "voltar": "← Todas as encomendas",
     "familias": {
@@ -583,7 +589,6 @@
     "cadaCurto": "un.",
     "escolher": "Escolha",
     "fotografias": "Fotografias do produto",
-    "verFotografia": "Ver a fotografia {n} de {total}",
     "bolo": {
       "passos": {
         "tamanho": "Tamanho",
@@ -637,7 +642,7 @@
     "diasSemEncomendaDias": "a {dias}"
   },
   "desconto": {
-    "faixa": "Aproveita <destaque>{n}% de desconto</destaque> em todas as encomendas",
+    "faixa": "<parte><destaque>{n}% de desconto</destaque></parte> <parte>em todas as encomendas</parte>",
     "subtotal": "Subtotal",
     "linha": "Desconto ({n}%)",
     "aplicadoNoFim": "Desconto de {n}% aplicado ao total final"

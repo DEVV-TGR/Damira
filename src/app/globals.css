@@ -157,12 +157,6 @@
  * utilitários (`hover:bg-tijolo hover:text-papel`).
  */
 @layer components {
-  /* A faixa do desconto (`FaixaDesconto`): tijolo com o texto a papel, e o
-     número numa pastilha a papel com o texto a tijolo. ⚠️ Quando a página abre
-     com uma secção a tijolo (o herói da `/encomendas`), a faixa colava-se a ela
-     e lia-se como parte do herói: aí passa a tinta, com a pastilha a tijolo.
-     Decide-o o CSS (`:has`), para a faixa continuar a ser de servidor e não
-     ter de saber que páginas abrem a tijolo. */
   .faixa-desconto {
     min-height: var(--altura-faixa-desconto);
     background-color: var(--color-tijolo);
@@ -172,10 +166,12 @@
     background-color: var(--color-papel);
     color: var(--color-tijolo);
   }
-  :is(.faixa-desconto:has(+ main > .bloco-tijolo:first-child), .cabecalho-publico > .faixa-desconto) {
+  /* A faixa a tinta distingue-se do herói a tijolo. */
+  .cabecalho-publico[data-catalogo] > .faixa-desconto,
+  .cabecalho-publico:has(+ main > .bloco-tijolo:first-child) > .faixa-desconto {
     background-color: var(--color-tinta);
   }
-  :is(.faixa-desconto:has(+ main > .bloco-tijolo:first-child), .cabecalho-publico > .faixa-desconto) .faixa-desconto__destaque {
+  :is(.cabecalho-publico[data-catalogo], .cabecalho-publico:has(+ main > .bloco-tijolo:first-child)) .faixa-desconto__destaque {
     background-color: var(--color-tijolo);
     color: var(--color-papel);
   }
@@ -224,9 +220,7 @@
    CSS final as variáveis que nenhum utilitário usa. */
 :root {
   --altura-barra-principal: 4rem;
-  /* No telemóvel cabem duas linhas em ambas as línguas, mesmo antes de a fonte
-     Caros carregar. Em ecrãs largos basta uma. */
-  --altura-faixa-desconto: 3rem;
+  --altura-faixa-desconto: 2.25rem;
   --altura-cabecalho: var(--altura-barra-principal);
   /* O `scroll-padding-top` do documento, com nome para se poder descontar (ver
      `.ancora-rente`). */
@@ -237,15 +231,9 @@
   --altura-cabecalho: calc(var(--altura-barra-principal) + var(--altura-faixa-desconto));
 }
 
-@media (min-width: 40rem) {
-  :root {
-    --altura-faixa-desconto: 2.5rem;
-  }
-}
-
 html {
   scroll-behavior: smooth;
-  /* Até 7rem de cabeçalho com desconto, mais uma folga. */
+  /* A folga inclui o cabeçalho com a faixa em duas linhas. */
   scroll-padding-top: var(--folga-ancoras);
 }
 
@@ -1046,4 +1034,140 @@ details[data-seccao] summary.titulo-fixo-categoria {
  */
 .seccao-minimizavel:not(:has(> details[open])) {
   padding-block: clamp(1rem, 3vw, 1.75rem);
+}
+
+/* O quadro acompanha o enquadramento original da fotografia. */
+.ampliar-fotografia {
+  cursor: zoom-in;
+}
+.ampliar-fotografia:focus-visible {
+  outline: 2px solid var(--color-papel);
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px var(--color-tinta);
+}
+.previa-fotografia {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 52% 37%, #56312c 0%, #2e211d 50%, var(--color-tinta) 90%);
+  color: var(--color-papel);
+}
+.previa-fotografia[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+body:has(.previa-fotografia[open]) {
+  overflow: hidden;
+}
+.previa-fotografia__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: max(1rem, env(safe-area-inset-top)) clamp(1rem, 2.5vw, 2.5rem) 0;
+}
+.previa-fotografia__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.previa-fotografia__contador {
+  color: color-mix(in srgb, var(--color-papel) 75%, transparent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.previa-fotografia__palco {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  padding: 1rem 5rem 2rem;
+}
+.previa-fotografia__quadro {
+  --largura-moldura: clamp(0.375rem, 1vw, 0.8125rem);
+  --limite-largura: min(calc(100cqw - 2 * var(--largura-moldura) - 2px), 58rem);
+  --limite-altura: min(calc(100cqh - 2 * var(--largura-moldura) - 2px), 48rem);
+  width: max-content;
+  max-width: 100%;
+}
+.previa-fotografia__quadro[data-visivel] {
+  padding: var(--largura-moldura);
+  border: 1px solid #b98a75;
+  border-radius: 3px;
+  background: linear-gradient(145deg, #a36a55, var(--color-tijolo) 38%, #59362d);
+}
+.previa-fotografia__quadro img:not([hidden]) {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: var(--limite-largura);
+  max-height: var(--limite-altura);
+  outline: 1px solid #d5ae99;
+  outline-offset: -1px;
+}
+.previa-fotografia__quadro[style] img:not([hidden]) {
+  width: min(var(--limite-largura), calc(var(--limite-altura) * var(--proporcao-foto)));
+}
+.previa-fotografia__estado {
+  font-size: 0.875rem;
+}
+.previa-fotografia button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-papel) 38%, transparent);
+  border-radius: 99px;
+  color: var(--color-papel);
+  background: var(--color-tinta);
+  cursor: pointer;
+}
+.previa-fotografia button:hover:not([aria-disabled="true"]) {
+  background: var(--color-tijolo);
+}
+.previa-fotografia button:focus-visible {
+  outline: 2px solid var(--color-papel);
+  outline-offset: 2px;
+}
+.previa-fotografia button[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: default;
+}
+.previa-fotografia__fechar {
+  flex-shrink: 0;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+}
+.previa-fotografia__fechar span {
+  margin-inline-start: 0.375rem;
+}
+.previa-fotografia__setas {
+  position: absolute;
+  inset-inline: clamp(1rem, 2.5vw, 2.5rem);
+  top: 50%;
+  display: flex;
+  justify-content: space-between;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.previa-fotografia__setas button {
+  font-size: 1.125rem;
+  pointer-events: auto;
+}
+@media (max-width: 44rem) {
+  .previa-fotografia__palco {
+    padding: 0.75rem 1rem;
+  }
+  .previa-fotografia__setas {
+    position: static;
+    padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
+    transform: none;
+  }
 }

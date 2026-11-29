@@ -87,8 +87,19 @@ body:has(.cartaz) .barra-vidro {
   isolation: isolate;
 }
 
-.capa__foto {
+.capa__ampliar {
+  position: absolute;
+  inset: 0;
   z-index: -2;
+}
+.cap--capa:has(.capa__ampliar:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border: 2px solid var(--color-papel);
+  pointer-events: none;
+}
+.capa__foto {
   object-fit: cover;
   object-position: 65% center;
 }
@@ -105,6 +116,7 @@ body:has(.cartaz) .barra-vidro {
   position: absolute;
   inset: 0;
   z-index: -1;
+  pointer-events: none;
   background: linear-gradient(90deg, rgb(31 29 27 / 82%), rgb(31 29 27 / 70%) 58%, rgb(31 29 27 / 18%));
 }
 
@@ -295,6 +307,10 @@ body:has(.cartaz) .barra-vidro {
   width: 100%;
   height: auto;
   border-radius: 2px;
+}
+.cap--bolos .cap__estampa {
+  width: min(80%, 20rem);
+  justify-self: center;
 }
 .cap__estampa figcaption {
   font-size: 0.85rem;
@@ -1104,71 +1120,6 @@ body:has(.cartaz) .barra-vidro {
 .cap--natal .cap__accao--principal:hover,
 .cap--natal .cap__accao--principal:focus-visible {
   border-color: var(--color-papel);
-}
-
-.natal__ampliar {
-  position: absolute;
-  inset: 0;
-  cursor: zoom-in;
-}
-.natal__ampliar:focus-visible {
-  outline: 3px solid white;
-  outline-offset: -5px;
-}
-.natal__previa {
-  margin: auto;
-  width: min(56rem, 96vw);
-  max-height: 96dvh;
-  border-radius: 0.75rem;
-  background: var(--color-tinta);
-  color: var(--color-papel);
-}
-.natal__previa::backdrop {
-  background: rgb(15 14 13 / 85%);
-}
-body:has(.natal__previa[open]) {
-  overflow: hidden;
-}
-.natal__painel {
-  padding: clamp(0.5rem, 2vw, 1rem);
-}
-.natal__painel header,
-.natal__controlos {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.natal__painel header {
-  justify-content: space-between;
-  padding-bottom: 0.5rem;
-}
-.natal__fotografia {
-  position: relative;
-  height: min(64dvh, 36rem);
-  background: #171614;
-}
-.natal__fotografia img {
-  object-fit: contain;
-}
-.natal__controlos {
-  padding-top: 0.5rem;
-}
-.natal__controlos span {
-  margin-inline-end: auto;
-  font-variant-numeric: tabular-nums;
-}
-.natal__painel button {
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 0.75rem;
-  border: 1px solid currentColor;
-  border-radius: 99px;
-  cursor: pointer;
-}
-.natal__painel button:hover,
-.natal__painel button:focus-visible {
-  background: var(--color-papel);
-  color: var(--color-tinta);
 }
 
 /* ===========================================================================
