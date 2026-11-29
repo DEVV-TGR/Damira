@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react";
-import { talaoImpresso } from "@/app/painel/acoes-balcao";
+import { talaoCancelamentoImpresso, talaoImpresso } from "@/app/painel/acoes-balcao";
 import type { Pedido } from "@/lib/dados/tipos";
 import { descreverFalha, FUNDO_DO_TALAO, imprimirNoBrowser, talaoPara } from "@/lib/impressora";
-import { aFazer, novidades } from "@/lib/painel";
+import { aFazer } from "@/lib/painel";
 import { linhasDeTeste } from "@/lib/talao-exemplo";
 import { BOTAO_SECUNDARIO } from "./comum";
 
@@ -22,8 +22,10 @@ import { BOTAO_SECUNDARIO } from "./comum";
  *   coluna `impresso_em`, e não uma lista à parte que se pudesse perder;
  * - regista no servidor que saiu (`talaoImpresso`) **só quando a impressora
  *   responde que imprimiu**;
- * - imprime o talão de cancelamento de um pedido que já tinha talão e foi
- *   cancelado enquanto ele estava aberto;
+ * - imprime o **talão de cancelamento** de um pedido que já tinha talão e foi
+ *   cancelado, com a mesma fila: um cancelado com `impressoEm` e sem
+ *   `talaoCancelamentoEm` (migração `0018`). Um cancelamento feito à noite, com
+ *   o aparelho fechado, sai de manhã quando ele abre;
  * - se a impressora falhar, não volta a tentar sozinho: o balcão mostra o aviso
  *   vermelho e o alarme insiste até alguém reimprimir ou dar por tratado.
  *
@@ -31,10 +33,6 @@ import { BOTAO_SECUNDARIO } from "./comum";
  * veem o mesmo pedido sem talão ao mesmo tempo, e o `impressoEm` só se grava
  * depois de a impressora responder. O interruptor diz isso por baixo.
  *
- * ⚠️ **O talão de cancelamento não tem fila.** Um cancelamento com o aparelho
- * desligado não sai sozinho quando ele volta (não há coluna que o guarde, e uma
- * migração não cabia aqui): o aviso vermelho do cancelamento aparece na mesma em
- * todos os aparelhos abertos, e «Reimprimir» no pedido imprime-o.
  */
 
 export type EstadoDoTalao = "a-imprimir" | "impresso" | "falhou";
@@ -64,13 +62,21 @@ const CHAVE = "damira-este-aparelho-imprime";
  * passar o aviso a vermelho. O pior caso é o `impressoEm` ficar vazio e o talão
  * sair outra vez quando o aparelho recarregar — melhor do que nenhum.
  */
-async function registar(id: string) {
+async function registar(id: string, cancelamento: boolean) {
   try {
-    await talaoImpresso(id);
+    await (cancelamento ? talaoCancelamentoImpresso(id) : talaoImpresso(id));
   } catch {
     /* Fica por registar; ver acima. */
   }
 }
+
+/** O pedido está na fila de um dos dois talões: o da cozinha, ou o de cancelamento. */
+const porImprimir = (p: Pedido): Trabalho | null => {
+  if (aFazer(p) && !p.impressoEm) return { pedido: p, cancelamento: false };
+  /* Só se o primeiro saiu: um pedido que nunca teve talão não está na cozinha. */
+  if (p.estado === "cancelado" && p.impressoEm && !p.talaoCancelamentoEm) return { pedido: p, cancelamento: true };
+  return null;
+};
 
 type Trabalho = { pedido: Pedido; cancelamento: boolean };
 
@@ -94,7 +100,6 @@ export function useMotorDaImpressora(ip: string | null, pedidos: Pedido[], ao: A
   const tentados = useRef(new Set<string>());
   const fila = useRef<Trabalho[]>([]);
   const aCorrer = useRef(false);
-  const vistos = useRef<Map<string, Pedido["estado"]> | null>(null);
   const aoAtual = useRef(ao);
   useEffect(() => {
     aoAtual.current = ao;
@@ -135,7 +140,7 @@ export function useMotorDaImpressora(ip: string | null, pedidos: Pedido[], ao: A
       setEstados((e) => ({ ...e, [chave]: "a-imprimir" }));
       const resposta = await imprimirNoBrowser(ip, talaoPara(pedido, new Date()));
       if (resposta.ok) {
-        if (!cancelamento) await registar(pedido.id);
+        await registar(pedido.id, cancelamento);
         algumSaiu = true;
         setEstados((e) => ({ ...e, [chave]: "impresso" }));
         aoAtual.current.impresso(pedido, cancelamento, "fila");
@@ -149,22 +154,13 @@ export function useMotorDaImpressora(ip: string | null, pedidos: Pedido[], ao: A
   }, [ip, router]);
 
   useEffect(() => {
-    const anteriores = vistos.current;
-    vistos.current = new Map(pedidos.map((p) => [p.id, p.estado]));
     if (!esteImprime || !ip) return;
     for (const pedido of pedidos) {
-      if (aFazer(pedido) && !pedido.impressoEm && !tentados.current.has(pedido.id)) {
-        tentados.current.add(pedido.id);
-        fila.current.push({ pedido, cancelamento: false });
-      }
-    }
-    /* O de cancelamento só se o primeiro saiu: um pedido que nunca teve talão
-       não está na cozinha, e não há o que mandar parar. */
-    for (const pedido of novidades(anteriores, pedidos).cancelados) {
-      const chave = `cancelado-${pedido.id}`;
-      if (pedido.impressoEm && !tentados.current.has(chave)) {
+      const trabalho = porImprimir(pedido);
+      const chave = trabalho?.cancelamento ? `cancelado-${pedido.id}` : pedido.id;
+      if (trabalho && !tentados.current.has(chave)) {
         tentados.current.add(chave);
-        fila.current.push({ pedido, cancelamento: true });
+        fila.current.push(trabalho);
       }
     }
     void correr();
@@ -176,9 +172,9 @@ export function useMotorDaImpressora(ip: string | null, pedidos: Pedido[], ao: A
       const cancelamento = pedido.estado === "cancelado";
       const resposta = await imprimirNoBrowser(ip, talaoPara(pedido, new Date()));
       if (!resposta.ok) return descreverFalha(resposta);
-      /* Um reimprimir de um pedido que nunca tinha saído é o primeiro talão. */
-      if (!cancelamento && !pedido.impressoEm) {
-        await registar(pedido.id);
+      /* Um reimprimir de um talão que nunca tinha saído é o primeiro: tira-o da fila. */
+      if (cancelamento ? !pedido.talaoCancelamentoEm : !pedido.impressoEm) {
+        await registar(pedido.id, cancelamento);
         router.refresh();
       }
       setEstados((e) => ({ ...e, [cancelamento ? `cancelado-${pedido.id}` : pedido.id]: "impresso" }));

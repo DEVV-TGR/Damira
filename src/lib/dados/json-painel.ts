@@ -433,6 +433,18 @@ export function criarPainelJson(
       return { ok: true, valor: impresso };
     },
 
+    async marcarCancelamentoImpresso(id, { agora }) {
+      const pedido = estado.pedidos.get(id);
+      if (!pedido) return naoExiste;
+      if (pedido.talaoCancelamentoEm) return { ok: true, valor: pedido };
+      /* Como o `CHECK` da base de dados: só num cancelado que teve o primeiro talão. */
+      if (pedido.estado !== "cancelado" || !pedido.impressoEm) return { ok: false, erro: "estado-mudou" };
+      const impresso: Pedido = { ...pedido, talaoCancelamentoEm: agora };
+      estado.pedidos.set(id, impresso);
+      estado.versao++;
+      return { ok: true, valor: impresso };
+    },
+
     async desfazerEntregue(id, { papel, agora }) {
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;

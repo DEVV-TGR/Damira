@@ -101,6 +101,7 @@ async function guardarPedido(db: BaseDeTeste, pedido: Pedido, limite: number | n
     avisosTratados: pedido.avisosTratados,
     pagoEm: pedido.pagoEm,
     impressoEm: pedido.impressoEm,
+    talaoCancelamentoEm: pedido.talaoCancelamentoEm,
     entregueEm: pedido.entregueEm,
     canceladoEm: pedido.canceladoEm,
     canceladoPor: pedido.canceladoPor,

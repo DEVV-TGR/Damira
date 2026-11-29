@@ -668,6 +668,7 @@ export const pedidoNovo = (
     chegouTarde: false,
     pagoEm: null,
     impressoEm: null,
+    talaoCancelamentoEm: null,
     entregueEm: null,
     canceladoEm: null,
     canceladoPor: null,

@@ -100,19 +100,24 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
     }
   }
 
-  /* A impressora: imprime os pedidos a fazer sem talão, se este aparelho for o
-     da impressora. Uma falha passa o aviso a vermelho, com o alarme; um que saiu
-     tira o vermelho, e um que estava na fila (chegou com o aparelho fechado)
-     ganha o aviso que não teve. */
+  /* A impressora: imprime os pedidos a fazer sem talão, e os cancelamentos sem o
+     talão deles, se este aparelho for o da impressora. Uma falha passa o aviso a
+     vermelho, com o alarme; um que saiu tira o vermelho, e um que estava na fila
+     (chegou, ou foi cancelado, com o aparelho fechado) ganha o aviso que não teve —
+     um cancelamento da noite tem de se ver de manhã, e não só no papel. */
   const { impressora, ligar } = useMotorDaImpressora(impressoraIp, pedidos, {
-    impresso: (p, cancelamento, origem) =>
+    impresso: (p, cancelamento, origem) => {
+      const tipo = cancelamento ? "cancelado" : "novo";
+      /* Um cancelamento que só agora se descobre toca o som, como um visto em direto. */
+      if (origem === "fila" && cancelamento && !avisos.some((a) => a.pedido.id === p.id && a.tipo === "cancelado")) {
+        setToques((t) => t + 1);
+      }
       setAvisos((atuais) => {
         const semVermelho = atuais.filter((a) => !(a.tipo === "talao" && a.pedido.id === p.id));
-        const jaTemAviso = semVermelho.some((a) => a.pedido.id === p.id);
-        return origem === "fila" && !cancelamento && !jaTemAviso
-          ? [...semVermelho, { id: `novo-${p.id}`, tipo: "novo", pedido: p }]
-          : semVermelho;
-      }),
+        const jaTemAviso = semVermelho.some((a) => a.pedido.id === p.id && a.tipo === tipo);
+        return origem === "fila" && !jaTemAviso ? [...semVermelho, { id: `${tipo}-${p.id}`, tipo, pedido: p }] : semVermelho;
+      });
+    },
     falhou: (p, cancelamento, motivo) => {
       setAvisos((atuais) => [
         ...atuais.filter((a) => !(a.pedido.id === p.id && (a.tipo === "novo" || a.tipo === "talao"))),

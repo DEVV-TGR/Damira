@@ -5,6 +5,7 @@ import {
   desfazerEntregue,
   listarPedidos,
   marcarEntregue,
+  marcarCancelamentoImpresso,
   marcarImpresso,
   marcarEsgotadoHoje,
   pausarLoja,
@@ -34,6 +35,11 @@ export async function entregar(id: string, faltaCobrada: boolean) {
  */
 export async function talaoImpresso(id: string) {
   return comSessao((ctx) => marcarImpresso(id, ctx), true);
+}
+
+/** O talão de cancelamento saiu: o pedido sai da fila dele (migração `0018`). */
+export async function talaoCancelamentoImpresso(id: string) {
+  return comSessao((ctx) => marcarCancelamentoImpresso(id, ctx), true);
 }
 
 /**

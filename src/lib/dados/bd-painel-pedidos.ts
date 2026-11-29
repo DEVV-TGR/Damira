@@ -55,6 +55,7 @@ export type FontePedidosDoPainelBd = Pick<
   | "pedidoDoPainel"
   | "marcarEntregue"
   | "marcarImpresso"
+  | "marcarCancelamentoImpresso"
   | "desfazerEntregue"
   | "precisaDeAtencao"
   | "tratarAviso"
@@ -285,6 +286,21 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       if (mudou) return depoisDeMudar(id);
       const pedido = await lerUm(id);
       return pedido ? { ok: true, valor: pedido } : naoExiste;
+    },
+
+    async marcarCancelamentoImpresso(id, { agora }) {
+      if (!FORMATO_UUID.test(id)) return naoExiste;
+      /* A mesma condição do `CHECK pedidos_talao_cancelamento`, no `WHERE`: um pedido que nunca
+         teve talão não tem o que mandar parar. Só a primeira fica. */
+      const mudou = await mudar(
+        sql`talao_cancelamento_em = ${instante(agora)}`,
+        sql`talao_cancelamento_em is null and estado = 'cancelado' and impresso_em is not null`,
+        id,
+      );
+      if (mudou) return depoisDeMudar(id);
+      const pedido = await lerUm(id);
+      if (!pedido) return naoExiste;
+      return pedido.talaoCancelamentoEm ? { ok: true, valor: pedido } : { ok: false, erro: "estado-mudou" };
     },
 
     async desfazerEntregue(id, { papel, agora }) {

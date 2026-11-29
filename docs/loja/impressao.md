@@ -91,7 +91,9 @@ casa confirma. Um `por-confirmar` não imprime: ainda não é uma ordem para a
 cozinha.
 
 `impressoEm` guarda-se quando a impressora confirma, não quando se manda
-(`marcarImpresso`, condicional: só a primeira; reimprimir não a muda).
+(`marcarImpresso`, condicional: só a primeira; reimprimir não a muda). O talão de
+cancelamento tem o seu, `talaoCancelamentoEm` (`marcarCancelamentoImpresso`, migração
+`0018`), com as mesmas regras.
 
 ## Como o talão sai do balcão (#47, 29/11)
 
@@ -109,7 +111,11 @@ ligado (`src/components/painel/balcao/Impressora.tsx`):
   impressora responde que imprimiu, e a versão do polling sobe para os outros
   aparelhos dizerem «talão impresso ✓»;
 - imprime o **talão de cancelamento** de um pedido que já tinha talão e foi
-  cancelado com ele aberto;
+  cancelado, **com a mesma fila**: um cancelado com `impresso_em` e sem
+  `talao_cancelamento_em` (migração `0018`). Um cancelamento feito à noite, com o
+  aparelho fechado, sai de manhã quando ele abre — com o som e o aviso vermelho
+  «CANCELADO», como um visto em direto. Sem isto, a cozinha tinha na mão o talão
+  de ontem e nada lhe dizia para parar;
 - **se a impressora falhar, não volta a tentar sozinho**: o aviso fica vermelho,
   com o que ela respondeu (sem papel, tampa aberta, sem ligação), e o alarme
   insiste até alguém carregar em **«Reimprimir»** ou «Já tratei».
@@ -124,15 +130,11 @@ rede local rebenta o build. **Sem ele, nenhum aparelho imprime**, e cada pedido
 novo sem talão aparece logo com o aviso vermelho, para ser escrito à mão — como
 antes.
 
-Três limites, escritos para não surpreenderem:
+Dois limites, escritos para não surpreenderem:
 
 - ⚠️ **Um aparelho só.** Com dois ligados, cada talão sai duas vezes: os dois veem
   o pedido sem talão ao mesmo tempo, e o `impressoEm` só se grava depois de a
   impressora responder. O quadro diz isso por baixo do interruptor.
-- ⚠️ **O talão de cancelamento não tem fila.** Um cancelamento com o aparelho
-  fechado não sai quando ele abre (não há coluna que o guarde; seria uma
-  migração). O aviso vermelho do cancelamento aparece em todos os aparelhos
-  abertos, e «Reimprimir» no pedido imprime-o.
 - **O aparelho tem de estar aberto**, no painel, com o ecrã ligado: é a mesma
   condição do som (`painel-balcao.md` › O tablet tem de estar acordado).
 
