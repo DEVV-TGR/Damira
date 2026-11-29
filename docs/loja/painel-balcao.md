@@ -67,11 +67,19 @@ Os `a-aguardar-aceite` aparecem por baixo, em «À espera do cliente», com o pr
 do cliente: o balcão não pode fazer nada por eles, mas quem atende o telefone
 tem de saber que existem.
 
-⚠️ **Ainda não há «pagamento recebido» nem «cancelar por falta de pagamento».**
-Pelo contrato são só das entregas pagas por transferência (`pedidos.md` › O
-orçamento e o aceite), e esse modo de pagamento ainda não existe no esquema
-(`MODOS_PAGAMENTO`): falta decidir a entrega (`pedidos.md` › Em aberto, 8) e a
-leitura da Andreia sobre os levantamentos sob orçamento (Em aberto, 3).
+**Entregas ao domicílio (#186).** O cartão mostra a morada, a distância em
+linha reta e a hora ou o intervalo. Uma entrega por confirmar espera pelo
+orçamento da gerente. Depois do aceite, «Transferência por receber» mostra o
+prazo. Qualquer pessoa da equipa pode confirmar «Transferência recebida» depois
+de verificar o banco. O cartão mostra quando e com que papel ficou registada.
+
+«Cancelar por falta de pagamento» aparece numa entrega confirmada quando o
+prazo termina sem registo da transferência. Pede confirmação e a ação verifica
+novamente o estado, o prazo e o pagamento antes de cancelar. O cliente recebe o
+T15. «Entregue» pode marcar-se antes de o pagamento entrar. O detalhe também se
+abre pelo arquivo para registar uma transferência que chegou depois da entrega.
+
+As entregas continuam desligadas no site através de `ENTREGAS_ATIVAS`.
 
 ## Um pedido novo
 

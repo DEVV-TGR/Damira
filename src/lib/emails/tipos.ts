@@ -3,7 +3,7 @@ export const MODELOS_EMAIL = [
   "criado-confirmado-cliente", "criado-por-confirmar-cliente", "criado-loja", "confirmado-cliente",
   "resposta-cliente", "aceite-cliente", "aceite-loja", "reagendado-cliente", "reagendado-loja",
   "lembrete-loja", "expirado-cliente", "cancelado-cliente", "recusado-cliente", "cancelado-sem-pagamento-cliente",
-  "proposta-recusada-cliente", "proposta-expirada-cliente", "alterado-cliente",
+  "proposta-recusada-cliente", "proposta-expirada-cliente", "alterado-cliente", "transferencia-recebida-cliente",
 ] as const;
 
 export type ModeloEmail = (typeof MODELOS_EMAIL)[number];
@@ -35,6 +35,28 @@ export type DadosEmailPedido = {
   criadoEm: Date;
   levantamentoEm: Date;
   levantamentoAnteriorEm?: Date;
+  /**
+   * Uma entrega ao domicílio (#186). Com ela, os modelos que diziam «Na loja» e «levantamento»
+   * escrevem-se com os textos de entrega (`textos-entrega.ts`), e o total leva a taxa por cima.
+   */
+  entrega?: {
+    /** Já numa linha: «Rua…, porta, 4445-397 Ermesinde». */
+    morada: string;
+    /** Em linha reta desde a loja, medida pelo servidor: só para a casa. */
+    distanciaM?: number;
+    /** `null` até o orçamento a fixar: «ainda não se sabe», nunca uma entrega grátis. */
+    taxaCent: number | null;
+    /** O fim do intervalo de entrega, se o orçamento o propôs. O início é o `levantamentoEm`. */
+    ate?: Date;
+    /** Até quando o cliente transfere; fixa-o o aceite. */
+    prazoTransferencia?: Date;
+    transferenciaRecebida?: boolean;
+    /**
+     * Para onde se transfere: só no T07 (`aceite-cliente`), lido das variáveis de ambiente pelo
+     * emissor (`transferencia.ts`). ⚠️ Nunca no repositório, nem num exemplo.
+     */
+    conta?: { iban: string; beneficiario: string };
+  };
   expiraEm?: Date;
   aceiteEm?: Date;
   reagendadoEm?: Date;

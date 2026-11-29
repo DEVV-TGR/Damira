@@ -1,11 +1,13 @@
 "use server";
 
 import {
+  cancelarSemPagamento,
   configuracaoDaCasa,
   desfazerEntregue,
   listarPedidos,
   marcarEntregue,
   marcarEsgotadoHoje,
+  marcarTransferenciaRecebida,
   pausarLoja,
   responderPedido,
   simularPedidoDeTeste,
@@ -45,6 +47,23 @@ export async function confirmar(id: string) {
 
 export async function desfazer(id: string) {
   return comSessao((ctx) => desfazerEntregue(id, ctx), true);
+}
+
+/**
+ * O dinheiro de uma entrega (`pedidos.md` › O orçamento e o aceite): a equipa toda. A fronteira põe
+ * o email ao cliente na fila na mesma instrução; pede-se o envio só depois, e só se ficou gravado.
+ */
+export async function transferenciaRecebida(id: string) {
+  const resultado = await comSessao((ctx) => marcarTransferenciaRecebida(id, ctx), true);
+  if (resultado.ok) enviarDepois();
+  return resultado;
+}
+
+/** Só passado o prazo da transferência, e sem ela marcada: confere-o a fronteira. */
+export async function cancelarPorFaltaDePagamento(id: string) {
+  const resultado = await comSessao((ctx) => cancelarSemPagamento(id, ctx), true);
+  if (resultado.ok) enviarDepois();
+  return resultado;
 }
 
 export async function esgotarHoje(id: string, esgotado: boolean) {

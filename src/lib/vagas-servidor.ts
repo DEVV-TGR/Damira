@@ -3,6 +3,7 @@ import { addDays, startOfDay } from "date-fns";
 import type { ConfiguracaoDaCasa, FonteDeDados, Produto, ResultadoCotacao } from "@/lib/dados/tipos";
 import { diasSemEncomendaNoCalendario, vagas, validarLevantamento, type ArtigoDoCesto, type ConfiguracaoHorarios } from "@/lib/horarios";
 import { artigosParaHorarios } from "@/lib/dados/artigos-horarios";
+import { fimDaEntregaReagendada, naJanelaDeEntrega } from "@/lib/entregas";
 import { nomeDe } from "@/lib/vista";
 import type { Locale } from "@/i18n/routing";
 
@@ -163,6 +164,7 @@ export async function horasDaLoja(
   data: string,
   fonte: Pick<FonteDeDados, "configuracaoDaCasa" | "ocupacao">,
   agora: Date,
+  entrega = false,
 ): Promise<{ inicio: string; hora: string; livre: boolean }[]> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return [];
   const [ano, mes, dia] = data.split("-").map(Number);
@@ -173,7 +175,7 @@ export async function horasDaLoja(
      cliente, e o «dias à frente» do calendário não se lhe aplica. */
   const diasAte = Math.max(0, Math.ceil((fimDoDia.getTime() - agora.getTime()) / 86_400_000));
   const config = { ...casa, cozinha: casa.loja, diasAFrente: diasAte };
-  const ocupadas = await fonte.ocupacao(inicioDoDia, fimDoDia);
+  const ocupadas = entrega ? [] : await fonte.ocupacao(inicioDoDia, fimDoDia);
   return vagas([], agora, config, ocupadas)
     .filter((v) => v.data === data)
     .map((v) => ({ inicio: new Date(v.inicio.getTime()).toISOString(), hora: v.hora, livre: v.livre }));
@@ -190,8 +192,13 @@ export async function horasParaPedido(
   produtosIds: readonly string[],
   fonte: Pick<FonteDeDados, "configuracaoDaCasa" | "ocupacao" | "listarProdutos">,
   agora: Date,
+  entrega?: { inicio: Date; ate: Date | null },
 ): Promise<HorasParaPedido> {
-  const horas = await horasDaLoja(data, fonte, agora);
+  const horasDaCasa = await horasDaLoja(data, fonte, agora, !!entrega);
+  const horas = entrega ? horasDaCasa.filter(({ inicio }) => {
+    const novo = new Date(inicio);
+    return naJanelaDeEntrega(novo, fimDaEntregaReagendada(entrega.inicio, novo, entrega.ate));
+  }) : horasDaCasa;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { horas, produtosBloqueados: [] };
   const ids = new Set(produtosIds);
   const produtos = (await fonte.listarProdutos({ incluirArquivados: true })).filter(p => ids.has(p.id));

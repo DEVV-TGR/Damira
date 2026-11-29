@@ -423,12 +423,19 @@ export const rotuloPagamento = (
     return `A PAGAR NA LOJA · ${formatarCent(pedido.totalCent, "pt")}${desconto}${porFixar ? " · PREÇO POR FIXAR" : ""}`;
   }
   /* Uma entrega (#186): paga-se por transferência, e nunca ao balcão. Sem este ramo caía no do
-     Stripe e aparecia «SINAL PAGO · FALTA» o total inteiro. O total é o dos produtos: a taxa da
-     entrega soma-se quando o orçamento a fixar (etapa 4), e até lá diz-se que falta. */
+     Stripe e aparecia «SINAL PAGO · FALTA» o total inteiro. Com o orçamento feito, o montante é o
+     dos produtos mais a entrega (a taxa fica fora do desconto, que é dos produtos); antes dele, só
+     os produtos, e diz-se que a entrega falta. */
   if (pedido.modoPagamento === "transferencia") {
     if (pedido.entrega?.transferenciaRecebidaEm) return "PAGO POR TRANSFERÊNCIA";
-    const semTaxa = pedido.entrega?.custoCent === null ? " · ENTREGA POR ORÇAMENTAR" : "";
-    return `POR TRANSFERÊNCIA · ${formatarCent(pedido.totalCent, "pt")}${desconto}${porFixar ? " · PREÇO POR FIXAR" : ""}${semTaxa}`;
+    const custo = pedido.entrega?.custoCent ?? null;
+    const entrega =
+      custo === null
+        ? " · ENTREGA POR ORÇAMENTAR"
+        : custo === 0
+          ? " · ENTREGA GRÁTIS"
+          : ` · ENTREGA DE ${formatarCent(custo, "pt")} INCLUÍDA`;
+    return `POR TRANSFERÊNCIA · ${formatarCent(pedido.totalCent + (custo ?? 0), "pt")}${desconto}${porFixar ? " · PREÇO POR FIXAR" : ""}${entrega}`;
   }
   const falta = faltaPagarCent(pedido);
   return falta === 0 ? "PAGO" : `SINAL PAGO · FALTA ${formatarCent(falta, "pt")}`;
@@ -474,8 +481,8 @@ export function novidades(
 }
 
 /** O balcão confirma «tal como está»: sem uma linha por fixar preço, que é da gerente (`pedidos.md` › Quem confirma). */
-export const balcaoPodeConfirmar = (pedido: Pick<Pedido, "estado" | "linhas">): boolean =>
-  pedido.estado === "por-confirmar" && pedido.linhas.every((linha) => linha.precoUnitarioCent !== null);
+export const balcaoPodeConfirmar = (pedido: Pick<Pedido, "estado" | "linhas" | "modoPagamento">): boolean =>
+  pedido.estado === "por-confirmar" && pedido.modoPagamento !== "transferencia" && pedido.linhas.every((linha) => linha.precoUnitarioCent !== null);
 
 // ——— Os formulários da gestão ———
 

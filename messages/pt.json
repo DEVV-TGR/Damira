@@ -305,9 +305,10 @@
         "falha-registo": "Não foi possível confirmar o registo do pedido. Tente outra vez: não será criado um pedido duplicado.",
         "entrega-indisponivel": "De momento não é possível pedir entrega ao domicílio.",
         "entrega-fora": "Esta morada está fora do limite de entrega disponível no momento.",
-        "entrega-inconclusiva": "Não conseguimos situar esta morada. Confirma a rua, o número e o código postal, ou escolhe levantar na loja.",
-        "entrega-falha-servico": "Não conseguimos confirmar a morada agora. Tenta daqui a pouco, ou escolhe levantar na loja.",
-        "entrega-campo-invalido": "Confirma este campo da morada."
+        "entrega-inconclusiva": "Não conseguimos situar esta morada. Confirme a rua, o número e o código postal, ou escolha levantar na loja.",
+        "entrega-falha-servico": "Não conseguimos confirmar a morada agora. Tente daqui a pouco, ou escolha levantar na loja.",
+        "entrega-campo-invalido": "Confirme este campo da morada.",
+        "entrega-fora-de-horas": "Entregamos todos os dias das {abre} às {fecha}. Escolha uma hora dentro desse horário."
       },
       "sucesso": {
         "titulo": "Pedido enviado.",
@@ -431,7 +432,9 @@
       "escolhidoAConfirmar": "Hora pretendida: {quando}. Confirmamos consigo.",
       "escolhaAConfirmar": "Escolha o dia e a hora em que gostaria de levantar — confirmamos consigo.",
       "produtoBloqueado": "{produtos} não se encomenda para este dia.",
-      "produtosBloqueados": "{produtos} não se encomendam para este dia."
+      "produtosBloqueados": "{produtos} não se encomendam para este dia.",
+      "escolhaEntrega": "Escolha o dia e a hora em que gostaria de receber — confirmamos no orçamento.",
+      "escolhidoEntrega": "Entrega pretendida: {quando}. Confirmamos no orçamento."
     },
     "compra": {
       "titulo": "Finalizar o pedido",
@@ -456,7 +459,23 @@
       "irEncomendas": "Ver as encomendas",
       "rever": "Rever e encomendar",
       "reverTexto": "Já tem artigos no pedido. Escolhe a hora de levantamento e os seus dados no passo seguinte.",
-      "pausa": "A loja está em pausa até {quando}: a cozinha está cheia. Pode encomendar a partir dessa hora."
+      "pausa": "A loja está em pausa até {quando}: a cozinha está cheia. Pode encomendar a partir dessa hora.",
+      "entrega": {
+        "pergunta": "Como quer receber a encomenda?",
+        "loja": "Levanto na loja",
+        "lojaAjuda": "Escolha a hora a seguir e pague ao levantar.",
+        "domicilio": "Entrega ao domicílio",
+        "domicilioAjuda": "Até {km} km da loja, todos os dias das {abre} às {fecha}. Enviamos-lhe um orçamento por email, com a taxa de entrega.",
+        "morada": "Morada de entrega",
+        "rua": "Rua",
+        "porta": "Número de porta, andar",
+        "portaAjuda": "Opcional. Por exemplo: 12, 3.º esq.",
+        "codigoPostal": "Código postal",
+        "localidade": "Localidade",
+        "quando": "Quando quer receber",
+        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email.",
+        "intro": "Escolha como quer receber a encomenda, deixe os seus dados e envie."
+      }
     }
   },
   "bolos": {
@@ -708,6 +727,28 @@
     "falha": {
       "titulo": "Não foi possível abrir a proposta.",
       "texto": "O erro é nosso, não seu. Tente mais tarde, ou contacte-nos através do {telefone}."
+    },
+    "intervalo": "entre as {inicio} e as {fim}",
+    "diaEIntervalo": "{dia}, {intervalo}",
+    "entrega": {
+      "data": "Entrega ao domicílio",
+      "morada": "Morada:",
+      "taxa": "Taxa de entrega",
+      "novaHora": "Nova hora de entrega: {depois} (em vez das {antes})",
+      "novaData": "Nova data de entrega: {depois} (em vez de {antes})",
+      "pagamentoTexto": "Após a aceitação da proposta, receberá por email os dados necessários para efetuar o pagamento por transferência bancária.",
+      "importanteTexto": "Para avançarmos com a sua encomenda, é necessário aceitar a proposta apresentada. A encomenda ficará confirmada após a receção do pagamento.",
+      "aceite": {
+        "titulo": "Proposta aceite: falta só o pagamento",
+        "texto": "Agradecemos a sua confirmação! Vai receber por email os dados para o pagamento por transferência bancária. A sua encomenda ficará confirmada após a receção do pagamento. Se o email não chegar dentro de alguns minutos, verifique a pasta de spam ou contacte-nos através do {telefone}."
+      },
+      "montante": "Montante a transferir",
+      "prazo": "Prazo de pagamento",
+      "soPorEmail": "Por segurança, os dados bancários seguem apenas por email e nunca aparecem nesta página.",
+      "paga": {
+        "titulo": "A sua encomenda está confirmada!",
+        "texto": "Recebemos o seu pagamento. A sua encomenda será entregue na data e hora combinadas."
+      }
     }
   },
   "personalizar": {

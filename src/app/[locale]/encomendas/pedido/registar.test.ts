@@ -203,20 +203,30 @@ describe("a entrega ao domicílio (#186)", () => {
   it("um campo da morada errado vai para esse campo, sem ir ao mapa", async () => {
     dependencias.entregasAtivas = true;
     expect(await enviar({ ...MORADA, "entrega-codigoPostal": "4445" })).toEqual({
-      estado: "erro", campos: { "entrega-codigoPostal": "Confirma este campo da morada." },
+      estado: "erro", campos: { "entrega-codigoPostal": "Confirme este campo da morada." },
     });
     expect(dependencias.geocodificar).not.toHaveBeenCalled();
   });
 
   it.each([
     [{ ok: true, candidatos: [{ ponto: { lat: 41.3, lon: -8.55 }, caixa: null, exato: true, codigoPostal: "4445-397" }] }, "Esta morada está fora do limite de entrega disponível no momento."],
-    [{ ok: false }, "Não conseguimos confirmar a morada agora. Tenta daqui a pouco, ou escolhe levantar na loja."],
+    [{ ok: false }, "Não conseguimos confirmar a morada agora. Tente daqui a pouco, ou escolha levantar na loja."],
   ])("a zona recusa no campo da entrega, e nada fica gravado", async (resposta, texto) => {
     dependencias.entregasAtivas = true;
     dependencias.geocodificar.mockResolvedValue(resposta);
     expect(await enviar(MORADA)).toEqual({ estado: "erro", campos: { entrega: texto } });
     expect(await base.db.select().from(pedidos)).toHaveLength(0);
     expect(await base.db.select().from(emailsPorEnviar)).toHaveLength(0);
+  });
+
+  it("fora do horário das entregas, o erro vai para o calendário, com o horário escrito, e a morada fica", async () => {
+    dependencias.entregasAtivas = true;
+    /* 19h30 em Lisboa: a loja está aberta, mas já não se entrega. */
+    expect(await enviar({ ...MORADA, levantamento: "2026-10-07T18:30:00Z" })).toEqual({
+      estado: "erro", campos: { data: "Entregamos todos os dias das 7h00 às 19h00. Escolha uma hora dentro desse horário." },
+    });
+    expect(dependencias.geocodificar).not.toHaveBeenCalled();
+    expect(await base.db.select().from(pedidos)).toHaveLength(0);
   });
 
   it("sem base de dados, não há entregas, nem com elas ligadas", async () => {

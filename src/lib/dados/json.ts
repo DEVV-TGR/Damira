@@ -13,7 +13,15 @@ import mensagensPt from "../../../messages/pt.json";
 import { criarPainelJson, type EstadoJson } from "./json-painel";
 import { categoriasDoCatalogo, FAMILIAS_DE_PARTIDA } from "@/db/categorias";
 import { arvoreDaLoja, categoriaDe, type ArvoreGravada } from "./familias";
-import { conferirPedido, cotarLinhas, gerarReferencia, pedeConfirmacaoInicial, pedidoNovo, propostaEmAberto } from "./regras";
+import {
+  conferirPedido,
+  cotarLinhas,
+  gerarReferencia,
+  pedeConfirmacaoInicial,
+  pedidoAceite,
+  pedidoNovo,
+  propostaEmAberto,
+} from "./regras";
 import {
   EsquemaEntradaPedido,
   EsquemaLinhaCesto,
@@ -532,12 +540,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     },
 
     async aceitarProposta(referencia, versao, agora) {
-      return decidirProposta(referencia, versao, agora, (pedido) => ({
-        ...pedido,
-        estado: "confirmado",
-        aceiteEm: agora,
-        confirmadoEm: agora,
-      }));
+      return decidirProposta(referencia, versao, agora, (pedido) => pedidoAceite(pedido, agora));
     },
 
     async recusarProposta(referencia, versao, agora) {

@@ -89,6 +89,8 @@ type Props = {
   diasSemEncomenda?: DiaSemEncomendaDoCalendario[];
   /** As horas são as da loja, e a escolhida confirma-se com a pessoa. */
   aConfirmar?: boolean;
+  /** Uma entrega ao domicílio (#186): a hora é a pretendida para receber, e confirma-se no orçamento. */
+  entrega?: boolean;
   escolhida: string | null;
   aoEscolher: (vaga: VagaDoCalendario | null) => void;
 };
@@ -110,6 +112,7 @@ export function CalendarioLevantamento({
   vagas,
   diasSemEncomenda = [],
   aConfirmar = false,
+  entrega = false,
   escolhida: escolhidaVaga,
   aoEscolher,
 }: Props) {
@@ -343,12 +346,12 @@ export function CalendarioLevantamento({
       <p className="border-t border-tinta/10 pt-4 text-sm text-tinta-suave" aria-live="polite">
         {escolhidaVaga ? (
           <strong className="font-semibold text-tinta">
-            {t(aConfirmar ? "escolhidoAConfirmar" : "escolhido", {
+            {t(entrega ? "escolhidoEntrega" : aConfirmar ? "escolhidoAConfirmar" : "escolhido", {
               quando: formato.escolhido.format(new Date(escolhidaVaga)),
             })}
           </strong>
         ) : (
-          t(aConfirmar ? "escolhaAConfirmar" : "escolha")
+          t(entrega ? "escolhaEntrega" : aConfirmar ? "escolhaAConfirmar" : "escolha")
         )}{" "}
         {t("horaDeLisboa")}
       </p>

@@ -5,6 +5,7 @@ import { casa } from "@/data/casa";
 import { Checkout } from "@/components/encomendas/Checkout";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
+import { ENTREGAS_ATIVAS, RAIO_ENTREGA_M } from "@/lib/zona-entrega";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -31,6 +32,9 @@ export default async function PaginaCompra({ params }: { params: Promise<{ local
 function Compra({ locale }: { locale: Locale }) {
   const t = useTranslations("encomendas.compra");
   const tp = useTranslations("produto");
+  /* Sem base de dados não há entregas: o pedido acabava num email, sem sítio para o orçamento
+     (a ação também o recusa). O raio vai para o texto, do mesmo sítio de onde o servidor o mede. */
+  const entregas = ENTREGAS_ATIVAS && process.env.DATABASE_URL ? { raioKm: RAIO_ENTREGA_M / 1000 } : null;
 
   return (
     <div className="seccao">
@@ -42,9 +46,9 @@ function Compra({ locale }: { locale: Locale }) {
           {tp("voltar")}
         </Link>
         <h1 className="titulo-display titulo-beta mt-6">{t("titulo")}</h1>
-        <p className="mt-3 max-w-[52ch] text-lg text-tinta-suave">{t(process.env.DATABASE_URL ? "introBd" : "intro")}</p>
+        <p className="mt-3 max-w-[52ch] text-lg text-tinta-suave">{t(entregas ? "entrega.intro" : process.env.DATABASE_URL ? "introBd" : "intro")}</p>
         <div className="mt-10">
-          <Checkout locale={locale} telefone={casa.telefone} comBaseDeDados={Boolean(process.env.DATABASE_URL)} />
+          <Checkout locale={locale} telefone={casa.telefone} comBaseDeDados={Boolean(process.env.DATABASE_URL)} entregas={entregas} />
         </div>
       </div>
     </div>

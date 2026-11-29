@@ -307,7 +307,8 @@
         "entrega-fora": "This address is outside the delivery area currently available.",
         "entrega-inconclusiva": "We couldn't locate this address. Check the street, number and postcode, or choose to collect in store.",
         "entrega-falha-servico": "We couldn't check the address right now. Try again shortly, or choose to collect in store.",
-        "entrega-campo-invalido": "Please check this part of the address."
+        "entrega-campo-invalido": "Please check this part of the address.",
+        "entrega-fora-de-horas": "We deliver every day from {abre} to {fecha}. Choose a time within those hours."
       },
       "sucesso": {
         "titulo": "Request sent.",
@@ -431,7 +432,9 @@
       "escolhidoAConfirmar": "Preferred time: {quando}. We'll confirm it with you.",
       "escolhaAConfirmar": "Choose the day and time you'd like to collect — we'll confirm it with you.",
       "produtoBloqueado": "{produtos} is not available for collection on this day.",
-      "produtosBloqueados": "{produtos} are not available for collection on this day."
+      "produtosBloqueados": "{produtos} are not available for collection on this day.",
+      "escolhaEntrega": "Choose the day and time you'd like it delivered — we'll confirm in the quote.",
+      "escolhidoEntrega": "Requested delivery: {quando}. We'll confirm in the quote."
     },
     "compra": {
       "titulo": "Complete your order",
@@ -456,7 +459,23 @@
       "irEncomendas": "See the orders",
       "rever": "Review and order",
       "reverTexto": "You already have items in your order. Choose the collection time and your details in the next step.",
-      "pausa": "The shop is paused until {quando}: the kitchen is full. You can order from then."
+      "pausa": "The shop is paused until {quando}: the kitchen is full. You can order from then.",
+      "entrega": {
+        "pergunta": "How would you like to get your order?",
+        "loja": "I'll collect in store",
+        "lojaAjuda": "Choose the time below and pay when you collect.",
+        "domicilio": "Home delivery",
+        "domicilioAjuda": "Up to {km} km from the shop, every day from {abre} to {fecha}. We'll email you a quote including the delivery fee.",
+        "morada": "Delivery address",
+        "rua": "Street",
+        "porta": "Door number, floor",
+        "portaAjuda": "Optional. For example: 12, 3rd left.",
+        "codigoPostal": "Postcode",
+        "localidade": "Town",
+        "quando": "When would you like it delivered",
+        "pagamento": "You pay by bank transfer after accepting the quote. The delivery fee comes in the quote, and the transfer details follow by email.",
+        "intro": "Choose how you'd like to get your order, leave your details and send."
+      }
     }
   },
   "bolos": {
@@ -708,6 +727,28 @@
     "falha": {
       "titulo": "We could not open the proposal.",
       "texto": "The error is ours, not yours. Please try again later, or contact us on {telefone}."
+    },
+    "intervalo": "between {inicio} and {fim}",
+    "diaEIntervalo": "{dia}, {intervalo}",
+    "entrega": {
+      "data": "Home delivery",
+      "morada": "Address:",
+      "taxa": "Delivery fee",
+      "novaHora": "New delivery time: {depois} (instead of {antes})",
+      "novaData": "New delivery date: {depois} (instead of {antes})",
+      "pagamentoTexto": "Once you accept the proposal, we will email you the details to pay by bank transfer.",
+      "importanteTexto": "To go ahead with your order, you need to accept this proposal. Your order will be confirmed once payment is received.",
+      "aceite": {
+        "titulo": "Proposal accepted: just the payment left",
+        "texto": "Thank you for confirming! You will receive an email with the details to pay by bank transfer. Your order will be confirmed once payment is received. If the email does not arrive within a few minutes, please check your spam folder or contact us on {telefone}."
+      },
+      "montante": "Amount to transfer",
+      "prazo": "Payment deadline",
+      "soPorEmail": "For your security, the bank details are only sent by email and never shown on this page.",
+      "paga": {
+        "titulo": "Your order is confirmed!",
+        "texto": "We have received your payment. Your order will be delivered on the agreed date and time."
+      }
     }
   },
   "personalizar": {

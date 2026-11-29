@@ -61,6 +61,7 @@ const MODELOS: Record<ModeloEmail, string> = {
   "proposta-recusada-cliente": "Proposta recusada, ao cliente",
   "proposta-expirada-cliente": "Proposta expirada, ao cliente",
   "alterado-cliente": "Pedido alterado, ao cliente",
+  "transferencia-recebida-cliente": "Transferência recebida, ao cliente",
 };
 
 export const nomeDoEmail = (modelo: string): string => MODELOS[modelo as ModeloEmail] ?? modelo;
