@@ -196,6 +196,29 @@ describe("entregar", () => {
   });
 });
 
+describe("o talão impresso (#47)", () => {
+  it("o balcão regista a primeira impressão, com a hora, e a versão do polling sobe", async () => {
+    const f = await fonte([naLoja("a")]);
+    const antes = await f.versaoPedidos();
+    const resultado = await f.marcarImpresso(u("a"), BALCAO);
+    expect(resultado.ok && resultado.valor.impressoEm).toEqual(AGORA);
+    expect(await f.versaoPedidos()).not.toBe(antes);
+  });
+
+  it("um reimprimir não muda a primeira hora, nem a versão", async () => {
+    const f = await fonte([naLoja("a")]);
+    await f.marcarImpresso(u("a"), BALCAO);
+    const antes = await f.versaoPedidos();
+    const outra = await f.marcarImpresso(u("a"), { ...BALCAO, agora: lisboa(7, 11) });
+    expect(outra.ok && outra.valor.impressoEm).toEqual(AGORA);
+    expect(await f.versaoPedidos()).toBe(antes);
+  });
+
+  it("um pedido que não existe diz que não existe", async () => {
+    expect(await (await fonte([])).marcarImpresso(u("zz"), BALCAO)).toEqual({ ok: false, erro: "nao-existe" });
+  });
+});
+
 describe("desfazer o entregue", () => {
   const entregue = () => pedido("a", { estado: "entregue", entregueEm: AGORA });
 

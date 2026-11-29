@@ -5,6 +5,7 @@ import {
   desfazerEntregue,
   listarPedidos,
   marcarEntregue,
+  marcarImpresso,
   marcarEsgotadoHoje,
   pausarLoja,
   responderPedido,
@@ -24,6 +25,15 @@ import { comSessao } from "@/lib/painel-servidor";
 
 export async function entregar(id: string, faltaCobrada: boolean) {
   return comSessao((ctx) => marcarEntregue(id, faltaCobrada, ctx), true);
+}
+
+/**
+ * A impressora confirmou o talão (`impressao.md`): quem imprime é o aparelho do
+ * balcão, e o servidor só regista que saiu. Avisa o polling, para os outros
+ * aparelhos deixarem de dizer que está por sair.
+ */
+export async function talaoImpresso(id: string) {
+  return comSessao((ctx) => marcarImpresso(id, ctx), true);
 }
 
 /**

@@ -232,7 +232,7 @@ flowchart TB
         B1["Gerente propõe preço/hora ✅<br/>pedido fica a-aguardar-aceite<br/>prazo: o mais cedo entre 24 h e o levantamento"]
         B2["Gerente revê a proposta ✅<br/>a versão sobe; o link antigo deixa de servir"]
         B3["Link copiável no painel ✅<br/>para mandar à mão enquanto o email não sai"]
-        B4["Recebe aceite-loja<br/>«ACEITE pelo cliente» · talão ❌ #47"]
+        B4["Recebe aceite-loja<br/>«ACEITE pelo cliente» · talão no aparelho da impressora (#47)"]
         B1 --> B2
         B1 --- B3
     end

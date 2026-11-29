@@ -93,10 +93,17 @@ fala de talão**: ainda não é uma ordem para a cozinha.
    para quem estava de costas.
 3. O pedido entra na lista certa.
 
+O talão sai do aparelho que tem ligado **«Este aparelho imprime os talões»**
+(quadro «Impressora», no fundo do balcão). Nos outros, o aviso diz «o talão sai
+no aparelho da impressora» até ele sair, e depois «talão impresso ✓».
+
 ⚠️ **Se o talão não sair, isto muda.** O aviso fica vermelho — «O talão do
-DAM-… NÃO saiu» — e **o alarme repete-se** até alguém tocar em «Reimprimir» ou
-«Já tratei». É o único caso em que o som insiste: sem papel, o aviso no ecrã é a
-única coisa entre o pedido e o esquecimento. Detalhes em `impressao.md`.
+DAM-… NÃO saiu», com o que a impressora respondeu — e **o alarme repete-se** até
+alguém tocar em «Reimprimir» ou «Já tratei». É o único caso em que o som insiste:
+sem papel, o aviso no ecrã é a única coisa entre o pedido e o esquecimento. Sem
+impressora no painel (`IMPRESSORA_IP` vazio), todos os pedidos novos chegam
+assim, para serem escritos à mão. «Reimprimir» também está em cada cartão.
+Detalhes em `impressao.md` › Como o talão sai do balcão.
 
 ## Um pedido cancelado
 

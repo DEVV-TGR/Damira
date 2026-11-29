@@ -1358,6 +1358,15 @@ export type FontePainel = {
    */
   marcarEntregue(id: string, faltaCobrada: boolean, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
   /**
+   * Grava o `impressoEm`: a impressora confirmou o primeiro talão (`impressao.md`).
+   * Quem imprime é o aparelho da loja, porque o servidor não chega à rede dela; isto
+   * só regista que saiu. **Condicional**: só grava se ainda não havia, e um
+   * reimprimir, ou o mesmo talão confirmado por dois aparelhos, devolve o pedido
+   * como está, sem erro — a primeira impressão não se reescreve. Qualquer pessoa
+   * da equipa.
+   */
+  marcarImpresso(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  /**
    * `entregue → confirmado` (pago na loja) ou `entregue → pago` (Stripe): volta
    * ao estado de onde veio. ⚠️ **A única regra de papel que a fonte verifica ela
    * própria**, porque depende do pedido: o balcão só nos 5 minutos a seguir ao

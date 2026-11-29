@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { ipDaRedeLocal } from "./src/lib/talao-epos";
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -80,9 +81,29 @@ const CSP = [
  * troca-se pelo endereço exato, aqui e no `remotePatterns`.
  */
 const BLOB = "https://*.public.blob.vercel-storage.com";
+
+/**
+ * **O IP da impressora da loja**, para o balcão lhe mandar o talão
+ * (`impressao.md`). Quem imprime é o aparelho do balcão, que está na rede dela:
+ * por isso o painel inteiro pode falar com este endereço, e só com este. O CSP
+ * não aceita intervalos de IPs, e abrir o painel a qualquer `https:` dava a um
+ * script injetado um sítio para onde mandar os pedidos.
+ *
+ * Lê-se no build, como o `LOJA_EM_TESTE`: mudar o IP obriga a um novo deploy.
+ * Sem ele, o balcão não imprime e diz que a impressora não está ligada. Um valor
+ * que não seja um IP da rede local rebenta o build — senão o painel ficava a
+ * falar com um endereço de fora sem ninguém dar por isso.
+ */
+const IMPRESSORA_IP = process.env.IMPRESSORA_IP?.trim() || null;
+if (IMPRESSORA_IP && !ipDaRedeLocal(IMPRESSORA_IP)) {
+  throw new Error(`IMPRESSORA_IP tem de ser um IP da rede da loja (192.168.…, 10.… ou 172.16–31.…), e é «${IMPRESSORA_IP}».`);
+}
+/* As duas formas: https no site no ar, http no portátil na rede da loja. */
+const IMPRESSORA = IMPRESSORA_IP ? ` https://${IMPRESSORA_IP} http://${IMPRESSORA_IP}` : "";
+
 const CSP_DO_PAINEL = CSP.replace("img-src 'self' data: blob:", `img-src 'self' data: blob: ${BLOB}`).replace(
   "connect-src 'self'",
-  `connect-src 'self' https://vercel.com ${BLOB}`,
+  `connect-src 'self' https://vercel.com ${BLOB}${IMPRESSORA}`,
 );
 
 /**
@@ -96,8 +117,9 @@ const CSP_DO_PAINEL = CSP.replace("img-src 'self' data: blob:", `img-src 'self' 
  * https o browser recusa-o de qualquer forma.
  *
  * ⚠️ **Parte da CSP do painel, e não da geral**, senão a página perdia o Blob.
- * Quando o talão passar a sair do balcão (#47), troca-se o `http: https:` pelo
- * endereço da impressora, que nessa altura já tem IP fixo.
+ * Fica aberta mesmo depois de o talão sair do balcão (com o `IMPRESSORA_IP`,
+ * acima): é nesta página que se experimenta uma impressora nova antes de o IP
+ * ir para a Vercel.
  */
 const CSP_TESTE_IMPRESSORA = CSP_DO_PAINEL.replace("connect-src 'self'", "connect-src 'self' http: https:");
 

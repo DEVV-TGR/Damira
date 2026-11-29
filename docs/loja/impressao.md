@@ -1,8 +1,10 @@
 # Impressão — o talão
 
-> ⚠️ **Ficheiro incompleto.** Falta a casa escolher o caminho (tablet ou trocar
-> a impressora) e fixar o IP. O que está abaixo já está decidido; a forma de
-> ligar à impressora não.
+> ⚠️ **Falta a loja.** Desde 29/11 o talão sai sozinho do balcão pelo caminho do
+> tablet (› Como o talão sai do balcão), mas nunca se imprimiu assim na loja: falta
+> fixar o IP no router, pô-lo na Vercel (`IMPRESSORA_IP`) e o teste físico (#48).
+> Se a casa trocar a impressora por uma com Server Direct Print, o talão é o mesmo
+> e só muda quem o entrega.
 
 ## O que já se sabe
 
@@ -28,8 +30,17 @@
 
 **O talão leva:** referência, dia da semana e data de levantamento, hora,
 cliente e telefone, artigos (variante, escolhas, quantidade, notas), observações,
-total e **`A PAGAR NA LOJA`** com o valor (`pedidos.md` › Dinheiro), NIF se o
-cliente o deu, e «documento sem valor fiscal». ⚠️ **Nunca `PAGO`**: desde
+**subtotal e desconto** quando a loja o tem (o total já vem descontado, e o papel
+diz-o para o balcão não descontar outra vez), total e **`A PAGAR NA LOJA`** com o
+valor (`pedidos.md` › Dinheiro), NIF se o cliente o deu, e «documento sem valor
+fiscal».
+
+**Uma entrega ao domicílio** (#186) leva, em vez do levantamento, a faixa
+invertida `ENTREGA AO DOMICÍLIO`, a data com o intervalo, a morada, a taxa da
+entrega (somada ao total, sem desconto) e, em vez de `A PAGAR NA LOJA`,
+`TRANSFERÊNCIA POR RECEBER` com o valor, ou `TRANSFERÊNCIA RECEBIDA` se já foi
+marcada: a cozinha prepara sem esperar por ela (`pedidos.md` › O orçamento e o
+aceite). ⚠️ **Nunca `PAGO`**: desde
 04/11 paga-se na loja, e um talão a dizer «pago» manda o balcão entregar sem
 cobrar. `PAGO` e `SINAL PAGO` só voltam com o pagamento online (#38).
 
@@ -79,10 +90,60 @@ alarme repete-se até alguém reimprimir ou dar por tratado (ver
 casa confirma. Um `por-confirmar` não imprime: ainda não é uma ordem para a
 cozinha.
 
-`impressoEm` guarda-se quando a impressora confirma, não quando se manda.
+`impressoEm` guarda-se quando a impressora confirma, não quando se manda
+(`marcarImpresso`, condicional: só a primeira; reimprimir não a muda).
+
+## Como o talão sai do balcão (#47, 29/11)
+
+**Quem imprime é um aparelho do balcão**, porque a TM-m30II base não vai buscar
+talões e um servidor na Vercel não chega à rede da loja. No fundo do balcão há
+o quadro «Impressora», com o interruptor **«Este aparelho imprime os talões»**
+(guardado no `localStorage` do aparelho) e um botão de talão de teste. O aparelho
+ligado (`src/components/painel/balcao/Impressora.tsx`):
+
+- imprime **uma vez** cada pedido a fazer (`aFazer`) sem `impressoEm`: ao chegar
+  confirmado, quando a casa o confirma, e — **a fila** — os que chegaram com o
+  aparelho fechado, logo que ele abre. A fila é a própria coluna `impresso_em`,
+  e não uma lista à parte que se perdesse;
+- grava o `impressoEm` (`talaoImpresso` → `marcarImpresso`) só quando a
+  impressora responde que imprimiu, e a versão do polling sobe para os outros
+  aparelhos dizerem «talão impresso ✓»;
+- imprime o **talão de cancelamento** de um pedido que já tinha talão e foi
+  cancelado com ele aberto;
+- **se a impressora falhar, não volta a tentar sozinho**: o aviso fica vermelho,
+  com o que ela respondeu (sem papel, tampa aberta, sem ligação), e o alarme
+  insiste até alguém carregar em **«Reimprimir»** ou «Já tratei».
+
+**«Reimprimir»** está no aviso vermelho, em cada cartão do balcão e no detalhe
+da gerente, em qualquer aparelho do painel (o CSP deixa todos falarem com a
+impressora). O de um cancelado é o talão de cancelamento.
+
+**O IP vem da Vercel, `IMPRESSORA_IP`**, e lê-se no build: o painel abre o
+`connect-src` só a esse endereço (`next.config.ts`), e um valor que não seja da
+rede local rebenta o build. **Sem ele, nenhum aparelho imprime**, e cada pedido
+novo sem talão aparece logo com o aviso vermelho, para ser escrito à mão — como
+antes.
+
+Três limites, escritos para não surpreenderem:
+
+- ⚠️ **Um aparelho só.** Com dois ligados, cada talão sai duas vezes: os dois veem
+  o pedido sem talão ao mesmo tempo, e o `impressoEm` só se grava depois de a
+  impressora responder. O quadro diz isso por baixo do interruptor.
+- ⚠️ **O talão de cancelamento não tem fila.** Um cancelamento com o aparelho
+  fechado não sai quando ele abre (não há coluna que o guarde; seria uma
+  migração). O aviso vermelho do cancelamento aparece em todos os aparelhos
+  abertos, e «Reimprimir» no pedido imprime-o.
+- **O aparelho tem de estar aberto**, no painel, com o ecrã ligado: é a mesma
+  condição do som (`painel-balcao.md` › O tablet tem de estar acordado).
+
+O fundo do talão a sério é o `FUNDO_DO_TALAO` (`src/lib/impressora.ts`): `bloco`
+até se ver o talão inteiro a preto no papel.
 
 ## O talão no código
 
+- `src/lib/impressora.ts` manda o talão do browser para o IP
+  (`imprimirNoBrowser`), escolhe o talão de um pedido (`talaoPara`) e traduz os
+  erros da impressora para português de balcão.
 - `src/lib/talao.ts` compõe o talão em linhas de **46 colunas** (papel de
   80 mm, letra normal, menos a margem; 23 na letra grande). Puro: `agora` entra
   como argumento, e o «HOJE» é o dia de Lisboa.
@@ -149,13 +210,19 @@ Na próxima ida à loja, por ordem:
 1. **A folha de estado**: desligar, segurar o FEED e ligar. Traz o IP.
 2. No router, **fixar o IP** da impressora (reserva por endereço MAC).
 3. **A margem nova**: o pedido para hoje, inteiro a preto, pelo portátil. Ver
-   se ficou afastado das bordas.
+   se ficou afastado das bordas. Imprimir também o bolo e a entrega.
 4. Na configuração da impressora, **ligar o https**.
-5. **O caminho do tablet**: no tablet, abrir o preview em https, aceitar o
-   certificado da impressora e a autorização do Chrome, e imprimir «pelo
-   browser». É o que ainda nunca se testou.
-6. A segunda impressora (a do Bluetooth): modelo, e se é precisa.
-7. Guardar os talões — fotografados, ou trazê-los.
+5. **O caminho do tablet**: no tablet, abrir o site em https, aceitar o
+   certificado da impressora (`https://<IP>`) e a autorização do Chrome, e
+   imprimir «pelo browser» em `/painel/talao`. É o que ainda nunca se testou.
+6. **Pôr o IP na Vercel** (`IMPRESSORA_IP`, Production) e fazer um novo deploy.
+7. **No tablet do balcão**, em `/painel`: ligar «Este aparelho imprime os
+   talões» e carregar em «Imprimir talão de teste».
+8. **O teste físico (#48)**: um pedido feito no site, confirmado, sai sozinho;
+   um cancelado sai com o talão de cancelamento; com a impressora desligada, o
+   aviso fica vermelho e «Reimprimir» resolve.
+9. A segunda impressora (a do Bluetooth): modelo, e se é precisa.
+10. Guardar os talões — fotografados, ou trazê-los.
 
 ## O que os testes já mostraram
 

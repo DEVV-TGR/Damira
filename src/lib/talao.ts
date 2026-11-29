@@ -164,7 +164,30 @@ function artigos(c: Composicao, pedido: Pedido, comPrecos: boolean) {
     }
     for (const escolha of linha.escolhas) c.escrever(`- ${escolha}`, { recuo: 3 });
     if (linha.notas) c.escrever(`Nota: ${linha.notas}`, { recuo: 3 });
+    fotosDoBolo(c, linha);
   }
+}
+
+/**
+ * As fotos do bolo personalizado não saem no papel — uma térmica a preto e
+ * branco imprime-as ilegíveis —, mas o talão diz que existem, uma linha por
+ * tipo (`impressao.md` › Bolos personalizados). A de imprimir vai invertida:
+ * é um passo da produção, e se passar despercebida o bolo sai sem ela.
+ */
+function fotosDoBolo(c: Composicao, linha: Pedido["linhas"][number]) {
+  const fotos = linha.personalizacao?.bolo?.fotos;
+  if (!fotos) return;
+  if (fotos.imprimir) c.escrever("FOTO PARA IMPRIMIR NO BOLO - ver no painel", { negrito: true, invertido: true });
+  const n = fotos.referencia.length;
+  if (n > 0) c.escrever(`${n} ${n === 1 ? "foto" : "fotos"} de referência - ver no painel`, { recuo: 3 });
+}
+
+/** A morada de uma entrega, como se escreve num envelope. */
+function moradaDaEntrega(entrega: NonNullable<Pedido["entrega"]>): string[] {
+  return [
+    [entrega.rua, entrega.porta].filter(Boolean).join(", "),
+    `${entrega.codigoPostal} ${entrega.localidade}`,
+  ];
 }
 
 /**
@@ -177,9 +200,24 @@ function artigos(c: Composicao, pedido: Pedido, comPrecos: boolean) {
  * para o dia em que voltar.
  */
 function linhasDoPagamento(pedido: Pedido): string[] {
+  /* Uma entrega paga-se por transferência, e a cozinha prepara sem esperar por
+     ela (`pedidos.md` › O orçamento e o aceite): o talão diz se já chegou, para
+     a casa ver o risco que aceitou. */
+  if (pedido.modoPagamento === "transferencia") {
+    if (pedido.entrega?.transferenciaRecebidaEm) return ["TRANSFERÊNCIA", "RECEBIDA"];
+    return ["TRANSFERÊNCIA", "POR RECEBER", normalizar(formatarCent(totalAPagar(pedido), "pt"))];
+  }
   if (pedido.modoPagamento !== "na-loja") return partir(rotuloPagamento(pedido), COLUNAS / 2);
   return ["A PAGAR NA LOJA", normalizar(formatarCent(pedido.totalCent - pedido.pagoOnlineCent, "pt"))];
 }
+
+/**
+ * O que o cliente paga ao todo: os produtos, já com o desconto, e a taxa da
+ * entrega, que o desconto da loja não toca. Num levantamento é o `totalCent`.
+ * Uma taxa ainda por fixar (`null`) não se soma como zero: um pedido assim não
+ * está confirmado, e não imprime.
+ */
+const totalAPagar = (pedido: Pedido): number => pedido.totalCent + (pedido.entrega?.custoCent ?? 0);
 
 /**
  * O talão de um pedido confirmado — é a ordem para a cozinha (`pedidos.md` ›
@@ -208,11 +246,21 @@ export function talaoDoPedido(pedido: Pedido, { agora, fundo }: OpcoesTalao): Li
     });
   }
   c.linhaPronta(pedido.referencia, { grande: true, negrito: true, centro: true });
-  c.escrever(`Levantamento: ${levantamentoPorExtenso(pedido.levantamentoEm)}`);
+  const { entrega } = pedido;
+  if (entrega) {
+    /* Uma entrega sai da cozinha para fora: a palavra vai no topo, invertida,
+       para ninguém a pôr na prateleira dos levantamentos. */
+    c.linhaPronta("ENTREGA AO DOMICÍLIO", { negrito: true, invertido: true, centro: true });
+    const ate = entrega.ate ? `-${horaDeLisboa(entrega.ate)}` : "";
+    c.escrever(`Entrega: ${levantamentoPorExtenso(pedido.levantamentoEm)}${ate}`);
+  } else {
+    c.escrever(`Levantamento: ${levantamentoPorExtenso(pedido.levantamentoEm)}`);
+  }
   c.separador();
 
   c.escrever(pedido.cliente.nome, { negrito: true });
   if (pedido.cliente.telefone) c.escrever(`Tel. ${pedido.cliente.telefone}`);
+  if (entrega) for (const linha of moradaDaEntrega(entrega)) c.escrever(linha);
   if (pedido.cliente.nif) c.escrever(`NIF ${pedido.cliente.nif}`);
   c.separador();
 
@@ -225,9 +273,19 @@ export function talaoDoPedido(pedido: Pedido, { agora, fundo }: OpcoesTalao): Li
   }
   c.separador();
 
-  for (const texto of emColunas("TOTAL", normalizar(formatarCent(pedido.totalCent, "pt")), COLUNAS)) {
-    c.linhaPronta(texto, { negrito: true });
+  /* O desconto da loja (`pedidos.md` › Dinheiro): o `totalCent` já o tem, e o
+     subtotal é a soma dos dois. Diz-se no papel para o balcão não o descontar
+     outra vez ao cobrar. */
+  const valor = (cent: number) => normalizar(formatarCent(cent, "pt"));
+  const emLinhas = (esquerda: string, direita: string, negrito = false) => {
+    for (const texto of emColunas(esquerda, direita, COLUNAS)) c.linhaPronta(texto, { negrito });
+  };
+  if (pedido.descontoCent > 0) {
+    emLinhas("Subtotal", valor(pedido.totalCent + pedido.descontoCent));
+    emLinhas(`Desconto (${pedido.descontoPercentagem}%)`, `-${valor(pedido.descontoCent)}`);
   }
+  if (entrega) emLinhas("Entrega", entrega.custoCent === null ? "a definir" : valor(entrega.custoCent));
+  emLinhas("TOTAL", valor(totalAPagar(pedido)), true);
   c.vazia();
   for (const texto of linhasDoPagamento(pedido)) c.linhaPronta(texto, { grande: true, negrito: true, centro: true });
   c.vazia();
@@ -246,7 +304,7 @@ export function talaoDeCancelamento(pedido: Pedido, { agora, fundo }: OpcoesTala
   cabecalho(c, "Pedido online");
   c.linhaPronta("CANCELADO", { grande: true, negrito: true, invertido: true, centro: true });
   c.linhaPronta(pedido.referencia, { grande: true, negrito: true, centro: true });
-  c.escrever(`Levantamento previsto: ${levantamentoPorExtenso(pedido.levantamentoEm)}`);
+  c.escrever(`${pedido.entrega ? "Entrega prevista" : "Levantamento previsto"}: ${levantamentoPorExtenso(pedido.levantamentoEm)}`);
   c.escrever(pedido.cliente.nome, { negrito: true });
   c.separador();
   artigos(c, pedido, false);

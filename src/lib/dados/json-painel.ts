@@ -422,6 +422,17 @@ export function criarPainelJson(
       return { ok: true, valor: entregue };
     },
 
+    async marcarImpresso(id, { agora }) {
+      const pedido = estado.pedidos.get(id);
+      if (!pedido) return naoExiste;
+      /* Só a primeira, como na base de dados: reimprimir não a muda. */
+      if (pedido.impressoEm) return { ok: true, valor: pedido };
+      const impresso: Pedido = { ...pedido, impressoEm: agora };
+      estado.pedidos.set(id, impresso);
+      estado.versao++;
+      return { ok: true, valor: impresso };
+    },
+
     async desfazerEntregue(id, { papel, agora }) {
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;

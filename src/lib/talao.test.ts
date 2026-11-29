@@ -46,7 +46,8 @@ describe("o talão de um pedido para hoje", () => {
   it("diz que se paga na loja, e quanto, em duas linhas grandes", () => {
     const i = talao.findIndex((l) => l.texto.trim() === "A PAGAR NA LOJA");
     expect(talao[i].grande).toBe(true);
-    expect(talao[i + 1].texto.trim()).toBe("233,30 €");
+    /* 233,30 € com os 10 % da loja: o valor a cobrar já vem descontado. */
+    expect(talao[i + 1].texto.trim()).toBe("209,97 €");
   });
 
   it("nunca diz PAGO nem SINAL: desde 04/11 paga-se na loja", () => {
@@ -64,8 +65,86 @@ describe("o talão de um pedido para hoje", () => {
 
   it("o total em cêntimos chega ao papel sem espaço inquebrável", () => {
     const total = talao.find((l) => l.texto.startsWith("TOTAL"))!;
-    expect(total.texto).toMatch(/ 233,30 €$/);
+    expect(total.texto).toMatch(/ 209,97 €$/);
     expect(total.texto).not.toMatch(/ /);
+  });
+});
+
+describe("o desconto da loja", () => {
+  const talao = talaoDoPedido(pedidoDeExemplo(QUINTA, "hoje"), { agora: QUINTA, fundo: "bloco" });
+
+  it("mostra o subtotal e o desconto antes do total, para o balcão não o descontar outra vez", () => {
+    const t = textos(talao);
+    const subtotal = t.findIndex((l) => l.startsWith("Subtotal"));
+    const desconto = t.findIndex((l) => l.startsWith("Desconto (10%)"));
+    const total = t.findIndex((l) => l.startsWith("TOTAL"));
+    expect(t[subtotal]).toMatch(/233,30 €$/);
+    expect(t[desconto]).toMatch(/-23,33 €$/);
+    expect(subtotal).toBeLessThan(desconto);
+    expect(desconto).toBeLessThan(total);
+  });
+
+  it("sem desconto, não há linhas de subtotal nem de desconto", () => {
+    const pedido = { ...pedidoDeExemplo(QUINTA, "hoje"), descontoCent: 0, descontoPercentagem: 0, totalCent: 23_330 };
+    const t = corrido(talaoDoPedido(pedido, { agora: QUINTA, fundo: "bloco" }));
+    expect(t).not.toContain("Subtotal");
+    expect(t).not.toContain("Desconto");
+  });
+});
+
+describe("o bolo personalizado", () => {
+  const talao = talaoDoPedido(pedidoDeExemplo(QUINTA, "bolo"), { agora: QUINTA, fundo: "bloco" });
+
+  it("leva as escolhas, e anuncia as fotos sem as imprimir", () => {
+    const tudo = corrido(talao);
+    expect(tudo).toContain("- Massa: Chocolate");
+    expect(tudo).toContain("2 fotos de referência - ver no painel");
+  });
+
+  it("a foto para imprimir vai invertida, na sua linha: é um passo da produção", () => {
+    const linha = talao.find((l) => l.texto.includes("FOTO PARA IMPRIMIR NO BOLO"))!;
+    expect(linha.invertido).toBe(true);
+    expect(linha.texto).toHaveLength(COLUNAS);
+  });
+
+  it("nenhuma linha passa da largura do papel", () => {
+    for (const linha of talao) expect(linha.texto.length).toBeLessThanOrEqual(largura(linha));
+  });
+});
+
+describe("a entrega ao domicílio", () => {
+  const pedido = pedidoDeExemplo(QUINTA, "entrega");
+  const talao = talaoDoPedido(pedido, { agora: QUINTA, fundo: "bloco" });
+
+  it("diz que é entrega, com o intervalo e a morada, em vez do levantamento", () => {
+    const tudo = corrido(talao);
+    expect(talao.find((l) => l.texto.includes("ENTREGA AO DOMICÍLIO"))!.invertido).toBe(true);
+    expect(tudo).toContain("Entrega: quinta-feira, 8 de outubro, 14:30-16:00");
+    expect(tudo).toContain("Rua de Exemplo, 123, 2.º Esq.");
+    expect(tudo).toContain("4000-000 Porto");
+    expect(tudo).not.toContain("Levantamento:");
+  });
+
+  it("soma a taxa ao total, sem lhe aplicar o desconto", () => {
+    const t = textos(talao);
+    expect(t.find((l) => l.startsWith("Entrega ") && l.endsWith("€"))).toMatch(/8,00 €$/);
+    /* 185 € + 22,80 € = 207,80 €; menos 10 % = 187,02 €; mais 8 € de entrega. */
+    expect(t.find((l) => l.startsWith("TOTAL"))).toMatch(/ 195,02 €$/);
+  });
+
+  it("diz que a transferência está por receber, e nunca «a pagar na loja»", () => {
+    const tudo = corrido(talao);
+    expect(tudo).toContain("TRANSFERÊNCIA POR RECEBER 195,02 €");
+    expect(tudo).not.toContain("A PAGAR NA LOJA");
+  });
+
+  it("depois de marcada, diz que a transferência foi recebida", () => {
+    const paga = { ...pedido, entrega: { ...pedido.entrega!, transferenciaRecebidaEm: QUINTA, transferenciaRecebidaPor: "funcionario" as const } };
+    expect(corrido(talaoDoPedido(paga, { agora: QUINTA, fundo: "bloco" }))).toContain("TRANSFERÊNCIA RECEBIDA");
+  });
+
+  it("o cancelamento diz «entrega prevista»", () => {
+    expect(corrido(talaoDeCancelamento(pedido, { agora: QUINTA, fundo: "bloco" }))).toContain("Entrega prevista:");
   });
 });
 

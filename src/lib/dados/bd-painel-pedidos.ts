@@ -54,6 +54,7 @@ export type FontePedidosDoPainelBd = Pick<
   | "listarPedidos"
   | "pedidoDoPainel"
   | "marcarEntregue"
+  | "marcarImpresso"
   | "desfazerEntregue"
   | "precisaDeAtencao"
   | "tratarAviso"
@@ -273,6 +274,17 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
          um erro: o que se queria aconteceu. */
       if (pedido.estado === "entregue") return { ok: true, valor: pedido };
       return { ok: false, erro: pedido.estado === "pago" ? "falta-cobrar" : "estado-mudou" };
+    },
+
+    async marcarImpresso(id, { agora }) {
+      if (!FORMATO_UUID.test(id)) return naoExiste;
+      /* Só a primeira: o `impresso_em` é quando a cozinha recebeu a ordem, e um
+         reimprimir não a muda. A versão sobe, para os outros aparelhos deixarem
+         de dizer que o talão está por sair. */
+      const mudou = await mudar(sql`impresso_em = ${instante(agora)}`, sql`impresso_em is null`, id);
+      if (mudou) return depoisDeMudar(id);
+      const pedido = await lerUm(id);
+      return pedido ? { ok: true, valor: pedido } : naoExiste;
     },
 
     async desfazerEntregue(id, { papel, agora }) {

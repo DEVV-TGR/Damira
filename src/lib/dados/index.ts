@@ -137,6 +137,8 @@ export const listarPedidos = painel.listarPedidos;
 export const pedidoDoPainel = painel.pedidoDoPainel;
 /** `pago → entregue`, condicional. Com dinheiro em falta, só com `faltaCobrada`. */
 export const marcarEntregue = painel.marcarEntregue;
+/** Regista o primeiro talão que a impressora confirmou. Condicional; reimprimir não o muda. */
+export const marcarImpresso = painel.marcarImpresso;
 /** O balcão até 5 minutos depois; a gerente sempre. */
 export const desfazerEntregue = painel.desfazerEntregue;
 export const precisaDeAtencao = painel.precisaDeAtencao;

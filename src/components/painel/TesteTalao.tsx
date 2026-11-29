@@ -37,6 +37,8 @@ const CHAVE_IP = "damira-talao-ip";
 const NOMES_TESTE: Record<Teste, string> = {
   hoje: "Pedido para hoje",
   amanha: "Amanhã, com NIF",
+  bolo: "Bolo personalizado",
+  entrega: "Entrega ao domicílio",
   cancelamento: "Cancelamento",
   carateres: "Acentos e €",
 };
