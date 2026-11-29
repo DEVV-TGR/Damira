@@ -615,6 +615,12 @@ para os modelos `*-loja`. É uma decisão do Sobral.
 | 13 | Entrega paga | entrega → proposta com taxa → Aceitar → «Transferência recebida» | T05, T07, T08 | confirmado | 8 |
 | 14 | Entrega sem pagamento | cenário 13 até ao T07 → deixar passar o prazo → «Cancelar por falta de pagamento» | T05, T07, T15 | cancelado | 8, 3 |
 
+Os cenários 13 e 14 foram ensaiados em Chromium com PGlite e correio
+capturado localmente. No cenário 14, adiantou-se o fim do prazo apenas na
+base de ensaio. As capturas do checkout, da proposta e do painel, de 320 a
+414 px, estão em `simulacao/capturas/`. Falta repetir os dois cenários
+na Neon de desenvolvimento, com uma caixa de teste.
+
 Em cada cenário, conferir:
 - cada email chega uma vez só, à caixa certa, com o modelo do PDF;
 - os botões dos emails abrem a página certa;
