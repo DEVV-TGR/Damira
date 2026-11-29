@@ -596,7 +596,7 @@ com o logótipo embutido, até 10 por volta. `enviarDepois()` usa `after()` do N
 chama-se **depois da transação bem-sucedida**, na ação que acabou de pôr emails na
 fila. **Ligado desde 26/11** na compra, no aceite e na recusa da proposta e nas
 decisões do painel e do balcão (responder, confirmar, reagendar, cancelar). O
-ecrã dos falhados é do painel.
+ecrã dos falhados é do painel (Loja › Emails que não saíram, `painel-gerente.md`).
 
 **A recuperação horária independente de visitas** está em `/api/tarefas/emails`
 (#149), **desligada por defeito**. Reutiliza o emissor e recupera também o caso

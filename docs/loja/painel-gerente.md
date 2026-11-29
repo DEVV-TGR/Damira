@@ -12,7 +12,7 @@ Ao lado da pesquisa, três menus em vez de uma fila de separadores:
 |---|---|
 | **Produtos** | Todos os produtos · Famílias e categorias · Bolos personalizados · Por preencher · Esgotados |
 | **Pedidos** | Levantam hoje · Produzir hoje · Próximos · Todos os pedidos · Arquivo |
-| **Loja** | Precisa de atenção · Horários · Definições · Equipa |
+| **Loja** | Precisa de atenção · Horários · Definições · Emails que não saíram · Equipa |
 
 As migalhas por baixo dizem onde se está. A pesquisa procura produtos na lista
 de produtos, e pedidos em todo o resto. **Todos os produtos ficam por ordem alfabética**, na lista do painel e na
@@ -67,6 +67,39 @@ Mudar a data só deixa escolher horas em que a loja está aberta e com vaga, e o
 servidor confirma ao gravar. Cancelar pergunta o reembolso — tudo, uma parte ou
 nada — e diz o valor antes de confirmar. Os mesmos botões estão no detalhe de
 qualquer pedido, com «reembolsar parte» para os que seguem.
+
+## Emails que não saíram (#119)
+
+Em **Loja › Emails que não saíram**, os emails dos pedidos que a fila não
+conseguiu enviar (`emailsFalhados`, só a gerente). É para aqui que remete o
+alerta da recuperação horária, que avisa **uma vez** de cada falha
+(`recuperacao-emails.md`): o histórico é deste ecrã. Os mais recentes primeiro,
+em três grupos:
+
+| Grupo | O que é | O que pede |
+|---|---|---|
+| **Não chegaram** | o site desistiu (5 tentativas, ou uma recusa definitiva) | ligar ao cliente; num aviso à loja, ver o pedido no painel |
+| **Ainda a tentar** | falhou, mas ainda tem tentativas | nada: sai no próximo envio do site, ou sobe para cima |
+| **Não enviados de propósito** (fechado) | `saltado: …` — uma proposta mais nova, um pedido já respondido | nada |
+
+Cada email diz, em palavras, **que email era** (nunca o nome do modelo), a quem,
+o pedido (referência, cliente e, se era ao cliente, o telefone), **porque não
+saiu** e as tentativas. Os erros que a loja não resolve sozinha (a chave do
+serviço de email, falta de dados para o escrever, um erro do site) acrescentam
+«avise a DevPlus». As palavras vivem em `src/lib/painel-emails.ts`: **um modelo
+novo em `MODELOS_EMAIL` sem nome lá não compila**.
+
+O menu conta os que não saíram (os de propósito não) e fica a tijolo quando há
+algum que não chegou.
+
+⚠️ **Não há «Tentar outra vez».** Um email de que o site desistiu pode já ter
+passado as 24 horas em que o Resend reconhece uma repetição, ou ter sido
+recusado pelo próprio serviço: repô-lo podia mandá-lo duas vezes, ou escrito com
+um pedido que entretanto mudou. O remédio é o telefone. Um botão de repetir
+precisa de regras próprias.
+
+⚠️ **«Saiu» não é «chegou».** O ecrã diz isso por cima de si próprio: um email
+aceite pelo serviço pode estar no spam do cliente.
 
 ## Produtos
 

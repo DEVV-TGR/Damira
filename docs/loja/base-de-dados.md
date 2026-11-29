@@ -713,8 +713,10 @@ marcar enviado ou registar falha confere também o número e instante da reserva
 Uma reserva abandonada pode ser retomada após a espera. Um saltado fica com
 `tentativas = 5`, `ultimo_erro = 'saltado: <motivo>'`, `enviado_em NULL`;
 uma falha definitiva aplica-se o mesmo máximo, com código sem esse prefixo.
-A consulta dos falhados inclui erros recuperáveis e tentativas esgotadas e
-identifica `saltado` pelo prefixo, para o futuro ecrã do painel.
+A consulta dos falhados inclui erros recuperáveis e tentativas esgotadas,
+identifica `saltado` pelo prefixo e devolve **os mais recentes primeiro**: os
+saltados nunca saem da fila, e com os mais antigos primeiro o limite escondia a
+falha de hoje. É a leitura de Loja › Emails que não saíram (`painel-gerente.md`).
 
 ### Reembolsos ao mesmo tempo
 

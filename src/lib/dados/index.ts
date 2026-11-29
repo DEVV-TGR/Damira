@@ -169,7 +169,7 @@ export const marcarEmailEnviado: FonteDeDados["marcarEmailEnviado"] = (reserva, 
 export const registarFalhaEmail: FonteDeDados["registarFalhaEmail"] = (reserva, codigo, definitiva) => fonte.registarFalhaEmail(reserva, codigo, definitiva);
 export const pedidoDoEmail: FonteDeDados["pedidoDoEmail"] = id => fonte.pedidoDoEmail(id);
 
-/** O ecrã é de outra etapa; esta leitura já exige a sessão de gerente no servidor. */
+/** O ecrã dos emails que não saíram (Loja › Emails que não saíram). Só a gerente: mostra destinatários. */
 export const emailsFalhados = async (limite: number, ctx: import("./tipos").ContextoPainel) => {
   if (ctx.papel !== "gerente") return { ok: false, erro: "sem-permissao" } as const;
   return { ok: true, valor: await fonte.emailsFalhados(limite) } as const;

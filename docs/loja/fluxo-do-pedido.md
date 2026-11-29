@@ -556,7 +556,8 @@ Ver C6.
 
 ### 11. O resto
 
-- O ecrã dos emails falhados no painel (Sobral, #119). O `emailsFalhados` já existe na fonte.
+- ~~O ecrã dos emails falhados no painel (Sobral, #119)~~ — feito a 28/11: Loja › Emails que
+  não saíram (`painel-gerente.md`).
 - A língua do pedido. O pedido não a guarda, e os emails saem sempre em português.
 - A aprovação final dos textos pela Andreia, mais a referência `#00001` contra a `DAM-…`.
 - **O link da proposta aponta para um site que já não existe.** O painel monta-o

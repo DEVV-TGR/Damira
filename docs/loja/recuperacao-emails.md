@@ -122,10 +122,11 @@ reserva em curso não é terminal; uma quinta reserva abandonada passa a exigir
 atenção após os dois minutos. **Cada falha definitiva avisa uma vez**: só contam
 as que tiveram a última tentativa nos últimos 65 minutos
 (`JANELA_ALERTA_FALHA_MS`), o que apanha sempre uma execução horária. Contá-las
-todas punha o cron a 503 a cada hora até alguém mexer na base à mão — não há
-ainda ecrã de falhados e não se repõem `tentativas` —, e era esse alerta
+todas punha o cron a 503 a cada hora até alguém mexer na base à mão — não se
+repõem `tentativas` —, e era esse alerta
 permanente que ensinava a ignorá-lo. A linha continua falhada na fila; o
-histórico é do ecrã dos falhados, não do cron.
+histórico é do ecrã dos falhados (**Loja › Emails que não saíram**, desde 28/11;
+`painel-gerente.md`), não do cron.
 
 **Condição de ativação para clientes:** configurar um monitor externo que
 observe falhas HTTP e a ausência de uma execução bem-sucedida por mais de
@@ -173,7 +174,7 @@ serve Production e o estado da tarefa depois de cada rollback/promoção.
 3. 401/403 do Resend: rever chave/domínio. 429: quota/limite do fornecedor.
    5xx/rede: a chamada horária seguinte tenta de novo, se ainda permitido.
 4. `intervencao-necessaria`: consultar os UUIDs no acesso autorizado à BD/painel
-   de falhados. Não apagar linhas/pedidos nem repor `tentativas` às cegas. O
+   de falhados (Loja › Emails que não saíram). Não apagar linhas/pedidos nem repor `tentativas` às cegas. O
    aviso não se repete na hora seguinte: tratá-lo quando chega, porque o cron
    volta a verde com a falha ainda na fila.
 5. Falha incerta após aceitação, janela expirada ou 409 por conteúdo alterado:

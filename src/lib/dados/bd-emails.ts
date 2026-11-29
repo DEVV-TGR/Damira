@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import type { BaseDeDados } from "@/db/catalogo";
 import { emailsPorEnviar as fila, pedidos } from "@/db/esquema";
 import { JANELA_RESERVA_MS, MAXIMO_TENTATIVAS } from "@/lib/emails/emissor";
@@ -86,9 +86,11 @@ export function criarEmailsBd(db: BaseDeDados): FonteEmails {
       return (await lerPedidos(db, eq(pedidos.id, pedidoId)))[0] ?? null;
     },
     async emailsFalhados(limite) {
+      /* Os mais recentes primeiro: os saltados ficam na fila para sempre, e com os mais antigos
+         primeiro o limite acabava por esconder a falha de hoje atrás das de há um mês. */
       const linhas = await db.select().from(fila)
         .where(and(isNull(fila.enviadoEm), sql`(${fila.ultimoErro} is not null or ${fila.tentativas} >= ${MAXIMO_TENTATIVAS})`))
-        .orderBy(asc(fila.criadoEm), asc(fila.id)).limit(limiteSeguro(limite));
+        .orderBy(desc(fila.criadoEm), desc(fila.id)).limit(limiteSeguro(limite));
       return linhas.map(l => ({ ...l, saltado: l.ultimoErro?.startsWith("saltado: ") ?? false }));
     },
   };
