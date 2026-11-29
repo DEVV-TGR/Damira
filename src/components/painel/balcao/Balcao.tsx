@@ -192,6 +192,13 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
             { id: "atencao", rotulo: "Precisa de atenção", contagem: contagemAtencao, alerta: contagemAtencao > 0 },
             { id: "horarios", rotulo: "Horários" },
             { id: "definicoes", rotulo: "Definições" },
+            {
+              id: "emails",
+              rotulo: "Emails que não saíram",
+              /* Conta o que ainda não saiu; os de propósito não pedem nada a ninguém. */
+              contagem: gestao.emails.desistiu.length + gestao.emails.aTentar.length,
+              alerta: gestao.emails.desistiu.length > 0,
+            },
             { id: "equipa", rotulo: "Equipa" },
           ],
         },
@@ -309,6 +316,7 @@ const VISTAS_GESTAO: readonly VistaGestao[] = [
   "bolos",
   "horarios",
   "definicoes",
+  "emails",
   "equipa",
 ];
 const ehVistaGestao = (v: Vista): v is VistaGestao => (VISTAS_GESTAO as readonly string[]).includes(v);

@@ -261,8 +261,8 @@ que as torna falsas:
 
 - **«O modelo de dados — quatro ficheiros»** — no PR que passa o catálogo para a
   base de dados.
-- **«A conta de cliente», regras 2 e 3** — no PR que liga as chaves e no que
-  passa o histórico para o servidor.
+- **«A conta de cliente», regras 2 e 3** — no PR que volta a ligar a conta
+  (`CONTA_SUSPENSA = false`) e no que passa o histórico para o servidor.
 - ~~«Os artigos da carta não têm página»~~ — reescrita no PR da #88 que lhes
   deu página (decidido a 26/11).
 - ~~O `vegan: true` só na carta vegan e os mínimos por categoria em
@@ -587,7 +587,20 @@ gerente gravou (tabela `opcoes_bolo`, #152) ou, até lá, o
 ## A conta de cliente, e as três regras que a seguram
 
 Entrar com o Google ou o Facebook existe desde setembro de 2026 (`next-auth` v5,
-em `src/lib/autenticacao.ts`). Três decisões que se desfazem sem querer:
+em `src/lib/autenticacao.ts`).
+
+⚠️ **Desde 29/11/2026 a conta está suspensa** (`CONTA_SUSPENSA`, em
+`src/lib/conta.ts`): a loja abre sem o botão «Entrar», sem `/entrar` e sem
+`/conta`, e sem fornecedores na rota `/api/auth`, mesmo com as chaves postas. O
+código fica todo. Saiu porque a demonstração não pode ir para o ar (regra 2), o
+código por email (#120) não chegou a tempo e o Google e o Facebook pedem a
+política de privacidade, que está com a advogada (#52). A lista dos pedidos
+feitos neste browser continua na `/encomendas` (regra 3). Volta a ligar-se no PR
+que fechar a #120 ou que puser as chaves, e esse PR reescreve este parágrafo e a
+regra 2. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
+Facebook e um código por email: a suspensão tem de lhe ser dita.
+
+Três decisões que se desfazem sem querer:
 
 1. ⚠️ **A conta nunca é obrigatória para encomendar.** Não é preferência, é a
    linha: obrigar alguém a registar-se para pedir um bolo de anos numa
@@ -600,7 +613,8 @@ em `src/lib/autenticacao.ts`). Três decisões que se desfazem sem querer:
    para o cliente que a devia avaliar. Hoje o `MODO_CONTA` é `demonstracao`:
    escreve-se nome e email e fica no `localStorage`.
    **O que a impede de ser uma mentira é o aviso**, na entrada e na conta. Não se
-   apaga. E é um **bloqueador de lançamento**: ou entram chaves, ou a conta sai.
+   apaga. E é um **bloqueador de lançamento**: ou entram chaves, ou a conta sai
+   — e saiu, suspensa, na abertura (ver acima).
    O `SessionProvider` continua a não ser montado nesse modo, e continua a valer
    **nunca importar o `autenticacao.ts` num componente de cliente** — o
    `conta.ts` existe para ser o lado seguro dessa fronteira.

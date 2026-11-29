@@ -8,6 +8,7 @@ import {
   configuracaoDaCasa,
   configuracaoDoPainel,
   definicoesLoja,
+  emailsFalhados,
   listarPedidos,
   opcoesDoBolo,
   familias,
@@ -18,8 +19,10 @@ import {
   simularPedidoDeTeste,
 } from "@/lib/dados";
 import type { ContextoPainel, EstadoPedido, FiltroPedidos, Pedido } from "@/lib/dados/tipos";
+import { MAXIMO_TENTATIVAS } from "@/lib/emails/emissor";
 import { FUSO } from "@/lib/horarios";
 import { contarPorPreencher, esgotadoHoje, organizarBalcao } from "@/lib/painel";
+import { arrumarEmailsFalhados, type PedidoDoEmail } from "@/lib/painel-emails";
 import { VERSAO_DO_SITE, versaoEmCache } from "@/lib/painel-versao";
 import { sessao } from "@/lib/sessao-painel";
 
@@ -106,6 +109,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       if (lido.ok) pedidosDosAvisos[id] = lido.valor;
     }
   }
+  const emails = atual.papel === "gerente" ? await emailsDaGerente(ctx) : null;
 
   return (
     <>
@@ -141,6 +145,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                   /* As famílias e as categorias como estão gravadas (26/11). */
                   familias: await familias(),
                   opcoesBolo: await opcoesDoBolo(),
+                  emails: emails ?? { desistiu: [], aTentar: [], deProposito: [], pedidos: {} },
                 }
               : null
           }
@@ -191,6 +196,29 @@ async function lerPaginas(ctx: ContextoPainel, filtro: FiltroPedidos): Promise<P
     if (cursor === null) break;
   }
   return todos;
+}
+
+/**
+ * Os emails que não saíram, arrumados para o ecrã da gerente (#119). Os pedidos
+ * lêem-se só para os que falharam a sério — são poucos, e é deles que a gerente
+ * precisa da referência e do telefone. Os saltados não: não pedem nada a
+ * ninguém, e podem ser muitos.
+ */
+async function emailsDaGerente(ctx: ContextoPainel) {
+  const lidos = await emailsFalhados(100, ctx);
+  if (!lidos.ok) return null;
+  const arrumados = arrumarEmailsFalhados(lidos.valor, MAXIMO_TENTATIVAS);
+  /* Com um teto: uma avaria do serviço de email pode deixar dezenas, e cada
+     pedido é uma consulta. Os que passarem dele aparecem sem a referência, e
+     «Abrir o pedido» continua a levar lá. */
+  const ids = [...new Set([...arrumados.desistiu, ...arrumados.aTentar].map((l) => l.pedidoId))].slice(0, 30);
+  const pedidos: Record<string, PedidoDoEmail> = {};
+  for (const lido of await Promise.all(ids.map((id) => pedidoDoPainel(id, ctx)))) {
+    if (lido.ok) {
+      pedidos[lido.valor.id] = { referencia: lido.valor.referencia, cliente: lido.valor.cliente.nome, telefone: lido.valor.cliente.telefone };
+    }
+  }
+  return { ...arrumados, pedidos };
 }
 
 /**

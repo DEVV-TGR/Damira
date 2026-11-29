@@ -143,7 +143,7 @@ Os logs e `ultimo_erro` só recebem códigos controlados: `resend-503`,
 `resend-rede`, `dados-do-modelo`, etc. Nunca o corpo do Resend, a mensagem do
 Postgres nem objetos de erro. No log só referência, modelo e código HTTP ou
 Postgres (`erroDoPostgres`). Uma linha saltada tem o prefixo `saltado: ` e não
-se confunde com uma avaria. A leitura para o futuro ecrã dos falhados exige gerente.
+se confunde com uma avaria. A leitura do ecrã dos falhados (Loja › Emails que não saíram) exige gerente.
 
 **Local e Preview (`VERCEL_ENV !== production`), e Production com `LOJA_EM_TESTE=1`:
 `EMAILS_SO_PARA` é obrigatória.** Sem um endereço válido, o emissor nem consulta a base. Preenchida, redireciona

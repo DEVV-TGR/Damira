@@ -237,3 +237,12 @@ describe("emissor com Postgres", () => {
     expect(logs).not.toMatch(/pessoa@example.com|Pessoa Exemplo|chave-inventada/); expect(logs).toContain("08006"); log.mockRestore();
   });
 });
+
+describe("o ecrã dos emails falhados", () => {
+  it("lê os mais recentes primeiro, para o limite cortar os antigos e não a falha de hoje", async () => {
+    await preparar({ tentativas: 5, ultimoErro: "saltado: anterior-ao-emissor" });
+    await base.db.insert(emailsPorEnviar).values({ ...linhaDeEmail(), id: "00000000-0000-4000-8000-000000000003",
+      criadoEm: mais(3_600_000), tentativas: 5, ultimoErro: "resend-422" });
+    expect(await fonte.emailsFalhados(1)).toMatchObject([{ ultimoErro: "resend-422" }]);
+  });
+});

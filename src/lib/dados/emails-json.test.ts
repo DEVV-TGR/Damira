@@ -18,3 +18,10 @@ describe("a fila provisória segue a reserva da BD", () => {
     expect(await fonte.pedidoDoEmail(linha.pedidoId)).toEqual(pedidoDeEmail());
   });
 });
+
+it("os emails falhados vêm dos mais recentes para os mais antigos", async () => {
+  const antiga = { ...linhaDeEmail(), tentativas: 5, ultimoErro: "saltado: anterior-ao-emissor" };
+  const nova = { ...antiga, id: "00000000-0000-4000-8000-000000000003", criadoEm: new Date(+agora + 3_600_000), ultimoErro: "resend-422" };
+  const fonte = criarEmailsJson(() => [], [antiga, nova]);
+  expect((await fonte.emailsFalhados(1)).map(l => l.ultimoErro)).toEqual(["resend-422"]);
+});
