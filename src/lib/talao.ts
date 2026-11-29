@@ -1,4 +1,5 @@
 import type { Pedido } from "@/lib/dados/tipos";
+import { totalAPagarCent } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
 import { diaDeLisboa, diaPorExtenso, rotuloPagamento } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
@@ -212,12 +213,12 @@ function linhasDoPagamento(pedido: Pedido): string[] {
 }
 
 /**
- * O que o cliente paga ao todo: os produtos, já com o desconto, e a taxa da
- * entrega, que o desconto da loja não toca. Num levantamento é o `totalCent`.
- * Uma taxa ainda por fixar (`null`) não se soma como zero: um pedido assim não
- * está confirmado, e não imprime.
+ * O que o cliente paga ao todo: a conta das entregas (`totalAPagarCent`), a mesma
+ * da página do orçamento e dos emails. Uma taxa por fixar dá `null` lá; um pedido
+ * assim não está confirmado e não imprime, e se chegar aqui o talão mostra só os
+ * produtos, com a linha da entrega a dizer «a definir».
  */
-const totalAPagar = (pedido: Pedido): number => pedido.totalCent + (pedido.entrega?.custoCent ?? 0);
+const totalAPagar = (pedido: Pedido): number => totalAPagarCent(pedido) ?? pedido.totalCent;
 
 /**
  * O talão de um pedido confirmado — é a ordem para a cozinha (`pedidos.md` ›
