@@ -254,9 +254,19 @@ describe("o que é válido entra", () => {
       { ...NA_LOJA, ...outro(2), estado: "entregue", entregueEm: PAGO },
       /* Cancelado por contacto com a casa, sem nada pago para devolver. */
       { ...NA_LOJA, ...outro(3), estado: "cancelado", canceladoEm: PAGO, canceladoPor: "cliente" },
+      /* Cancelado depois de o talão ter ido para a cozinha, e o de cancelamento já saiu (0018). */
+      {
+        ...NA_LOJA,
+        ...outro(4),
+        estado: "cancelado",
+        canceladoEm: PAGO,
+        canceladoPor: "gerente",
+        impressoEm: CRIADO,
+        talaoCancelamentoEm: PAGO,
+      },
     ]);
     const guardados = await db.select().from(pedidos);
-    expect(guardados).toHaveLength(3);
+    expect(guardados).toHaveLength(4);
     for (const pedido of guardados) {
       expect(pedido).toMatchObject({ modoPagamento: "na-loja", pagoEm: null, pagoOnlineCent: 0, confirmadoEm: CRIADO });
     }
@@ -534,6 +544,12 @@ describe("um pedido recusa", () => {
 
   it("a hora de antes de um reagendamento sem ter havido reagendamento", async () => {
     expect(await tenta({ ...NA_LOJA, reagendadoDe: PENDENTE.levantamentoEm })).toBe("pedidos_reagendado_de");
+  });
+
+  it("um talão de cancelamento num pedido que não foi cancelado, ou que nunca teve talão", async () => {
+    const CANCELADO = { ...NA_LOJA, estado: "cancelado", canceladoEm: PAGO, canceladoPor: "gerente" } as const;
+    expect(await tenta({ ...NA_LOJA, impressoEm: PAGO, talaoCancelamentoEm: PAGO })).toBe("pedidos_talao_cancelamento");
+    expect(await tenta({ ...CANCELADO, talaoCancelamentoEm: PAGO })).toBe("pedidos_talao_cancelamento");
   });
 
   it("uma morada de entrega a meio, ou paga de outra maneira que não por transferência", async () => {

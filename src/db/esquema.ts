@@ -747,6 +747,14 @@ export const pedidos = pgTable(
     /** `sem-resposta-da-casa` ou `sem-pagamento`; só num `expirado`, e sempre nele. */
     causaExpiracao: text("causa_expiracao"),
     impressoEm: instante("impresso_em"),
+    /**
+     * Quando a impressora confirmou o **talão de cancelamento** (migração `0018`, `impressao.md`).
+     * É a fila dele: um pedido cancelado que já tinha talão (`impresso_em`) e ainda não tem este
+     * está por avisar a cozinha, e o aparelho do balcão imprime-o quando abrir — mesmo que o
+     * cancelamento tenha sido feito com ele fechado. Sem esta coluna, um cancelamento à noite
+     * não chegava à cozinha, que tinha o talão de ontem na mão.
+     */
+    talaoCancelamentoEm: instante("talao_cancelamento_em"),
     entregueEm: instante("entregue_em"),
     canceladoEm: instante("cancelado_em"),
     reagendadoEm: instante("reagendado_em"),
@@ -949,6 +957,12 @@ export const pedidos = pgTable(
     /* Só um reagendamento guarda a hora de antes. Num sentido só, de propósito: os pedidos
        reagendados antes da `0015` têm `reagendado_em` sem a hora de antes, e ficam válidos. */
     check("pedidos_reagendado_de", sql`${t.reagendadoDe} is null or ${t.reagendadoEm} is not null`),
+    /* Só há talão de cancelamento num cancelado que teve o primeiro talão: um pedido que nunca
+       chegou à cozinha não tem o que mandar parar. Um cancelado não volta atrás (`pedidos.md`). */
+    check(
+      "pedidos_talao_cancelamento",
+      sql`${t.talaoCancelamentoEm} is null or (${t.estado} = 'cancelado' and ${t.impressoEm} is not null)`,
+    ),
     /* A morada de uma entrega vem inteira — rua, código postal, localidade e a distância
        medida —, ou não vem; a porta pode faltar, mas só numa entrega. E uma entrega paga-se
        por transferência (§3 da política). Num sentido só, de propósito: a Andreia já falou
