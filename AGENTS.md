@@ -177,7 +177,7 @@ apaga o que a pessoa escreveu (`robustez.md` › Erros).
 **Toda a loja está com 10 % de desconto, para toda a gente**, até a casa dizer
 que acabou. Não há códigos nem «primeiras N encomendas»: a Andreia faz
 encomendas de teste, e isso não pode gastar descontos. Os produtos mostram o
-preço normal; o desconto aparece na faixa por baixo do cabeçalho
+preço normal; o desconto aparece na faixa fixa por baixo do cabeçalho
 (`FaixaDesconto`), no cesto, na confirmação da encomenda, nos emails ao cliente e
 à casa, no painel e no talão: subtotal, desconto e total.
 
@@ -446,7 +446,9 @@ decoração de um bolo e o álbum da vitrine. **No Natal, a capa é só um bonec
 gengibre** (`capa-natal.webp`, 27/11), sem a troca com a montra; a fachada e a
 montra ficam em `public/fotos/` para voltarem depois das festas. As seis fotografias de Natal abrem uma secção própria, logo
 depois da capa. A galeria da casa abre com seis fotografias (#80) e o botão
-«Ver mais» mostra as restantes.
+«Ver mais» mostra as restantes. Cada fotografia abre individualmente, na
+proporção original e ajustada ao ecrã, num quadro que acompanha a imagem.
+As setas percorrem as fotos da secção aberta, sem reprodução automática.
 
 As fotografias são servidas em WebP. As da vitrine ficam em
 `public/vitrine/`, as dos capítulos em `public/fotos/`. Os originais não são
@@ -542,8 +544,9 @@ proíbe banco de imagens no resto do site. O `FotoProduto` guarda o espaço e di
 que a fotografia está por chegar.
 
 Nos cartões, o browser escolhe a variante da imagem pela largura da coluna e
-pela densidade do ecrã. O recorte é de apresentação. Na página do produto, a
-galeria mostra o enquadramento completo da fotografia enviada pela gerente.
+pela densidade do ecrã. Os cartões e a galeria da página do produto usam
+recortes 3:2. Ao clicar numa fotografia, abre-se o enquadramento completo,
+ajustado ao ecrã. As setas percorrem apenas as fotografias desse produto.
 
 **A gerente pode pôr várias por produto**, e a página mostra-as numa galeria
 (`GaleriaProduto`). Cada escolha de uma variância pode ter a sua (o bolo de

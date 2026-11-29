@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { AmpliarFotografia } from "@/components/PreviaFotografia";
 import { useEffect, useRef, useState } from "react";
 
 export type FotoDaVitrine = {
@@ -50,16 +51,16 @@ export type FotoDaVitrine = {
  */
 export function VitrineGrelha({
   id,
+  titulo,
   fotos,
   visiveis = fotos.length,
   rotuloMais,
-  aoAbrirFoto,
 }: {
   id: string;
+  titulo: string;
   fotos: FotoDaVitrine[];
   visiveis?: number;
   rotuloMais?: string;
-  aoAbrirFoto?: (indice: number) => void;
 }) {
   const [aberta, setAberta] = useState(false);
   const [entraram, setEntraram] = useState(false);
@@ -74,6 +75,7 @@ export function VitrineGrelha({
 
   const mostradas = aberta ? fotos : fotos.slice(0, visiveis);
   const haMais = fotos.length > visiveis;
+  const galeria = { titulo, fotos };
 
   return (
     <>
@@ -99,29 +101,17 @@ export function VitrineGrelha({
               data-larga={foto.larga ? "" : undefined}
               suppressHydrationWarning
             >
-              <Image
-                src={foto.src}
-                alt={aoAbrirFoto ? "" : foto.alt}
-                width={1400}
-                height={875}
-                loading="lazy"
-                /* ⚠️ 46vw e não 90vw no telemóvel: a grelha é de duas colunas,
-                   cada célula tem meio ecrã de largura, e pedir uma imagem de
-                   ecrã inteiro a 3× (1170 px) para uma célula de 170 px era
-                   descodificar as fotografias com quatro vezes os píxeis
-                   necessários. É o custo mais pesado que um telemóvel paga
-                   nesta página. */
-                sizes="(max-width: 48rem) 46vw, (max-width: 72rem) 45vw, 30vw"
-              />
-              {aoAbrirFoto && (
-                <button
-                  type="button"
-                  className="natal__ampliar"
-                  aria-label={foto.alt}
-                  aria-haspopup="dialog"
-                  onClick={() => aoAbrirFoto(i)}
+              <AmpliarFotografia src={foto.src} alt={foto.alt} galeria={galeria} className="block size-full">
+                <Image
+                  src={foto.src}
+                  alt=""
+                  width={1400}
+                  height={875}
+                  loading="lazy"
+                  /* Cada célula no telemóvel ocupa perto de metade do ecrã. */
+                  sizes="(max-width: 48rem) 46vw, (max-width: 72rem) 45vw, 30vw"
                 />
-              )}
+              </AmpliarFotografia>
             </li>
           );
         })}

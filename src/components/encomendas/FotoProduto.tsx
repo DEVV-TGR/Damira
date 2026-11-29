@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { AmpliarFotografia, type GaleriaFotografias } from "@/components/PreviaFotografia";
 import { useTranslations } from "next-intl";
 import { TAMANHOS_FOTO_CARTAO } from "@/lib/vista";
 
@@ -27,17 +28,23 @@ const TAMANHOS_PORMENOR =
  * e é só a desse produto. Quando há, isto mostra a primeira (`fotoDe`); quando
  * não há, continua a guardar o espaço.
  */
+export function galeriaDoProduto(fotos: readonly string[], nome: string): GaleriaFotografias {
+  return { titulo: nome, fotos: fotos.map((src) => ({ src, alt: nome })) };
+}
+
 export function FotoProduto({
   foto,
   alt,
   proporcao = "4 / 3",
   cartao = false,
+  galeria,
 }: {
   foto: string | null;
   alt: string;
   proporcao?: string;
   /** Na grelha a frase do espaço reservado iria repetir-se em cada cartão. */
   cartao?: boolean;
+  galeria?: GaleriaFotografias;
 }) {
   const t = useTranslations("produto");
 
@@ -47,8 +54,10 @@ export function FotoProduto({
        a foto do Blob chega como `/_next/image`, que é a mesma origem — e já
        reduzida para a largura e a densidade de píxeis do ecrã. */
     return (
-      <div style={{ aspectRatio: proporcao }} className="relative w-full overflow-hidden rounded-2xl">
-        <Image src={foto} alt={alt} fill sizes={cartao ? TAMANHOS_FOTO_CARTAO : TAMANHOS_PORMENOR} className={cartao ? "object-cover" : "object-contain"} />
+      <div style={{ aspectRatio: proporcao }} className={`relative ${cartao ? "z-10" : ""}`}>
+        <AmpliarFotografia src={foto} alt={alt} galeria={galeria} className="relative block size-full overflow-hidden rounded-2xl">
+          <Image src={foto} alt="" fill sizes={cartao ? TAMANHOS_FOTO_CARTAO : TAMANHOS_PORMENOR} className="object-cover" />
+        </AmpliarFotografia>
       </div>
     );
   }

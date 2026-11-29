@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
+import { AmpliarFotografia } from "@/components/PreviaFotografia";
 
 /**
  * A capa tem uma fotografia só. ⚠️ **No Natal é o boneco de gengibre**, e só ele
@@ -14,14 +15,16 @@ export function FolhaDeRosto() {
 
   return (
     <section className="cap cap--capa" data-sc-act="flow" aria-labelledby="capa">
-      <Image
-        src="/fotos/capa-natal.webp"
-        alt=""
-        fill
-        sizes="100vw"
-        preload
-        className="capa__foto capa__foto--natal"
-      />
+      <AmpliarFotografia src="/fotos/capa-natal.webp" alt={t("fotografia")} className="capa__ampliar">
+        <Image
+          src="/fotos/capa-natal.webp"
+          alt=""
+          fill
+          sizes="100vw"
+          preload
+          className="capa__foto capa__foto--natal"
+        />
+      </AmpliarFotografia>
       <div className="cap__caixa" data-sc-in data-sc-stagger="70">
         <p className="cap__olho">
           {t("olho")}
