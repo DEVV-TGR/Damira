@@ -415,8 +415,13 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
          `levantamento_em` de antes da instrução (é assim o `UPDATE` do Postgres), que a condição
          garante ser o `anterior`. */
       const condicao = sql`estado in ('pago', 'confirmado') and levantamento_em = ${instante(anterior)}`;
+      /* ⚠️ Numa entrega com intervalo, o fim anda com o início, com a mesma duração: mudar só o
+         início batia no `CHECK pedidos_entrega_ate` quando a hora nova passava o fim, e para mais
+         cedo deixava um intervalo que ninguém combinou. O `levantamento_em` da direita é o de antes
+         (como no `reagendado_de`); sem intervalo, `null + intervalo` continua `null`. */
       const mudanca = sql`levantamento_em = ${instante(novo)}, reagendado_de = levantamento_em,
-                          reagendado_em = ${instante(agora)}`;
+                          reagendado_em = ${instante(agora)},
+                          entrega_ate = entrega_ate + (${instante(novo)} - levantamento_em)`;
       try {
         const mudou = await mudar(mudanca, condicao, id, [
           ...moverVaga(anterior, novo, casa.limitePorVaga),

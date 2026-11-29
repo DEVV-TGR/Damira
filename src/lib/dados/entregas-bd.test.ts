@@ -414,14 +414,14 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
 
   /* Uma entrega às 9h00 de quarta, orçamentada e aceite segunda às 11h00: a transferência tem até
      terça às 11h00. */
-  async function aceite(levantamentoNaVaga = true) {
+  async function aceite(levantamentoNaVaga = true, ate: Date | null = null) {
     const montada = await montar(1);
     if (levantamentoNaVaga) await montada.fonte.criarPedido(entrada({ entrega: null }), contexto());
     const criada = await montada.fonte.criarPedido(entrada({ levantamentoEm: QUARTA_9H.toISOString() }), contexto(mapaA(2500)));
     if (!criada.ok) throw new Error("devia ter criado a entrega");
     const proposta = await montada.fonte.responderPedido(
       criada.pedido.id,
-      { precos: [], levantamentoEm: null, entrega: { custoCent: 450, ate: null } },
+      { precos: [], levantamentoEm: null, entrega: { custoCent: 450, ate: ate?.toISOString() ?? null } },
       gerente,
     );
     if (!proposta.ok) throw new Error("devia ter proposto");
@@ -563,6 +563,56 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
       const criada = await fonte.criarPedido(entrada(), contexto(mapaA(2500)));
       if (!criada.ok) throw new Error("devia ter criado a entrega");
       expect(await fonte.marcarEntregue(criada.pedido.id, false, balcao(AGORA))).toEqual({ ok: false, erro: "estado-mudou" });
+    });
+  });
+});
+
+describe("reagendar uma entrega com intervalo", () => {
+  /* Das 9h00 às 10h00 de quarta, aceite: a gerente combina outra hora com o cliente. */
+  const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
+  const QUARTA_10H = new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon");
+  const gerente = { papel: "gerente" as const, agora: AGORA };
+
+  async function aceiteComIntervalo() {
+    const montada = await montar();
+    const criada = await montada.fonte.criarPedido(entrada({ levantamentoEm: QUARTA_9H.toISOString() }), contexto(mapaA(2500)));
+    if (!criada.ok) throw new Error("devia ter criado a entrega");
+    const proposta = await montada.fonte.responderPedido(
+      criada.pedido.id,
+      { precos: [], levantamentoEm: null, entrega: { custoCent: 450, ate: QUARTA_10H.toISOString() } },
+      gerente,
+    );
+    if (!proposta.ok) throw new Error("devia ter proposto");
+    const aceitou = await montada.fonte.aceitarProposta(criada.pedido.referencia, 1, new Date(AGORA.getTime() + 3_600_000));
+    if (!aceitou.ok) throw new Error("devia ter aceite");
+    return { ...montada, entrega: aceitou.pedido };
+  }
+
+  /* ⚠️ Mudava só o início: para depois das 10h00 batia no `CHECK pedidos_entrega_ate`, e para mais
+     cedo deixava um intervalo das 8h00 às 10h00 que ninguém combinou. */
+  it.each([
+    ["para mais tarde, depois do fim de antes", new TZDate(2026, 9, 7, 11, 0, "Europe/Lisbon"), new TZDate(2026, 9, 7, 12, 0, "Europe/Lisbon")],
+    ["para mais cedo", new TZDate(2026, 9, 7, 8, 0, "Europe/Lisbon"), new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon")],
+    ["para outro dia", new TZDate(2026, 9, 8, 9, 30, "Europe/Lisbon"), new TZDate(2026, 9, 8, 10, 30, "Europe/Lisbon")],
+  ])("%s: o intervalo anda inteiro, com a mesma duração", async (_, novo, fim) => {
+    const { fonte, entrega } = await aceiteComIntervalo();
+    expect(await fonte.reagendarPedido(entrega.id, novo.toISOString(), gerente)).toMatchObject({
+      ok: true,
+      valor: { levantamentoEm: novo, reagendadoDe: QUARTA_9H, entrega: { ate: fim } },
+    });
+  });
+
+  it("sem intervalo, o fim continua vazio", async () => {
+    const { fonte } = await montar();
+    const criada = await fonte.criarPedido(entrada({ levantamentoEm: QUARTA_9H.toISOString() }), contexto(mapaA(2500)));
+    if (!criada.ok) throw new Error("devia ter criado a entrega");
+    await fonte.responderPedido(criada.pedido.id, { precos: [], levantamentoEm: null, entrega: { custoCent: 450, ate: null } }, gerente);
+    const aceitou = await fonte.aceitarProposta(criada.pedido.referencia, 1, new Date(AGORA.getTime() + 3_600_000));
+    if (!aceitou.ok) throw new Error("devia ter aceite");
+    const novo = new TZDate(2026, 9, 7, 11, 0, "Europe/Lisbon");
+    expect(await fonte.reagendarPedido(aceitou.pedido.id, novo.toISOString(), gerente)).toMatchObject({
+      ok: true,
+      valor: { levantamentoEm: novo, entrega: { ate: null } },
     });
   });
 });

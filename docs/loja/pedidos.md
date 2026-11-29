@@ -879,6 +879,9 @@ que a loja esteja aberta e com vaga**, validada com o mesmo motor do calendário
 (`robustez.md`). O pedido guarda `reagendadoEm` e a hora de antes
 (`reagendadoDe`, migração `0015`), e o histórico mostra-o. **A mesma hora não é um
 reagendamento**: a ação devolve o pedido como está, sem gravar nem avisar ninguém.
+Numa entrega com intervalo, **o intervalo anda inteiro**: o fim (`entrega_ate`)
+muda com o início, com a mesma duração, na mesma instrução. Uma entrega não ocupa
+vaga, por isso não há vaga a mover.
 O prazo original pode ficar guardado para histórico, mas só se aplica enquanto
 o estado for `por-confirmar`. Ao passar a `a-aguardar-aceite`, o prazo da
 resposta da casa termina; não se inicia automaticamente outro.
