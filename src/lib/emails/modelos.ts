@@ -10,7 +10,7 @@ import { enGB, pt } from "date-fns/locale";
 import type { Locale } from "@/i18n/routing";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
-import { URL_SITE } from "@/lib/site";
+import { urlDosEmails } from "./endereco";
 import { telefoneArrumado } from "@/lib/telefone";
 import { BLOCOS, NOME_REMETENTE, TEXTOS_EN, TEXTOS_LOJA, TEXTOS_PT, type ModeloCliente, type TextoModelo } from "./textos";
 import { avisoDeTeste, escreverHtmlEmail } from "./html";
@@ -92,7 +92,7 @@ export function escreverEmail(
     expiraCurta: () => dataCurta(obrigatorio(dados.expiraEm, "expiraEm")),
     aceite: () => data(obrigatorio(dados.aceiteEm, "aceiteEm")),
     reagendado: () => data(obrigatorio(dados.reagendadoEm, "reagendadoEm")),
-    linkPainel: () => `${URL_SITE}/painel?pedido=${encodeURIComponent(obrigatorio(dados.pedidoId, "pedidoId"))}`,
+    linkPainel: () => `${urlDosEmails()}/painel?pedido=${encodeURIComponent(obrigatorio(dados.pedidoId, "pedidoId"))}`,
     linkAceitar: () => obrigatorio(dados.linkAceitar, "linkAceitar"),
     linhas: () => linhas(false, false),
     linhasLoja: () => linhas(true, true),

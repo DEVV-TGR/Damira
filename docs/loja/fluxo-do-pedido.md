@@ -517,6 +517,7 @@ balcão confirma tal como está. O «transferência recebida» fica com as entre
 
 - «Abrir o pedido» nos quatro emails da loja leva ao detalhe em `/painel?pedido=<id>`. A entrada mantém o pedido no endereço. A equipa vê o cartão do balcão e a gerente também vê o histórico e as decisões.
 - Em «Precisa de atenção», os pedidos que esperam pela loja ou pelo cliente aparecem por ordem de prazo, com acesso ao detalhe.
+- Em Preview, os links do painel e da proposta usam o endereço do ambiente de ensaio. Em Production, usam o domínio público configurado.
 
 ### 8. Entregas ao domicílio — Sobral (esquema) e Gonçalo; bloqueado pela Andreia
 
