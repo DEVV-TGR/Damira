@@ -500,10 +500,10 @@ ultrapassado da mesma forma, pelo `reagendado_em`.
 - `reagendarPedido` grava a hora de antes (`reagendado_de`) e o `reagendado-cliente` e o `reagendado-loja`; o emissor passa-lhes essa hora e salta os de um reagendamento ultrapassado. A mesma hora não grava nada.
 - Com o Stripe, que dorme, nenhum destes grava email.
 
-**Para o Gonçalo (interface):**
-- «Mudar a data» e «Cancelar» em `Decisoes.tsx:249,264` passam a aparecer em `confirmado` (e o cancelar também em `por-confirmar` e `a-aguardar-aceite`), seguindo o `podeCancelar` e o `REAGENDAVEIS` de `regras.ts`.
-- O cancelar pergunta de quem foi a iniciativa e passa-a a `cancelar(id, reembolsoCent, iniciativa)` (hoje passa sempre `"gerente"`).
-- Um botão «Recusar» nos que ainda esperam pela casa (`eRecusa(pedido, "gerente")`), que é o mesmo `cancelar` com `"gerente"`.
+**No painel:**
+- A gerente pode mudar a data de um pedido confirmado ou pago. O cancelamento segue o estado, o modo de pagamento e o prazo do pedido.
+- «Cancelar» pergunta se a iniciativa foi do cliente ou da loja e regista essa escolha.
+- «Recusar», no bloco «Responder», pede confirmação e regista a decisão da loja antes da primeira confirmação. A fonte põe o T16 na fila.
 
 ### 6. O balcão com os pedidos pagos na loja — Gonçalo (#125)
 
@@ -513,13 +513,10 @@ separador «Por confirmar», com o prazo e a urgência de cada pedido, onde o
 balcão confirma tal como está. O «transferência recebida» fica com as entregas
 (ponto 8). Ver `painel-balcao.md`.
 
-### 7. A loja chega ao pedido a partir do email — Gonçalo
+### 7. A loja chega ao pedido a partir do email
 
-**Para o Gonçalo:**
-- **O link.** Um marcador novo nos modelos da loja (`criado-loja`, `aceite-loja`, `reagendado-loja`, `lembrete-loja`): o botão «Abrir o pedido», que aponta para `/painel?pedido=<id>`.
-- **O endereço.** `src/app/painel/page.tsx` passa a ler o `pedido` do endereço e abre o detalhe depois da entrada. Sem sessão, entra primeiro.
-- **«Precisa de atenção»** mostra os `por-confirmar` e os `a-aguardar-aceite`, com o prazo.
-- **O botão «Recusar»** (T16) no bloco «Responder».
+- «Abrir o pedido» nos quatro emails da loja leva ao detalhe em `/painel?pedido=<id>`. A entrada mantém o pedido no endereço. A equipa vê o cartão do balcão e a gerente também vê o histórico e as decisões.
+- Em «Precisa de atenção», os pedidos que esperam pela loja ou pelo cliente aparecem por ordem de prazo, com acesso ao detalhe.
 
 ### 8. Entregas ao domicílio — Sobral (esquema) e Gonçalo; bloqueado pela Andreia
 

@@ -45,6 +45,7 @@ depois disso.
 Em **Loja › Precisa de atenção** está a lista do que espera pela gerente. Com
 alguma coisa lá, é onde o painel abre, e o menu «Loja» leva um ponto:
 
+- pedidos à espera da resposta da loja ou do aceite do cliente, por ordem de prazo;
 - pedidos pagos que chegaram depois de expirar (`chegouTarde`, ver `pedidos.md`);
 - possíveis pedidos duplicados (ver `robustez.md`);
 - reembolsos que falharam e disputas abertas (ver `pagamentos.md`);
@@ -58,15 +59,17 @@ alguma coisa lá, é onde o painel abre, e o menu «Loja» leva um ponto:
 
 | Aviso | Decisões |
 |---|---|
+| À espera da loja ou do cliente | **Abrir o pedido** para responder, cancelar ou recusar |
 | Pago depois de expirar | **aceitar o pedido** · mudar a data · cancelar e reembolsar |
 | Possível duplicado | **comparar lado a lado** → «ficar com este» (o outro é cancelado e reembolsado por inteiro) · «são dois pedidos diferentes» |
 | Dia que fechou | mudar a data · cancelar e reembolsar · manter neste dia |
 | Reembolso falhado | «já devolvi por outra via» |
 
 Mudar a data só deixa escolher horas em que a loja está aberta e com vaga, e o
-servidor confirma ao gravar. Cancelar pergunta o reembolso — tudo, uma parte ou
-nada — e diz o valor antes de confirmar. Os mesmos botões estão no detalhe de
-qualquer pedido, com «reembolsar parte» para os que seguem.
+servidor confirma ao gravar. Cancelar pergunta de quem foi a iniciativa. Quando
+há um pagamento a devolver, pergunta também quanto e mostra o valor antes
+de confirmar. No bloco «Responder», «Recusar» regista a decisão da loja de
+não avançar com um pedido que ainda não confirmou.
 
 ## Produtos
 

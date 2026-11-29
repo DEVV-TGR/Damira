@@ -219,15 +219,15 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasDoDescont
     return tabela(`${cabeca}${corpoTabela}${linhasDesconto}${rodapeTabela}`, `margin:0 0 24px;background-color:${FUNDO};border-radius:8px;`);
   };
 
-  const botao = () => {
-    const endereco = ler("linkAceitar");
+  const botao = (marcador: "linkAceitar" | "linkPainel", rotulo: string) => {
+    const endereco = ler(marcador);
     // O endereço vai num atributo: além de escapar aspas, só aceitamos navegação HTTP(S).
-    if (!/^https?:\/\//i.test(endereco)) throw new Error("O link de aceitação tem de usar HTTP ou HTTPS.");
+    if (!/^https?:\/\//i.test(endereco)) throw new Error("O link do botão tem de usar HTTP ou HTTPS.");
     const url = escaparHtml(endereco);
     // Um botão «à prova de bala»: a cor está na célula, para o Outlook, que ignora o fundo de um <a>.
     return tabela(
       `<tr><td align="center" bgcolor="${TIJOLO}" style="background-color:${TIJOLO};border-radius:8px;">`
-        + `<a class="botao" href="${url}" style="display:block;padding:16px 24px;font-family:${TITULOS};font-size:17px;line-height:24px;font-weight:bold;color:${PAPEL};text-decoration:none;border-radius:8px;">${preencher(blocos.botaoAceitar)}</a></td></tr>`,
+        + `<a class="botao" href="${url}" style="display:block;padding:16px 24px;font-family:${TITULOS};font-size:17px;line-height:24px;font-weight:bold;color:${PAPEL};text-decoration:none;border-radius:8px;">${escaparHtml(rotulo)}</a></td></tr>`,
       "margin:0 0 12px;",
     ) + `<p style="margin:0 0 24px;font-size:13px;line-height:20px;overflow-wrap:anywhere;word-break:break-all;color:${SUAVE};"><a href="${url}" style="color:${SUAVE};">${url}</a></p>`;
   };
@@ -264,7 +264,8 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasDoDescont
       if (indicePagamento >= 0) paragrafos[indicePagamento] = "";
       return pedido(marcadorLinhas[1], original.replace(marcadorLinhas[0], "").trim(), temTotal ? "{total}" : pagamento);
     }
-    if (original.includes("{linkAceitar}")) return botao();
+    if (original.includes("{linkAceitar}")) return botao("linkAceitar", blocos.botaoAceitar);
+    if (original === "{linkPainel}") return botao("linkPainel", "Abrir o pedido");
     if (original.includes("{levantamento}")) {
       const linhas = original.split("\n");
       const posicao = linhas.findIndex((linha) => linha.includes("{levantamento}"));
