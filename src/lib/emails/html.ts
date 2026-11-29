@@ -1,5 +1,6 @@
 import { LOGOTIPO_EMAIL } from "./logotipo";
 import { BLOCOS, TEXTOS_LOJA } from "./textos";
+import { BLOCOS_ENTREGA } from "./textos-entrega";
 import type { DadosCasa, DadosEmailPedido } from "./tipos";
 
 /*
@@ -71,8 +72,11 @@ type Opcoes = {
   corpo: string;
   campos: Campos;
   partesLinhas: (paraLoja: boolean, comUnitario: boolean) => { nome: string; valor: string }[];
-  /** «Subtotal: …» e «Desconto (10%): −…», já preenchidos, em texto; vazio sem desconto. */
-  linhasDoDesconto: () => string[];
+  /**
+   * O que vai por cima do total, já preenchido, em texto: «Subtotal: …» e «Desconto (10%): −…»
+   * (este com `destaque`), e numa entrega a taxa. Vazio sem desconto nem taxa.
+   */
+  linhasAntesDoTotal: () => { texto: string; destaque: boolean }[];
   blocos: (typeof BLOCOS)[keyof typeof BLOCOS];
   dados: DadosEmailPedido;
   casa: DadosCasa;
@@ -107,7 +111,7 @@ const ESTILO_ABERTURA = `margin:0 0 24px;font-family:${TITULOS};font-size:22px;l
 /** Um valor em euros não se parte a meio («15,60 / €»); um texto como «a fixar pela casa» pode. */
 const eDinheiro = (valor: string) => /^(€\s?)?[\d.,\s]+(\s?€)?$/.test(valor.trim());
 
-export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasDoDesconto, blocos, dados, casa, lingua }: Opcoes): string {
+export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasAntesDoTotal, blocos, dados, casa, lingua }: Opcoes): string {
   const ler = (chave: string) => {
     const campo = campos[chave];
     if (campo === undefined) throw new Error(`Marcador de email desconhecido: ${chave}`);
@@ -122,6 +126,7 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasDoDescont
     saudacao: () => preencher(blocos.saudacao),
     rodape: () => preencher(blocos.rodape),
     rodapePendente: () => preencher(blocos.rodapePendente),
+    rodapeEntrega: () => preencher(BLOCOS_ENTREGA[lingua].rodape),
     assinatura: () => preencher(blocos.assinatura),
     pagar: () => preencher(blocos.pagar),
     fila: () => preencher(blocos.fila),
@@ -189,10 +194,11 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasDoDescont
     }).join("");
     let rodapeTabela = "";
     /* O desconto da loja, por cima do total ou do pagamento: o subtotal como as linhas, e o desconto a
-       tijolo, com o valor à direita. Sem desconto não há linhas, e a tabela fica como antes. */
-    const linhasDesconto = total ? linhasDoDesconto().map((linha, indice) => {
+       tijolo, com o valor à direita; numa entrega, a taxa a seguir, como as linhas. Sem desconto nem
+       taxa não há linhas, e a tabela fica como antes. */
+    const linhasDesconto = total ? linhasAntesDoTotal().map(({ texto: linha, destaque: realce }) => {
       const corte = linha.lastIndexOf(": ");
-      const destaque = indice > 0 || corte < 0 ? `color:${TIJOLO};font-weight:bold;` : "";
+      const destaque = realce ? `color:${TIJOLO};font-weight:bold;` : "";
       if (corte < 0) {
         return `<tr class="linha-desconto"><td colspan="2" class="caixa" style="${celula}${destaque}">${escaparHtml(linha)}</td></tr>`;
       }
@@ -233,7 +239,8 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasDoDescont
   };
 
   // A estrutura decide-se pelos marcadores do original, nunca pelo conteúdo que o cliente escreveu.
-  const paragrafos = corpo.replace("{blocoIndicativo}", dados.linhas.some((linha) => linha.aoQuilo) ? `\n\n${blocos.indicativo}` : "").split("\n\n");
+  // O mesmo do texto (`modelos.ts`): numa entrega com orçamento o total é o da transferência, sem nota de indicativo.
+  const paragrafos = corpo.replace("{blocoIndicativo}", ler("blocoIndicativo")).split("\n\n");
   const indiceFrase = paragrafos[0] === "{saudacao}" ? 1 : 0;
   // O pré-cabeçalho é a linha que a caixa de entrada mostra a seguir ao assunto. O assunto já diz o que
   // aconteceu; aqui junta-se a frase de abertura e, se o modelo a tiver, a linha do levantamento, em

@@ -1,3 +1,4 @@
+import { fimDaEntregaReagendada, naJanelaDeEntrega } from "@/lib/entregas";
 import { validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { avisosDosPedidos, diaDeLisboa, faltaPagarCent, porDevolverCent } from "@/lib/painel";
 import {
@@ -26,14 +27,17 @@ import {
 import {
   comPecasPartilhadas,
   emId,
+  cancelavelSemPagamento,
   estadoAntesDeEntregue,
   invalido,
   livre,
   naoExiste,
   paraProcura,
   pedidoRespondido,
+  datasDaResposta,
   planearResposta,
   podeCancelar,
+  podeMarcarTransferencia,
   podeResponder,
   prepararProduto,
   REAGENDAVEIS,
@@ -411,9 +415,9 @@ export function criarPainelJson(
       if (pedido.estado === "entregue") return { ok: true, valor: pedido };
       /* Pago na loja, o dinheiro entra no mesmo toque em que o pedido sai do
          balcão: não há falta a perguntar (`pedidos.md` › Os estados). */
-      /* `na-loja` de propósito, como na base de dados: uma entrega só se dá por entregue com a
-         transferência recebida (#186, etapa 4). Sem base de dados nem há entregas. */
-      const naLoja = pedido.estado === "confirmado" && pedido.modoPagamento === "na-loja";
+      /* Como na base de dados: pago na loja, ou uma entrega por transferência, que se dá por
+         entregue com a transferência ainda por receber. Sem base de dados nem há entregas. */
+      const naLoja = pedido.estado === "confirmado" && (pedido.modoPagamento === "na-loja" || pedido.modoPagamento === "transferencia");
       if (pedido.estado !== "pago" && !naLoja) return { ok: false, erro: "estado-mudou" };
       if (!naLoja && faltaPagarCent(pedido) > 0 && !faltaCobrada) return { ok: false, erro: "falta-cobrar" };
       const entregue: Pedido = { ...pedido, estado: "entregue", entregueEm: agora };
@@ -458,6 +462,28 @@ export function criarPainelJson(
       return { ok: true, valor: devolvido };
     },
 
+    /* Sem base de dados não há entregas (`criarPedido` recusa-as); as mesmas regras, para os
+       pedidos de exemplo e para os testes do contrato. Sem fila de emails, como no cancelar. */
+    async marcarTransferenciaRecebida(id, { papel, agora }) {
+      const pedido = estado.pedidos.get(id);
+      if (!pedido) return naoExiste;
+      if (pedido.entrega?.transferenciaRecebidaEm) return { ok: true, valor: pedido };
+      if (!podeMarcarTransferencia(pedido) || !pedido.entrega) return { ok: false, erro: "estado-mudou" };
+      return gravarPedido({
+        ...pedido,
+        entrega: { ...pedido.entrega, transferenciaRecebidaEm: agora, transferenciaRecebidaPor: papel },
+      });
+    },
+
+    async cancelarSemPagamento(id, { agora }) {
+      const pedido = estado.pedidos.get(id);
+      if (!pedido) return naoExiste;
+      const pode = cancelavelSemPagamento(pedido, agora);
+      if (pode === "ainda-no-prazo") return { ok: false, erro: "ainda-no-prazo" };
+      if (pode === "nao") return { ok: false, erro: "estado-mudou" };
+      return gravarPedido({ ...pedido, estado: "cancelado", canceladoEm: agora, canceladoPor: "gerente" });
+    },
+
     async precisaDeAtencao({ agora }) {
       return { ok: true, valor: avisosDosPedidos([...estado.pedidos.values()], estado.configuracao, agora) };
     },
@@ -486,10 +512,17 @@ export function criarPainelJson(
          horário da loja no lugar do da cozinha — a gerente sabe se a cozinha
          consegue; o que não pode é marcar para uma hora fechada ou cheia. */
       const casa = estado.configuracao;
-      const ocupadas = ocupacaoEntre(novo, novo);
+      const ate = pedido.entrega && fimDaEntregaReagendada(pedido.levantamentoEm, novo, pedido.entrega.ate);
+      if (pedido.entrega && !naJanelaDeEntrega(novo, ate)) {
+        return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
+      }
+      const ocupadas = pedido.entrega ? [] : ocupacaoEntre(novo, novo);
       const validacao = validarLevantamento([], novo, agora, { ...casa, cozinha: casa.loja }, ocupadas);
       if (!validacao.ok) return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
-      return gravarPedido({ ...pedido, levantamentoEm: novo, reagendadoDe: pedido.levantamentoEm, reagendadoEm: agora });
+      return gravarPedido({
+        ...pedido, levantamentoEm: novo, reagendadoDe: pedido.levantamentoEm, reagendadoEm: agora,
+        entrega: pedido.entrega && { ...pedido.entrega, ate },
+      });
     },
 
     /* Sem fila de emails: na fonte provisória o pedido muda, e os avisos são da base de dados. */
@@ -518,15 +551,21 @@ export function criarPainelJson(
       if (!podeResponder(pedido, agora)) return { ok: false, erro: "estado-mudou" };
       const lido = EsquemaResposta.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
-      const novo = lido.data.levantamentoEm === null ? null : new Date(lido.data.levantamentoEm);
-      if (novo && Number.isNaN(novo.getTime())) return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
-      const planeado = planearResposta(pedido, { precos: lido.data.precos, levantamentoEm: novo }, papel, agora);
+      const datas = datasDaResposta(lido.data);
+      if (!datas.ok) return datas;
+      const planeado = planearResposta(
+        pedido,
+        { precos: lido.data.precos, levantamentoEm: datas.levantamentoEm, entrega: datas.entrega },
+        papel,
+        agora,
+      );
       if (!planeado.ok) return planeado;
       const { plano } = planeado;
       if (plano.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime()) {
-        /* A hora nova, como no reagendar: da loja, com vaga, no futuro. */
+        /* A hora nova, como no reagendar: da loja, com vaga, no futuro. Uma entrega não ocupa
+           vaga, por isso não a encontra cheia. */
         const casa = estado.configuracao;
-        const ocupadas = ocupacaoEntre(plano.levantamentoEm, plano.levantamentoEm);
+        const ocupadas = pedido.entrega ? [] : ocupacaoEntre(plano.levantamentoEm, plano.levantamentoEm);
         const validacao = validarLevantamento([], plano.levantamentoEm, agora, { ...casa, cozinha: casa.loja }, ocupadas);
         if (!validacao.ok) return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
       }

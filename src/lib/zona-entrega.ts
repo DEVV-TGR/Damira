@@ -1,4 +1,7 @@
 import { FORMATO_CODIGO_POSTAL } from "@/lib/dados/tipos";
+import { LIMITES_MORADA } from "@/lib/entregas";
+
+export { LIMITES_MORADA };
 
 /**
  * # A zona de entrega: se uma morada fica dentro do raio da loja (#186)
@@ -25,10 +28,10 @@ export const PORTA_DA_LOJA: Ponto = { lat: 41.2184876, lon: -8.5527949 };
  * Inclusivo: 6 000 m entram, 6 001 m não. Vive aqui e não na base de dados, porque é uma
  * regra da casa e muda sem migração (`base-de-dados.md` › A entrega ao domicílio).
  *
- * ⚠️ Por fechar com ela (29/11): disse «inclui Maia, Valongo e Rio Tinto», mas a Maia não
- * cabe toda. A praça da Câmara da Maia fica **em cima da linha** (5 971 a 6 044 m, consoante
- * o troço), e o norte do concelho fica fora (Castêlo da Maia ~7,3 km, Moreira ~8,5). Valongo
- * (~5,5) e Rio Tinto (~3,8) cabem.
+ * Ela disse «inclui Maia, Valongo e Rio Tinto», mas a Maia não cabe toda: a praça da Câmara
+ * da Maia fica **em cima da linha** (5 971 a 6 044 m, consoante o troço), e o norte do concelho
+ * fica fora (Castêlo da Maia ~7,3 km, Moreira ~8,5). Valongo (~5,5) e Rio Tinto (~3,8) cabem.
+ * Perguntado, **fica assim** (a Andreia, 29/11): o raio decide, e a Maia no limite também.
  */
 export const RAIO_ENTREGA_M = 6000;
 
@@ -36,16 +39,13 @@ export const RAIO_ENTREGA_M = 6000;
  * **O interruptor das entregas ao domicílio** (#186). Desligado, a compra recusa
  * qualquer pedido de entrega (`entrega-indisponivel`) e o levantamento continua.
  *
- * ⚠️ A fronteira já cria a entrega (etapa 3), mas ligar isto antes da etapa 4 dava
- * pedidos que a casa não consegue orçamentar: a resposta da gerente ainda não fixa a
- * taxa, e a entrega só se recusa. Liga-se no PR que fechar o percurso inteiro —
- * orçamento, aceite e transferência — e depois dos cenários 13 e 14 do
- * `fluxo-do-pedido.md`.
+ * ⚠️ A fronteira, os emails e o checkout já estão (etapas 3 a 6). Falta a página do
+ * orçamento e o painel — o ecrã da resposta com a taxa, e os botões da transferência:
+ * ligar isto antes dava um orçamento que a gerente não consegue escrever. Liga-se num
+ * PR de uma linha, depois dos cenários 13 e 14 do `fluxo-do-pedido.md`. Com ele
+ * ligado, o checkout só oferece a entrega com a base de dados (`pedido/page.tsx`).
  */
 export const ENTREGAS_ATIVAS = false;
-
-/** Os limites da morada, os mesmos do formulário (#185). */
-export const LIMITES_MORADA = { rua: 160, porta: 24, codigoPostal: 8, localidade: 100 } as const;
 
 export type Ponto = { lat: number; lon: number };
 

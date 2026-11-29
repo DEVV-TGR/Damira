@@ -356,6 +356,27 @@ Para qualquer questão, entre em contacto connosco através do {telefoneCasa}.
 
 {assinatura}`,
   },
+  // A equipa marcou a transferência de uma entrega como recebida: o T08 do PDF da Andreia. Só sai
+  // num pedido ainda por entregar (`marcarTransferenciaRecebida`), e só existe numa entrega: os
+  // marcadores da entrega falham sem ela (`textos-entrega.ts`).
+  "transferencia-recebida-cliente": {
+    assunto: "O seu pedido {referencia} está confirmado 🎂",
+    corpo: `{saudacao}
+
+Recebemos o seu pagamento! A sua encomenda está confirmada e será entregue na data e hora combinadas.
+
+ENTREGA AO DOMICÍLIO
+{levantamento}
+Morada: {moradaEntrega}
+
+PRODUTOS ENCOMENDADOS
+{linhas}
+
+{total}
+Pagamento: Confirmado — {valor}
+
+{rodapeEntrega}`,
+  },
 } satisfies Record<ModeloEmail, TextoModelo>;
 
 export const BLOCOS = {
@@ -692,5 +713,23 @@ Order reference: {referencia} — to make collection easier, simply give this re
 If you have any questions, please contact us on {telefoneCasa}.
 
 {assinatura}`,
+  },
+  "transferencia-recebida-cliente": {
+    assunto: "Your order {referencia} is confirmed 🎂",
+    corpo: `{saudacao}
+
+We have received your payment! Your order is confirmed and will be delivered on the agreed date and time.
+
+HOME DELIVERY
+{levantamento}
+Address: {moradaEntrega}
+
+PRODUCTS ORDERED
+{linhas}
+
+{total}
+Payment: Confirmed — {valor}
+
+{rodapeEntrega}`,
   },
 } satisfies Record<ModeloCliente, TextoModelo>;

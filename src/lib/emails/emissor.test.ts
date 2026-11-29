@@ -15,7 +15,9 @@ describe("dados do emissor", () => {
       levantamentoEm: pedido.levantamentoEm, criadoEm: agora,
       linhas: [{ nome: "Nome guardado", detalhe: "Grande · Baunilha · Nota guardada", precoUnitCent: 1700, totalCent: 3400, aoQuilo: true }] });
   });
-  it.each(MODELOS_EMAIL.filter(m => !["resposta-cliente", "reagendado-cliente", "reagendado-loja"].includes(m)))("monta %s e o modelo aceita", modelo => {
+  it.each(MODELOS_EMAIL.filter(m => !["resposta-cliente", "reagendado-cliente", "reagendado-loja",
+    // Só existe numa entrega: os testes dela estão em `entrega.test.ts`.
+    "transferencia-recebida-cliente"].includes(m)))("monta %s e o modelo aceita", modelo => {
     const pedido = { ...pedidoDeEmail(), aceiteEm: agora, canceladoPor: "gerente" as const };
     const dados = dadosDoEmail(pedido, { ...linhaDeEmail(), modelo }, { agora, modoDeTeste: false });
     expect("saltar" in dados).toBe(false);

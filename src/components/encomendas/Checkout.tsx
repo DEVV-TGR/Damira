@@ -20,6 +20,7 @@ import { useHistorico } from "./ProvedorHistorico";
 import { chaveDaCompra, concluirCompra } from "@/lib/chave-compra";
 import { apagarTentativa, guardarTentativa, lerTentativa, podeEsvaziarCesto, type TentativaCompra } from "@/lib/tentativa-compra";
 import { DetalhesDoBolo } from "./DetalhesDoBolo";
+import { CAMPOS_MORADA, LIMITES_MORADA, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
 
 /**
  * # A página de compra
@@ -35,6 +36,12 @@ import { DetalhesDoBolo } from "./DetalhesDoBolo";
  *   o cesto muda, com a ocupação lida de novo;
  * - **o pedido** — com BD, a fonte reserva a vaga e grava o pedido e os emails
  *   por enviar; sem ela mantém-se o percurso provisório por email.
+ *
+ * A **entrega ao domicílio** (#186) só aparece com `entregas` (o interruptor e a base de
+ * dados, decididos na página): a morada vai ao servidor, que a situa no mapa e decide a
+ * zona, e o browser nunca calcula distâncias. Recusada a morada, o erro fica no bloco da
+ * entrega e o resto do formulário fica como estava — escolher «levanto na loja» e voltar a
+ * enviar não perde nada.
  *
  * ⚠️ **Um erro nunca esvazia o cesto nem apaga o que se escreveu**
  * (`robustez.md` › Erros): os campos guardam o que a pessoa escreveu entre
@@ -66,7 +73,13 @@ function useConsultaCompra(chave: string, ativo: boolean, revisao: number) {
   };
 }
 
-export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale: Locale; telefone: string | null; comBaseDeDados?: boolean }) {
+export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = null }: {
+  locale: Locale;
+  telefone: string | null;
+  comBaseDeDados?: boolean;
+  /** As entregas ligadas, com o raio para o texto; `null` é só levantamento. */
+  entregas?: { raioKm: number } | null;
+}) {
   const t = useTranslations("encomendas.compra");
   const tf = useTranslations("encomendas.formulario");
   const td = useTranslations("desconto");
@@ -170,8 +183,21 @@ export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale:
     });
     return () => cancelAnimationFrame(quadro);
   }, [comBaseDeDados]);
+  /* ⚠️ O campo `entrega` só vai no envio quando a pessoa escolheu a entrega: a ação recusa
+     qualquer pedido que o traga, seja com que valor for, para uma entrega nunca cair num
+     levantamento. Por isso é um campo escondido e não o valor de um botão de rádio. */
+  const entrega = entregas !== null && valor("entrega") === "sim";
+  /* As horas de uma entrega são as do calendário que cabem no horário das entregas, todas
+     livres e sem cores: uma entrega não ocupa vaga de levantamento, e uma loja cheia às
+     10h00 não diz nada sobre levar um bolo a casa às 10h00 (`pedidos.md` › Entrega). O
+     servidor confere o mesmo horário ao criar o pedido. */
+  const vagasDoModo = useMemo(() => {
+    if (!vagas?.ok) return null;
+    if (!entrega) return vagas.vagas;
+    return vagas.vagas.filter((v) => naHoraDeEntrega(v.hora)).map((v) => ({ ...v, livre: true, afluencia: null }));
+  }, [vagas, entrega]);
   const escolhidaValida =
-    escolhida && vagas?.ok && vagas.vagas.some((v) => v.inicio === escolhida.inicio && v.livre) ? escolhida : null;
+    escolhida && vagasDoModo?.some((v) => v.inicio === escolhida.inicio && v.livre) ? escolhida : null;
 
   const registo = resultado.estado === "enviado" || resultado.estado === "sem-servico" ? resultado.registo : null;
   const enviado = resultado.estado === "enviado";
@@ -349,16 +375,83 @@ export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale:
         </p>
         {/* Com BD o pedido nasce confirmado (ou à espera da casa) e paga-se na
             loja; o «confirmamos consigo o valor e a hora» só vale para o email. */}
-        <p className="mt-2 text-sm text-tinta-suave">{t(comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
+        <p className="mt-2 text-sm text-tinta-suave">{t(entrega ? "entrega.pagamento" : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
         {erros.cesto && <Erro>{erros.cesto}</Erro>}
       </aside>
 
       <div className="grid min-w-0 gap-12 lg:order-1">
-        {/* ── 1 · Quando levanta ───────────────────────────────────────── */}
+        {/* ── 1 · Como recebe (só com as entregas ligadas) ─────────────── */}
+        {entregas && (
+          <section aria-labelledby={`${id}-modo`} className="grid gap-4">
+            <h2 id={`${id}-modo`} className="titulo-display titulo-gama">
+              <span className="text-tijolo">1</span> · {t("entrega.pergunta")}
+            </h2>
+            <div role="radiogroup" aria-labelledby={`${id}-modo`} className="grid gap-3 sm:grid-cols-2">
+              {(["loja", "domicilio"] as const).map((modo) => {
+                const marcado = modo === "domicilio" ? entrega : !entrega;
+                return (
+                  <label
+                    key={modo}
+                    className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border p-4 ${marcado ? "border-tinta" : "border-tinta/15"}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`${id}-modo`}
+                      value={modo}
+                      checked={marcado}
+                      onChange={() => setCampos((antes) => ({ ...antes, entrega: modo === "domicilio" ? "sim" : "" }))}
+                      aria-describedby={`${id}-${modo}-ajuda`}
+                      className="mt-0.5 size-5 shrink-0 accent-tijolo"
+                    />
+                    <span className="grid gap-1">
+                      <span className="font-semibold">{t(`entrega.${modo}`)}</span>
+                      <span id={`${id}-${modo}-ajuda`} className="text-sm text-tinta-suave">
+                        {modo === "domicilio"
+                          ? t("entrega.domicilioAjuda", { km: entregas.raioKm, ...horarioEntregaEmTexto(locale) })
+                          : t("entrega.lojaAjuda")}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            {entrega && (
+              <fieldset className="grid gap-5 sm:grid-cols-2">
+                <legend className="mb-4 text-sm font-semibold">{t("entrega.morada")}</legend>
+                <input type="hidden" name="entrega" value="sim" />
+                {CAMPOS_MORADA.map(({ nome, autoComplete }) => {
+                  const campo = `entrega-${nome}`;
+                  return (
+                    <div key={campo} className={nome === "rua" ? "sm:col-span-2" : undefined}>
+                      <Campo
+                        id={`${id}-${campo}`}
+                        nome={campo}
+                        rotulo={t(`entrega.${nome}`)}
+                        erro={erros[campo]}
+                        ajuda={nome === "porta" ? t("entrega.portaAjuda") : undefined}
+                        obrigatorio={nome !== "porta"}
+                        autoComplete={`shipping ${autoComplete}`}
+                        maxLength={LIMITES_MORADA[nome]}
+                        /* Sem teclado numérico no código postal: o do iPhone não tem hífen. */
+                        valor={valor(campo)}
+                        aoMudar={mudar(campo)}
+                      />
+                    </div>
+                  );
+                })}
+                {/* Os veredictos da zona (fora do raio, morada que não se situa, o mapa em baixo)
+                    chegam aqui, ao pé da morada, e nada mais no formulário muda. */}
+                {erros.entrega && <div className="sm:col-span-2"><Erro>{erros.entrega}</Erro></div>}
+              </fieldset>
+            )}
+          </section>
+        )}
+
+        {/* ── Quando levanta, ou quando quer receber ───────────────────── */}
         <section aria-labelledby={`${id}-quando`} className="grid gap-4">
           {esperaPelaPrimeiraConsulta && !aPendente && <span hidden className="etapa-espera-compra" />}
           <h2 id={`${id}-quando`} className="titulo-display titulo-gama">
-            <span className="text-tijolo">1</span> · {t("quando")}
+            <span className="text-tijolo">{entregas ? 2 : 1}</span> · {t(entrega ? "entrega.quando" : "quando")}
           </h2>
           {/* ⚠️ **Sempre o calendário embutido, com dia e hora, e nunca a janela
               de data do browser.** Com o horário da cozinha e os tempos, as
@@ -386,12 +479,15 @@ export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale:
                 </a>
               )}
             </p>
-          ) : vagas.ok ? (
+          ) : vagas.ok && vagasDoModo ? (
             <div className="rounded-2xl border border-tinta/15">
               <CalendarioLevantamento
-                vagas={vagas.vagas}
+                /* Trocar de modo recomeça o calendário: o dia aberto e o período eram do outro. */
+                key={entrega ? "entrega" : "loja"}
+                vagas={vagasDoModo}
                 diasSemEncomenda={vagas.diasSemEncomenda}
-                aConfirmar={vagas.aConfirmar}
+                aConfirmar={entrega || vagas.aConfirmar}
+                entrega={entrega}
                 escolhida={escolhidaValida?.inicio ?? null}
                 aoEscolher={setEscolhida}
                 locale={locale}
@@ -410,7 +506,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale:
         {/* ── 2 · Os seus dados ────────────────────────────────────────── */}
         <section aria-labelledby={`${id}-dados`} className="grid gap-5">
           <h2 id={`${id}-dados`} className="titulo-display titulo-gama">
-            <span className="text-tijolo">2</span> · {t("dados")}
+            <span className="text-tijolo">{entregas ? 3 : 2}</span> · {t("dados")}
           </h2>
           <div className="grid gap-5 sm:grid-cols-2">
             <Campo
@@ -575,6 +671,7 @@ function Campo({
   valor,
   aoMudar,
   inputMode,
+  maxLength,
 }: {
   id: string;
   nome: string;
@@ -587,6 +684,7 @@ function Campo({
   valor: string;
   aoMudar: (evento: { target: { value: string } }) => void;
   inputMode?: "numeric";
+  maxLength?: number;
 }) {
   return (
     <div>
@@ -602,6 +700,7 @@ function Campo({
         onChange={aoMudar}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        maxLength={maxLength}
         aria-describedby={erro ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined}
         aria-invalid={erro ? true : undefined}
         className="mt-2 w-full rounded-xl border border-tinta/20 bg-papel px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo"

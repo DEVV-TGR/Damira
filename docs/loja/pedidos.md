@@ -21,12 +21,13 @@ um estado que os pagamentos não sabem que existe.
 > 28/11 (ponto 5) o cancelamento recebe a iniciativa (`cliente` ou `gerente`) e
 > grava na mesma instrução o email ao cliente — o T11, o T12, ou o T16 quando a
 > casa recusa um pedido que nunca confirmou —, e o reagendamento guarda a hora de
-> antes (`reagendadoDe`, migração `0015`) e grava o T09 e o aviso à loja. Falta a
-> interface perguntar a iniciativa e mostrar o «Recusar» (Gonçalo), e o talão de
+> antes (`reagendadoDe`, migração `0015`) e grava o T09 e o aviso à loja. O
+> painel pergunta a iniciativa e mostra «Recusar» (#192). Falta o talão de
 > alteração (#47). O aceite da proposta por link existe desde o #139. O
 > balcão já mostra os `confirmado` e confirma os `por-confirmar` tal como estão
-> (#125); faltam a transferência recebida e o cancelar por falta de pagamento das
-> entregas, e as próprias entregas. Os lembretes à loja, a expiração e as
+> (#125). O detalhe e o balcão permitem registar a transferência e cancelar
+> por falta de pagamento (#186). As entregas continuam desligadas
+> (`ENTREGAS_ATIVAS`). Os lembretes à loja, a expiração e as
 > tentativas sem visitas correm na tarefa horária (#149, passo 4 de 28/11), que
 > continua desligada até ao PR de ativação. Os pontos marcados «(em aberto:
 > ver n.º X)» continuam por decidir — estão no fim, com a proposta e quem decide.
@@ -303,11 +304,19 @@ link de um pedido que já não espera aceite (cancelado, expirado, já aceite)
 mostra o estado e não muda nada.
 
 ⚠️ **O IBAN da casa nunca vai para este repositório** — nem em exemplos nem em
-testes. Vem da configuração.
+testes. Vem de duas variáveis de ambiente, `ENTREGA_IBAN` e `ENTREGA_BENEFICIARIO`
+(só os nomes no `.env.example`; os valores na Vercel), lidas pelo emissor e
+escritas só no T07 (`src/lib/emails/transferencia.ts`). O IBAN confere-se pelos
+dígitos de controlo antes de sair: sem as duas, ou com um IBAN que não confere, o
+T07 fica nos falhados (`dados-do-modelo`) em vez de sair sem conta ou com uma
+conta errada. A página do orçamento nunca o mostra: diz que os dados da conta
+seguem por email, com o montante (`totalAPagarCent`, em `src/lib/entregas.ts`) e o
+prazo, e mais nada — o link pode ser reencaminhado.
 
 Se houver produtos ao quilo numa entrega, a casa combina diretamente com o
 cliente, **antes do aceite**, como se apura e paga o valor final (§3). O site
-não o calcula (em aberto: ver n.º 3).
+não o calcula (em aberto: ver n.º 3). Por isso os emails de uma entrega com
+orçamento não dizem «valor indicativo»: o total é o da transferência.
 
 **Depois do aceite, o dinheiro de uma entrega** (respostas da Andreia a 12/11,
 ao ponto 3 da política):
@@ -323,11 +332,20 @@ ao ponto 3 da política):
   o risco que aceitou.
 - **Se a transferência não chegar no prazo, a casa pode** cancelar e informar o
   cliente (§3). «Pode» não é automático: **qualquer pessoa da equipa** cancela
-  por falta de pagamento — mas só uma entrega `confirmado` **sem a
-  transferência marcada**, e o servidor verifica as duas coisas. Fica
-  `canceladoPor = gerente` (que quer dizer «a casa», seja quem tocar) e o
-  motivo, e o cliente recebe o email de cancelamento. Nada no site cancela uma
-  entrega sozinho por falta de pagamento.
+  por falta de pagamento (`cancelarSemPagamento`) — mas só uma entrega
+  `confirmado` **sem a transferência marcada** e **com o prazo dela acabado**, e
+  o servidor verifica as três coisas na mesma instrução. Antes do prazo responde
+  `ainda-no-prazo`: o cliente ainda pode transferir, e se desistiu é o cancelar
+  da gerente. Fica `canceladoPor = gerente` (que quer dizer «a casa», seja quem
+  tocar), e o cliente recebe o T15 (`cancelado-sem-pagamento-cliente`). O motivo
+  não tem coluna: fica no email da fila. Nada no site cancela uma entrega
+  sozinho por falta de pagamento.
+- **Marcar a transferência** (`marcarTransferenciaRecebida`) é condicional: o
+  segundo toque encontra-a marcada e a primeira marca fica. Marca-se numa entrega
+  aceite ou já entregue — a cozinha não espera pelo dinheiro, e ele pode chegar
+  depois. Num `confirmado` sai o T08 (`transferencia-recebida-cliente`, «será
+  entregue na data e hora combinadas»); numa já entregue não sai nada. Depois de
+  cancelada já não se marca: um dinheiro que chegue tarde devolve-o a gerente.
 - **Fazer e enviar o orçamento continua a ser só da gerente**: fixa dinheiro.
 
 ⚠️ **Ninguém cancela um pedido pago com este botão.** Com a transferência
@@ -399,9 +417,34 @@ O pedido guarda:
 A hora do pedido (`levantamentoEm`) é, numa entrega, **a hora combinada para
 entregar, ou o início do intervalo**, se o orçamento propuser um intervalo; o
 fim do intervalo guarda-se ao lado. A que o cliente escolhe na página é
-pretendida: quem a fixa é o orçamento (§3). As regras do custo e do horário
-estão em «Em aberto» (n.º 8): até a casa as dar, a página recolhe a morada e o
-dia/hora pretendidos, e diz que a casa responde com um orçamento.
+pretendida: quem a fixa é o orçamento (§3).
+
+**O que a casa decidiu** (a Andreia, 29/11):
+
+- **A zona:** os 6 km da porta da loja (ver «A zona», abaixo), com a Maia no
+  limite como está — o raio decide.
+- **O custo:** não vai para o site. A gerente põe a taxa em cada orçamento (é o
+  `entrega.custoCent` da resposta).
+- **Quando:** **todos os dias, das 7h00 às 19h00** (`HORARIO_ENTREGA`, em
+  `src/lib/entregas.ts`). As 19h00 contam.
+- **Quantas:** não há máximo por dia. A casa aceita os pedidos de entrega e gere-os
+  consoante a disponibilidade, ao orçamentar.
+- **Quem entrega:** alguém da equipa — mesmo que seja subcontratado, conta como a
+  equipa da Damira.
+- **O prazo da transferência:** 24 horas depois do aceite (ver «O aceite»).
+
+**No checkout** (#186, parte 6, 29/11), com as entregas ligadas e a base de dados,
+a página começa por «Como quer receber a encomenda?»: «Levanto na loja» ou
+«Entrega ao domicílio». A entrega abre a morada (rua, número e andar — opcional —,
+código postal, localidade), e o calendário passa a oferecer **as horas dele que
+cabem no horário das entregas**, todas livres e sem as cores da procura (uma
+entrega não ocupa vaga de levantamento), e diz que a hora é a pretendida e se
+confirma no orçamento. ⚠️ **O servidor confere o mesmo horário** ao criar o
+pedido (`entrega-fora-de-horas`, antes de ir ao mapa): uma vaga das 19h30 serve
+para levantar e não para entregar. Os veredictos da zona aparecem ao pé da
+morada, e o resto do formulário fica como estava: escolher «Levanto na loja» e
+voltar a enviar não perde o cesto nem os dados. O campo `entrega` só vai no envio
+com a entrega escolhida.
 
 **Como nasce** (#186, etapa 3, 29/11). O browser manda a morada e a hora
 pretendida; **a distância mede-a o servidor** (`medirEntrega`, em `regras.ts`),
@@ -415,19 +458,46 @@ metro (a comparação com o raio faz-se antes, sem arredondar). Os emails de
 criação são os de sempre (`criado-por-confirmar-cliente` e `criado-loja`), e o
 texto de entrega escolhe-o o modelo pela morada do pedido (#185).
 
-⚠️ **Uma entrega não ocupa uma vaga de levantamento** (proposta nossa, 29/11,
-n.º 8): não a reserva ao nascer, não é recusada por uma vaga cheia, e expirar,
+⚠️ **Uma entrega não ocupa uma vaga de levantamento** (proposta nossa, e a
+Andreia confirmou a 29/11 que não há máximo de entregas): não a reserva ao nascer, não é recusada por uma vaga cheia, e expirar,
 recusar ou cancelar não lhe desconta nada — descontar tirava a vaga de outro
 pedido à mesma hora. A cozinha e a antecedência conferem-se como num
 levantamento. Uma loja cheia às 10h00 não diz nada sobre levar um bolo a casa às
-10h00; quantas entregas cabem num dia é a casa que diz.
+10h00; quantas entregas cabem num dia gere-o a casa, ao orçamentar.
 
 ⚠️ **Está desligada** (`ENTREGAS_ATIVAS = false`, em `src/lib/zona-entrega.ts`):
 a ação recusa qualquer pedido com o campo `entrega` (`entrega-indisponivel`), e
 sem base de dados também — o pedido acabava num email, sem sítio para o
-orçamento. Até à etapa 4 a gerente não responde a uma entrega (`podeResponder`
-só aceita `na-loja`): só a pode recusar. Liga-se no PR que fechar o orçamento, o
-aceite e a transferência, depois dos cenários 13 e 14 do `fluxo-do-pedido.md`.
+orçamento. A ativação fica para um PR de uma linha, depois dos cenários 13 e 14
+do `fluxo-do-pedido.md`.
+
+**O orçamento** (#186, etapa 4, a fronteira, 29/11). A gerente responde a uma
+entrega com o `responderPedido` de sempre e mais `entrega: { custoCent, ate }`:
+o custo (um inteiro de 0 a 100 €; `0` é grátis) e, se propuser um intervalo, o
+fim dele (`ate`, depois da hora). O campo é **obrigatório numa entrega e recusado
+num levantamento** (`planearResposta`), e vem inteiro em cada proposta. Numa
+entrega a resposta é **sempre uma proposta**, nunca o «sim» da casa: o custo era
+`null`, e fixá-lo é novo — por isso o balcão não responde a uma entrega
+(`sem-permissao`), e uma entrega só chega a `confirmado` pelo aceite. Mudar a
+hora não mexe em vagas, nem encontra cheia a dos levantamentos. A fronteira
+confere o início e o fim na janela das 7h00 às 19h00, no mesmo dia de Lisboa.
+Ao reagendar uma entrega aceite, o intervalo conserva a duração e tem de caber
+todo nessa janela. A taxa fica
+**fora do desconto** (o desconto é dos produtos): o `totalCent` não muda, e o
+cliente paga `totalCent + entregaCent`.
+
+**O aceite** grava, na mesma instrução, o prazo da transferência:
+**24 horas depois de aceitar, e nunca depois da hora da entrega**
+(`prazoDaTransferencia`, em `regras.ts`). Conta-se do aceite e não da proposta —
+um prazo fixado ao propor podia já ter passado quando o cliente aceitasse. Os
+emails são os do aceite de sempre (`aceite-cliente` e `aceite-loja`), com o texto
+de entrega: o do cliente é o T07, com o beneficiário, o IBAN, o montante (produtos
+e taxa), a referência e o prazo. O emissor escreve-os com o pedido como está: não
+manda o T07 se a transferência já foi marcada (`transferencia-ja-recebida`) ou se o
+pedido já não está aceite (`transferencia-fechada`), nem o T08 a uma entrega que já
+não está por entregar. A recusa e a expiração às 24 h são as de
+sempre, sem descontar vaga. As 24 h eram uma proposta nossa (o cenário 14), e a
+Andreia confirmou-as a 29/11.
 
 **A zona: até 6 km da porta da loja, em linha reta, inclusivo** (a Andreia, 26/11
 e 29/11). Decide-a o servidor antes de criar o pedido (`src/lib/zona-entrega.ts`),
@@ -616,14 +686,16 @@ referência.
 | ao criar, `por-confirmar` | cliente | recebemos; nada a pagar agora; a casa costuma responder em 24 h, e sem resposta até `expiraEm` o pedido expira |
 | ao criar, qualquer um | loja | o pedido novo, com tudo |
 | ao confirmar (levantamento) | cliente | está confirmado; a data e a hora; o valor (indicativo, se houver ao quilo); a fila única |
-| orçamento (entrega) | cliente | o custo da entrega, a data e a hora ou o intervalo, o montante, o IBAN, o prazo da transferência e o link para aceitar |
+| orçamento (entrega) | cliente | o custo da entrega, a data e a hora ou o intervalo, o montante e o link para aceitar. O IBAN e o prazo da transferência **só vão depois do aceite**, no `aceite-cliente` (#186, #185): o prazo conta-se do aceite |
 | resposta com preço ou hora novos (levantamento) | cliente | o valor das linhas sem preço, ou a hora nova; o total (indicativo, se houver ao quilo); e o link para aceitar. O texto passa pela Andreia (ver «O aceite do cliente») |
 | ao aceitar | cliente e loja | está confirmado |
 | ao reagendar um confirmado, após acordo | cliente e loja | a nova data e hora acordadas |
 | lembretes à casa, às 24 h e às 40 h de espera (n.º 11) | loja | lembrete: este pedido ainda não teve resposta, e expira a … |
 | ao expirar sem resposta da casa | cliente | a casa não respondeu a tempo; o pedido não segue e não há nada a pagar |
 | ao expirar sem aceite (24 h depois da proposta) | cliente | terminou o prazo de aceitação; o pedido não segue — não atribuir a falta de resposta à casa |
-| ao cancelar ou recusar | cliente | que não vai ser feito |
+| ao cancelar ou recusar | cliente | que não vai ser feito. Numa entrega com a transferência recebida, que a equipa entra em contacto para a devolução (sem prometer o valor: n.º 3) |
+| transferência recebida (entrega por entregar) | cliente | o T08: está confirmado e será entregue na data e hora combinadas; a morada, os produtos, a taxa e o valor pago |
+| prazo da transferência passou (entrega) | cliente | o T15: o pedido foi cancelado por falta de pagamento |
 
 ⚠️ **A fila única vai escrita** (§2). Quem chega para levantar entra na fila de
 atendimento, por ordem de chegada, com ou sem encomenda confirmada. A hora do
@@ -837,6 +909,9 @@ que a loja esteja aberta e com vaga**, validada com o mesmo motor do calendário
 (`robustez.md`). O pedido guarda `reagendadoEm` e a hora de antes
 (`reagendadoDe`, migração `0015`), e o histórico mostra-o. **A mesma hora não é um
 reagendamento**: a ação devolve o pedido como está, sem gravar nem avisar ninguém.
+Numa entrega com intervalo, **o intervalo anda inteiro**: o fim (`entrega_ate`)
+muda com o início, com a mesma duração, na mesma instrução. Uma entrega não ocupa
+vaga, por isso não há vaga a mover.
 O prazo original pode ficar guardado para histórico, mas só se aplica enquanto
 o estado for `por-confirmar`. Ao passar a `a-aguardar-aceite`, o prazo da
 resposta da casa termina; não se inicia automaticamente outro.
@@ -935,28 +1010,16 @@ regra que depende de um destes pontos remete para ele.
    levantamento e a equipa só o regista no painel a 23 h. *Proposta nossa:* a
    equipa regista a hora em que o cliente contactou, e é essa que conta para as
    24 h. *Decide:* Gonçalo.
-8. **A entrega, nos pormenores que a política não dá** (para a Andreia):
-   - **Até onde?** Uma lista de códigos postais ou de localidades, ou «a
-     combinar» em cada pedido.
-   - **Quanto custa?** Um valor fixo, um por zona, ou combinado em cada pedido.
-     E se há um valor mínimo de encomenda para entregar.
-   - **Quando, e quem entrega?** Os dias e as horas em que a casa entrega, e
-     quem a faz.
-   - **Que capacidade se reserva?** Distinguir a hora de produção da hora de
-     entrega, definir a vaga reservada enquanto se espera e revalidá-la ao
-     aceitar. As regras de horário de loja e reagendamento acima aplicam-se a
-     levantamentos; não autorizam, por si, entregas nesse horário. Esta parte
-     do contrato tem de ficar fechada antes de ativar pedidos de entrega.
-     *Proposta nossa (29/11, etapa 3):* enquanto espera, uma entrega **não
-     reserva vaga nenhuma** — nem de levantamento, nem de entrega —, e confere só
-     a cozinha e a antecedência (ver «Entrega ao domicílio» › Como nasce). O que
-     se reserva ao aceitar fica para a etapa 4, com a resposta da Andreia sobre
-     quantas entregas por dia. *Decide:* Andreia, com o Gonçalo.
+8. **A entrega: um valor mínimo de encomenda para entregar?** A política não o
+   diz, e a Andreia não o pôs nas respostas de 29/11. *Proposta nossa:* nenhum —
+   a gerente vê o cesto antes de orçamentar, e pode recusar. *Decide:* Andreia.
 
    Já respondidas e retiradas: como se paga uma entrega (por transferência,
    depois do orçamento, §3), quem confirma (decidido a 11/11), quando é preciso
    o aceite do cliente (decidido a 11/11; ver «O aceite do cliente») e se há
-   sinal para quem não aparece (não há, §2).
+   sinal para quem não aparece (não há, §2). E, a 29/11, a zona, o custo, os
+   dias e as horas, quantas por dia, quem entrega e o prazo da transferência
+   (ver «Entrega ao domicílio» › O que a casa decidiu).
 
 9. **Propor uma alteração a um pedido já confirmado.** O cliente tem de aceitar
    qualquer preço ou hora que ainda não viu. O fluxo acima só regista uma hora

@@ -4,7 +4,15 @@ import type { BaseDeDados } from "@/db/catalogo";
 import { casa as tabelaCasa, emailsPorEnviar, linhasPedido, pedidos, reembolsos, vagas } from "@/db/esquema";
 import { erroDoPostgres } from "@/db/erros";
 import type { ExecutarLote } from "@/db/lote";
-import { conferirPedido, gerarReferencia, medirEntrega, pedidoNovo, PRAZO_DO_PEDIDO_MS, textoDeProcura } from "./regras";
+import {
+  conferirPedido,
+  gerarReferencia,
+  medirEntrega,
+  pedidoNovo,
+  PRAZO_DA_TRANSFERENCIA_MS,
+  PRAZO_DO_PEDIDO_MS,
+  textoDeProcura,
+} from "./regras";
 import {
   ESTADOS_EM_CURSO,
   EsquemaEntradaPedido,
@@ -507,7 +515,12 @@ export function criarPedidosBd(db: BaseDeDados, emLote: ExecutarLote, opcoes: Op
         referencia,
         versao,
         agora,
-        sql`estado = 'confirmado', aceite_em = ${momento}, confirmado_em = ${momento}`,
+        /* Numa entrega, o prazo da transferência conta a partir daqui (`prazoDaTransferencia`, a
+           mesma conta em SQL): 24 h, e nunca depois da hora da entrega. */
+        sql`estado = 'confirmado', aceite_em = ${momento}, confirmado_em = ${momento},
+            transferencia_prazo = case when modo_pagamento = 'transferencia'
+              then least(${momento} + ${PRAZO_DA_TRANSFERENCIA_MS}::integer * interval '1 millisecond', levantamento_em)
+              end`,
         /* O cliente e a loja: o aceite é a primeira ordem para a cozinha (`pedidos.md`). */
         sql`select id, 'aceite-cliente', cliente_email, ${momento} from mudado
             union all select id, 'aceite-loja', ${DESTINO_PEDIDOS}, ${momento} from mudado`,
@@ -554,12 +567,11 @@ function decidirPropostaBd(db: BaseDeDados) {
     efeitos: SQL = sql``,
   ): Promise<ResultadoProposta> => {
     if (!Number.isSafeInteger(versao) || versao < 1) return { ok: false, erro: "nao-existe" };
-    /* ⚠️ `na-loja` de propósito: o aceite de uma entrega leva a transferência (#186, etapa 4),
-       e nenhuma entrega chega aqui antes disso (`podeResponder`). */
+    /* Fora do Stripe: pago na loja, ou uma entrega por transferência (#186, etapa 4). */
     const resultado = await db.execute(sql`
       with mudado as (
         update pedidos set ${mudanca}
-        where referencia = ${referencia} and modo_pagamento = 'na-loja'
+        where referencia = ${referencia} and modo_pagamento in ('na-loja', 'transferencia')
           and estado = 'a-aguardar-aceite' and proposta_versao = ${versao}::integer
           and expira_em > ${agora.toISOString()}::timestamptz
         returning id, cliente_email, levantamento_em, entrega_rua

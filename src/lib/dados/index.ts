@@ -143,6 +143,9 @@ export const marcarImpresso = painel.marcarImpresso;
 export const marcarCancelamentoImpresso = painel.marcarCancelamentoImpresso;
 /** O balcão até 5 minutos depois; a gerente sempre. */
 export const desfazerEntregue = painel.desfazerEntregue;
+/** O dinheiro de uma entrega: a equipa toda. Cancelar só passado o prazo, e sem a marca. */
+export const marcarTransferenciaRecebida = painel.marcarTransferenciaRecebida;
+export const cancelarSemPagamento = painel.cancelarSemPagamento;
 export const precisaDeAtencao = painel.precisaDeAtencao;
 /** As decisões da gerente (`pedidos.md`). Quem chama avisa o polling. */
 export const tratarAviso = painel.tratarAviso;

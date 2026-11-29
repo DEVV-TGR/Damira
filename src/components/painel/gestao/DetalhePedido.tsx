@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { desfazer } from "@/app/painel/acoes-balcao";
 import { detalheDoPedido } from "@/app/painel/acoes-gestao";
 import type { Papel, Pedido } from "@/lib/dados/tipos";
+import { totalAPagarCent } from "@/lib/entregas";
 import { diaPorExtenso, historicoDe, type EventoHistorico } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
@@ -63,6 +64,8 @@ export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
     };
   }, [id, inicial]);
 
+  const totalAPagar = pedido && totalAPagarCent(pedido);
+
   const desfazerJa = () =>
     iniciar(async () => {
       const resultado = await desfazer(id);
@@ -82,10 +85,10 @@ export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
       {pedido === null ? (
         !erro && <p className="mt-4 text-tinta-suave">A carregar…</p>
       ) : papel === "funcionario" ? (
-        <div className="mt-4"><PedidoCartao pedido={pedido} resposta="balcao" onEntregue={setPedido} /></div>
+        <div className="mt-4"><PedidoCartao pedido={pedido} resposta="balcao" onEntregue={setPedido} onAlterarTransferencia={setPedido} /></div>
       ) : (
         <div className="mt-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
-          <PedidoCartao pedido={pedido} onEntregue={setPedido} />
+          <PedidoCartao pedido={pedido} onEntregue={setPedido} onAlterarTransferencia={setPedido} />
           <div className="space-y-4">
             <div className="rounded-2xl border border-tinta/15 bg-papel p-5">
               <h3 className="titulo-display text-xl">Histórico</h3>
@@ -117,9 +120,15 @@ export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
                     </div>
                   </>
                 )}
+                {pedido.entrega && (
+                  <div className="flex justify-between">
+                    <dt>Taxa de entrega</dt>
+                    <dd className="tabular-nums">{pedido.entrega.custoCent === null ? "Por orçamentar" : formatarCent(pedido.entrega.custoCent, "pt")}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between">
-                  <dt>Total</dt>
-                  <dd className="tabular-nums">{formatarCent(pedido.totalCent, "pt")}</dd>
+                  <dt>{totalAPagar === null ? "Total dos produtos" : "Total"}</dt>
+                  <dd className="tabular-nums">{formatarCent(totalAPagar ?? pedido.totalCent, "pt")}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt>Pago online</dt>

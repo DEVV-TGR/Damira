@@ -3,11 +3,14 @@ import { and, asc, desc, eq, gte, inArray, lte, or, sql, type SQL } from "drizzl
 import type { BaseDeDados } from "@/db/catalogo";
 import { erroDoPostgres } from "@/db/erros";
 import { pedidos } from "@/db/esquema";
+import { fimDaEntregaReagendada, naJanelaDeEntrega } from "@/lib/entregas";
 import { validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { avisosDosPedidos, porDevolverCent } from "@/lib/painel";
 import { DESTINO_PEDIDOS } from "@/lib/pedidos";
 import { lerPedidos } from "./bd-pedidos";
 import {
+  cancelavelSemPagamento,
+  datasDaResposta,
   invalido,
   naoExiste,
   paraProcura,
@@ -57,6 +60,8 @@ export type FontePedidosDoPainelBd = Pick<
   | "marcarImpresso"
   | "marcarCancelamentoImpresso"
   | "desfazerEntregue"
+  | "marcarTransferenciaRecebida"
+  | "cancelarSemPagamento"
   | "precisaDeAtencao"
   | "tratarAviso"
   | "reagendarPedido"
@@ -117,7 +122,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       with mudado as (
         update pedidos set ${mudanca}
         where id = ${id}::uuid and ${condicao}
-        returning id, levantamento_em, cliente_email, modo_pagamento, confirmado_em, entrega_rua
+        returning id, estado, levantamento_em, cliente_email, modo_pagamento, confirmado_em, entrega_rua
       ),
       ${passos}
       versao as (
@@ -178,18 +183,18 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
 
   /* O email que a mudança deixa por enviar, na mesma instrução: um email nunca sai de uma mudança
      que não ficou gravada (`base-de-dados.md` › Os emails por enviar). Quem envia é a fila (#119). */
-  const emailAoCliente = (modelo: string, agora: Date) => sql`
+  const emailAoCliente = (modelo: string, agora: Date, condicao: SQL = sql`true`) => sql`
     email_por_enviar as (
       insert into emails_por_enviar (pedido_id, modelo, destinatario, criado_em)
-      select mudado.id, ${modelo}, mudado.cliente_email, ${instante(agora)} from mudado
+      select mudado.id, ${modelo}, mudado.cliente_email, ${instante(agora)} from mudado where ${condicao}
       returning 1
     )`;
 
   /* Os emails de uma decisão do painel sobre um pedido pago fora do site, na mesma instrução, como
      o `emailAoCliente`. Fora do Stripe: os textos são os de quem ainda não pagou nada online («não
      será necessário efetuar qualquer pagamento»), e o Stripe, que dorme, terá os seus. Numa
-     entrega, hoje, só se recusa um `por-confirmar` (#186, etapa 3), em que nada se pagou; cancelar
-     uma entrega com a transferência já recebida pede outro texto, e chega com a etapa 4. Cada par é o modelo e o
+     entrega cancelada pela gerente com a transferência já recebida, o texto do `cancelado-cliente`
+     tem de o dizer (#186, os modelos de entrega). Cada par é o modelo e o
      destinatário, em SQL, lidos do `mudado` — o modelo pode depender do pedido como ficou. */
   const emailsNaLoja = (agora: Date, pares: [modelo: SQL, destinatario: SQL][]) => sql`
     emails_na_loja as (
@@ -258,13 +263,13 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
     async marcarEntregue(id, faltaCobrada, { agora }) {
       if (!FORMATO_UUID.test(id)) return naoExiste;
       /* Pago na loja, o dinheiro entra no mesmo toque em que o pedido sai do
-         balcão: não há falta a perguntar (`pedidos.md` › Os estados). */
-      /* ⚠️ `na-loja` de propósito: uma entrega só se dá por entregue com a transferência
-         recebida, e isso é a etapa 4 da #186. */
+         balcão: não há falta a perguntar (`pedidos.md` › Os estados). Numa entrega, «entregue» é
+         só entregue: a transferência é uma marca à parte, e a cozinha não espera por ela — o
+         painel mostra «transferência por receber», e a casa vê o risco que aceita. */
       const mudou = await mudar(
         sql`estado = 'entregue', entregue_em = ${instante(agora)}`,
         sql`((estado = 'pago' and (${faltaCobrada}::boolean or total_cent <= pago_online_cent))
-          or (estado = 'confirmado' and modo_pagamento = 'na-loja'))`,
+          or (estado = 'confirmado' and modo_pagamento in ('na-loja', 'transferencia')))`,
         id,
       );
       if (mudou) return depoisDeMudar(id);
@@ -317,6 +322,54 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       const pedido = await lerUm(id);
       if (!pedido) return naoExiste;
       return { ok: false, erro: pedido.estado === "entregue" ? "fora-do-prazo" : "estado-mudou" };
+    },
+
+    async marcarTransferenciaRecebida(id, { papel, agora }) {
+      if (!FORMATO_UUID.test(id)) return naoExiste;
+      /* ⚠️ A condição inteira no `WHERE`, e não numa leitura de antes: dois tablets a marcar ao
+         mesmo tempo marcam uma vez, e a primeira marca nunca é reescrita. O T08 diz «será entregue
+         na data combinada»: só num pedido que ainda não foi entregue. */
+      const mudou = await mudar(
+        sql`transferencia_recebida_em = ${instante(agora)}, transferencia_recebida_por = ${papel}`,
+        sql`modo_pagamento = 'transferencia' and estado in ('confirmado', 'entregue')
+          and transferencia_recebida_em is null`,
+        id,
+        [emailAoCliente("transferencia-recebida-cliente", agora, sql`mudado.estado = 'confirmado'`)],
+      );
+      if (mudou) return depoisDeMudar(id);
+
+      const pedido = await lerUm(id);
+      if (!pedido) return naoExiste;
+      if (pedido.entrega?.transferenciaRecebidaEm) return { ok: true, valor: pedido };
+      return { ok: false, erro: "estado-mudou" };
+    },
+
+    async cancelarSemPagamento(id, { agora }) {
+      if (!FORMATO_UUID.test(id)) return naoExiste;
+      /* As três coisas da regra no `WHERE` (`pedidos.md` › O orçamento e o aceite): aceite, sem a
+         transferência marcada, e com o prazo acabado. Uma transferência marcada no outro tablet um
+         segundo antes ganha. ⚠️ `canceladoPor = 'gerente'` é «a casa», seja quem tocar. Uma
+         entrega não ocupa vaga: não há vaga a descontar. */
+      const mudou = await mudar(
+        sql`estado = 'cancelado', cancelado_em = ${instante(agora)}, cancelado_por = 'gerente'`,
+        sql`estado = 'confirmado' and modo_pagamento = 'transferencia'
+          and transferencia_recebida_em is null
+          and transferencia_prazo is not null and transferencia_prazo <= ${instante(agora)}`,
+        id,
+        [emailAoCliente("cancelado-sem-pagamento-cliente", agora)],
+      );
+      if (mudou) return depoisDeMudar(id);
+
+      const pedido = await lerUm(id);
+      if (!pedido) return naoExiste;
+      /* O segundo toque encontra-a cancelada por falta de pagamento: o que se queria aconteceu.
+         Cancelada por outra razão (o cliente desistiu), não é este botão que a cancela. */
+      if (pedido.estado === "cancelado" && pedido.entrega && pedido.entrega.transferenciaRecebidaEm === null &&
+        pedido.entrega.transferenciaPrazo !== null && pedido.canceladoEm !== null &&
+        pedido.canceladoPor === "gerente" && pedido.canceladoEm.getTime() >= pedido.entrega.transferenciaPrazo.getTime()) {
+        return { ok: true, valor: pedido };
+      }
+      return { ok: false, erro: cancelavelSemPagamento(pedido, agora) === "ainda-no-prazo" ? "ainda-no-prazo" : "estado-mudou" };
     },
 
     async precisaDeAtencao(ctx) {
@@ -382,7 +435,9 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       /* Uma hora da loja, com vaga, no futuro: o motor do calendário, com o horário
          da loja no lugar do da cozinha — a gerente sabe se a cozinha consegue. */
       const casa = await leituras.configuracao(ctx);
-      const ocupadas = await leituras.ocupacao(novo, novo);
+      const ate = pedido.entrega && fimDaEntregaReagendada(anterior, novo, pedido.entrega.ate);
+      if (pedido.entrega && !naJanelaDeEntrega(novo, ate)) return recusar;
+      const ocupadas = pedido.entrega ? [] : await leituras.ocupacao(novo, novo);
       const validacao = validarLevantamento([], novo, agora, { ...casa, cozinha: casa.loja }, ocupadas);
       if (!validacao.ok) return recusar;
 
@@ -391,8 +446,13 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
          `levantamento_em` de antes da instrução (é assim o `UPDATE` do Postgres), que a condição
          garante ser o `anterior`. */
       const condicao = sql`estado in ('pago', 'confirmado') and levantamento_em = ${instante(anterior)}`;
+      /* ⚠️ Numa entrega com intervalo, o fim anda com o início, com a mesma duração: mudar só o
+         início batia no `CHECK pedidos_entrega_ate` quando a hora nova passava o fim, e para mais
+         cedo deixava um intervalo que ninguém combinou. O `levantamento_em` da direita é o de antes
+         (como no `reagendado_de`); sem intervalo, `null + intervalo` continua `null`. */
       const mudanca = sql`levantamento_em = ${instante(novo)}, reagendado_de = levantamento_em,
-                          reagendado_em = ${instante(agora)}`;
+                          reagendado_em = ${instante(agora)},
+                          entrega_ate = entrega_ate + (${instante(novo)} - levantamento_em)`;
       try {
         const mudou = await mudar(mudanca, condicao, id, [
           ...moverVaga(anterior, novo, casa.limitePorVaga),
@@ -454,25 +514,31 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       const lido = EsquemaResposta.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
       const recusarHora: ResultadoPainel<Pedido> = { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
-      const novo = lido.data.levantamentoEm === null ? null : new Date(lido.data.levantamentoEm);
-      if (novo && Number.isNaN(novo.getTime())) return recusarHora;
-      const planeado = planearResposta(pedido, { precos: lido.data.precos, levantamentoEm: novo }, papel, agora);
+      const datas = datasDaResposta(lido.data);
+      if (!datas.ok) return datas;
+      const planeado = planearResposta(
+        pedido,
+        { precos: lido.data.precos, levantamentoEm: datas.levantamentoEm, entrega: datas.entrega },
+        papel,
+        agora,
+      );
       if (!planeado.ok) return planeado;
       const { plano } = planeado;
       const mudaHora = plano.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime();
 
       const casa = await leituras.configuracao(ctx);
       if (mudaHora) {
-        /* A hora nova, como no reagendar: da loja, com vaga, no futuro. */
-        const ocupadas = await leituras.ocupacao(plano.levantamentoEm, plano.levantamentoEm);
+        /* A hora nova, como no reagendar: da loja, com vaga, no futuro. Uma entrega não ocupa
+           vaga (o `moverVaga` também não lhe toca), por isso não a encontra cheia. */
+        const ocupadas = pedido.entrega ? [] : await leituras.ocupacao(plano.levantamentoEm, plano.levantamentoEm);
         const validacao = validarLevantamento([], plano.levantamentoEm, agora, { ...casa, cozinha: casa.loja }, ocupadas);
         if (!validacao.ok) return recusarHora;
       }
 
       /* ⚠️ Condicional ao pedido estar como foi lido — estado, versão e hora —, e ainda à espera:
          outro aparelho que tenha respondido primeiro não pode ver a resposta duas vezes. */
-      /* `na-loja` de propósito, como no `podeResponder`: o orçamento de uma entrega é a etapa 4. */
-      const condicao = sql`modo_pagamento = 'na-loja'
+      /* Fora do Stripe, como no `podeResponder`: pago na loja, ou uma entrega por transferência. */
+      const condicao = sql`modo_pagamento in ('na-loja', 'transferencia')
         and estado = ${pedido.estado}
         and proposta_versao = ${pedido.propostaVersao}::integer
         and levantamento_em = ${instante(pedido.levantamentoEm)}
@@ -518,7 +584,15 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
               levantamento_anterior_em = ${plano.levantamentoAnteriorEm ? instante(plano.levantamentoAnteriorEm) : sql`null`},
               proposta_versao = proposta_versao + 1,
               proposta_em = ${instante(agora)},
-              expira_em = ${instante(plano.expiraEm!)}`,
+              expira_em = ${instante(plano.expiraEm!)}${
+                /* O orçamento de uma entrega: o custo e o fim do intervalo. Num levantamento não se
+                   toca nestas colunas (o `CHECK pedidos_entrega_cent` quer lá o 0). */
+                plano.entrega
+                  ? sql`,
+              entrega_cent = ${plano.entrega.custoCent}::integer,
+              entrega_ate = ${plano.entrega.ate ? instante(plano.entrega.ate) : sql`null`}`
+                  : sql``
+              }`,
           condicao,
           id,
           efeitos,

@@ -1,5 +1,7 @@
 import type { Pedido, LinhaEmail } from "@/lib/dados/tipos";
 import { propostaEmAberto } from "@/lib/dados/regras";
+import { moradaNumaLinha } from "@/lib/entregas";
+import type { ContaDaTransferencia } from "./transferencia";
 import type { DadosEmailPedido } from "./tipos";
 
 export const MAXIMO_TENTATIVAS = 5;
@@ -74,14 +76,45 @@ function reagendamentoPorEnviar(pedido: Pedido, linha: LinhaEmail): { saltar: st
   return null;
 }
 
+/**
+ * Os dois emails de uma entrega que falam da transferência, que também se escrevem com o pedido
+ * como está agora:
+ *
+ * - O **T07** (`aceite-cliente` numa entrega) pede o dinheiro. Se ele já chegou — o cliente
+ *   transferiu antes de o email sair, e a equipa marcou-o —, pedi-lo outra vez era cobrar duas
+ *   vezes; se o pedido já não está aceite (cancelado), era cobrar uma coisa que já não se faz.
+ * - O **T08** (`transferencia-recebida-cliente`) diz «será entregue»: só enquanto está por entregar.
+ */
+function transferenciaPorEnviar(pedido: Pedido, linha: LinhaEmail): { saltar: string } | null {
+  if (!pedido.entrega) return null;
+  if (linha.modelo === "aceite-cliente") {
+    if (pedido.estado !== "confirmado") return { saltar: "transferencia-fechada" };
+    if (pedido.entrega.transferenciaRecebidaEm !== null) return { saltar: "transferencia-ja-recebida" };
+  }
+  if (linha.modelo === "transferencia-recebida-cliente" && pedido.estado !== "confirmado") {
+    return { saltar: "transferencia-fechada" };
+  }
+  return null;
+}
+
 export function dadosDoEmail(
   pedido: Pedido,
   linha: LinhaEmail,
-  { agora, modoDeTeste, linkDaProposta }: { agora: Date; modoDeTeste: boolean; linkDaProposta?: LinkDaProposta },
+  { agora, modoDeTeste, linkDaProposta, conta }: {
+    agora: Date; modoDeTeste: boolean; linkDaProposta?: LinkDaProposta;
+    /** Para onde se transfere (`lerContaDaTransferencia`): só entra no T07. */
+    conta?: ContaDaTransferencia | null;
+  },
 ): DadosEmailPedido | { saltar: string } {
   if (linha.modelo === "lembrete-loja" && pedido.estado !== "por-confirmar") {
     return { saltar: "lembrete-sem-espera" };
   }
+  const saltarTransferencia = transferenciaPorEnviar(pedido, linha);
+  if (saltarTransferencia) return saltarTransferencia;
+  // O T07 sem a conta da casa falha aqui (`dados-do-modelo`): um pedido de pagamento sem IBAN não
+  // deixa pagar, e um IBAN inventado era pior.
+  const pedeTransferencia = linha.modelo === "aceite-cliente" && pedido.entrega !== null;
+  if (pedeTransferencia && !conta) throw new Error("sem-conta-da-transferencia");
   const reagendamento = linha.modelo === "reagendado-cliente" || linha.modelo === "reagendado-loja";
   if (reagendamento) {
     const saltar = reagendamentoPorEnviar(pedido, linha);
@@ -120,6 +153,16 @@ export function dadosDoEmail(
     reagendadoEm: pedido.reagendadoEm ?? undefined,
     canceladoPor: pedido.canceladoPor ?? undefined,
     observacoes: pedido.observacoes, modoDeTeste,
+    ...(pedido.entrega ? {
+      entrega: {
+        morada: moradaNumaLinha(pedido.entrega), distanciaM: pedido.entrega.distanciaM,
+        taxaCent: pedido.entrega.custoCent, ate: pedido.entrega.ate ?? undefined,
+        prazoTransferencia: pedido.entrega.transferenciaPrazo ?? undefined,
+        transferenciaRecebida: pedido.entrega.transferenciaRecebidaEm !== null,
+        // A conta só vai no email que a pede: nenhum outro a escreve, e assim nenhum a pode mostrar.
+        ...(pedeTransferencia ? { conta: conta! } : {}),
+      },
+    } : {}),
     /* ⚠️ Duas horas «de antes», cada uma no seu email. Na proposta, a hora que o cliente pediu
        antes de a casa a mudar (`levantamento_anterior_em`); num reagendamento, a de antes dele
        (`reagendado_de`, migração `0015`). Trocá-las punha no email uma «data inicialmente

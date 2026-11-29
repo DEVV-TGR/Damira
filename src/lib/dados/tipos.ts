@@ -476,7 +476,7 @@ export const EsquemaCliente = z
 
 /**
  * A morada de uma entrega, como o browser a manda (#186). Os limites são os do
- * formulário (`LIMITES_MORADA`, em `src/lib/zona-entrega.ts`, que tem um teste a
+ * formulário (`LIMITES_MORADA`, em `src/lib/entregas.ts`, que tem um teste a
  * conferir que batem). ⚠️ **Só a morada**: a distância e o veredicto da zona
  * calcula-os o servidor, e um campo para eles aqui era deixar o cliente declarar a
  * própria morada dentro do raio.
@@ -627,9 +627,9 @@ export const CAUSAS_EXPIRACAO = ["sem-resposta-da-casa", "sem-pagamento", "sem-a
  *
  * ⚠️ **Para separar a loja do Stripe, perguntar se é online** (`pagoOnline`, logo
  * abaixo; `MODOS_ONLINE` em SQL), e não `=== "na-loja"`: a transferência não é
- * do Stripe. Os sítios que ainda comparam com `na-loja` fazem-no de propósito —
- * responder, o aceite do cliente e o «entregue» de um confirmado, que numa entrega
- * esperam pela taxa e pela transferência (#186, etapa 4).
+ * do Stripe. O sítio que ainda compara com `na-loja` fá-lo de propósito: o
+ * «entregue» de um confirmado, que numa entrega espera pela transferência (#186,
+ * etapa 4, a parte da transferência recebida).
  */
 export const MODOS_PAGAMENTO = ["na-loja", "total", "sinal", "transferencia"] as const;
 
@@ -892,7 +892,9 @@ export type ErroCriarPedido =
   | "entrega-indisponivel"
   | "entrega-fora"
   | "entrega-inconclusiva"
-  | "entrega-falha-servico";
+  | "entrega-falha-servico"
+  /** A hora pedida de uma entrega fora do horário das entregas (`HORARIO_ENTREGA`, em `src/lib/entregas.ts`). */
+  | "entrega-fora-de-horas";
 
 export type ResultadoCriarPedido =
   | { ok: true; pedido: Pedido }
@@ -1050,6 +1052,8 @@ export type ErroPainel =
   | "estado-mudou"
   | "falta-cobrar"
   | "fora-do-prazo"
+  /** Cancelar uma entrega por falta de pagamento antes de acabar o prazo da transferência. */
+  | "ainda-no-prazo"
   | "indisponivel";
 
 /**
@@ -1071,8 +1075,24 @@ export const EsquemaResposta = z.object({
     .max(50),
   /** ISO, ou `null` para manter a hora. */
   levantamentoEm: z.string().nullable(),
+  /**
+   * O orçamento de uma entrega (#186, etapa 4): o custo, e o fim do intervalo quando a casa
+   * propõe um (o início é a hora). **Obrigatório numa entrega e proibido num levantamento**,
+   * e quem o confere é o `planearResposta`. Vem inteiro em cada proposta, também numa revista:
+   * a página do cliente mostra a última, e não uma soma de remendos.
+   */
+  entrega: z
+    .object({
+      /* Um teto de 100 €: dentro dos 6 km, mais do que isso é um zero a mais por engano, e o
+         cliente via-o no orçamento antes de a casa dar por ele. */
+      custoCent: Cent.max(10_000),
+      /** ISO, ou `null` para uma hora certa. */
+      ate: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
 });
-export type EntradaResposta = z.infer<typeof EsquemaResposta>;
+export type EntradaResposta = z.input<typeof EsquemaResposta>;
 
 /**
  * O resultado do aceite ou da recusa pelo link do email. Um link de um pedido que já não espera o
@@ -1385,6 +1405,24 @@ export type FontePainel = {
    * `entregueEm`; a gerente a qualquer momento (`pedidos.md`).
    */
   desfazerEntregue(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  /**
+   * Marca a transferência de uma entrega como recebida (`pedidos.md` › O orçamento e o aceite):
+   * **qualquer pessoa da equipa**, porque quem foi ao banco é quem o regista. Guarda quando e com
+   * que papel, e **não muda o estado**. Só numa entrega aceite (`confirmado`) ou já `entregue` — a
+   * cozinha não espera pela transferência. **Condicional**: o segundo toque encontra-a marcada e
+   * recebe o pedido como está, com a primeira marca. Num `confirmado`, grava na mesma instrução o
+   * `transferencia-recebida-cliente` (T08); numa já entregue não, que dizia «será entregue».
+   */
+  marcarTransferenciaRecebida(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  /**
+   * `confirmado → cancelado` de uma entrega cuja transferência não chegou: **qualquer pessoa da
+   * equipa**, mas só sem a transferência marcada e **com o prazo dela acabado** — antes disso é
+   * `ainda-no-prazo`, e cancelar por outra razão é o `cancelarPedido` da gerente. O servidor
+   * confere as três coisas na própria instrução. Fica `canceladoPor = gerente` («a casa», seja quem
+   * tocar), e grava na mesma instrução o `cancelado-sem-pagamento-cliente` (T15). Nada no site
+   * chama isto sozinho. O segundo toque encontra-a cancelada e recebe-a como está.
+   */
+  cancelarSemPagamento(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
   precisaDeAtencao(ctx: ContextoPainel): Promise<ResultadoPainel<AvisoAtencao[]>>;
 
   // As decisões da gerente (`pedidos.md`): só gerente.

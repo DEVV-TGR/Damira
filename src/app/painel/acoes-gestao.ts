@@ -155,12 +155,14 @@ export async function linkDaProposta(id: string) {
 }
 
 /** As horas da loja num dia, para mudar o levantamento. Só para a gerente. */
-export async function horasParaMudar(data: string, pedidoId: string) {
+export async function horasParaMudar(data: string, pedidoId: string, proposta = false) {
   const ctx = await contextoDoPainel();
   if (ctx?.papel !== "gerente") return { horas: [], produtosBloqueados: [] };
   const pedido = await pedidoDoPainel(pedidoId, ctx);
   if (!pedido.ok) return { horas: [], produtosBloqueados: [] };
-  return horasParaPedido(data, pedido.valor.linhas.map(l => l.produtoId), dados, ctx.agora);
+  const { entrega, levantamentoEm, linhas } = pedido.valor;
+  return horasParaPedido(data, linhas.map(l => l.produtoId), dados, ctx.agora,
+    entrega ? { inicio: levantamentoEm, ate: proposta ? null : entrega.ate } : undefined);
 }
 
 // ——— Produtos (#40) ———

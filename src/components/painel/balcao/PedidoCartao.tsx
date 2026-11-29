@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { confirmar, entregar } from "@/app/painel/acoes-balcao";
+import { cancelarPorFaltaDePagamento, confirmar, entregar, transferenciaRecebida } from "@/app/painel/acoes-balcao";
+import { cancelavelSemPagamento, podeMarcarTransferencia } from "@/lib/dados/regras";
+import { moradaNumaLinha, totalAPagarCent } from "@/lib/entregas";
 import { pagoOnline, type Pedido } from "@/lib/dados/tipos";
 import { caminhoDaFotoDoBolo } from "@/lib/bolo-personalizado";
 import { aFazer, balcaoPodeConfirmar, diaPorExtenso, faltaPagarCent, rotuloPagamento } from "@/lib/painel";
@@ -27,6 +29,7 @@ export function PedidoCartao({
   destaque = false,
   soLeitura = false,
   onEntregue,
+  onAlterarTransferencia,
   comecaAte,
   resposta,
 }: {
@@ -35,6 +38,7 @@ export function PedidoCartao({
   /** Sem «Entregue»: para comparar dois pedidos, não para os despachar. */
   soLeitura?: boolean;
   onEntregue?: (pedido: Pedido) => void;
+  onAlterarTransferencia?: (pedido: Pedido) => void;
   /** Num `por-confirmar`: quando a produção teria de começar (`organizarBalcao`). */
   comecaAte?: Date | null;
   /**
@@ -46,7 +50,8 @@ export function PedidoCartao({
   resposta?: "balcao" | "gerente";
 }) {
   const router = useRouter();
-  const { ocupado } = usePainel();
+  const { ocupado, atualizadoEm } = usePainel();
+  const [decisao, setDecisao] = useState<"receber" | "cancelar" | null>(null);
   const [confirmarFalta, setConfirmarFalta] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aEnviar, iniciar] = useTransition();
@@ -56,6 +61,34 @@ export function PedidoCartao({
   const falta = pagoOnline(pedido.modoPagamento) ? faltaPagarCent(pedido) : 0;
   const cancelado = pedido.estado === "cancelado";
   const aEspera = pedido.estado === "por-confirmar" || pedido.estado === "a-aguardar-aceite";
+
+  const entrega = pedido.entrega;
+  const transferenciaPendente = podeMarcarTransferencia(pedido);
+  const podeCancelarTransferencia = cancelavelSemPagamento(pedido, atualizadoEm) === "sim";
+  const totalTransferencia = totalAPagarCent(pedido);
+  const decidirTransferencia = (acao: (id: string) => ReturnType<typeof transferenciaRecebida>) =>
+    iniciar(async () => {
+      setErro(null);
+      const libertar = ocupado();
+      try {
+        const resultado = await acao(pedido.id);
+        if (resultado.ok) {
+          setDecisao(null);
+          onAlterarTransferencia?.(resultado.valor);
+          router.refresh();
+        } else {
+          setErro(MENSAGENS[resultado.erro]);
+          if (resultado.erro === "estado-mudou") {
+            setDecisao(null);
+            router.refresh();
+          }
+        }
+      } catch {
+        setErro("Sem ligação. Confirme o estado do pedido e tente outra vez.");
+      } finally {
+        libertar();
+      }
+    });
 
   const confirmarJa = () =>
     iniciar(async () => {
@@ -110,7 +143,7 @@ export function PedidoCartao({
         }`}
       >
         <span className={`titulo-display text-3xl tabular-nums ${cancelado ? "line-through" : ""}`}>
-          {horaDeLisboa(pedido.levantamentoEm)}
+          {horaDeLisboa(pedido.levantamentoEm)}{entrega?.ate && `–${horaDeLisboa(entrega.ate)}`}
         </span>
         <span className="select-all font-semibold tracking-wider">{pedido.referencia}</span>
       </header>
@@ -142,6 +175,16 @@ export function PedidoCartao({
             </>
           )}
         </p>
+
+        {entrega && (
+          <div className="mt-3 rounded-xl bg-tinta/5 px-3 py-2 text-sm">
+            <p className="font-semibold">Entrega ao domicílio</p>
+            <p className="wrap-break-word">{moradaNumaLinha(entrega)}</p>
+            <p className="text-tinta-suave">
+              {new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 }).format(entrega.distanciaM / 1000)} km da loja, em linha reta
+            </p>
+          </div>
+        )}
 
         <ul className={`mt-3 space-y-2 ${cancelado ? "line-through" : ""}`}>
           {pedido.linhas.map((linha, i) => (
@@ -184,6 +227,58 @@ export function PedidoCartao({
         <p className={`titulo-display mt-4 text-xl ${falta > 0 ? "text-tijolo" : ""} ${cancelado ? "line-through" : ""}`}>
           {rotuloPagamento(pedido)}
         </p>
+
+        {transferenciaPendente && (
+          <div className="mt-3 rounded-xl border border-tijolo/35 px-3 py-3 text-sm">
+            <p className="font-semibold text-tijolo">Transferência por receber</p>
+            {entrega?.transferenciaPrazo && (
+              <p>
+                Prazo {diaPorExtenso(entrega.transferenciaPrazo)}, às {horaDeLisboa(entrega.transferenciaPrazo)}.
+              </p>
+            )}
+            {!soLeitura && (
+              <div className="mt-3 space-y-3">
+                {decisao === null ? (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={aEnviar} onClick={() => setDecisao("receber")} className={BOTAO_SECUNDARIO}>
+                      Transferência recebida
+                    </button>
+                    {podeCancelarTransferencia && (
+                      <button type="button" disabled={aEnviar} onClick={() => setDecisao("cancelar")} className={BOTAO_SECUNDARIO}>
+                        Cancelar por falta de pagamento
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <p className="font-semibold">
+                      {decisao === "receber"
+                        ? `Confirma que recebeu ${totalTransferencia === null ? "a transferência" : formatarCent(totalTransferencia, "pt")}?`
+                        : "Confirma o cancelamento? O cliente recebe um email."}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={aEnviar || (decisao === "cancelar" && !podeCancelarTransferencia)}
+                        onClick={() => decidirTransferencia(decisao === "receber" ? transferenciaRecebida : cancelarPorFaltaDePagamento)}
+                        className={BOTAO_PRINCIPAL}
+                      >
+                        {decisao === "receber" ? "Sim, recebi" : "Sim, cancelar"}
+                      </button>
+                      <button type="button" disabled={aEnviar} onClick={() => setDecisao(null)} className={BOTAO_SECUNDARIO}>Voltar</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {entrega?.transferenciaRecebidaEm && (
+          <p className="mt-2 text-sm text-tinta-suave">
+            Registada {diaPorExtenso(entrega.transferenciaRecebidaEm)}, às {horaDeLisboa(entrega.transferenciaRecebidaEm)}
+            {entrega.transferenciaRecebidaPor === "gerente" ? ", pela gerência." : ", pelo balcão."}
+          </p>
+        )}
 
         {pedido.estado === "por-confirmar" && resposta && !soLeitura && (
           <Confirmar
@@ -273,8 +368,8 @@ function Confirmar({
     <div className="mt-4 rounded-xl border-2 border-tinta/15 p-4">
       {pedido.expiraEm && (
         <p className="text-sm">
-          Responder até <strong>{diaPorExtenso(pedido.expiraEm)}, {horaDeLisboa(pedido.expiraEm)}</strong>. Depois expira, e a vaga fica
-          livre.
+          Responder até <strong>{diaPorExtenso(pedido.expiraEm)}, {horaDeLisboa(pedido.expiraEm)}</strong>.
+          {pedido.entrega ? " Depois, o pedido expira." : " Depois, o pedido expira e a vaga fica livre."}
         </p>
       )}
       <p className="mt-1 text-sm text-tinta-suave">
@@ -286,6 +381,8 @@ function Confirmar({
         <button type="button" onClick={onConfirmar} disabled={aEnviar} className={`${BOTAO_PRINCIPAL} mt-3 min-h-[60px] w-full text-base`}>
           {aEnviar ? "A confirmar…" : "✓ Confirmar o pedido"}
         </button>
+      ) : pedido.entrega ? (
+        <p className="mt-3 font-semibold">A gerente envia o orçamento da entrega.</p>
       ) : (
         <p className="mt-3 font-semibold">Tem um artigo sem preço: a gerente responde a este pedido.</p>
       )}

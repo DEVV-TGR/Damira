@@ -515,6 +515,19 @@ do site oferece, e nada que a gerente não tenha escrito lá.
 
 ## Pedidos
 
+Numa entrega, **Responder** pede a taxa em euros (0 para entrega grátis) e,
+se a casa combinar um intervalo, a hora a que termina. A gerente vê no botão
+o total dos produtos com desconto mais a taxa. O orçamento segue para o
+cliente aceitar. A proposta e o reagendamento conferem a janela de entrega
+das 7h00 às 19h00, em Lisboa, sem consultar a ocupação das vagas de
+levantamento.
+
+O detalhe mostra a morada, a distância, a taxa, o total e a indicação
+«Transferência por receber», com o prazo. A gerente pode usar os mesmos botões
+de confirmação da transferência e de cancelamento por falta de pagamento que
+o balcão. O cancelamento geral da gerente continua disponível segundo as regras
+do pedido.
+
 - Lista com filtros: dia, estado, referência, nome. Paginada (ver `robustez.md`).
 - Detalhe do pedido, com tudo o que o balcão vê e mais o histórico (quando foi
   pago, impresso, entregue, cancelado, reembolsado).

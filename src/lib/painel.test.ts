@@ -306,6 +306,7 @@ describe("os pedidos pagos na loja, ao balcão (#125)", () => {
   it("o balcão confirma tal como está; uma linha sem preço é da gerente", () => {
     const espera = naLoja("espe", { estado: "por-confirmar" });
     expect(balcaoPodeConfirmar(espera)).toBe(true);
+    expect(balcaoPodeConfirmar({ ...espera, modoPagamento: "transferencia" })).toBe(false);
     expect(balcaoPodeConfirmar({ ...espera, linhas: [{ ...linha("bolo"), precoUnitarioCent: null, totalCent: null }] })).toBe(false);
     expect(balcaoPodeConfirmar(naLoja("conf"))).toBe(false);
   });
@@ -429,7 +430,13 @@ describe("o que o balcão mostra", () => {
     expect(rotuloPagamento({ ...base, entrega: entrega(null, null) }).replace(/\s/g, " ")).toBe(
       "POR TRANSFERÊNCIA · 129,00 € · ENTREGA POR ORÇAMENTAR",
     );
-    expect(rotuloPagamento({ ...base, entrega: entrega(500, null) }).replace(/\s/g, " ")).toBe("POR TRANSFERÊNCIA · 129,00 €");
+    /* Com o orçamento feito, o montante é o que se transfere: os produtos mais a entrega. */
+    expect(rotuloPagamento({ ...base, entrega: entrega(500, null) }).replace(/\s/g, " ")).toBe(
+      "POR TRANSFERÊNCIA · 134,00 € · ENTREGA DE 5,00 € INCLUÍDA",
+    );
+    expect(rotuloPagamento({ ...base, entrega: entrega(0, null) }).replace(/\s/g, " ")).toBe(
+      "POR TRANSFERÊNCIA · 129,00 € · ENTREGA GRÁTIS",
+    );
     expect(rotuloPagamento({ ...base, entrega: entrega(500, new Date()) })).toBe("PAGO POR TRANSFERÊNCIA");
   });
 

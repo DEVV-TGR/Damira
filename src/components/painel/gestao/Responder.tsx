@@ -6,6 +6,7 @@ import { horasParaMudar, linkDaProposta, responder } from "@/app/painel/acoes-ge
 import { podeCancelar } from "@/lib/dados/regras";
 import type { Pedido } from "@/lib/dados/tipos";
 import { aplicarDesconto } from "@/lib/desconto";
+import { fimDoIntervaloDeEntrega, HORARIO_ENTREGA, naHoraDeEntrega, naJanelaDeEntrega, totalAPagarCent } from "@/lib/entregas";
 import { diaDeLisboa, diaPorExtenso, eRecusa, paraCent } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
@@ -41,11 +42,14 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   const [horas, setHoras] = useState<{ inicio: string; hora: string; livre: boolean }[] | null>(null);
   const [hora, setHora] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const entrega = pedido.entrega;
+  const [taxa, setTaxa] = useState(() => entrega?.custoCent == null ? "" : formatarCent(entrega.custoCent, "pt"));
+  const [fim, setFim] = useState(() => entrega?.ate ? horaDeLisboa(entrega.ate) : "");
 
   useEffect(() => {
     if (!mudarHora) return;
     let vivo = true;
-    void horasParaMudar(dia, pedido.id).then((h) => {
+    void horasParaMudar(dia, pedido.id, true).then((h) => {
       if (vivo) {
         setHoras(h.horas);
         setBloqueados(h.produtosBloqueados);
@@ -88,9 +92,21 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   }, 0);
   /* Com o desconto com que o pedido nasceu, como o servidor o vai gravar (`planearResposta`): o
      valor do botão é o que o cliente paga. */
-  const totalNovo = aplicarDesconto(subtotalNovo, pedido.descontoPercentagem).totalCent;
+  const totalProdutos = aplicarDesconto(subtotalNovo, pedido.descontoPercentagem).totalCent;
   const novaHora = mudarHora && hora !== null ? hora : null;
-  const propoe = fixados.length > 0 || novaHora !== null;
+  const inicio = novaHora ? new Date(novaHora) : pedido.levantamentoEm;
+  const taxaCent = paraCent(taxa);
+  const taxaValida = taxaCent !== null && taxaCent <= 10_000;
+  const ate = fim && naHoraDeEntrega(fim) ? fimDoIntervaloDeEntrega(inicio, fim) : null;
+  const horarioValido = (!fim || ate !== null) && naJanelaDeEntrega(inicio, ate);
+  const novoOrcamento = entrega !== null && (
+    taxaCent !== entrega.custoCent || (ate?.getTime() ?? null) !== (entrega.ate?.getTime() ?? null)
+  );
+  const propoe = fixados.length > 0 || novaHora !== null || novoOrcamento;
+  const totalNovo = totalAPagarCent({
+    totalCent: totalProdutos,
+    entrega: entrega && { custoCent: taxaValida ? taxaCent : null },
+  });
 
   const enviar = () =>
     iniciar(async () => {
@@ -98,6 +114,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
       const resultado = await responder(pedido.id, {
         precos: fixados.map(({ posicao, cent }) => ({ posicao, precoUnitarioCent: cent! })),
         levantamentoEm: novaHora,
+        entrega: entrega && taxaCent !== null ? { custoCent: taxaCent, ate: ate?.toISOString() ?? null } : null,
       });
       if (!resultado.ok) {
         setErro(MENSAGENS[resultado.erro]);
@@ -109,24 +126,27 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
       router.refresh();
     });
 
-  const bloqueado = aEnviar || mal.length > 0 || faltam.length > 0 || (aguarda && !propoe) || (mudarHora && hora === null);
+  const bloqueado = aEnviar || mal.length > 0 || faltam.length > 0 ||
+    (aguarda && !propoe) || (mudarHora && hora === null) || (entrega !== null && (!taxaValida || !horarioValido));
   /* À espera do cliente, sem nada mudado, não há o que enviar: o botão diz o que falta, em vez de
      um «Confirmar» que não se pode carregar. */
   const rotulo = aEnviar
     ? "A enviar…"
-    : propoe
+    : entrega && !taxaValida
+      ? "Indique a taxa de entrega"
+      : propoe && totalNovo !== null
       ? `${aguarda ? "Rever a proposta" : "Enviar a proposta"} · ${formatarCent(totalNovo, "pt")}${pedido.descontoPercentagem > 0 ? ` (com ${pedido.descontoPercentagem}% de desconto)` : ""}`
       : aguarda
-        ? "Mude o preço ou a hora para rever"
-        : "Confirmar o pedido";
+        ? (entrega ? "Altere a taxa, o preço ou o horário para rever" : "Mude o preço ou a hora para rever")
+        : entrega ? "Enviar a proposta" : "Confirmar o pedido";
 
   if (expirou) {
     return (
       <div className="rounded-2xl border border-tinta/15 bg-papel-fundo p-5">
         <h3 className="titulo-display text-xl">A proposta expirou</h3>
         <p className="mt-1 text-sm text-tinta-suave">
-          O cliente não respondeu até {diaPorExtenso(pedido.expiraEm!)}, {horaDeLisboa(pedido.expiraEm!)}. O pedido não segue, a vaga
-          fica livre, e o cliente recebe o email a dizê-lo.
+          O cliente não respondeu até {diaPorExtenso(pedido.expiraEm!)}, {horaDeLisboa(pedido.expiraEm!)}.
+          {entrega ? " O pedido não segue e o cliente recebe um email." : " A vaga fica livre e o cliente recebe um email."}
         </p>
       </div>
     );
@@ -138,7 +158,9 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
       <p className="mt-1 text-sm text-tinta-suave">
         {aguarda
           ? "Já fez uma proposta. Pode revê-la: o cliente recebe a nova, e o link antigo deixa de servir."
-          : "Sem nada novo, confirma. Com um preço ou outra hora, o cliente recebe uma proposta e tem de a aceitar."}
+          : entrega
+            ? "Indique a taxa de entrega. O cliente recebe o orçamento para aceitar e pagar por transferência."
+            : "Sem nada novo, confirma. Com um preço ou outra hora, o cliente recebe uma proposta e tem de a aceitar."}
       </p>
 
       {editaveis.length > 0 && (
@@ -217,6 +239,42 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
         )}
       </div>
 
+      {entrega && (
+        <fieldset className="mt-4 space-y-3 rounded-xl border border-tinta/15 bg-papel p-4">
+          <legend className="px-1 text-sm font-semibold">Orçamento da entrega</legend>
+          <p className="text-sm text-tinta-suave">
+            {diaPorExtenso(inicio)}, às {horaDeLisboa(inicio)}. Entregas das 7h00 às 19h00.
+          </p>
+          <label className="block text-sm font-semibold">
+            Taxa de entrega (€)
+            <input
+              inputMode="decimal"
+              value={taxa}
+              onChange={(e) => setTaxa(e.target.value)}
+              placeholder="0,00"
+              aria-invalid={taxa !== "" && !taxaValida}
+              className="mt-1 block w-full rounded-xl border border-tinta/20 bg-papel px-3 py-3 tabular-nums"
+            />
+          </label>
+          {taxa !== "" && !taxaValida && <p className="text-sm text-tijolo">Indique um valor de 0 a 100 €.</p>}
+          <label className="block text-sm font-semibold">
+            Fim do intervalo (opcional)
+            <input
+              type="time"
+              min={HORARIO_ENTREGA.abre}
+              max={HORARIO_ENTREGA.fecha}
+              value={fim}
+              onChange={(e) => setFim(e.target.value)}
+              aria-invalid={fim !== "" && !horarioValido}
+              className="mt-1 block w-full rounded-xl border border-tinta/20 bg-papel px-3 py-3"
+            />
+          </label>
+          {!horarioValido && (
+            <p className="text-sm text-tijolo">Escolha a hora de entrega entre as 7h00 e as 19h00. O fim tem de ser depois do início, até às 19h00.</p>
+          )}
+        </fieldset>
+      )}
+
       {faltam.length > 0 && (
         <p className="mt-3 text-sm text-tinta-suave">Falta o preço de {faltam.map((f) => f.linha.nome).join(", ")}.</p>
       )}
@@ -242,8 +300,8 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
 
       {aguarda && pedido.expiraEm && (
         <p className="mt-3 text-sm">
-          O cliente tem até <strong>{diaPorExtenso(pedido.expiraEm)}, {horaDeLisboa(pedido.expiraEm)}</strong> para aceitar. Depois, a
-          proposta expira e a vaga fica livre.
+          O cliente tem até <strong>{diaPorExtenso(pedido.expiraEm)}, {horaDeLisboa(pedido.expiraEm)}</strong> para aceitar.
+          {entrega ? " Depois, a proposta expira." : " Depois, a proposta expira e a vaga fica livre."}
         </p>
       )}
       {aguarda && link && (

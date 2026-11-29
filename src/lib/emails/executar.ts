@@ -8,6 +8,7 @@ import { anteriorAoEmissor, CORTE_DA_FILA, dadosDoEmail, foraDaJanelaDeIdempoten
 import { escreverEmail } from "./modelos";
 import { enviarPeloResend } from "./resend";
 import { NOME_REMETENTE } from "./textos";
+import { lerContaDaTransferencia } from "./transferencia";
 import { MODELOS_EMAIL, type DadosCasa, type ModeloEmail } from "./tipos";
 
 export type ResumoEmissor = { enviados: number; falhados: number; saltados: number; bloqueado?: string; adiados?: number };
@@ -57,6 +58,9 @@ export async function executarEmissor(
     }
     const remetente = ambiente.EMAIL_REMETENTE?.trim() || REMETENTE_PEDIDOS;
     if (!z.email().safeParse(remetente).success) return { ...resumo, bloqueado: "sem-remetente" };
+    /* A conta das entregas, das variáveis de ambiente; `null` sem elas ou com um IBAN que não
+       confere, e o T07 falha (`dados-do-modelo`). Os outros emails não precisam dela. */
+    const conta = lerContaDaTransferencia(ambiente);
     const linhas = await fonte.emailsPendentes({ agora, limite: Math.max(1, Math.min(10, Math.trunc(limite) || 10)) });
     for (const [indice, linha] of linhas.entries()) {
       // Deixa margem para o último timeout e as escritas num chamador de 60 s.
@@ -84,7 +88,7 @@ export async function executarEmissor(
         let email: ReturnType<typeof escreverEmail>;
         try {
           if (!MODELOS_EMAIL.includes(linha.modelo as ModeloEmail)) throw new Error("modelo");
-          const dados = dadosDoEmail(pedido, linha, { agora: instanteAtual(), modoDeTeste: emModoDeTeste(ambiente), linkDaProposta });
+          const dados = dadosDoEmail(pedido, linha, { agora: instanteAtual(), modoDeTeste: emModoDeTeste(ambiente), linkDaProposta, conta });
           if ("saltar" in dados) {
             await fonte.registarFalhaEmail(reserva, `saltado: ${dados.saltar}`, true);
             resumo.saltados++; continue;
