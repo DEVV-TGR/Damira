@@ -170,6 +170,23 @@ describe("criar uma entrega", () => {
     expect(await db.select().from(pedidos)).toHaveLength(0);
   });
 
+  it("só dentro do horário das entregas (7h00–19h00): às 19h30 levanta-se, mas não se entrega", async () => {
+    const { fonte, db } = await montar();
+    const as = (hora: number, minutos: number) => new TZDate(2026, 9, 7, hora, minutos, "Europe/Lisbon").toISOString();
+    const mapa = mapaA(1000);
+    /* A loja está aberta às 19h30: a mesma hora serve para levantar. */
+    expect((await fonte.criarPedido(entrada({ entrega: null, levantamentoEm: as(19, 30) }), contexto())).ok).toBe(true);
+    expect(await fonte.criarPedido(entrada({ levantamentoEm: as(19, 30) }), contexto(mapa))).toEqual({
+      ok: false,
+      erro: "entrega-fora-de-horas",
+    });
+    /* Recusa-se antes do mapa: a morada não sai para um serviço de fora sem precisar. */
+    expect(mapa).not.toHaveBeenCalled();
+    /* As 19h00 contam. */
+    expect((await fonte.criarPedido(entrada({ levantamentoEm: as(19, 0) }), contexto(mapa))).ok).toBe(true);
+    expect(await db.select().from(pedidos)).toHaveLength(2);
+  });
+
   it("um cesto recusado não chega a ir ao mapa", async () => {
     const { fonte } = await montar();
     const mapa = mapaA(1000);

@@ -476,7 +476,7 @@ export const EsquemaCliente = z
 
 /**
  * A morada de uma entrega, como o browser a manda (#186). Os limites são os do
- * formulário (`LIMITES_MORADA`, em `src/lib/zona-entrega.ts`, que tem um teste a
+ * formulário (`LIMITES_MORADA`, em `src/lib/entregas.ts`, que tem um teste a
  * conferir que batem). ⚠️ **Só a morada**: a distância e o veredicto da zona
  * calcula-os o servidor, e um campo para eles aqui era deixar o cliente declarar a
  * própria morada dentro do raio.
@@ -887,7 +887,9 @@ export type ErroCriarPedido =
   | "entrega-indisponivel"
   | "entrega-fora"
   | "entrega-inconclusiva"
-  | "entrega-falha-servico";
+  | "entrega-falha-servico"
+  /** A hora pedida de uma entrega fora do horário das entregas (`HORARIO_ENTREGA`, em `src/lib/entregas.ts`). */
+  | "entrega-fora-de-horas";
 
 export type ResultadoCriarPedido =
   | { ok: true; pedido: Pedido }

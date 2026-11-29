@@ -415,9 +415,34 @@ O pedido guarda:
 A hora do pedido (`levantamentoEm`) é, numa entrega, **a hora combinada para
 entregar, ou o início do intervalo**, se o orçamento propuser um intervalo; o
 fim do intervalo guarda-se ao lado. A que o cliente escolhe na página é
-pretendida: quem a fixa é o orçamento (§3). As regras do custo e do horário
-estão em «Em aberto» (n.º 8): até a casa as dar, a página recolhe a morada e o
-dia/hora pretendidos, e diz que a casa responde com um orçamento.
+pretendida: quem a fixa é o orçamento (§3).
+
+**O que a casa decidiu** (a Andreia, 29/11):
+
+- **A zona:** os 6 km da porta da loja (ver «A zona», abaixo), com a Maia no
+  limite como está — o raio decide.
+- **O custo:** não vai para o site. A gerente põe a taxa em cada orçamento (é o
+  `entrega.custoCent` da resposta).
+- **Quando:** **todos os dias, das 7h00 às 19h00** (`HORARIO_ENTREGA`, em
+  `src/lib/entregas.ts`). As 19h00 contam.
+- **Quantas:** não há máximo por dia. A casa aceita os pedidos de entrega e gere-os
+  consoante a disponibilidade, ao orçamentar.
+- **Quem entrega:** alguém da equipa — mesmo que seja subcontratado, conta como a
+  equipa da Damira.
+- **O prazo da transferência:** 24 horas depois do aceite (ver «O aceite»).
+
+**No checkout** (#186, parte 6, 29/11), com as entregas ligadas e a base de dados,
+a página começa por «Como quer receber a encomenda?»: «Levanto na loja» ou
+«Entrega ao domicílio». A entrega abre a morada (rua, número e andar — opcional —,
+código postal, localidade), e o calendário passa a oferecer **as horas dele que
+cabem no horário das entregas**, todas livres e sem as cores da procura (uma
+entrega não ocupa vaga de levantamento), e diz que a hora é a pretendida e se
+confirma no orçamento. ⚠️ **O servidor confere o mesmo horário** ao criar o
+pedido (`entrega-fora-de-horas`, antes de ir ao mapa): uma vaga das 19h30 serve
+para levantar e não para entregar. Os veredictos da zona aparecem ao pé da
+morada, e o resto do formulário fica como estava: escolher «Levanto na loja» e
+voltar a enviar não perde o cesto nem os dados. O campo `entrega` só vai no envio
+com a entrega escolhida.
 
 **Como nasce** (#186, etapa 3, 29/11). O browser manda a morada e a hora
 pretendida; **a distância mede-a o servidor** (`medirEntrega`, em `regras.ts`),
@@ -431,12 +456,12 @@ metro (a comparação com o raio faz-se antes, sem arredondar). Os emails de
 criação são os de sempre (`criado-por-confirmar-cliente` e `criado-loja`), e o
 texto de entrega escolhe-o o modelo pela morada do pedido (#185).
 
-⚠️ **Uma entrega não ocupa uma vaga de levantamento** (proposta nossa, 29/11,
-n.º 8): não a reserva ao nascer, não é recusada por uma vaga cheia, e expirar,
+⚠️ **Uma entrega não ocupa uma vaga de levantamento** (proposta nossa, e a
+Andreia confirmou a 29/11 que não há máximo de entregas): não a reserva ao nascer, não é recusada por uma vaga cheia, e expirar,
 recusar ou cancelar não lhe desconta nada — descontar tirava a vaga de outro
 pedido à mesma hora. A cozinha e a antecedência conferem-se como num
 levantamento. Uma loja cheia às 10h00 não diz nada sobre levar um bolo a casa às
-10h00; quantas entregas cabem num dia é a casa que diz.
+10h00; quantas entregas cabem num dia gere-o a casa, ao orçamentar.
 
 ⚠️ **Está desligada** (`ENTREGAS_ATIVAS = false`, em `src/lib/zona-entrega.ts`):
 a ação recusa qualquer pedido com o campo `entrega` (`entrega-indisponivel`), e
@@ -466,8 +491,8 @@ e taxa), a referência e o prazo. O emissor escreve-os com o pedido como está: 
 manda o T07 se a transferência já foi marcada (`transferencia-ja-recebida`) ou se o
 pedido já não está aceite (`transferencia-fechada`), nem o T08 a uma entrega que já
 não está por entregar. A recusa e a expiração às 24 h são as de
-sempre, sem descontar vaga. ⚠️ As 24 h são uma proposta nossa (o cenário 14):
-ver «Em aberto», n.º 8.
+sempre, sem descontar vaga. As 24 h eram uma proposta nossa (o cenário 14), e a
+Andreia confirmou-as a 29/11.
 
 **A zona: até 6 km da porta da loja, em linha reta, inclusivo** (a Andreia, 26/11
 e 29/11). Decide-a o servidor antes de criar o pedido (`src/lib/zona-entrega.ts`),
@@ -980,33 +1005,16 @@ regra que depende de um destes pontos remete para ele.
    levantamento e a equipa só o regista no painel a 23 h. *Proposta nossa:* a
    equipa regista a hora em que o cliente contactou, e é essa que conta para as
    24 h. *Decide:* Gonçalo.
-8. **A entrega, nos pormenores que a política não dá** (para a Andreia):
-   - **Até onde?** Uma lista de códigos postais ou de localidades, ou «a
-     combinar» em cada pedido.
-   - **Quanto custa?** Um valor fixo, um por zona, ou combinado em cada pedido.
-     E se há um valor mínimo de encomenda para entregar.
-   - **Quando, e quem entrega?** Os dias e as horas em que a casa entrega, e
-     quem a faz.
-   - **Que capacidade se reserva?** Distinguir a hora de produção da hora de
-     entrega, definir a vaga reservada enquanto se espera e revalidá-la ao
-     aceitar. As regras de horário de loja e reagendamento acima aplicam-se a
-     levantamentos; não autorizam, por si, entregas nesse horário. Esta parte
-     do contrato tem de ficar fechada antes de ativar pedidos de entrega.
-     *Proposta nossa (29/11, etapa 3):* enquanto espera, uma entrega **não
-     reserva vaga nenhuma** — nem de levantamento, nem de entrega —, e confere só
-     a cozinha e a antecedência (ver «Entrega ao domicílio» › Como nasce). **Ao
-     aceitar também não reserva** (etapa 4): quantas entregas cabem num dia é a
-     gerente que o sabe, quando escolhe a hora no orçamento, até a Andreia dizer
-     quantas são. *Decide:* Andreia, com o Gonçalo.
-   - **Até quando se transfere?** *Proposta nossa (29/11, etapa 4):* 24 horas
-     depois do aceite, e nunca depois da hora da entrega
-     (`PRAZO_DA_TRANSFERENCIA_MS`). Passado o prazo nada acontece sozinho: a casa
-     pode cancelar por falta de pagamento. *Decide:* Andreia.
+8. **A entrega: um valor mínimo de encomenda para entregar?** A política não o
+   diz, e a Andreia não o pôs nas respostas de 29/11. *Proposta nossa:* nenhum —
+   a gerente vê o cesto antes de orçamentar, e pode recusar. *Decide:* Andreia.
 
    Já respondidas e retiradas: como se paga uma entrega (por transferência,
    depois do orçamento, §3), quem confirma (decidido a 11/11), quando é preciso
    o aceite do cliente (decidido a 11/11; ver «O aceite do cliente») e se há
-   sinal para quem não aparece (não há, §2).
+   sinal para quem não aparece (não há, §2). E, a 29/11, a zona, o custo, os
+   dias e as horas, quantas por dia, quem entrega e o prazo da transferência
+   (ver «Entrega ao domicílio» › O que a casa decidiu).
 
 9. **Propor uma alteração a um pedido já confirmado.** O cliente tem de aceitar
    qualquer preço ou hora que ainda não viu. O fluxo acima só regista uma hora

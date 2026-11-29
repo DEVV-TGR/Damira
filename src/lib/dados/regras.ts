@@ -5,6 +5,7 @@ import { FUSO, validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
+import { naHoraDeEntrega } from "@/lib/entregas";
 import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
 import type {
   ConfiguracaoDaCasa,
@@ -460,8 +461,8 @@ export const PRAZO_DO_ACEITE_MS = 24 * 3_600_000;
  * O prazo do cliente para transferir o dinheiro de uma entrega: 24 horas **depois de aceitar**, e
  * nunca depois da hora da entrega (#186, etapa 4). Conta-se do aceite, e não da proposta: um
  * prazo fixado ao propor podia já ter passado quando o cliente aceitasse, e o email com o IBAN
- * dizia «até ontem». As 24 h são as do cenário 14 do `fluxo-do-pedido.md`; ⚠️ **a Andreia ainda
- * não as confirmou** (`pedidos.md` › Em aberto, 8). Mudar é mudar este número.
+ * dizia «até ontem». As 24 h são as do cenário 14 do `fluxo-do-pedido.md`, e a Andreia confirmou-as
+ * a 29/11. Mudar é mudar este número.
  *
  * Passado o prazo, nada acontece sozinho: a casa **pode** cancelar por falta de pagamento.
  */
@@ -581,11 +582,17 @@ export async function conferirPedido(
     /* ⚠️ **Uma entrega não ocupa uma vaga de levantamento** (#186): a hora dela é a
        pretendida, e quem a fixa é o orçamento. Confere-se a cozinha e a antecedência,
        que valem para entregar como para levantar, mas não a vaga — uma loja cheia às
-       10h00 não diz nada sobre levar um bolo a casa às 10h00. A capacidade das
-       entregas está por fechar com a casa (`pedidos.md` › Em aberto, 8). */
+       10h00 não diz nada sobre levar um bolo a casa às 10h00. E não há um máximo de
+       entregas por dia: a casa gere-as ao orçamentar (a Andreia, 29/11). */
     dados.entrega ? [] : await ocupacaoDaVaga(levantamentoEm),
   );
   if (!validacao.ok) return { ok: false, erro: validacao.motivo };
+  /* A hora de uma entrega cabe também no horário das entregas (7h00–19h00, a Andreia a 29/11),
+     que não é o da loja: uma vaga das 19h30 serve para levantar e não para levar a casa. É a
+     hora pretendida, mas o calendário só a oferece dentro dele, e o servidor confere outra vez. */
+  if (dados.entrega && !naHoraDeEntrega(format(levantamentoEm, "HH:mm", { in: tz(FUSO) }))) {
+    return { ok: false, erro: "entrega-fora-de-horas" };
+  }
 
   return {
     ok: true,

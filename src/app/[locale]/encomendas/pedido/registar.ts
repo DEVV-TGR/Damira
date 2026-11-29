@@ -7,6 +7,7 @@ import { MODO_CONTA } from "@/lib/conta";
 import { enviarDepois } from "@/lib/emails/depois";
 import { avisarQuePedidosMudaram } from "@/lib/painel-versao";
 import { esquemaCompra, quandoVoltaALoja } from "@/lib/pedidos";
+import { horarioEntregaEmTexto } from "@/lib/entregas";
 import { ENTREGAS_ATIVAS, lerMorada, type MoradaEntrega } from "@/lib/zona-entrega";
 import type { ErroCriarPedido } from "@/lib/dados/tipos";
 import type { Resultado } from "./acoes";
@@ -14,7 +15,12 @@ import type { Resultado } from "./acoes";
 /** A fonte decide preços, disponibilidade e repetições; esta ação traduz o formulário. */
 export async function registarCompra(dados: FormData): Promise<Resultado> {
   const t = await getTranslations("encomendas.formulario");
-  const erro = (campo: string, chave: string): Resultado => ({ estado: "erro", campos: { [campo]: t(`erros.${chave}`) } });
+  const locale = await getLocale();
+  const erro = (campo: string, chave: string): Resultado => ({
+    estado: "erro",
+    /* Só o horário das entregas leva valores; os outros textos ignoram-nos. */
+    campos: { [campo]: t(`erros.${chave}`, horarioEntregaEmTexto(locale)) },
+  });
   try {
     /* A entrega primeiro (#186): com ela desligada, nem se olha para o resto. Basta o campo
        vir, seja com que valor for — um pedido de entrega nunca pode cair num levantamento. */
@@ -76,7 +82,7 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
     if (!criacao.ok) {
       if (criacao.erro === "recusado") return { estado: "enviado" };
       if (criacao.erro === "loja-em-pausa") {
-        const quando = quandoVoltaALoja((await definicoesLoja()).pausaAte, agora, await getLocale());
+        const quando = quandoVoltaALoja((await definicoesLoja()).pausaAte, agora, locale);
         return { estado: "erro", campos: { geral: quando ? t("erros.loja-em-pausa", { quando }) : t("erros.pedido-indisponivel") } };
       }
       const erros: Record<Exclude<ErroCriarPedido, "recusado" | "loja-em-pausa">, [string, string]> = {
@@ -92,6 +98,8 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
         "entrega-fora": ["entrega", "entrega-fora"],
         "entrega-inconclusiva": ["entrega", "entrega-inconclusiva"],
         "entrega-falha-servico": ["entrega", "entrega-falha-servico"],
+        /* A hora vai para o calendário, onde se escolhe outra: a morada estava certa. */
+        "entrega-fora-de-horas": ["data", "entrega-fora-de-horas"],
       };
       return erro(...erros[criacao.erro]);
     }

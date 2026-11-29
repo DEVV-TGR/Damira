@@ -283,16 +283,19 @@ aceite que conta o prazo da transferência (etapa 4, a fronteira) estão no cód
 **atrás de `ENTREGAS_ATIVAS = false`**. A transferência recebida, o cancelamento
 por falta de pagamento e o «entregue» de uma entrega também (etapa 4b), e os
 emails (parte 5): o T05, o T07 com o IBAN e o T08 com os textos do PDF, e os
-nossos para o resto (`src/lib/emails/textos-entrega.ts`). Falta a interface. O
-`pedidos.md` tem as regras (› Entrega ao domicílio), e o n.º 8 do «Em aberto»
-(custo, quem entrega, capacidade) ainda espera pela Andreia. O diagrama de baixo
-é o percurso completo, e ainda está todo por ligar.
+nossos para o resto (`src/lib/emails/textos-entrega.ts`). E o checkout (parte 6):
+«Levanto na loja» ou «Entrega ao domicílio», a morada, e o calendário com as
+horas das entregas. Falta a página do orçamento e o painel. O `pedidos.md` tem as
+regras (› Entrega ao domicílio), com o que a Andreia decidiu a 29/11 (a zona, o
+custo em cada orçamento, todos os dias das 7h00 às 19h00, sem máximo por dia,
+quem entrega, as 24 h). O diagrama de baixo é o percurso completo, e ainda está
+todo por ligar.
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}}}%%
 flowchart TB
     subgraph CLI["Cliente"]
-        A1["Compra com «entrega ao domicílio» + morada ❌"]
+        A1["Compra com «entrega ao domicílio» + morada<br/>🟡 checkout ✅, desligado"]
         A2["Recebe T05 «proposta — entrega»<br/>produtos + taxa de entrega + data/hora + morada ✅ modelo"]
         A3["Página da proposta: Aceitar / Recusar<br/>(a de C3, com a entrega) ❌"]
         A4["Recebe T07 «aguarda pagamento»<br/>Beneficiário · IBAN · Montante · Referência · prazo de 24 h ✅ modelo"]
@@ -302,7 +305,7 @@ flowchart TB
         A1 --> A2 --> A3 --> A4 --> A5
     end
     subgraph LOJ["Loja"]
-        B1["Pedido de entrega sempre em análise<br/>(a casa tem de dar a taxa e a hora) ❌"]
+        B1["Pedido de entrega sempre em análise<br/>(a casa tem de dar a taxa e a hora) 🟡 fonte ✅"]
         B2["Gerente propõe: preço, taxa, data/hora ❌"]
         B3["Pedido «aguarda transferência» ❌<br/>prazo de 24 h após o aceite"]
         B4["Confere o banco → «Transferência recebida»<br/>quem e quando 🟡 fonte ✅, botão ❌"]
@@ -535,12 +538,13 @@ balcão confirma tal como está. O «transferência recebida» fica com as entre
 
 Pedido para 29/11. ⚠️ Ver «Riscos», no fim.
 
-**Para a Andreia, antes de tudo:**
-- as zonas e o custo da entrega;
-- as horas de entrega;
-- quantas entregas por dia;
-- quem entrega;
-- o IBAN e o beneficiário.
+**Para a Andreia, antes de tudo** (respondido a 29/11):
+- as zonas e o custo da entrega — os 6 km, com a Maia no limite como está; o
+  custo vai em cada orçamento;
+- as horas de entrega — todos os dias, das 7h00 às 19h00;
+- quantas entregas por dia — sem máximo: a casa gere ao orçamentar;
+- quem entrega — alguém da equipa (mesmo subcontratado);
+- o IBAN e o beneficiário — «Confeitaria Damira»; o IBAN vai só para a Vercel.
 
 **29/11:** o raio é de 6 km (a Andreia: «inclui Maia, Valongo e Rio Tinto»), a frase
 do checkout é a do #185, e o NIB chegou. O esquema é a migração `0017`
