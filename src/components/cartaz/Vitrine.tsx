@@ -1,6 +1,5 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { GaleriaNatal } from "./GaleriaNatal";
 import { VitrineGrelha } from "./VitrineGrelha";
 
 const FOTOS = [
@@ -39,7 +38,9 @@ export function Natal({ idDaFamilia }: { idDaFamilia: string | null }) {
         <h2 id="natal" className="cap__titulo">{t("titulo")}</h2>
         <p className="cap__texto">{t("texto")}</p>
       </div>
-      <GaleriaNatal
+      <VitrineGrelha
+        id="natal-grelha"
+        titulo={t("titulo")}
         fotos={FOTOS_NATAL.map((foto) => ({
           src: `/vitrine/${foto.ficheiro}.webp`,
           alt: legendas(foto.chave),
@@ -84,6 +85,7 @@ export function Vitrine() {
           as restantes aparecem depois de «Ver mais». */}
       <VitrineGrelha
         id="vitrine-grelha"
+        titulo={t("titulo")}
         fotos={FOTOS.map((foto) => ({
           src: `/${foto.pasta ?? "vitrine"}/${foto.ficheiro}.webp`,
           alt: t(`legendas.${foto.chave}`),

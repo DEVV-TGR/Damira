@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { horasParaMudar, linkDaProposta, responder } from "@/app/painel/acoes-gestao";
+import { podeCancelar } from "@/lib/dados/regras";
 import type { Pedido } from "@/lib/dados/tipos";
 import { aplicarDesconto } from "@/lib/desconto";
-import { diaDeLisboa, diaPorExtenso, paraCent } from "@/lib/painel";
+import { diaDeLisboa, diaPorExtenso, eRecusa, paraCent } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
+import { Cancelar } from "./Decisoes";
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, MENSAGENS } from "../balcao/comum";
 
 /**
@@ -58,7 +60,9 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   const aguarda = pedido.estado === "a-aguardar-aceite";
   /* O prazo do cliente passou, mesmo que a limpeza ainda não o tenha gravado: o cliente já vê
      «Esta proposta expirou», e o painel diz o mesmo em vez de «à espera do cliente». */
+  const [aRecusar, setARecusar] = useState(false);
   const [abertoEm] = useState(() => Date.now());
+  const podeRecusar = podeCancelar(pedido, new Date(abertoEm)) && eRecusa(pedido, "gerente");
   const expirou = aguarda && pedido.expiraEm !== null && pedido.expiraEm.getTime() <= abertoEm;
   useEffect(() => {
     /* Fora da espera o link não aparece: o `aguarda && link` do fim já o esconde. */
@@ -218,11 +222,22 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
       )}
       {mal.length > 0 && <p className="mt-3 text-sm font-semibold text-tijolo">Escreva o preço como 45 ou 45,50.</p>}
 
-      <div className="mt-4">
-        <button type="button" disabled={bloqueado} onClick={enviar} className={BOTAO_PRINCIPAL}>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" disabled={bloqueado || aRecusar} onClick={enviar} className={BOTAO_PRINCIPAL}>
           {rotulo}
         </button>
+        {podeRecusar && !aRecusar && (
+          <button type="button" disabled={aEnviar} onClick={() => setARecusar(true)} className={BOTAO_SECUNDARIO}>
+            Recusar
+          </button>
+        )}
       </div>
+      {podeRecusar && aRecusar && (
+        <Cancelar pedido={pedido} recusar onFechar={() => setARecusar(false)} onFeito={(atualizado) => {
+          setARecusar(false);
+          onFeito?.(atualizado);
+        }} />
+      )}
       {erro && <p className="mt-2 font-semibold text-tijolo">{erro}</p>}
 
       {aguarda && pedido.expiraEm && (

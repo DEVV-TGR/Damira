@@ -14,9 +14,8 @@ import type { ErroEntrada } from "@/lib/sessao-painel/tipos";
  * entra é o servidor (`src/lib/sessao-painel/`); isto só recolhe o que se
  * escreve e mostra a resposta.
  *
- * ⚠️ Ao entrar, volta a `/painel` limpo, e não só `refresh()`: a entrada da
- * gerente abre-se em `/painel?entrar=gerente`, e com o endereço a ficar assim
- * a página voltava a mostrar a entrada logo que a gerente saísse.
+ * Ao entrar, tira-se `entrar=gerente` do endereço. O pedido que veio do email
+ * segue para o detalhe, já com sessão.
  */
 
 const MENSAGENS: Record<ErroEntrada, string> = {
@@ -34,9 +33,10 @@ type Props = {
   lembrarPorDefeito: boolean;
   /** Há uma sessão de balcão por baixo: dá para voltar sem entrar como gerente. */
   podeVoltar: boolean;
+  destino: string;
 };
 
-export function EntradaPainel({ inicial, lembrarPorDefeito, podeVoltar }: Props) {
+export function EntradaPainel({ inicial, lembrarPorDefeito, podeVoltar, destino }: Props) {
   const [modo, setModo] = useState(inicial);
 
   return (
@@ -61,10 +61,10 @@ export function EntradaPainel({ inicial, lembrarPorDefeito, podeVoltar }: Props)
         ))}
       </div>
 
-      {modo === "equipa" ? <EntradaPin /> : <EntradaGerente lembrarPorDefeito={lembrarPorDefeito} />}
+      {modo === "equipa" ? <EntradaPin destino={destino} /> : <EntradaGerente lembrarPorDefeito={lembrarPorDefeito} destino={destino} />}
 
       {podeVoltar && (
-        <Link href="/painel" className="mt-10 text-center text-sm underline underline-offset-4">
+        <Link href={destino} className="mt-10 text-center text-sm underline underline-offset-4">
           Voltar ao balcão
         </Link>
       )}
@@ -72,7 +72,7 @@ export function EntradaPainel({ inicial, lembrarPorDefeito, podeVoltar }: Props)
   );
 }
 
-function EntradaPin() {
+function EntradaPin({ destino }: { destino: string }) {
   const router = useRouter();
   const [pin, setPin] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -81,7 +81,7 @@ function EntradaPin() {
   const enviar = (completo: string) =>
     iniciar(async () => {
       const resultado = await entrarComPin(completo);
-      if (resultado.ok) return router.replace("/painel");
+      if (resultado.ok) return router.replace(destino);
       setErro(MENSAGENS[resultado.erro]);
       /* O PIN errado sai: com o teclado à vista, recomeçar é mais rápido do que
          apagar seis dígitos um a um. */
@@ -152,7 +152,7 @@ function Tecla({
   );
 }
 
-function EntradaGerente({ lembrarPorDefeito }: { lembrarPorDefeito: boolean }) {
+function EntradaGerente({ lembrarPorDefeito, destino }: { lembrarPorDefeito: boolean; destino: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [codigo, setCodigo] = useState("");
@@ -173,7 +173,7 @@ function EntradaGerente({ lembrarPorDefeito }: { lembrarPorDefeito: boolean }) {
     iniciar(async () => {
       setErro(null);
       const resultado = await entrarComCodigo(email, codigo, lembrar);
-      if (resultado.ok) return router.replace("/painel");
+      if (resultado.ok) return router.replace(destino);
       setErro(MENSAGENS[resultado.erro]);
     });
 

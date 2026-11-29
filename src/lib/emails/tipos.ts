@@ -61,6 +61,7 @@ export type DadosEmailPedido = {
   aceiteEm?: Date;
   reagendadoEm?: Date;
   linkAceitar?: string;
+  pedidoId?: string;
   canceladoPor?: "cliente" | "gerente";
   observacoes: string | null;
   modoDeTeste: boolean;

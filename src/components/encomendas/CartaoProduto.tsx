@@ -4,7 +4,7 @@ import type { Produto } from "@/lib/dados/tipos";
 import { formatarCent } from "@/lib/preco";
 import { caminhoDoProduto, fotoDe, nomeDe, precoMinimoCent, textoDeProcura } from "@/lib/vista";
 import type { Locale } from "@/i18n/routing";
-import { FotoProduto } from "./FotoProduto";
+import { FotoProduto, galeriaDoProduto } from "./FotoProduto";
 
 /**
  * Um produto numa grelha.
@@ -37,7 +37,7 @@ import { FotoProduto } from "./FotoProduto";
  * um exercício de leitura. Três peças, e as três fazem falta:
  *
  * 1. **o cartão estica**: o `<li>` estica até à altura da linha (é o que a
- *    grelha faz de origem) e a ligação enche-o com `h-full`;
+ *    grelha faz de origem) e o cartão é uma coluna flexível;
  * 2. **a fotografia tem proporção fixa**, 3/2 — ⚠️ e não quadrada: num cartão, a
  *    altura de uma imagem quadrada **é** a largura da coluna (armadilha 18);
  * 3. **o nome tem um máximo de linhas** (`line-clamp`), e o preço e o
@@ -63,38 +63,40 @@ export function CartaoProduto({
   const nome = nomeDe(produto, locale);
 
   return (
-    <li className="group h-full" data-procura={textoDeProcura(produto)}>
-      <Link
-        href={caminhoDoProduto(produto.id)}
-        className="flex h-full flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo"
-      >
-        <FotoProduto foto={fotoDe(produto)} alt="" proporcao="3 / 2" cartao />
+    <li
+      className="group relative flex h-full flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo"
+      data-procura={textoDeProcura(produto)}
+    >
+      <FotoProduto foto={fotoDe(produto)} alt={nome} proporcao="3 / 2" cartao galeria={galeriaDoProduto(produto.fotos, nome)} />
 
-        <h3 className="mt-2.5 line-clamp-3 text-sm font-semibold leading-snug group-hover:text-tijolo">{nome}</h3>
-        {produto.vegan && (
-          <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-wider">
-            {t("vegan")}
-          </span>
-        )}
+      <h3 className="mt-2.5 line-clamp-3 text-sm font-semibold leading-snug group-hover:text-tijolo">{nome}</h3>
+      {produto.vegan && (
+        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-wider">
+          {t("vegan")}
+        </span>
+      )}
 
-        {/* O preço e o «ver» num bloco só, encostado ao fundo: cartões da mesma
-            fila com o preço à mesma altura. */}
-        <div className="mt-auto pt-2.5">
-          <p className="text-sm tabular-nums">
-            {preco === null ? (
-              t("sobOrcamento")
-            ) : (
-              <>
-                {produto.familia === "festa" && <span className="mr-1 text-xs text-tinta-suave">{t("desde")}</span>}
-                {formatarCent(preco, locale)}
-              </>
-            )}
-          </p>
-          <span className="mt-1.5 inline-block text-xs font-semibold uppercase tracking-widest text-tijolo underline underline-offset-4">
-            {t("ver")}
-          </span>
-        </div>
-      </Link>
+      {/* O preço e o «ver» num bloco só, encostado ao fundo: cartões da mesma
+          fila com o preço à mesma altura. */}
+      <div className="mt-auto pt-2.5">
+        <p className="text-sm tabular-nums">
+          {preco === null ? (
+            t("sobOrcamento")
+          ) : (
+            <>
+              {produto.familia === "festa" && <span className="mr-1 text-xs text-tinta-suave">{t("desde")}</span>}
+              {formatarCent(preco, locale)}
+            </>
+          )}
+        </p>
+        <Link
+          href={caminhoDoProduto(produto.id)}
+          aria-label={`${t("ver")} — ${nome}`}
+          className="mt-1.5 inline-block text-xs font-semibold uppercase tracking-widest text-tijolo underline underline-offset-4 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-tijolo"
+        >
+          {t("ver")}
+        </Link>
+      </div>
     </li>
   );
 }

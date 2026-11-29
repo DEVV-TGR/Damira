@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
@@ -44,16 +44,27 @@ export function Cabecalho({
   const noCatalogo = caminho === "/encomendas";
   const outra = routing.locales.find((l) => l !== locale) ?? routing.defaultLocale;
 
-  return (
-    /* Altura fixa, e não `py-*`: os títulos das secções da `/encomendas` colam-se
-       por baixo desta barra, e uma altura que muda com o conteúdo deixava uma
-       fresta ou uma sobreposição consoante o tamanho do ecrã.
+  const cabecalho = useRef<HTMLElement>(null);
 
-       `backdrop-blur` com o papel a 80%: a barra deixa adivinhar o que passa por
-       baixo em vez de a cortar a direito, que é o que a faz parecer pousada
-       sobre a página e não colada em cima dela. */
-    <>
-    <header className="cabecalho-publico sticky top-0 z-50">
+  // Os títulos fixos e as âncoras do catálogo acompanham as quebras da faixa.
+  useLayoutEffect(() => {
+    const elemento = cabecalho.current;
+    if (!elemento) return;
+
+    const raiz = document.documentElement;
+    const medir = () => raiz.style.setProperty("--altura-cabecalho", `${elemento.offsetHeight}px`);
+    const observador = new ResizeObserver(medir);
+    medir();
+    observador.observe(elemento);
+
+    return () => {
+      observador.disconnect();
+      raiz.style.removeProperty("--altura-cabecalho");
+    };
+  }, []);
+
+  return (
+    <header ref={cabecalho} data-catalogo={noCatalogo ? "" : undefined} className="cabecalho-publico sticky top-0 z-50">
       <div className="barra-vidro h-[var(--altura-barra-principal)] border-b border-tinta/10 bg-papel/80 backdrop-blur-md">
       {/* ⚠️ **As folgas abaixo do `sm` foram apertadas quando a conta entrou.**
           A barra passou de quatro para cinco elementos e, a 320 px, o conteúdo
@@ -128,9 +139,7 @@ export function Cabecalho({
         </nav>
       </div>
       </div>
-      {noCatalogo && faixaDesconto}
+      {faixaDesconto}
     </header>
-    {!noCatalogo && faixaDesconto}
-    </>
   );
 }

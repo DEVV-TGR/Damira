@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { desfazer } from "@/app/painel/acoes-balcao";
 import { detalheDoPedido } from "@/app/painel/acoes-gestao";
-import type { Pedido } from "@/lib/dados/tipos";
+import type { Papel, Pedido } from "@/lib/dados/tipos";
 import { diaPorExtenso, historicoDe, type EventoHistorico } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
@@ -28,13 +29,28 @@ const O_QUE: Record<EventoHistorico["o"], string> = {
  * (`painel-gerente.md` › Pedidos). Lê-se sempre do servidor, ao abrir: um
  * pedido de uma lista de há dez minutos pode já não ser o mesmo.
  */
-export function DetalhePedido({ id, onVoltar }: { id: string; onVoltar: () => void }) {
+type Leitura = Awaited<ReturnType<typeof detalheDoPedido>>;
+
+export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
+  id: string;
+  onVoltar?: () => void;
+  papel?: Papel;
+  inicial?: Leitura;
+}) {
   const router = useRouter();
-  const [pedido, setPedido] = useState<Pedido | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
+  const [pedido, setPedido] = useState<Pedido | null>(inicial?.ok ? inicial.valor : null);
+  const [erro, setErro] = useState<string | null>(inicial?.ok === false ? MENSAGENS[inicial.erro] : null);
   const [aEnviar, iniciar] = useTransition();
 
+  // Quando se abre pelo endereço, o servidor relê o pedido ao atualizar o painel.
+  const [ultimaLeitura, setUltimaLeitura] = useState(inicial);
+  if (ultimaLeitura !== inicial) {
+    setUltimaLeitura(inicial);
+    setPedido(inicial?.ok ? inicial.valor : null);
+    setErro(inicial?.ok === false ? MENSAGENS[inicial.erro] : null);
+  }
   useEffect(() => {
+    if (inicial) return;
     let vivo = true;
     void detalheDoPedido(id).then((resultado) => {
       if (!vivo) return;
@@ -44,7 +60,7 @@ export function DetalhePedido({ id, onVoltar }: { id: string; onVoltar: () => vo
     return () => {
       vivo = false;
     };
-  }, [id]);
+  }, [id, inicial]);
 
   const desfazerJa = () =>
     iniciar(async () => {
@@ -56,12 +72,16 @@ export function DetalhePedido({ id, onVoltar }: { id: string; onVoltar: () => vo
 
   return (
     <section aria-label="Detalhe do pedido">
-      <button type="button" onClick={onVoltar} className={BOTAO_SECUNDARIO}>
-        ← Voltar
-      </button>
+      {onVoltar ? (
+        <button type="button" onClick={onVoltar} className={BOTAO_SECUNDARIO}>← Voltar</button>
+      ) : (
+        <Link href="/painel" prefetch={false} className={`${BOTAO_SECUNDARIO} inline-flex`}>← Voltar ao painel</Link>
+      )}
       {erro && <p className="mt-4 font-semibold text-tijolo">{erro}</p>}
       {pedido === null ? (
         !erro && <p className="mt-4 text-tinta-suave">A carregar…</p>
+      ) : papel === "funcionario" ? (
+        <div className="mt-4"><PedidoCartao pedido={pedido} resposta="balcao" onEntregue={setPedido} /></div>
       ) : (
         <div className="mt-4 grid gap-4 lg:grid-cols-[3fr_2fr]">
           <PedidoCartao pedido={pedido} onEntregue={setPedido} />

@@ -229,3 +229,25 @@ it("o logótipo traz o fundo tijolo na imagem, para a inversão do Gmail não o 
   const { hasAlpha } = await imagem.metadata();
   expect(hasAlpha).toBe(false);
 });
+
+it.each(["criado-loja", "aceite-loja", "reagendado-loja", "lembrete-loja"] as const)(
+  "liga o %s ao pedido no painel, em HTML e texto",
+  (modelo) => {
+    const dados = { ...exemploEmail(modelo), pedidoId: "00000000-0000-4000-8000-000000000001" };
+    const { html, texto } = escreverEmail(modelo, dados, CASA_EXEMPLO, "pt");
+    const caminho = `/painel?pedido=${dados.pedidoId}`;
+    expect(html).toContain("Abrir o pedido</a>");
+    expect(html).toContain(`${caminho}"`);
+    expect(texto).toContain(caminho);
+  },
+);
+
+it("omite o link do painel no pedido só por email e no email ao cliente", () => {
+  const pedidoId = "00000000-0000-4000-8000-000000000001";
+  const loja = escreverEmail("criado-loja", { ...exemploEmail("criado-loja"), pedidoId, soPorEmail: true }, CASA_EXEMPLO, "pt");
+  const cliente = escreverEmail("criado-confirmado-cliente", { ...exemploEmail("criado-confirmado-cliente"), pedidoId }, CASA_EXEMPLO, "pt");
+  for (const email of [loja, cliente]) {
+    expect(email.html).not.toContain("/painel?pedido=");
+    expect(email.texto).not.toContain("/painel?pedido=");
+  }
+});

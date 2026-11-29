@@ -10,6 +10,7 @@ import { enGB, pt } from "date-fns/locale";
 import type { Locale } from "@/i18n/routing";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
+import { urlDosEmails } from "./endereco";
 import { telefoneArrumado } from "@/lib/telefone";
 import { BLOCOS, NOME_REMETENTE, TEXTOS_EN, TEXTOS_LOJA, TEXTOS_PT, type ModeloCliente, type TextoModelo } from "./textos";
 import { BLOCOS_ENTREGA, SO_DE_ENTREGA, textoDaEntrega } from "./textos-entrega";
@@ -146,6 +147,7 @@ export function escreverEmail(
     expiraCurta: () => dataCurta(obrigatorio(dados.expiraEm, "expiraEm")),
     aceite: () => data(obrigatorio(dados.aceiteEm, "aceiteEm")),
     reagendado: () => data(obrigatorio(dados.reagendadoEm, "reagendadoEm")),
+    linkPainel: () => `${urlDosEmails()}/painel?pedido=${encodeURIComponent(obrigatorio(dados.pedidoId, "pedidoId"))}`,
     linkAceitar: () => obrigatorio(dados.linkAceitar, "linkAceitar"),
     linhas: () => linhas(false, false),
     linhasLoja: () => linhas(true, true),
@@ -218,8 +220,12 @@ export function escreverEmail(
       return typeof valor === "function" ? valor() : valor;
     });
   }
-  const corpo = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "gerente"
+  const corpoModelo = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "gerente"
     ? (textos.corpoGerente ?? textos.corpo) : textos.corpo;
+  // A encomenda que existe apenas por email não tem detalhe no painel.
+  const corpo = loja && dados.pedidoId && !dados.soPorEmail
+    ? `${corpoModelo}\n\n{linkPainel}`
+    : corpoModelo;
   const texto = preencher(corpo);
   return {
     // Num pedido só por email (o site em modo de teste) o assunto fica sem «[TESTE]»: pode ser verdadeiro.

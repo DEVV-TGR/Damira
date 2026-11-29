@@ -132,6 +132,7 @@ export function dadosDoEmail(
     : linha.modelo === "criado-confirmado-cliente" || pedido.confirmadoEm !== null ? "confirmado" : "por-confirmar";
   return {
     referencia: pedido.referencia as DadosEmailPedido["referencia"], estado,
+    ...(linha.modelo.endsWith("-loja") ? { pedidoId: pedido.id } : {}),
     cliente: pedido.cliente,
     linhas: pedido.linhas.map(l => ({
       nome: l.nome,
