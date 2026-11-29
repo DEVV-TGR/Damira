@@ -272,6 +272,9 @@ body::after {
 .site-publico {
   --fonte-display: var(--fonte-caros);
   --fonte-corpo: var(--fonte-caros);
+  /* Desativa o kerning da Caros por causa da sobreposição reportada junto
+     de letras acentuadas. */
+  font-kerning: none;
 }
 
 /**
