@@ -32,7 +32,7 @@ import { sessao } from "@/lib/sessao-painel";
 import { horasParaPedido } from "@/lib/vagas-servidor";
 import { caminhoDaProposta } from "@/lib/proposta";
 import { enviarDepois } from "@/lib/emails/depois";
-import { URL_SITE } from "@/lib/site";
+import { urlDosEmails } from "@/lib/emails/endereco";
 
 /**
  * # As ações da gestão (`painel-gerente.md`)
@@ -147,7 +147,7 @@ export async function linkDaProposta(id: string) {
   if (lido.valor.estado !== "a-aguardar-aceite") return { ok: false as const, erro: "estado-mudou" as const };
   /* Sem a `PROPOSTA_SEGREDO` o link não se assina: o painel não mostra o link, em vez de rebentar. */
   try {
-    return { ok: true as const, valor: `${URL_SITE}${caminhoDaProposta(lido.valor.referencia, lido.valor.propostaVersao)}` };
+    return { ok: true as const, valor: `${urlDosEmails()}${caminhoDaProposta(lido.valor.referencia, lido.valor.propostaVersao)}` };
   } catch {
     console.error("[proposta] o link não se assinou: falta a PROPOSTA_SEGREDO?");
     return { ok: false as const, erro: "dados-invalidos" as const };

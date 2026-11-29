@@ -13,7 +13,7 @@ import type {
 } from "@/lib/dados/tipos";
 import type { contarPorPreencher } from "@/lib/painel";
 import type { EmailsArrumados, PedidoDoEmail } from "@/lib/painel-emails";
-import { Atencao } from "./Atencao";
+import { Atencao, type PedidoEmEspera } from "./Atencao";
 import { BolosPersonalizados } from "./BolosPersonalizados";
 import { Definicoes } from "./Definicoes";
 import { DetalhePedido } from "./DetalhePedido";
@@ -38,6 +38,7 @@ import { Produtos } from "./Produtos";
 
 export type DadosGestao = {
   avisos: AvisoAtencao[];
+  emEspera: PedidoEmEspera[];
   /** Os pedidos de que os avisos falam, para as decisões se tomarem ali mesmo. */
   pedidosDosAvisos: Record<string, Pedido>;
   porPreencher: ReturnType<typeof contarPorPreencher>;
@@ -86,7 +87,7 @@ export function Gestao({
 
   switch (vista) {
     case "atencao":
-      return <Atencao avisos={dados.avisos} pedidos={dados.pedidosDosAvisos} porPreencher={dados.porPreencher} onAbrir={setAberto} />;
+      return <Atencao avisos={dados.avisos} emEspera={dados.emEspera} pedidos={dados.pedidosDosAvisos} porPreencher={dados.porPreencher} onAbrir={setAberto} />;
     case "todos-pedidos":
       return <PedidosGestao onAbrir={setAberto} />;
     case "produtos":

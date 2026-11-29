@@ -1,6 +1,7 @@
 import { tz } from "@date-fns/tz";
 import { addDays, startOfDay } from "date-fns";
 import { Balcao, type ProdutoDoBalcao } from "@/components/painel/balcao/Balcao";
+import { DetalhePedido } from "@/components/painel/gestao/DetalhePedido";
 import { EntradaPainel } from "@/components/painel/EntradaPainel";
 import { PainelAberto } from "@/components/painel/PainelAberto";
 import {
@@ -17,7 +18,7 @@ import {
   produtosDoPainel,
   simularPedidoDeTeste,
 } from "@/lib/dados";
-import type { ContextoPainel, EstadoPedido, Pedido } from "@/lib/dados/tipos";
+import type { ContextoPainel, EstadoPedido, FiltroPedidos, Pedido } from "@/lib/dados/tipos";
 import { MAXIMO_TENTATIVAS } from "@/lib/emails/emissor";
 import { FUSO } from "@/lib/horarios";
 import { contarPorPreencher, esgotadoHoje, organizarBalcao } from "@/lib/painel";
@@ -34,9 +35,10 @@ import { sessao } from "@/lib/sessao-painel";
  */
 export const dynamic = "force-dynamic";
 
-export default async function Painel({ searchParams }: { searchParams: Promise<{ entrar?: string }> }) {
+export default async function Painel({ searchParams }: { searchParams: Promise<{ entrar?: string; pedido?: string | string[] }> }) {
   const agora = new Date();
-  const { entrar } = await searchParams;
+  const { entrar, pedido } = await searchParams;
+  const pedidoId = typeof pedido === "string" && /^[a-z0-9-]{1,100}$/i.test(pedido) ? pedido : null;
   const atual = await sessao.sessaoAtual(agora);
 
   if (!sessao.ligada) {
@@ -66,12 +68,24 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
              equipa durante 30 dias (`painel.md`). */
           lembrarPorDefeito={!(await sessao.temSessaoDeEquipa(agora))}
           podeVoltar={atual !== null}
+          destino={pedidoId ? `/painel?pedido=${encodeURIComponent(pedidoId)}` : "/painel"}
         />
       </>
     );
   }
 
   const ctx: ContextoPainel = { papel: atual.papel, agora };
+  if (pedidoId) {
+    return (
+      <>
+        {aviso}
+        <PainelAberto papel={atual.papel} pedidoId={pedidoId} versaoInicial={await versaoEmCache()} site={VERSAO_DO_SITE}>
+          <DetalhePedido key={pedidoId} id={pedidoId} papel={atual.papel} inicial={await pedidoDoPainel(pedidoId, ctx)} />
+        </PainelAberto>
+      </>
+    );
+  }
+
   const [casa, casaGravada, definicoes, produtos, pedidos] = await Promise.all([
     configuracaoDaCasa(),
     /* ⚠️ «Horários» edita a casa **como está gravada**: no modo de teste, a da
@@ -83,7 +97,9 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   ]);
   /* A gestão só se pede para a gerente — e a fronteira recusava-a ao balcão de
      qualquer forma. */
-  const atencao = atual.papel === "gerente" ? await precisaDeAtencao(ctx) : null;
+  const [atencao, emEspera] = atual.papel === "gerente"
+    ? await Promise.all([precisaDeAtencao(ctx), pedidosEmEspera(ctx)])
+    : [null, []];
   /* Os pedidos de que os avisos falam: poucos, e a gerente decide sobre eles
      ali mesmo, sem ir procurá-los. */
   const pedidosDosAvisos: Record<string, Pedido> = {};
@@ -120,6 +136,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
               ? {
                   avisos: atencao.valor,
                   pedidosDosAvisos,
+                  emEspera,
                   porPreencher: contarPorPreencher(produtos),
                   casa: casaGravada,
                   definicoes,
@@ -154,11 +171,23 @@ async function pedidosDoBalcao(ctx: ContextoPainel): Promise<Pedido[]> {
   const casa = await configuracaoDaCasa();
   const desde = startOfDay(ctx.agora, { in: tz(FUSO) });
   const ate = addDays(desde, casa.diasAFrente + 1, { in: tz(FUSO) });
+  return lerPaginas(ctx, { estados: ESTADOS_DO_BALCAO, levantamentoDesde: desde, levantamentoAte: ate });
+}
+
+async function pedidosEmEspera(ctx: ContextoPainel) {
+  // A proposta pode continuar aberta fora dos dias que o balcão tem à vista.
+  const pedidos = await lerPaginas(ctx, { estados: ["por-confirmar", "a-aguardar-aceite"] });
+  return pedidos.flatMap(({ id, estado, referencia, expiraEm, cliente }) =>
+    expiraEm && expiraEm > ctx.agora ? [{ id, estado, referencia, expiraEm, nome: cliente.nome }] : [],
+  ).sort((a, b) => +a.expiraEm - +b.expiraEm);
+}
+
+async function lerPaginas(ctx: ContextoPainel, filtro: FiltroPedidos): Promise<Pedido[]> {
   const todos: Pedido[] = [];
   let cursor: string | null = null;
   for (let pagina = 0; pagina < 10; pagina++) {
     const resultado = await listarPedidos(
-      { estados: ESTADOS_DO_BALCAO, levantamentoDesde: desde, levantamentoAte: ate, cursor, limite: 100 },
+      { ...filtro, cursor, limite: 100 },
       ctx,
     );
     if (!resultado.ok) break;

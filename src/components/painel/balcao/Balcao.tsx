@@ -59,7 +59,8 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
   const router = useRouter();
   const { tocar, atualizadoEm } = usePainel();
   /* A gerente com avisos por tratar abre neles; o resto abre no dia. */
-  const [vista, setVista] = useState<Vista>(gestao && gestao.avisos.length > 0 ? "atencao" : "hoje");
+  const contagemAtencao = gestao ? gestao.avisos.length + gestao.emEspera.length : 0;
+  const [vista, setVista] = useState<Vista>(contagemAtencao > 0 ? "atencao" : "hoje");
   const [texto, setTexto] = useState("");
   const [rascunho, setRascunho] = useState<string | null>(null);
   const [pendente, setPendente] = useState<Vista | null>(null);
@@ -188,7 +189,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
           rotulo: "Loja",
           icone: ICONES.loja,
           itens: [
-            { id: "atencao", rotulo: "Precisa de atenção", contagem: gestao.avisos.length, alerta: gestao.avisos.length > 0 },
+            { id: "atencao", rotulo: "Precisa de atenção", contagem: contagemAtencao, alerta: contagemAtencao > 0 },
             { id: "horarios", rotulo: "Horários" },
             { id: "definicoes", rotulo: "Definições" },
             {

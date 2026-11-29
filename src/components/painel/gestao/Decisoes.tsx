@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { cancelar, horasParaMudar, reagendar, reembolsar } from "@/app/painel/acoes-gestao";
-import type { Pedido } from "@/lib/dados/tipos";
-import { diaDeLisboa, diaPorExtenso, paraCent, porDevolverCent } from "@/lib/painel";
+import { podeCancelar, REAGENDAVEIS } from "@/lib/dados/regras";
+import type { IniciativaCancelamento, Pedido } from "@/lib/dados/tipos";
+import { diaDeLisboa, diaPorExtenso, eRecusa, paraCent, porDevolverCent } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
 import { BOTAO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, MENSAGENS } from "../balcao/comum";
@@ -68,7 +69,7 @@ export function MudarData({ pedido, onFeito, onFechar }: { pedido: Pedido; onFei
     <div className="mt-3 rounded-2xl border border-tinta/15 bg-papel-fundo p-4">
       <p className="font-semibold">Mudar o levantamento</p>
       <p className="text-sm text-tinta-suave">
-        Agora: {diaPorExtenso(pedido.levantamentoEm)}, {horaDeLisboa(pedido.levantamentoEm)}. Avise o cliente da nova hora.
+        Agora: {diaPorExtenso(pedido.levantamentoEm)}, {horaDeLisboa(pedido.levantamentoEm)}. Escolha a nova hora que combinou com o cliente.
       </p>
       <label className="mt-3 block text-sm font-semibold">
         Dia
@@ -125,7 +126,16 @@ export function MudarData({ pedido, onFeito, onFechar }: { pedido: Pedido; onFei
  * Cancelar com o reembolso escolhido: tudo, nada (um bolo já feito pode não se
  * devolver) ou um valor.
  */
-export function Cancelar({ pedido, onFeito, onFechar }: { pedido: Pedido; onFeito?: Feito; onFechar: () => void }) {
+export function Cancelar({ pedido, onFeito, onFechar, recusar = false }: {
+  pedido: Pedido;
+  onFeito?: Feito;
+  onFechar: () => void;
+  recusar?: boolean;
+}) {
+  const formulario = useId();
+  const [iniciativa, setIniciativa] = useState<IniciativaCancelamento | null>(recusar ? "gerente" : null);
+  const recusa = iniciativa !== null && eRecusa(pedido, iniciativa);
+  const verbo = recusa ? "Recusar" : "Cancelar";
   const maximo = porDevolverCent(pedido);
   const [modo, setModo] = useState<"total" | "nada" | "parte">(maximo > 0 ? "total" : "nada");
   const [parte, setParte] = useState("");
@@ -138,15 +148,32 @@ export function Cancelar({ pedido, onFeito, onFechar }: { pedido: Pedido; onFeit
     }
     /* Até a interface perguntar de quem foi a iniciativa (ponto 5, Gonçalo): a da casa, que é o
        que o cancelar gravava sempre. Hoje este botão só aparece num `pago` do Stripe, sem emails. */
-    correr(() => cancelar(pedido.id, valor, "gerente"));
+    if (iniciativa !== null) correr(() => cancelar(pedido.id, valor, iniciativa));
   };
 
   return (
     <div className="mt-3 rounded-2xl border-2 border-tijolo bg-papel p-4">
-      <p className="font-semibold">Cancelar o {pedido.referencia}</p>
+      <p className="font-semibold">{verbo} o {pedido.referencia}</p>
       <p className="text-sm text-tinta-suave">
-        O balcão é avisado e sai o talão de cancelamento. Não se desfaz.
+        {pedido.confirmadoEm || pedido.estado === "pago"
+          ? "O balcão é avisado para o talão de cancelamento."
+          : "A vaga fica livre."}
+        {pedido.modoPagamento === "na-loja" && " O email ao cliente fica na fila de envio."}
       </p>
+      {!recusar && (
+        <fieldset className="mt-3">
+          <legend className="text-sm font-semibold">De quem foi a iniciativa?</legend>
+          {([
+            ["cliente", "Do cliente"],
+            ["gerente", "Da loja"],
+          ] as const).map(([id, rotulo]) => (
+            <label key={id} className="flex min-h-11 items-center gap-3">
+              <input type="radio" name={`iniciativa-${formulario}`} checked={iniciativa === id} onChange={() => setIniciativa(id)} className="size-5 accent-tijolo" />
+              {rotulo}
+            </label>
+          ))}
+        </fieldset>
+      )}
       {maximo > 0 && (
         <fieldset className="mt-3 space-y-2">
           <legend className="text-sm font-semibold">Reembolso</legend>
@@ -158,7 +185,7 @@ export function Cancelar({ pedido, onFeito, onFechar }: { pedido: Pedido; onFeit
             ] as const
           ).map(([id, rotulo]) => (
             <label key={id} className="flex min-h-11 items-center gap-3">
-              <input type="radio" name={`reembolso-${pedido.id}`} checked={modo === id} onChange={() => setModo(id)} className="size-5 accent-tijolo" />
+              <input type="radio" name={`reembolso-${formulario}`} checked={modo === id} onChange={() => setModo(id)} className="size-5 accent-tijolo" />
               {rotulo}
             </label>
           ))}
@@ -179,11 +206,11 @@ export function Cancelar({ pedido, onFeito, onFechar }: { pedido: Pedido; onFeit
         </fieldset>
       )}
       <div className="mt-4 flex flex-wrap gap-3">
-        <button type="button" disabled={aEnviar} onClick={confirmar} className={`${BOTAO} bg-tijolo text-papel`}>
-          {valor ? `Cancelar e reembolsar ${formatarCent(valor, "pt")}` : "Cancelar sem reembolso"}
+        <button type="button" disabled={aEnviar || iniciativa === null} onClick={confirmar} className={`${BOTAO} bg-tijolo text-papel`}>
+          {valor ? `${verbo} e reembolsar ${formatarCent(valor, "pt")}` : verbo}
         </button>
         <button type="button" onClick={onFechar} className={BOTAO_SECUNDARIO}>
-          Não cancelar
+          Voltar
         </button>
       </div>
       {erro && <p className="mt-2 font-semibold text-tijolo">{erro}</p>}
@@ -238,8 +265,7 @@ export function Reembolsar({ pedido, onFeito, onFechar }: { pedido: Pedido; onFe
 
 /**
  * Os botões de decisão de um pedido, com o painel de cada um a abrir por baixo.
- * Só mostra o que o estado deixa: mudar a data e cancelar num pago; reembolsar
- * enquanto houver o que devolver.
+ * Os estados e os prazos seguem as mesmas regras usadas para gravar a decisão.
  */
 export function DecisoesDoPedido({ pedido, onFeito }: { pedido: Pedido; onFeito?: Feito }) {
   const [aberta, setAberta] = useState<"data" | "cancelar" | "reembolsar" | null>(null);
@@ -247,11 +273,14 @@ export function DecisoesDoPedido({ pedido, onFeito }: { pedido: Pedido; onFeito?
     setAberta(null);
     onFeito?.(p);
   };
+  const [agora] = useState(() => new Date());
+  const podeMudarData = REAGENDAVEIS.includes(pedido.estado);
+  const cancelavel = podeCancelar(pedido, agora);
   const podeReembolsar = porDevolverCent(pedido) > 0 && ["pago", "entregue", "cancelado"].includes(pedido.estado);
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {pedido.estado === "pago" && (
+        {podeMudarData && (
           <button type="button" onClick={() => setAberta("data")} className={BOTAO_SECUNDARIO}>
             Mudar a data
           </button>
@@ -266,15 +295,15 @@ export function DecisoesDoPedido({ pedido, onFeito }: { pedido: Pedido; onFeito?
             Reembolsar parte
           </button>
         )}
-        {pedido.estado === "pago" && (
+        {cancelavel && (
           <button type="button" onClick={() => setAberta("cancelar")} className={`${BOTAO} border border-tijolo text-tijolo`}>
             Cancelar
           </button>
         )}
       </div>
-      {aberta === "data" && <MudarData pedido={pedido} onFeito={feito} onFechar={() => setAberta(null)} />}
-      {aberta === "cancelar" && <Cancelar pedido={pedido} onFeito={feito} onFechar={() => setAberta(null)} />}
-      {aberta === "reembolsar" && <Reembolsar pedido={pedido} onFeito={feito} onFechar={() => setAberta(null)} />}
+      {podeMudarData && aberta === "data" && <MudarData pedido={pedido} onFeito={feito} onFechar={() => setAberta(null)} />}
+      {cancelavel && aberta === "cancelar" && <Cancelar pedido={pedido} onFeito={feito} onFechar={() => setAberta(null)} />}
+      {podeReembolsar && aberta === "reembolsar" && <Reembolsar pedido={pedido} onFeito={feito} onFechar={() => setAberta(null)} />}
     </div>
   );
 }
