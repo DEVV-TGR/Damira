@@ -128,13 +128,22 @@ permanente que ensinava a ignorá-lo. A linha continua falhada na fila; o
 histórico é do ecrã dos falhados (**Loja › Emails que não saíram**, desde 28/11;
 `painel-gerente.md`), não do cron.
 
-**Condição de ativação para clientes:** configurar um monitor externo que
-observe falhas HTTP e a ausência de uma execução bem-sucedida por mais de
-duas horas. O monitor não pode consultar a Neon, nem chamar a rota para a
-«testar» entre os horários. Usar os eventos/logs da tarefa ou heartbeat; não
-criar um segundo agendador autenticado. Um `503` exige intervenção; a ausência
-também, pois uma tarefa que não corre não produz logs. Este PR não cria nem
-contrata esse serviço. Os logs da Vercel duram pouco e não substituem o alerta.
+**Condição de ativação para clientes:** configurar um heartbeat no
+Healthchecks.io, com período de 1 h, tolerância de 1 h e alertas para a caixa
+da equipa. Guardar o URL base com UUID em `EMAILS_HEARTBEAT_URL`, como variável
+do tipo Secret de Production na Vercel. O endereço permite sinalizar em nome da
+tarefa e deve ficar no gestor de segredos.
+
+A rota faz um `POST` sem corpo para o URL base em caso de `200`, ou para
+`/fail` em caso de `503`, incluindo falhas de configuração depois da
+autenticação em Production. O segundo sinal abre o alerta imediatamente.
+Um `401` ou `404` fica em silêncio e é detetado por ausência de sinal, tal
+como uma tarefa que deixa de correr ou é interrompida pela plataforma. Sem a
+variável, não há pedido ao monitor. O envio tem um limite de 3 s e uma falha
+de comunicação só acrescenta um aviso aos logs, sem o URL. O monitor recebe
+só o sinal e não chama a rota nem consulta a Neon.
+[Healthchecks.io — configuração](https://healthchecks.io/docs/configuring_checks/)
+e [API de pings](https://healthchecks.io/docs/http_api/).
 
 ## Ativar, pausar e fazer rollback
 
@@ -145,9 +154,14 @@ contrata esse serviço. Os logs da Vercel duram pouco e não substituem o alerta
 3. Guardar `CRON_SECRET` no gestor de segredos e configurá-lo na Vercel. Não o
    colocar no chat, terminal partilhado, histórico do shell ou repositório.
 4. Confirmar configuração Resend/remetente e o destino de teste. Durante o modo
-   de teste, todos os envios, incluindo avisos à loja, vão para a caixa autorizada.
-5. Configurar e ensaiar o alerta de erro/ausência. Sem ele, a operação não está
-   validada para depender dos emails ao cliente.
+   de teste, definir `EMAILS_SO_PARA` também em Production, mesmo que já exista
+   em Preview. Todos os envios, incluindo avisos à loja, vão para essa caixa.
+5. Ensaiar o alerta diretamente no Healthchecks.io antes de ativar o cron. Num
+   check de ensaio com a mesma integração de email, enviar um sucesso seguido
+   de `/fail` e confirmar a receção na caixa da equipa. Voltar a enviar um
+   sucesso e deixar o check sem sinais até confirmar o aviso de ausência;
+   para este ensaio pode usar-se um intervalo curto. Confirmar no check de
+   Production o período de 1 h, a tolerância de 1 h e a integração de email.
 6. Só então, num PR próprio, acrescentar ao `vercel.json`
    `"crons": [{ "path": "/api/tarefas/emails", "schedule": "17 * * * *" }]`,
    definir `EMAILS_RECUPERACAO_ATIVA=1` e fazer novo deploy. Uma expressão
@@ -161,8 +175,9 @@ contrata esse serviço. Os logs da Vercel duram pouco e não substituem o alerta
 Para pausar: retirar o valor `1` e fazer deploy (a tarefa continua a chamar e
 recebe 503 `recuperacao-desligada`; para a parar de vez, tirar também a entrada
 `crons`); a rota deixa de importar os
-dados. Isso não cancela uma execução já em curso. Não contar com alterações de
-variáveis sem deploy: as versões publicadas têm a sua própria configuração.
+dados. Pausar também o heartbeat durante a paragem planeada e retomá-lo ao
+voltar a ativar a tarefa. Uma execução já em curso pode ainda terminar. As
+alterações de variáveis só se aplicam a um novo deploy.
 Um rollback pode restaurar flags/segredos antigos; verificar qual deployment
 serve Production e o estado da tarefa depois de cada rollback/promoção.
 
