@@ -515,7 +515,7 @@ function CampoPesquisa({ texto, onTexto, rotulo }: { texto: string; onTexto: (t:
   );
 }
 
-type Pesquisa = { ativa: boolean; resultados: Pedido[] | null; erro: string | null };
+type Pesquisa = { ativa: boolean; resultados: Pedido[] | null; erro: string | null; atualizar: (pedido: Pedido) => void };
 
 function usePesquisaPedidos(texto: string): Pesquisa {
   const [resultados, setResultados] = useState<Pedido[] | null>(null);
@@ -540,7 +540,9 @@ function usePesquisaPedidos(texto: string): Pesquisa {
     };
   }, [texto, ativa]);
 
-  return { ativa, resultados, erro };
+  const atualizar = (pedido: Pedido) =>
+    setResultados((atuais) => atuais?.map((atual) => atual.id === pedido.id ? pedido : atual) ?? null);
+  return { ativa, resultados, erro, atualizar };
 }
 
 function Resultados({ texto, pesquisa }: { texto: string; pesquisa: Pesquisa }) {
@@ -554,7 +556,7 @@ function Resultados({ texto, pesquisa }: { texto: string; pesquisa: Pesquisa }) 
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {pesquisa.resultados.map((p) => (
-            <PedidoCartao key={p.id} pedido={p} />
+            <PedidoCartao key={p.id} pedido={p} onAlterarTransferencia={pesquisa.atualizar} />
           ))}
         </div>
       )}

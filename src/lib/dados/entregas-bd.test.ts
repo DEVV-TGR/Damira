@@ -312,6 +312,9 @@ describe("o orçamento da entrega (etapa 4)", () => {
     ["com o fim do intervalo antes do início", orcamento(300, QUARTA_8H30), "entrega"],
     ["com o fim do intervalo igual ao início", orcamento(300, QUARTA_9H), "entrega"],
     ["com o fim do intervalo que não é uma data", { precos: [], levantamentoEm: null, entrega: { custoCent: 300, ate: "amanhã" } }, "entrega"],
+    ["com início depois das 19h00", orcamento(300, null, new TZDate(2026, 9, 7, 19, 30, "Europe/Lisbon")), "entrega"],
+    ["com fim depois das 19h00", orcamento(300, new TZDate(2026, 9, 7, 19, 30, "Europe/Lisbon")), "entrega"],
+    ["com fim no dia seguinte", orcamento(300, new TZDate(2026, 9, 8, 10, 0, "Europe/Lisbon")), "entrega"],
     ["com um custo acima de 100 €", orcamento(10_001), "entrega"],
     ["com um custo negativo", orcamento(-1), "entrega"],
   ])("recusa a resposta %s, sem gravar nada", async (_nome, resposta, campo) => {
@@ -617,6 +620,19 @@ describe("reagendar uma entrega com intervalo", () => {
       ok: true,
       valor: { levantamentoEm: novo, reagendadoDe: QUARTA_9H, entrega: { ate: fim } },
     });
+  });
+
+  it("não muda a hora quando o intervalo passaria das 19h00", async () => {
+    const { fonte, entrega, db } = await aceiteComIntervalo();
+    const novo = new TZDate(2026, 9, 7, 18, 30, "Europe/Lisbon");
+    expect(await fonte.reagendarPedido(entrega.id, novo.toISOString(), gerente)).toEqual({
+      ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"],
+    });
+    expect(await fonte.pedidoDoPainel(entrega.id, gerente)).toMatchObject({
+      valor: { levantamentoEm: QUARTA_9H, entrega: { ate: QUARTA_10H } },
+    });
+    const fila = await db.select().from(emailsPorEnviar).where(eq(emailsPorEnviar.pedidoId, entrega.id));
+    expect(fila.map(({ modelo }) => modelo)).not.toContain("reagendado-cliente");
   });
 
   it("sem intervalo, o fim continua vazio", async () => {

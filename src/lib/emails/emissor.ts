@@ -1,6 +1,6 @@
 import type { Pedido, LinhaEmail } from "@/lib/dados/tipos";
 import { propostaEmAberto } from "@/lib/dados/regras";
-import { moradaNumaLinha } from "@/lib/zona-entrega";
+import { moradaNumaLinha } from "@/lib/entregas";
 import type { ContaDaTransferencia } from "./transferencia";
 import type { DadosEmailPedido } from "./tipos";
 

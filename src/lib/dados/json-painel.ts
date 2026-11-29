@@ -1,3 +1,4 @@
+import { fimDaEntregaReagendada, naJanelaDeEntrega } from "@/lib/entregas";
 import { validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { avisosDosPedidos, diaDeLisboa, faltaPagarCent, porDevolverCent } from "@/lib/painel";
 import {
@@ -488,10 +489,17 @@ export function criarPainelJson(
          horário da loja no lugar do da cozinha — a gerente sabe se a cozinha
          consegue; o que não pode é marcar para uma hora fechada ou cheia. */
       const casa = estado.configuracao;
-      const ocupadas = ocupacaoEntre(novo, novo);
+      const ate = pedido.entrega && fimDaEntregaReagendada(pedido.levantamentoEm, novo, pedido.entrega.ate);
+      if (pedido.entrega && !naJanelaDeEntrega(novo, ate)) {
+        return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
+      }
+      const ocupadas = pedido.entrega ? [] : ocupacaoEntre(novo, novo);
       const validacao = validarLevantamento([], novo, agora, { ...casa, cozinha: casa.loja }, ocupadas);
       if (!validacao.ok) return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
-      return gravarPedido({ ...pedido, levantamentoEm: novo, reagendadoDe: pedido.levantamentoEm, reagendadoEm: agora });
+      return gravarPedido({
+        ...pedido, levantamentoEm: novo, reagendadoDe: pedido.levantamentoEm, reagendadoEm: agora,
+        entrega: pedido.entrega && { ...pedido.entrega, ate },
+      });
     },
 
     /* Sem fila de emails: na fonte provisória o pedido muda, e os avisos são da base de dados. */

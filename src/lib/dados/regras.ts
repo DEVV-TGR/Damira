@@ -5,7 +5,7 @@ import { FUSO, validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
-import { naHoraDeEntrega } from "@/lib/entregas";
+import { naJanelaDeEntrega } from "@/lib/entregas";
 import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
 import type {
   ConfiguracaoDaCasa,
@@ -590,7 +590,7 @@ export async function conferirPedido(
   /* A hora de uma entrega cabe também no horário das entregas (7h00–19h00, a Andreia a 29/11),
      que não é o da loja: uma vaga das 19h30 serve para levantar e não para levar a casa. É a
      hora pretendida, mas o calendário só a oferece dentro dele, e o servidor confere outra vez. */
-  if (dados.entrega && !naHoraDeEntrega(format(levantamentoEm, "HH:mm", { in: tz(FUSO) }))) {
+  if (dados.entrega && !naJanelaDeEntrega(levantamentoEm)) {
     return { ok: false, erro: "entrega-fora-de-horas" };
   }
 
@@ -861,8 +861,7 @@ export function planearResposta(
   const novaHora =
     entrada.levantamentoEm !== null && entrada.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime();
   const levantamentoEm = novaHora ? entrada.levantamentoEm! : pedido.levantamentoEm;
-  /* O fim do intervalo vem depois do início, como manda o `CHECK pedidos_entrega_ate`. */
-  if (orcamento?.ate && orcamento.ate.getTime() <= levantamentoEm.getTime()) {
+  if (orcamento && !naJanelaDeEntrega(levantamentoEm, orcamento.ate)) {
     return { ok: false, erro: "dados-invalidos", campos: ["entrega"] };
   }
   /* ⚠️ Numa entrega por responder o custo é `null`, e fixá-lo é sempre novo: uma entrega nunca

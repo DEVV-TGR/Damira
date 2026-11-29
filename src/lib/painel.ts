@@ -481,8 +481,8 @@ export function novidades(
 }
 
 /** O balcão confirma «tal como está»: sem uma linha por fixar preço, que é da gerente (`pedidos.md` › Quem confirma). */
-export const balcaoPodeConfirmar = (pedido: Pick<Pedido, "estado" | "linhas">): boolean =>
-  pedido.estado === "por-confirmar" && pedido.linhas.every((linha) => linha.precoUnitarioCent !== null);
+export const balcaoPodeConfirmar = (pedido: Pick<Pedido, "estado" | "linhas" | "modoPagamento">): boolean =>
+  pedido.estado === "por-confirmar" && pedido.modoPagamento !== "transferencia" && pedido.linhas.every((linha) => linha.precoUnitarioCent !== null);
 
 // ——— Os formulários da gestão ———
 

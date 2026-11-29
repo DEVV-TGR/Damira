@@ -4,9 +4,9 @@ Gera duas páginas a partir dos mesmos passos:
 - `equipa.html`: com o estado de cada passo no código, o que falta e o responsável;
 - `andreia.html`: só o percurso, sem o que falta, para validar com a casa.
 
-Os emails são os do código, tal como saem (`scripts/ver-emails.ts`); o T05, o T07
-e o T08 ainda não têm modelo e mostram o texto do PDF da Andreia (24/11). As
-capturas em `capturas/` são do site local em modo de teste, sem base de dados.
+Os emails são os do código (`scripts/ver-emails.ts`), incluindo os modelos de
+entrega T05, T07 e T08, com dados fictícios. As capturas em `capturas/` são
+do site local em modo de teste.
 
 Correr a partir da raiz do repositório, depois de mudar os modelos ou os passos:
 
@@ -30,7 +30,7 @@ RAIZ = os.path.abspath(os.path.join(AQUI, "..", "..", ".."))
 
 # Os emails geram-se sempre do código, para a página nunca mostrar um texto que o site já não envia.
 EMAILS = tempfile.mkdtemp(prefix="emails-damira-")
-texto = subprocess.run(["npx", "tsx", "scripts/ver-emails.ts", "--html", EMAILS],
+texto = subprocess.run(["node", "--import", "tsx", "scripts/ver-emails.ts", "--html", EMAILS],
                        cwd=RAIZ, check=True, capture_output=True, text=True).stdout
 
 logo = "data:image/png;base64," + base64.b64encode(open(os.path.join(EMAILS, "logotipo-damira.png"), "rb").read()).decode()
@@ -56,65 +56,7 @@ def email_do_codigo(chave: str) -> dict:
     return {"modelo": modelo, "assunto": assuntos[cab], "html": corpo}
 
 
-# Os três que só existem no PDF da Andreia (24/11). Texto dela; marcados como em falta no código.
-def email_do_pdf(t: str, assunto: str, linhas: list[str]) -> dict:
-    corpo = "".join(
-        f'<p style="margin:0 0 10px"><strong style="color:#923d38;letter-spacing:.04em">{html.escape(l[2:])}</strong></p>'
-        if l.startswith("# ") else f'<p style="margin:0 0 10px">{l}</p>' for l in linhas)
-    pagina = ('<!doctype html><html><body style="margin:0;background:#f4f1ee;font:15px/1.55 Arial,sans-serif;color:#1f1d1b">'
-              '<div style="max-width:560px;margin:0 auto;background:#fff;padding:28px 28px 20px">'
-              + (f'<p style="margin:0 0 16px;font-size:12px;color:#923d38;letter-spacing:.08em">TEXTO DO PDF DA ANDREIA — AINDA NÃO HÁ MODELO NO CÓDIGO</p>'
-                 if MODO == "equipa" else
-                 f'<p style="margin:0 0 16px;font-size:12px;color:#923d38;letter-spacing:.08em">TEXTO DO DIAGRAMA DE 24/11</p>')
-              + f"{corpo}</div></body></html>")
-    return {"modelo": t, "assunto": assunto, "html": pagina}
-
-
-T05 = email_do_pdf("T05 (sem modelo)", "Temos uma proposta para o seu pedido #00001 🎂", [
-    "Olá, Maria,",
-    "Já temos uma resposta para o seu pedido! Consulte abaixo os detalhes da nossa proposta e confirme se pretende avançar com a encomenda.",
-    "# RESUMO DO PEDIDO",
-    "12 × Pastel de nata — 15,60 €<br>1 × Bolo por medida — 45,00 €<br>Taxa de entrega — 10,00 €<br><strong>Total:</strong> 70,60 €",
-    "# ENTREGA AO DOMICÍLIO",
-    "<strong>Data e hora:</strong> [Data e hora propostas]<br><strong>Morada:</strong> [Morada de entrega]",
-    "<strong>Pagamento:</strong> Após a aceitação da proposta, receberá os dados necessários para efetuar o pagamento por transferência bancária.",
-    "[Botão: Consultar e aceitar proposta]",
-    "<strong>Importante:</strong> Para avançarmos com a sua encomenda, é necessário aceitar a proposta apresentada. A encomenda ficará confirmada após a receção do pagamento.",
-    "Caso prefira não avançar com a encomenda, poderá recusar a proposta sem qualquer custo.",
-    "<strong>Referência da encomenda:</strong> #00001",
-    "Até breve! 😊<br>Confeitaria Damira",
-])
-T07 = email_do_pdf("T07 (sem modelo)", "O seu pedido #00001 aguarda pagamento 🎂", [
-    "Olá, Maria,",
-    "Agradecemos a sua confirmação! Para finalizarmos a sua encomenda, basta efetuar o pagamento por transferência bancária.",
-    "# ENTREGA AO DOMICÍLIO",
-    "<strong>Data e hora:</strong> [Data e hora acordadas]<br><strong>Morada:</strong> [Morada de entrega]",
-    "# PRODUTOS ENCOMENDADOS",
-    "12 × Pastel de nata — 15,60 €<br>1 × Bolo por medida — 45,00 €<br>Taxa de entrega — 10,00 €<br><strong>Total:</strong> 70,60 €",
-    "# DADOS PARA PAGAMENTO",
-    "<strong>Beneficiário:</strong> Confeitaria e Pão Quente Damira<br><strong>IBAN:</strong> [IBAN]<br><strong>Montante:</strong> 70,60 €<br><strong>Referência da transferência:</strong> #00001<br><strong>Prazo de pagamento:</strong> [Data e hora limite — 24 horas após a aceitação]",
-    "<strong>Importante:</strong> A sua encomenda ficará confirmada após a receção do pagamento. Caso o pagamento não seja recebido dentro do prazo indicado, a encomenda poderá ser cancelada.",
-    "Receberá um email assim que o pagamento for confirmado.",
-    "<strong>Referência da encomenda:</strong> #00001",
-    "Até breve! 😊<br>Confeitaria Damira",
-])
-T08 = email_do_pdf("T08 (sem modelo)", "O seu pedido #00001 está confirmado 🎂", [
-    "Olá, Maria,",
-    "Recebemos o seu pagamento! A sua encomenda está confirmada e será entregue na data e hora combinadas.",
-    "# ENTREGA AO DOMICÍLIO",
-    "<strong>Data e hora:</strong> [Data e hora acordadas]<br><strong>Morada:</strong> [Morada de entrega]",
-    "# PRODUTOS ENCOMENDADOS",
-    "12 × Pastel de nata — 15,60 €<br>1 × Bolo por medida — 45,00 €<br>Taxa de entrega — 10,00 €<br><strong>Total:</strong> 70,60 €",
-    "<strong>Pagamento:</strong> Confirmado — 70,60 €",
-    "<strong>Referência da encomenda:</strong> #00001",
-    "Para alterar ou cancelar a sua encomenda, entre em contacto connosco através do +351 229 730 939.",
-    "Até breve! 😊<br>Confeitaria Damira",
-])
-PDF = {"T05": T05, "T07": T07, "T08": T08}
-
-
-def email(chave):
-    return PDF[chave] if chave in PDF else email_do_codigo(chave)
+email = email_do_codigo
 
 
 # Cada passo: quem, onde, o que faz, o estado (ok/parcial/falta/proposta), nota para o Sobral,
@@ -213,16 +155,16 @@ CAMINHOS = [
         passo("cliente", "Recebe «não conseguimos dar resposta… nas condições solicitadas»", "Email do cliente", "", "falta",
               "O modelo existe; ninguém o grava.", mail="recusado-cliente", t="T16", para="cliente", sai="Não sai"),
     ]),
-    ("entrega", "Entrega ao domicílio, com IBAN", "Pedido para 29/11. Nada disto existe no código; os emails abaixo são o texto do PDF da Andreia.", [
-        passo("cliente", "Pede entrega e escreve a morada", "Site · /encomendas/pedido", "", "falta", "Não há opção de entrega nem morada (ponto 8)."),
-        passo("loja", "Propõe preço, taxa de entrega e hora", "Detalhe › «Responder»", "", "falta", "O «Responder» não tem taxa nem morada."),
-        passo("cliente", "Recebe a proposta com entrega", "Email do cliente", "", "falta", "Sem modelo no código.", mail="T05", t="T05", para="cliente", sai="Não existe"),
-        passo("cliente", "Aceita e recebe os dados para pagamento", "Página da proposta → email", "Beneficiário, IBAN, montante, referência, prazo de 24 h.", "falta",
-              "Sem modelo, sem estado «aguarda transferência», sem IBAN na configuração (nunca no repositório).", mail="T07", t="T07", para="cliente", sai="Não existe"),
-        passo("loja", "Confere o banco e marca «Transferência recebida»", "Detalhe do pedido", "", "falta", "Não há botão, nem registo de quem marcou e quando."),
-        passo("cliente", "Recebe «Recebemos o seu pagamento»", "Email do cliente", "", "falta", "Sem modelo.", mail="T08", t="T08", para="cliente", sai="Não existe"),
-        passo("cliente", "Ou, sem pagamento no prazo, recebe «foi cancelado»", "Email do cliente", "", "falta",
-              "O modelo existe; falta quem o dispare.", mail="cancelado-sem-pagamento-cliente", t="T15", para="cliente", sai="Não sai"),
+    ("entrega", "Entrega ao domicílio, com IBAN", "Percurso implementado com dados de exemplo. As entregas só aparecem quando o interruptor é ligado.", [
+        passo("cliente", "Pede entrega e escreve a morada", "Site · /encomendas/pedido", "A morada é validada no servidor.", "ok", ""),
+        passo("loja", "Propõe preço, taxa de entrega e hora", "Detalhe › «Responder»", "Pode indicar o fim do intervalo.", "ok", ""),
+        passo("cliente", "Recebe a proposta com entrega", "Email do cliente", "", "ok", "", mail="resposta-cliente:entrega", t="T05", para="cliente", sai="Após a proposta"),
+        passo("cliente", "Aceita e recebe os dados para pagamento", "Página da proposta → email", "Beneficiário, IBAN, montante, referência e prazo.", "ok",
+              "", mail="aceite-cliente:entrega", t="T07", para="cliente", sai="Após o aceite"),
+        passo("loja", "Confere o banco e marca «Transferência recebida»", "Detalhe do pedido", "Fica registado quando e com que papel foi marcada.", "ok", ""),
+        passo("cliente", "Recebe «Recebemos o seu pagamento»", "Email do cliente", "", "ok", "", mail="transferencia-recebida-cliente", t="T08", para="cliente", sai="Após o registo, se ainda estiver por entregar"),
+        passo("cliente", "Ou, sem pagamento no prazo, recebe «foi cancelado»", "Email do cliente", "A equipa cancela depois do prazo.", "ok",
+              "", mail="cancelado-sem-pagamento-cliente", t="T15", para="cliente", sai="Após o cancelamento"),
     ]),
     ("reagendar", "Mudar a data depois de confirmado", "O cliente liga e combina outra hora.", [
         passo("loja", "Muda a data", "Detalhe › «Decisões» › «Mudar a data»", "", "parcial",

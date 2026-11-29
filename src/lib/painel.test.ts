@@ -305,6 +305,7 @@ describe("os pedidos pagos na loja, ao balcão (#125)", () => {
   it("o balcão confirma tal como está; uma linha sem preço é da gerente", () => {
     const espera = naLoja("espe", { estado: "por-confirmar" });
     expect(balcaoPodeConfirmar(espera)).toBe(true);
+    expect(balcaoPodeConfirmar({ ...espera, modoPagamento: "transferencia" })).toBe(false);
     expect(balcaoPodeConfirmar({ ...espera, linhas: [{ ...linha("bolo"), precoUnitarioCent: null, totalCent: null }] })).toBe(false);
     expect(balcaoPodeConfirmar(naLoja("conf"))).toBe(false);
   });

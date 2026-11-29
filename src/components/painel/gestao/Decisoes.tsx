@@ -67,7 +67,7 @@ export function MudarData({ pedido, onFeito, onFechar }: { pedido: Pedido; onFei
 
   return (
     <div className="mt-3 rounded-2xl border border-tinta/15 bg-papel-fundo p-4">
-      <p className="font-semibold">Mudar o levantamento</p>
+      <p className="font-semibold">{pedido.entrega ? "Mudar a entrega" : "Mudar o levantamento"}</p>
       <p className="text-sm text-tinta-suave">
         Agora: {diaPorExtenso(pedido.levantamentoEm)}, {horaDeLisboa(pedido.levantamentoEm)}. Escolha a nova hora que combinou com o cliente.
       </p>
@@ -157,7 +157,7 @@ export function Cancelar({ pedido, onFeito, onFechar, recusar = false }: {
       <p className="text-sm text-tinta-suave">
         {pedido.confirmadoEm || pedido.estado === "pago"
           ? "O balcão é avisado para o talão de cancelamento."
-          : "A vaga fica livre."}
+          : pedido.entrega ? "O pedido deixa de seguir." : "A vaga fica livre."}
         {pedido.modoPagamento === "na-loja" && " O email ao cliente fica na fila de envio."}
       </p>
       {!recusar && (

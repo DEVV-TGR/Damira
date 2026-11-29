@@ -198,6 +198,20 @@ Três coisas que se desfazem sem querer:
   desligar. O `CHECK pedidos_desconto` recusa um total mudado sem o desconto
   refeito. O mínimo da loja confere-se sobre o subtotal, antes do desconto.
 
+### Entregas ao domicílio (#186)
+
+A gerente indica a taxa e, se combinar um intervalo, o fim em «Responder».
+A taxa soma-se aos produtos depois do desconto. A fronteira confere proposta
+e reagendamento na janela de entrega do mesmo dia, das 7h00 às 19h00 de Lisboa.
+A entrega não ocupa vagas de levantamento. O aceite inicia o prazo da
+transferência. O balcão e a gerente marcam a transferência quando a veem no
+banco e podem cancelar por falta de pagamento quando o prazo acaba.
+
+`ENTREGAS_ATIVAS` fica a `false` em `src/lib/zona-entrega.ts`. A ativação vai
+num PR próprio depois dos cenários 13 e 14 de `docs/loja/fluxo-do-pedido.md`.
+O IBAN e o beneficiário são configuração de ambiente. Os dados bancários vão
+no email T07, depois do aceite.
+
 ### Os emails dos pedidos — o emissor (#119)
 
 O emissor de `emails_por_enviar` está em `src/lib/emails/enviar.ts`, com reserva

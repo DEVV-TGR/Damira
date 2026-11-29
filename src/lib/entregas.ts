@@ -1,10 +1,9 @@
+import { TZDate } from "@date-fns/tz";
+
 /**
  * # As regras da entrega que o browser também precisa (#186)
  *
- * Sem imports, de propósito: o checkout é um componente de cliente, e o resto das regras
- * (`zona-entrega.ts`, o geocodificador) puxava o `zod` e o contrato da fronteira para o
- * bundle. O servidor lê as mesmas constantes daqui, para o formulário e a fonte nunca
- * discordarem.
+ * O checkout e o painel leem estas regras sem importar o geocodificador.
  */
 
 /** Os limites da morada, os mesmos do formulário (#185) e do `EsquemaMoradaEntrega`. */
@@ -32,6 +31,36 @@ export const HORARIO_ENTREGA = { abre: "07:00", fecha: "19:00" } as const;
 /** Se uma hora «HH:mm» de Lisboa cabe no horário das entregas. */
 export const naHoraDeEntrega = (hora: string): boolean =>
   /^\d{2}:\d{2}$/.test(hora) && hora >= HORARIO_ENTREGA.abre && hora <= HORARIO_ENTREGA.fecha;
+
+const dataEHoraDaEntrega = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+});
+
+/** O início e o fim cabem no mesmo dia de entregas, em Lisboa. */
+export function naJanelaDeEntrega(inicio: Date, ate: Date | null = null): boolean {
+  const [dia, hora] = dataEHoraDaEntrega.format(inicio).split(" ");
+  if (hora < `${HORARIO_ENTREGA.abre}:00` || hora > `${HORARIO_ENTREGA.fecha}:00`) return false;
+  if (ate === null) return true;
+  const [diaAte, horaAte] = dataEHoraDaEntrega.format(ate).split(" ");
+  return ate > inicio && diaAte === dia && horaAte <= `${HORARIO_ENTREGA.fecha}:00`;
+}
+
+/** O fim que a gerente escreve pertence ao dia do início em Lisboa. */
+export function fimDoIntervaloDeEntrega(inicio: Date, hora: string): Date {
+  const [dia] = dataEHoraDaEntrega.format(inicio).split(" ");
+  const [ano, mes, numero] = dia.split("-").map(Number);
+  const [horas, minutos] = hora.split(":").map(Number);
+  return new TZDate(ano, mes - 1, numero, horas, minutos, "Europe/Lisbon");
+}
+
+/** O fim acompanha o início quando a gerente muda a data de uma entrega aceite. */
+export const fimDaEntregaReagendada = (anterior: Date, inicio: Date, ate: Date | null): Date | null =>
+  ate === null ? null : new Date(ate.getTime() + inicio.getTime() - anterior.getTime());
+
+/** A morada numa linha, para o balcão, a página e os emails. */
+export const moradaNumaLinha = (morada: { rua: string; porta: string | null; codigoPostal: string; localidade: string }): string =>
+  [morada.rua, morada.porta, `${morada.codigoPostal} ${morada.localidade}`].filter(Boolean).join(", ");
 
 /** Uma hora «HH:mm» como se escreve no site: «7h00» em português, «7:00» em inglês. */
 export const horaEmTexto = (hora: string, locale: string): string => {

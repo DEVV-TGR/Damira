@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { arquivo, desfazer } from "@/app/painel/acoes-balcao";
@@ -69,6 +70,11 @@ export function Arquivo({ papel }: { papel: Papel }) {
               >
                 {p.estado === "cancelado" ? "Cancelado" : "Entregue"}
               </span>
+              {p.entrega && (
+                <Link href={`/painel?pedido=${encodeURIComponent(p.id)}`} className={BOTAO_SECUNDARIO}>
+                  Abrir a entrega
+                </Link>
+              )}
               {papel === "gerente" && p.estado === "entregue" && (
                 <button type="button" onClick={() => desfazerJa(p.id)} disabled={aCarregar} className={`${BOTAO} border border-tinta/20`}>
                   Desfazer entregue

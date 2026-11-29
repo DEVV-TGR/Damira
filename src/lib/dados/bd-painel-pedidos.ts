@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gte, inArray, lte, or, sql, type SQL } from "drizzl
 import type { BaseDeDados } from "@/db/catalogo";
 import { erroDoPostgres } from "@/db/erros";
 import { pedidos } from "@/db/esquema";
+import { fimDaEntregaReagendada, naJanelaDeEntrega } from "@/lib/entregas";
 import { validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { avisosDosPedidos, porDevolverCent } from "@/lib/painel";
 import { DESTINO_PEDIDOS } from "@/lib/pedidos";
@@ -406,7 +407,9 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       /* Uma hora da loja, com vaga, no futuro: o motor do calendário, com o horário
          da loja no lugar do da cozinha — a gerente sabe se a cozinha consegue. */
       const casa = await leituras.configuracao(ctx);
-      const ocupadas = await leituras.ocupacao(novo, novo);
+      const ate = pedido.entrega && fimDaEntregaReagendada(anterior, novo, pedido.entrega.ate);
+      if (pedido.entrega && !naJanelaDeEntrega(novo, ate)) return recusar;
+      const ocupadas = pedido.entrega ? [] : await leituras.ocupacao(novo, novo);
       const validacao = validarLevantamento([], novo, agora, { ...casa, cozinha: casa.loja }, ocupadas);
       if (!validacao.ok) return recusar;
 

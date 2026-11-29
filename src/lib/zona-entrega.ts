@@ -59,10 +59,6 @@ export type MoradaEntrega = {
   localidade: string;
 };
 
-/** A morada numa linha, como num envelope: «Rua…, 2.º esq., 4445-397 Ermesinde». Para os emails e o painel. */
-export const moradaNumaLinha = (morada: MoradaEntrega): string =>
-  [morada.rua, morada.porta, `${morada.codigoPostal} ${morada.localidade}`].filter(Boolean).join(", ");
-
 /**
  * Um candidato devolvido pelo geocodificador. `exato` é quando ele encontrou a porta
  * (o número da casa); sem ela, o ponto é o meio de uma rua, de um código postal ou de uma

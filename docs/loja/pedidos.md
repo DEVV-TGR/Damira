@@ -21,13 +21,13 @@ um estado que os pagamentos não sabem que existe.
 > 28/11 (ponto 5) o cancelamento recebe a iniciativa (`cliente` ou `gerente`) e
 > grava na mesma instrução o email ao cliente — o T11, o T12, ou o T16 quando a
 > casa recusa um pedido que nunca confirmou —, e o reagendamento guarda a hora de
-> antes (`reagendadoDe`, migração `0015`) e grava o T09 e o aviso à loja. Falta a
-> interface perguntar a iniciativa e mostrar o «Recusar» (Gonçalo), e o talão de
+> antes (`reagendadoDe`, migração `0015`) e grava o T09 e o aviso à loja. O
+> painel pergunta a iniciativa e mostra «Recusar» (#192). Falta o talão de
 > alteração (#47). O aceite da proposta por link existe desde o #139. O
 > balcão já mostra os `confirmado` e confirma os `por-confirmar` tal como estão
-> (#125). A transferência recebida e o cancelar por falta de pagamento das
-> entregas estão na fonte desde 29/11 (#186, etapa 4b); faltam os botões, e as
-> entregas continuam desligadas (`ENTREGAS_ATIVAS`). Os lembretes à loja, a expiração e as
+> (#125). O detalhe e o balcão permitem registar a transferência e cancelar
+> por falta de pagamento (#186). As entregas continuam desligadas
+> (`ENTREGAS_ATIVAS`). Os lembretes à loja, a expiração e as
 > tentativas sem visitas correm na tarefa horária (#149, passo 4 de 28/11), que
 > continua desligada até ao PR de ativação. Os pontos marcados «(em aberto:
 > ver n.º X)» continuam por decidir — estão no fim, com a proposta e quem decide.
@@ -468,8 +468,8 @@ levantamento. Uma loja cheia às 10h00 não diz nada sobre levar um bolo a casa 
 ⚠️ **Está desligada** (`ENTREGAS_ATIVAS = false`, em `src/lib/zona-entrega.ts`):
 a ação recusa qualquer pedido com o campo `entrega` (`entrega-indisponivel`), e
 sem base de dados também — o pedido acabava num email, sem sítio para o
-orçamento. Liga-se no PR que fechar o orçamento, o aceite e a transferência,
-depois dos cenários 13 e 14 do `fluxo-do-pedido.md`.
+orçamento. A ativação fica para um PR de uma linha, depois dos cenários 13 e 14
+do `fluxo-do-pedido.md`.
 
 **O orçamento** (#186, etapa 4, a fronteira, 29/11). A gerente responde a uma
 entrega com o `responderPedido` de sempre e mais `entrega: { custoCent, ate }`:
@@ -479,7 +479,10 @@ num levantamento** (`planearResposta`), e vem inteiro em cada proposta. Numa
 entrega a resposta é **sempre uma proposta**, nunca o «sim» da casa: o custo era
 `null`, e fixá-lo é novo — por isso o balcão não responde a uma entrega
 (`sem-permissao`), e uma entrega só chega a `confirmado` pelo aceite. Mudar a
-hora não mexe em vagas, nem encontra cheia a dos levantamentos. A taxa fica
+hora não mexe em vagas, nem encontra cheia a dos levantamentos. A fronteira
+confere o início e o fim na janela das 7h00 às 19h00, no mesmo dia de Lisboa.
+Ao reagendar uma entrega aceite, o intervalo conserva a duração e tem de caber
+todo nessa janela. A taxa fica
 **fora do desconto** (o desconto é dos produtos): o `totalCent` não muda, e o
 cliente paga `totalCent + entregaCent`.
 

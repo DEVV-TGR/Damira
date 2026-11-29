@@ -67,14 +67,19 @@ Os `a-aguardar-aceite` aparecem por baixo, em «À espera do cliente», com o pr
 do cliente: o balcão não pode fazer nada por eles, mas quem atende o telefone
 tem de saber que existem.
 
-⚠️ **«Transferência recebida» e «cancelar por falta de pagamento» existem na
-fonte, ainda sem botão** (#186, etapa 4b). São só das entregas pagas por
-transferência (`pedidos.md` › O orçamento e o aceite), e o balcão pode os dois:
-as ações são `transferenciaRecebida` e `cancelarPorFaltaDePagamento`, em
-`acoes-balcao.ts`. Cancelar só passa com o prazo da transferência acabado e sem
-ela marcada; antes disso a fronteira responde `ainda-no-prazo`. O «✓ Entregue»
-de uma entrega não espera pela transferência. As entregas continuam desligadas
-(`ENTREGAS_ATIVAS`).
+**Entregas ao domicílio (#186).** O cartão mostra a morada, a distância em
+linha reta e a hora ou o intervalo. Uma entrega por confirmar espera pelo
+orçamento da gerente. Depois do aceite, «Transferência por receber» mostra o
+prazo. Qualquer pessoa da equipa pode confirmar «Transferência recebida» depois
+de verificar o banco. O cartão mostra quando e com que papel ficou registada.
+
+«Cancelar por falta de pagamento» aparece numa entrega confirmada quando o
+prazo termina sem registo da transferência. Pede confirmação e a ação verifica
+novamente o estado, o prazo e o pagamento antes de cancelar. O cliente recebe o
+T15. «Entregue» pode marcar-se antes de o pagamento entrar. O detalhe também se
+abre pelo arquivo para registar uma transferência que chegou depois da entrega.
+
+As entregas continuam desligadas no site através de `ENTREGAS_ATIVAS`.
 
 ## Um pedido novo
 

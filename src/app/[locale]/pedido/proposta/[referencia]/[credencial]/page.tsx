@@ -9,11 +9,10 @@ import { casa } from "@/data/casa";
 import type { Locale } from "@/i18n/routing";
 import { pedidoPorReferencia } from "@/lib/dados";
 import type { EntregaDoPedido, Pedido } from "@/lib/dados/tipos";
-import { totalAPagarCent } from "@/lib/entregas";
+import { moradaNumaLinha, totalAPagarCent } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 import { versaoDoLink } from "@/lib/proposta";
-import { moradaNumaLinha } from "@/lib/zona-entrega";
 
 /*
  * # A página da proposta (`pedidos.md` › O aceite do cliente)
