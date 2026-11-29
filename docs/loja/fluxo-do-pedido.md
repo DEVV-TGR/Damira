@@ -278,9 +278,11 @@ flowchart TB
 Está no diagrama da Andreia e foi pedida para 29/11. **29/11 (#186):** o esquema
 (`0017`: morada, custo, prazo e marca da transferência, modo `transferencia`), a
 zona dos 6 km (`zona-entrega.ts`, `geocodificador.ts`) e a fronteira que cria a
-entrega `por-confirmar`, sem ocupar vaga (etapa 3), estão no código, **atrás de
-`ENTREGAS_ATIVAS = false`**. Falta a proposta com a taxa e o aceite com a
-transferência (etapa 4), os modelos de entrega do #185 e a interface. O
+entrega `por-confirmar`, sem ocupar vaga (etapa 3), e o orçamento com a taxa e o
+aceite que conta o prazo da transferência (etapa 4, a fronteira) estão no código,
+**atrás de `ENTREGAS_ATIVAS = false`**. Falta a transferência recebida e o
+cancelamento por falta de pagamento (o resto da etapa 4), os modelos de entrega do
+#185 e a interface. O
 `pedidos.md` tem as regras (› Entrega ao domicílio), e o n.º 8 do «Em aberto»
 (custo, quem entrega, capacidade) ainda espera pela Andreia. O diagrama de baixo
 é o percurso completo, e ainda está todo por ligar.
@@ -542,8 +544,10 @@ transferência» é um `confirmado` sem `transferencia_recebida_em`, e não um e
 A validação da morada (a zona dos 6 km) está em `src/lib/zona-entrega.ts` e
 `src/lib/geocodificador.ts` (`pedidos.md` › Entrega ao domicílio). A fronteira já
 cria a entrega `por-confirmar`, paga por transferência e sem ocupar vaga (etapa 3,
-atrás de `ENTREGAS_ATIVAS = false`). Falta a proposta com a taxa e o aceite com a
-transferência (etapa 4, #186).
+atrás de `ENTREGAS_ATIVAS = false`). A gerente já orçamenta (o `responderPedido`
+leva `entrega: { custoCent, ate }`) e o aceite conta o prazo da transferência
+(etapa 4, a fronteira). Falta a transferência recebida, o cancelamento por falta
+de pagamento e o «entregue» de uma entrega (o resto da etapa 4, #186).
 
 **Para o Sobral (PR só de esquema):**
 - o modo `transferencia`;

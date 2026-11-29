@@ -425,9 +425,29 @@ levantamento. Uma loja cheia às 10h00 não diz nada sobre levar um bolo a casa 
 ⚠️ **Está desligada** (`ENTREGAS_ATIVAS = false`, em `src/lib/zona-entrega.ts`):
 a ação recusa qualquer pedido com o campo `entrega` (`entrega-indisponivel`), e
 sem base de dados também — o pedido acabava num email, sem sítio para o
-orçamento. Até à etapa 4 a gerente não responde a uma entrega (`podeResponder`
-só aceita `na-loja`): só a pode recusar. Liga-se no PR que fechar o orçamento, o
-aceite e a transferência, depois dos cenários 13 e 14 do `fluxo-do-pedido.md`.
+orçamento. Liga-se no PR que fechar o orçamento, o aceite e a transferência,
+depois dos cenários 13 e 14 do `fluxo-do-pedido.md`.
+
+**O orçamento** (#186, etapa 4, a fronteira, 29/11). A gerente responde a uma
+entrega com o `responderPedido` de sempre e mais `entrega: { custoCent, ate }`:
+o custo (um inteiro de 0 a 100 €; `0` é grátis) e, se propuser um intervalo, o
+fim dele (`ate`, depois da hora). O campo é **obrigatório numa entrega e recusado
+num levantamento** (`planearResposta`), e vem inteiro em cada proposta. Numa
+entrega a resposta é **sempre uma proposta**, nunca o «sim» da casa: o custo era
+`null`, e fixá-lo é novo — por isso o balcão não responde a uma entrega
+(`sem-permissao`), e uma entrega só chega a `confirmado` pelo aceite. Mudar a
+hora não mexe em vagas, nem encontra cheia a dos levantamentos. A taxa fica
+**fora do desconto** (o desconto é dos produtos): o `totalCent` não muda, e o
+cliente paga `totalCent + entregaCent`.
+
+**O aceite** grava, na mesma instrução, o prazo da transferência:
+**24 horas depois de aceitar, e nunca depois da hora da entrega**
+(`prazoDaTransferencia`, em `regras.ts`). Conta-se do aceite e não da proposta —
+um prazo fixado ao propor podia já ter passado quando o cliente aceitasse. Os
+emails são os do aceite de sempre (`aceite-cliente` e `aceite-loja`); o do cliente
+leva o IBAN quando o #185 o ligar. A recusa e a expiração às 24 h são as de
+sempre, sem descontar vaga. ⚠️ As 24 h são uma proposta nossa (o cenário 14):
+ver «Em aberto», n.º 8.
 
 **A zona: até 6 km da porta da loja, em linha reta, inclusivo** (a Andreia, 26/11
 e 29/11). Decide-a o servidor antes de criar o pedido (`src/lib/zona-entrega.ts`),
@@ -616,7 +636,7 @@ referência.
 | ao criar, `por-confirmar` | cliente | recebemos; nada a pagar agora; a casa costuma responder em 24 h, e sem resposta até `expiraEm` o pedido expira |
 | ao criar, qualquer um | loja | o pedido novo, com tudo |
 | ao confirmar (levantamento) | cliente | está confirmado; a data e a hora; o valor (indicativo, se houver ao quilo); a fila única |
-| orçamento (entrega) | cliente | o custo da entrega, a data e a hora ou o intervalo, o montante, o IBAN, o prazo da transferência e o link para aceitar |
+| orçamento (entrega) | cliente | o custo da entrega, a data e a hora ou o intervalo, o montante e o link para aceitar. O IBAN e o prazo da transferência **só vão depois do aceite**, no `aceite-cliente` (#186, #185): o prazo conta-se do aceite |
 | resposta com preço ou hora novos (levantamento) | cliente | o valor das linhas sem preço, ou a hora nova; o total (indicativo, se houver ao quilo); e o link para aceitar. O texto passa pela Andreia (ver «O aceite do cliente») |
 | ao aceitar | cliente e loja | está confirmado |
 | ao reagendar um confirmado, após acordo | cliente e loja | a nova data e hora acordadas |
@@ -949,9 +969,14 @@ regra que depende de um destes pontos remete para ele.
      do contrato tem de ficar fechada antes de ativar pedidos de entrega.
      *Proposta nossa (29/11, etapa 3):* enquanto espera, uma entrega **não
      reserva vaga nenhuma** — nem de levantamento, nem de entrega —, e confere só
-     a cozinha e a antecedência (ver «Entrega ao domicílio» › Como nasce). O que
-     se reserva ao aceitar fica para a etapa 4, com a resposta da Andreia sobre
-     quantas entregas por dia. *Decide:* Andreia, com o Gonçalo.
+     a cozinha e a antecedência (ver «Entrega ao domicílio» › Como nasce). **Ao
+     aceitar também não reserva** (etapa 4): quantas entregas cabem num dia é a
+     gerente que o sabe, quando escolhe a hora no orçamento, até a Andreia dizer
+     quantas são. *Decide:* Andreia, com o Gonçalo.
+   - **Até quando se transfere?** *Proposta nossa (29/11, etapa 4):* 24 horas
+     depois do aceite, e nunca depois da hora da entrega
+     (`PRAZO_DA_TRANSFERENCIA_MS`). Passado o prazo nada acontece sozinho: a casa
+     pode cancelar por falta de pagamento. *Decide:* Andreia.
 
    Já respondidas e retiradas: como se paga uma entrega (por transferência,
    depois do orçamento, §3), quem confirma (decidido a 11/11), quando é preciso

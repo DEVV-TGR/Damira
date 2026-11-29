@@ -428,7 +428,13 @@ describe("o que o balcão mostra", () => {
     expect(rotuloPagamento({ ...base, entrega: entrega(null, null) }).replace(/\s/g, " ")).toBe(
       "POR TRANSFERÊNCIA · 129,00 € · ENTREGA POR ORÇAMENTAR",
     );
-    expect(rotuloPagamento({ ...base, entrega: entrega(500, null) }).replace(/\s/g, " ")).toBe("POR TRANSFERÊNCIA · 129,00 €");
+    /* Com o orçamento feito, o montante é o que se transfere: os produtos mais a entrega. */
+    expect(rotuloPagamento({ ...base, entrega: entrega(500, null) }).replace(/\s/g, " ")).toBe(
+      "POR TRANSFERÊNCIA · 134,00 € · ENTREGA DE 5,00 € INCLUÍDA",
+    );
+    expect(rotuloPagamento({ ...base, entrega: entrega(0, null) }).replace(/\s/g, " ")).toBe(
+      "POR TRANSFERÊNCIA · 129,00 € · ENTREGA GRÁTIS",
+    );
     expect(rotuloPagamento({ ...base, entrega: entrega(500, new Date()) })).toBe("PAGO POR TRANSFERÊNCIA");
   });
 

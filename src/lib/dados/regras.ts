@@ -456,6 +456,20 @@ export const PRAZO_DA_RESPOSTA_MS = 48 * 3_600_000;
  */
 export const PRAZO_DO_ACEITE_MS = 24 * 3_600_000;
 
+/**
+ * O prazo do cliente para transferir o dinheiro de uma entrega: 24 horas **depois de aceitar**, e
+ * nunca depois da hora da entrega (#186, etapa 4). Conta-se do aceite, e não da proposta: um
+ * prazo fixado ao propor podia já ter passado quando o cliente aceitasse, e o email com o IBAN
+ * dizia «até ontem». As 24 h são as do cenário 14 do `fluxo-do-pedido.md`; ⚠️ **a Andreia ainda
+ * não as confirmou** (`pedidos.md` › Em aberto, 8). Mudar é mudar este número.
+ *
+ * Passado o prazo, nada acontece sozinho: a casa **pode** cancelar por falta de pagamento.
+ */
+export const PRAZO_DA_TRANSFERENCIA_MS = 24 * 3_600_000;
+
+export const prazoDaTransferencia = (pedido: Pick<Pedido, "levantamentoEm">, aceiteEm: Date): Date =>
+  new Date(Math.min(aceiteEm.getTime() + PRAZO_DA_TRANSFERENCIA_MS, pedido.levantamentoEm.getTime()));
+
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /**
@@ -736,10 +750,9 @@ export const paraProcura = (texto: string): string => texto.normalize("NFD").rep
  * limpeza gravar a expiração (`pedidos.md` › Expirar às 48 horas).
  */
 export const podeResponder = (pedido: Pick<Pedido, "estado" | "modoPagamento" | "expiraEm">, agora: Date): boolean =>
-  /* ⚠️ `na-loja` de propósito, e não `!pagoOnline`: responder a uma entrega é fixar a
-     taxa e a hora, e esse orçamento é a etapa 4 da #186. Até lá, uma entrega só se
-     recusa (cancelar), e a resposta de um levantamento nunca lhe toca. */
-  pedido.modoPagamento === "na-loja" &&
+  /* Pago na loja, ou uma entrega por transferência (o orçamento, #186 etapa 4): o Stripe
+     nunca espera pela casa. */
+  !pagoOnline(pedido.modoPagamento) &&
   (pedido.estado === "a-aguardar-aceite" || pedido.estado === "por-confirmar") &&
   /* Os dois têm prazo: as 48 h da casa, ou as 24 h do cliente. Passado, já não se responde. */
   pedido.expiraEm !== null &&
@@ -765,6 +778,8 @@ export type PlanoResposta = {
   fixadas: number[];
   /** Até quando o cliente pode aceitar a proposta; `null` no «sim» da casa. */
   expiraEm: Date | null;
+  /** O orçamento de uma entrega: o custo e o fim do intervalo. `null` num levantamento. */
+  entrega: { custoCent: number; ate: Date | null } | null;
 };
 
 /**
@@ -779,10 +794,19 @@ export type PlanoResposta = {
  */
 export function planearResposta(
   pedido: Pedido,
-  entrada: { precos: { posicao: number; precoUnitarioCent: number }[]; levantamentoEm: Date | null },
+  entrada: {
+    precos: { posicao: number; precoUnitarioCent: number }[];
+    levantamentoEm: Date | null;
+    entrega?: { custoCent: number; ate: Date | null } | null;
+  },
   papel: "funcionario" | "gerente",
   agora: Date,
 ): { ok: true; plano: PlanoResposta } | { ok: false; erro: "dados-invalidos" | "sem-permissao"; campos?: string[] } {
+  /* O orçamento é da entrega, e só dela: uma entrega sem custo não diz ao cliente quanto paga, e
+     um custo num levantamento era cobrar uma viagem que ninguém faz. */
+  const orcamento = entrada.entrega ?? null;
+  if ((pedido.entrega === null) !== (orcamento === null)) return { ok: false, erro: "dados-invalidos", campos: ["entrega"] };
+
   const posicoes = entrada.precos.map((p) => p.posicao);
   if (new Set(posicoes).size !== posicoes.length) return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
 
@@ -804,13 +828,23 @@ export function planearResposta(
 
   const novaHora =
     entrada.levantamentoEm !== null && entrada.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime();
-  const propoe = entrada.precos.length > 0 || novaHora;
+  const levantamentoEm = novaHora ? entrada.levantamentoEm! : pedido.levantamentoEm;
+  /* O fim do intervalo vem depois do início, como manda o `CHECK pedidos_entrega_ate`. */
+  if (orcamento?.ate && orcamento.ate.getTime() <= levantamentoEm.getTime()) {
+    return { ok: false, erro: "dados-invalidos", campos: ["entrega"] };
+  }
+  /* ⚠️ Numa entrega por responder o custo é `null`, e fixá-lo é sempre novo: uma entrega nunca
+     se confirma com um «sim», passa sempre pelo aceite do cliente (§3 da política). */
+  const novoOrcamento =
+    orcamento !== null &&
+    (orcamento.custoCent !== pedido.entrega?.custoCent ||
+      (orcamento.ate?.getTime() ?? null) !== (pedido.entrega?.ate?.getTime() ?? null));
+  const propoe = entrada.precos.length > 0 || novaHora || novoOrcamento;
   /* Um «sim» só confirma o que ainda esperava pela casa; responder outra vez a uma proposta sem
      mudar nada não é uma resposta. */
   if (!propoe && pedido.estado !== "por-confirmar") return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
   if (propoe && papel !== "gerente") return { ok: false, erro: "sem-permissao" };
 
-  const levantamentoEm = novaHora ? entrada.levantamentoEm! : pedido.levantamentoEm;
   /* As 24 horas do cliente, mas nunca depois do levantamento: aceitar às 9h30 um pedido das 10h00
      confirmava-o quando a cozinha já não o faz, e às 12h00 confirmava-o para uma hora passada. Uma
      proposta sem tempo nenhum para aceitar não se envia. (A margem antes da produção é o n.º 1 do
@@ -832,8 +866,29 @@ export function planearResposta(
       levantamentoAnteriorEm: horaAnterior(pedido, novaHora ? entrada.levantamentoEm! : null),
       fixadas: entrada.precos.map((p) => p.posicao),
       expiraEm,
+      entrega: orcamento,
     },
   };
+}
+
+/**
+ * As datas da resposta, de texto ISO para `Date`, iguais nas duas fontes. Um texto que não é data
+ * devolve o campo errado, para o painel o assinalar.
+ */
+export function datasDaResposta(dados: {
+  levantamentoEm: string | null;
+  entrega: { custoCent: number; ate: string | null } | null;
+}):
+  | { ok: true; levantamentoEm: Date | null; entrega: { custoCent: number; ate: Date | null } | null }
+  | { ok: false; erro: "dados-invalidos"; campos: string[] } {
+  const data = (texto: string | null) => (texto === null ? null : new Date(texto));
+  const levantamentoEm = data(dados.levantamentoEm);
+  if (levantamentoEm && Number.isNaN(levantamentoEm.getTime())) {
+    return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
+  }
+  const ate = data(dados.entrega?.ate ?? null);
+  if (ate && Number.isNaN(ate.getTime())) return { ok: false, erro: "dados-invalidos", campos: ["entrega"] };
+  return { ok: true, levantamentoEm, entrega: dados.entrega && { custoCent: dados.entrega.custoCent, ate } };
 }
 
 function descontoDoPlano(linhas: Pedido["linhas"], percentagem: number) {
@@ -871,4 +926,20 @@ export const pedidoRespondido = (pedido: Pedido, plano: PlanoResposta, agora: Da
         propostaEm: agora,
         /* O prazo do cliente substitui as 48 h da casa: ela já respondeu. */
         expiraEm: plano.expiraEm,
+        entrega:
+          pedido.entrega && plano.entrega
+            ? { ...pedido.entrega, custoCent: plano.entrega.custoCent, ate: plano.entrega.ate }
+            : pedido.entrega,
       };
+
+/**
+ * O pedido depois do aceite, como as duas fontes o gravam: confirmado, e numa entrega com o prazo
+ * da transferência a contar daqui (`prazoDaTransferencia`).
+ */
+export const pedidoAceite = (pedido: Pedido, agora: Date): Pedido => ({
+  ...pedido,
+  estado: "confirmado",
+  aceiteEm: agora,
+  confirmadoEm: agora,
+  entrega: pedido.entrega && { ...pedido.entrega, transferenciaPrazo: prazoDaTransferencia(pedido, agora) },
+});

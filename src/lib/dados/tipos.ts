@@ -627,9 +627,9 @@ export const CAUSAS_EXPIRACAO = ["sem-resposta-da-casa", "sem-pagamento", "sem-a
  *
  * ⚠️ **Para separar a loja do Stripe, perguntar se é online** (`pagoOnline`, logo
  * abaixo; `MODOS_ONLINE` em SQL), e não `=== "na-loja"`: a transferência não é
- * do Stripe. Os sítios que ainda comparam com `na-loja` fazem-no de propósito —
- * responder, o aceite do cliente e o «entregue» de um confirmado, que numa entrega
- * esperam pela taxa e pela transferência (#186, etapa 4).
+ * do Stripe. O sítio que ainda compara com `na-loja` fá-lo de propósito: o
+ * «entregue» de um confirmado, que numa entrega espera pela transferência (#186,
+ * etapa 4, a parte da transferência recebida).
  */
 export const MODOS_PAGAMENTO = ["na-loja", "total", "sinal", "transferencia"] as const;
 
@@ -1066,8 +1066,24 @@ export const EsquemaResposta = z.object({
     .max(50),
   /** ISO, ou `null` para manter a hora. */
   levantamentoEm: z.string().nullable(),
+  /**
+   * O orçamento de uma entrega (#186, etapa 4): o custo, e o fim do intervalo quando a casa
+   * propõe um (o início é a hora). **Obrigatório numa entrega e proibido num levantamento**,
+   * e quem o confere é o `planearResposta`. Vem inteiro em cada proposta, também numa revista:
+   * a página do cliente mostra a última, e não uma soma de remendos.
+   */
+  entrega: z
+    .object({
+      /* Um teto de 100 €: dentro dos 6 km, mais do que isso é um zero a mais por engano, e o
+         cliente via-o no orçamento antes de a casa dar por ele. */
+      custoCent: Cent.max(10_000),
+      /** ISO, ou `null` para uma hora certa. */
+      ate: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
 });
-export type EntradaResposta = z.infer<typeof EsquemaResposta>;
+export type EntradaResposta = z.input<typeof EsquemaResposta>;
 
 /**
  * O resultado do aceite ou da recusa pelo link do email. Um link de um pedido que já não espera o

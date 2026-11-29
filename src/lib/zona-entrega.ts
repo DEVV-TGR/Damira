@@ -36,11 +36,12 @@ export const RAIO_ENTREGA_M = 6000;
  * **O interruptor das entregas ao domicílio** (#186). Desligado, a compra recusa
  * qualquer pedido de entrega (`entrega-indisponivel`) e o levantamento continua.
  *
- * ⚠️ A fronteira já cria a entrega (etapa 3), mas ligar isto antes da etapa 4 dava
- * pedidos que a casa não consegue orçamentar: a resposta da gerente ainda não fixa a
- * taxa, e a entrega só se recusa. Liga-se no PR que fechar o percurso inteiro —
- * orçamento, aceite e transferência — e depois dos cenários 13 e 14 do
- * `fluxo-do-pedido.md`.
+ * ⚠️ A fronteira já cria a entrega (etapa 3) e a gerente já a orçamenta, com o aceite
+ * a contar o prazo da transferência (etapa 4). Falta a transferência recebida, o
+ * cancelamento por falta de pagamento, o ecrã da resposta com a taxa e os emails do
+ * #185 com o IBAN: ligar isto antes dava um orçamento que a gerente não consegue
+ * escrever e um aceite sem os dados para pagar. Liga-se no PR que fechar o percurso
+ * inteiro, depois dos cenários 13 e 14 do `fluxo-do-pedido.md`.
  */
 export const ENTREGAS_ATIVAS = false;
 

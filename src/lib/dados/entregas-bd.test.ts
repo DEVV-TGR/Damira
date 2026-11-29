@@ -1,7 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { emailsPorEnviar, pedidos, vagas } from "@/db/esquema";
+import { emailsPorEnviar, pedidos, produtos, vagas } from "@/db/esquema";
 import { loteEmTransacao } from "@/db/lote";
 import { catalogoDeTeste } from "@/db/teste";
 import { DESTINO_PEDIDOS } from "@/lib/pedidos";
@@ -10,7 +10,7 @@ import { montarFonteBd } from "./bd";
 import type { LeituraDoPedido } from "./bd-pedidos";
 import { comExemplo } from "./exemplo";
 import { criarFonteJson } from "./json";
-import { PRAZO_DA_RESPOSTA_MS } from "./regras";
+import { PRAZO_DA_RESPOSTA_MS, PRAZO_DA_TRANSFERENCIA_MS, PRAZO_DO_ACEITE_MS } from "./regras";
 import type { EntradaPedido } from "./tipos";
 
 /**
@@ -228,15 +228,180 @@ describe("depois de criada, a entrega nunca desconta a vaga de outro pedido", ()
     expect(await fonte.cancelarPedido(entrega.id, 0, "cliente", { papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
     expect(await ocupadas(db)).toBe(1);
   });
+});
 
-  it("e a gerente ainda não lhe responde: o orçamento com a taxa é a etapa 4", async () => {
-    const { fonte, entrega } = await lado();
-    const resposta = await fonte.responderPedido(
-      entrega.id,
-      { precos: [], levantamentoEm: null },
-      { papel: "gerente", agora: AGORA },
-    );
-    expect(resposta).toEqual({ ok: false, erro: "estado-mudou" });
+describe("o orçamento da entrega (etapa 4)", () => {
+  const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
+  const QUARTA_8H30 = new TZDate(2026, 9, 7, 8, 30, "Europe/Lisbon");
+  const gerente = { papel: "gerente" as const, agora: AGORA };
+  const orcamento = (custoCent: number, ate: Date | null = null, levantamentoEm: Date | null = null) => ({
+    precos: [],
+    levantamentoEm: levantamentoEm?.toISOString() ?? null,
+    entrega: { custoCent, ate: ate?.toISOString() ?? null },
+  });
+
+  /* Um levantamento enche a vaga das 7h30 (limite 1), e a entrega pede as 9h00. */
+  async function comEntrega() {
+    const montada = await montar(1);
+    const levantamento = await montada.fonte.criarPedido(entrada({ entrega: null }), contexto());
+    const entrega = await montada.fonte.criarPedido(entrada({ levantamentoEm: QUARTA_9H.toISOString() }), contexto(mapaA(2500)));
+    if (!levantamento.ok || !entrega.ok) throw new Error("devia ter criado os dois pedidos");
+    return { ...montada, entrega: entrega.pedido };
+  }
+  const vagasGravadas = async (db: Awaited<ReturnType<typeof montar>>["db"]) =>
+    (await db.select({ inicio: vagas.inicio, ocupadas: vagas.ocupadas }).from(vagas)).map((v) => [v.inicio.toISOString(), v.ocupadas]);
+  const modelosDe = async (db: Awaited<ReturnType<typeof montar>>["db"], id: string) =>
+    (await db.select().from(emailsPorEnviar).where(eq(emailsPorEnviar.pedidoId, id))).map((e) => e.modelo);
+
+  it("a gerente fixa o custo e o intervalo: espera o aceite 24 horas, com o email da proposta", async () => {
+    const { fonte, db, entrega } = await comEntrega();
+    const resposta = await fonte.responderPedido(entrega.id, orcamento(450, new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon")), gerente);
+    expect(resposta).toMatchObject({
+      ok: true,
+      valor: {
+        estado: "a-aguardar-aceite",
+        propostaVersao: 1,
+        expiraEm: new Date(AGORA.getTime() + PRAZO_DO_ACEITE_MS),
+        levantamentoEm: QUARTA_9H,
+        entrega: { custoCent: 450, ate: new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon"), transferenciaPrazo: null },
+      },
+    });
+    /* O desconto é dos produtos: o total do pedido não muda com a taxa. */
+    if (resposta.ok) expect(resposta.valor.totalCent).toBe(entrega.totalCent);
+    const [linha] = await db.select().from(pedidos).where(eq(pedidos.id, entrega.id));
+    expect(linha).toMatchObject({ entregaCent: 450 });
+    expect(await modelosDe(db, entrega.id)).toEqual(["criado-por-confirmar-cliente", "criado-loja", "resposta-cliente"]);
+  });
+
+  it("uma entrega grátis é 0, e mesmo assim passa pelo aceite", async () => {
+    const { fonte, entrega } = await comEntrega();
+    expect(await fonte.responderPedido(entrega.id, orcamento(0), gerente)).toMatchObject({
+      ok: true,
+      valor: { estado: "a-aguardar-aceite", entrega: { custoCent: 0 } },
+    });
+  });
+
+  it("mudar a hora não mexe nas vagas, nem encontra cheia a dos levantamentos", async () => {
+    const { fonte, db, entrega } = await comEntrega();
+    const antes = await vagasGravadas(db);
+    /* As 7h30 estão cheias com o levantamento; a entrega vai para lá na mesma. */
+    const resposta = await fonte.responderPedido(entrega.id, orcamento(300, null, QUARTA_7H30), gerente);
+    expect(resposta).toMatchObject({ ok: true, valor: { levantamentoEm: QUARTA_7H30, levantamentoAnteriorEm: QUARTA_9H } });
+    expect(await vagasGravadas(db)).toEqual(antes);
+  });
+
+  it.each<[string, unknown, string]>([
+    ["sem o orçamento", { precos: [], levantamentoEm: null }, "entrega"],
+    ["com o fim do intervalo antes do início", orcamento(300, QUARTA_8H30), "entrega"],
+    ["com o fim do intervalo igual ao início", orcamento(300, QUARTA_9H), "entrega"],
+    ["com o fim do intervalo que não é uma data", { precos: [], levantamentoEm: null, entrega: { custoCent: 300, ate: "amanhã" } }, "entrega"],
+    ["com um custo acima de 100 €", orcamento(10_001), "entrega"],
+    ["com um custo negativo", orcamento(-1), "entrega"],
+  ])("recusa a resposta %s, sem gravar nada", async (_nome, resposta, campo) => {
+    const { fonte, db, entrega } = await comEntrega();
+    const resultado = await fonte.responderPedido(entrega.id, resposta, gerente);
+    expect(resultado).toMatchObject({ ok: false, erro: "dados-invalidos" });
+    if (!resultado.ok) expect(resultado.campos?.[0]).toContain(campo);
+    expect(await fonte.pedidoPorReferencia(entrega.referencia)).toMatchObject({ estado: "por-confirmar", propostaVersao: 0 });
+    expect(await modelosDe(db, entrega.id)).toHaveLength(2);
+  });
+
+  it("o balcão não faz orçamentos: fixa dinheiro", async () => {
+    const { fonte, entrega } = await comEntrega();
+    expect(await fonte.responderPedido(entrega.id, orcamento(300), { papel: "funcionario", agora: AGORA })).toEqual({
+      ok: false,
+      erro: "sem-permissao",
+    });
+  });
+
+  it("um levantamento não leva custo de entrega", async () => {
+    const { fonte, db } = await montar();
+    /* O Kit Premium a pedir confirmação, como no `pedidos-bd.test.ts`: o levantamento espera pela casa. */
+    await db.update(produtos).set({ pedeConfirmacao: true }).where(eq(produtos.id, "festa-premium"));
+    const levantamento = await fonte.criarPedido(entrada({ entrega: null }), contexto());
+    if (!levantamento.ok || levantamento.pedido.estado !== "por-confirmar") throw new Error("o levantamento devia esperar pela casa");
+    expect(await fonte.responderPedido(levantamento.pedido.id, orcamento(300), gerente)).toMatchObject({
+      ok: false,
+      erro: "dados-invalidos",
+      campos: ["entrega"],
+    });
+  });
+
+  it("o aceite confirma, conta o prazo da transferência e deixa os dois emails, uma vez só", async () => {
+    const { fonte, db, entrega } = await comEntrega();
+    const proposta = await fonte.responderPedido(entrega.id, orcamento(450), gerente);
+    if (!proposta.ok) throw new Error("devia ter proposto");
+    const aceiteEm = new Date(AGORA.getTime() + 3_600_000);
+    const aceite = await fonte.aceitarProposta(entrega.referencia, 1, aceiteEm);
+    expect(aceite).toMatchObject({
+      ok: true,
+      pedido: {
+        estado: "confirmado",
+        aceiteEm,
+        confirmadoEm: aceiteEm,
+        entrega: { custoCent: 450, transferenciaPrazo: new Date(aceiteEm.getTime() + PRAZO_DA_TRANSFERENCIA_MS) },
+      },
+    });
+    /* O que a fonte devolve é o que ficou gravado, com o prazo calculado em SQL. */
+    if (aceite.ok) expect(await fonte.pedidoPorReferencia(entrega.referencia)).toEqual(aceite.pedido);
+    /* Repetir o aceite (dois cliques, o filtro de correio) não muda nada nem duplica emails. */
+    expect(await fonte.aceitarProposta(entrega.referencia, 1, aceiteEm)).toMatchObject({ ok: false, erro: "estado-mudou" });
+    expect(await modelosDe(db, entrega.id)).toEqual([
+      "criado-por-confirmar-cliente",
+      "criado-loja",
+      "resposta-cliente",
+      "aceite-cliente",
+      "aceite-loja",
+    ]);
+  });
+
+  it("o prazo da transferência nunca passa da hora da entrega", async () => {
+    const { fonte, entrega } = await comEntrega();
+    await fonte.responderPedido(entrega.id, orcamento(450), gerente);
+    /* Terça às 9h00: 24 horas davam quarta às 9h00, a hora da entrega. Às 9h30 já passava. */
+    const aceiteEm = new TZDate(2026, 9, 6, 9, 30, "Europe/Lisbon");
+    const aceite = await fonte.aceitarProposta(entrega.referencia, 1, aceiteEm);
+    expect(aceite).toMatchObject({ ok: true, pedido: { entrega: { transferenciaPrazo: QUARTA_9H } } });
+  });
+
+  it("uma revisão sobe a versão: o link antigo já não aceita, o novo sim", async () => {
+    const { fonte, entrega } = await comEntrega();
+    await fonte.responderPedido(entrega.id, orcamento(450), gerente);
+    const revista = await fonte.responderPedido(entrega.id, orcamento(350), gerente);
+    expect(revista).toMatchObject({ ok: true, valor: { propostaVersao: 2, entrega: { custoCent: 350 } } });
+    expect(await fonte.aceitarProposta(entrega.referencia, 1, AGORA)).toMatchObject({ ok: false, erro: "estado-mudou" });
+    expect(await fonte.aceitarProposta(entrega.referencia, 2, AGORA)).toMatchObject({ ok: true, pedido: { estado: "confirmado" } });
+  });
+
+  it("rever sem mudar nada não é uma resposta", async () => {
+    const { fonte, entrega } = await comEntrega();
+    await fonte.responderPedido(entrega.id, orcamento(450), gerente);
+    expect(await fonte.responderPedido(entrega.id, orcamento(450), gerente)).toMatchObject({ ok: false, erro: "dados-invalidos" });
+  });
+
+  it("recusar a proposta cancela, sem descontar a vaga do levantamento", async () => {
+    const { fonte, db, entrega } = await comEntrega();
+    await fonte.responderPedido(entrega.id, orcamento(450, null, QUARTA_7H30), gerente);
+    const antes = await vagasGravadas(db);
+    expect(await fonte.recusarProposta(entrega.referencia, 1, AGORA)).toMatchObject({
+      ok: true,
+      pedido: { estado: "cancelado", canceladoPor: "cliente" },
+    });
+    expect(await vagasGravadas(db)).toEqual(antes);
+    expect(await modelosDe(db, entrega.id)).toContain("proposta-recusada-cliente");
+  });
+
+  it("a proposta sem resposta expira às 24 horas, sem descontar a vaga do levantamento", async () => {
+    const { fonte, db, entrega } = await comEntrega();
+    await fonte.responderPedido(entrega.id, orcamento(450, null, QUARTA_7H30), gerente);
+    const antes = await vagasGravadas(db);
+    relogio = new Date(AGORA.getTime() + PRAZO_DO_ACEITE_MS);
+    await fonte.ocupacao(QUARTA_7H30, QUARTA_7H30);
+    expect(await fonte.pedidoPorReferencia(entrega.referencia)).toMatchObject({
+      estado: "expirado",
+      causaExpiracao: "sem-aceite-do-cliente",
+    });
+    expect(await vagasGravadas(db)).toEqual(antes);
   });
 });
 

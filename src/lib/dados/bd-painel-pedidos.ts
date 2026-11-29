@@ -8,6 +8,7 @@ import { avisosDosPedidos, porDevolverCent } from "@/lib/painel";
 import { DESTINO_PEDIDOS } from "@/lib/pedidos";
 import { lerPedidos } from "./bd-pedidos";
 import {
+  datasDaResposta,
   invalido,
   naoExiste,
   paraProcura,
@@ -426,25 +427,31 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       const lido = EsquemaResposta.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
       const recusarHora: ResultadoPainel<Pedido> = { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
-      const novo = lido.data.levantamentoEm === null ? null : new Date(lido.data.levantamentoEm);
-      if (novo && Number.isNaN(novo.getTime())) return recusarHora;
-      const planeado = planearResposta(pedido, { precos: lido.data.precos, levantamentoEm: novo }, papel, agora);
+      const datas = datasDaResposta(lido.data);
+      if (!datas.ok) return datas;
+      const planeado = planearResposta(
+        pedido,
+        { precos: lido.data.precos, levantamentoEm: datas.levantamentoEm, entrega: datas.entrega },
+        papel,
+        agora,
+      );
       if (!planeado.ok) return planeado;
       const { plano } = planeado;
       const mudaHora = plano.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime();
 
       const casa = await leituras.configuracao(ctx);
       if (mudaHora) {
-        /* A hora nova, como no reagendar: da loja, com vaga, no futuro. */
-        const ocupadas = await leituras.ocupacao(plano.levantamentoEm, plano.levantamentoEm);
+        /* A hora nova, como no reagendar: da loja, com vaga, no futuro. Uma entrega não ocupa
+           vaga (o `moverVaga` também não lhe toca), por isso não a encontra cheia. */
+        const ocupadas = pedido.entrega ? [] : await leituras.ocupacao(plano.levantamentoEm, plano.levantamentoEm);
         const validacao = validarLevantamento([], plano.levantamentoEm, agora, { ...casa, cozinha: casa.loja }, ocupadas);
         if (!validacao.ok) return recusarHora;
       }
 
       /* ⚠️ Condicional ao pedido estar como foi lido — estado, versão e hora —, e ainda à espera:
          outro aparelho que tenha respondido primeiro não pode ver a resposta duas vezes. */
-      /* `na-loja` de propósito, como no `podeResponder`: o orçamento de uma entrega é a etapa 4. */
-      const condicao = sql`modo_pagamento = 'na-loja'
+      /* Fora do Stripe, como no `podeResponder`: pago na loja, ou uma entrega por transferência. */
+      const condicao = sql`modo_pagamento in ('na-loja', 'transferencia')
         and estado = ${pedido.estado}
         and proposta_versao = ${pedido.propostaVersao}::integer
         and levantamento_em = ${instante(pedido.levantamentoEm)}
@@ -490,7 +497,15 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
               levantamento_anterior_em = ${plano.levantamentoAnteriorEm ? instante(plano.levantamentoAnteriorEm) : sql`null`},
               proposta_versao = proposta_versao + 1,
               proposta_em = ${instante(agora)},
-              expira_em = ${instante(plano.expiraEm!)}`,
+              expira_em = ${instante(plano.expiraEm!)}${
+                /* O orçamento de uma entrega: o custo e o fim do intervalo. Num levantamento não se
+                   toca nestas colunas (o `CHECK pedidos_entrega_cent` quer lá o 0). */
+                plano.entrega
+                  ? sql`,
+              entrega_cent = ${plano.entrega.custoCent}::integer,
+              entrega_ate = ${plano.entrega.ate ? instante(plano.entrega.ate) : sql`null`}`
+                  : sql``
+              }`,
           condicao,
           id,
           efeitos,
