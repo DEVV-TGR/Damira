@@ -8,6 +8,7 @@ import type {
   Pedido,
   Produto,
 } from "@/lib/dados/tipos";
+import { pagoOnline } from "@/lib/dados/tipos";
 import { FUSO, inicioDaProducao } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 
@@ -113,12 +114,13 @@ export const porDevolverCent = (pedido: Pick<Pedido, "pagoOnlineCent" | "reembol
  *
  * Não há estado nem coluna para isto (`base-de-dados.md`, migração `0015`): o `confirmadoEm` fica
  * depois de cancelado, e é por ele que se distingue. Com o Stripe nunca há `confirmadoEm`, por
- * isso o modo entra na conta.
+ * isso o modo entra na conta. Uma entrega (transferência) que a casa cancela antes do orçamento
+ * aceite também é recusada.
  */
 export const eRecusa = (
   pedido: Pick<Pedido, "modoPagamento" | "confirmadoEm">,
   iniciativa: IniciativaCancelamento,
-): boolean => iniciativa === "gerente" && pedido.modoPagamento === "na-loja" && pedido.confirmadoEm === null;
+): boolean => iniciativa === "gerente" && !pagoOnline(pedido.modoPagamento) && pedido.confirmadoEm === null;
 
 /** Um cancelado que foi uma recusa da casa (ver `eRecusa`): para o histórico e o detalhe. */
 export const foiRecusado = (pedido: Pick<Pedido, "estado" | "canceladoPor" | "modoPagamento" | "confirmadoEm">): boolean =>
@@ -412,13 +414,21 @@ export function avisosDosPedidos(
  */
 export const rotuloPagamento = (
   pedido: Pick<Pedido, "totalCent" | "pagoOnlineCent"> &
-    Partial<Pick<Pedido, "modoPagamento" | "linhas" | "descontoPercentagem">>,
+    Partial<Pick<Pedido, "modoPagamento" | "linhas" | "descontoPercentagem" | "entrega">>,
 ): string => {
+  const porFixar = pedido.linhas?.some((linha) => linha.totalCent === null) ?? false;
+  /* O total já tem o desconto da loja: diz-se, para o balcão não o descontar outra vez. */
+  const desconto = pedido.descontoPercentagem ? ` · DESCONTO DE ${pedido.descontoPercentagem}% INCLUÍDO` : "";
   if (pedido.modoPagamento === "na-loja") {
-    const porFixar = pedido.linhas?.some((linha) => linha.totalCent === null) ?? false;
-    /* O total já tem o desconto da loja: diz-se, para o balcão não o descontar outra vez. */
-    const desconto = pedido.descontoPercentagem ? ` · DESCONTO DE ${pedido.descontoPercentagem}% INCLUÍDO` : "";
     return `A PAGAR NA LOJA · ${formatarCent(pedido.totalCent, "pt")}${desconto}${porFixar ? " · PREÇO POR FIXAR" : ""}`;
+  }
+  /* Uma entrega (#186): paga-se por transferência, e nunca ao balcão. Sem este ramo caía no do
+     Stripe e aparecia «SINAL PAGO · FALTA» o total inteiro. O total é o dos produtos: a taxa da
+     entrega soma-se quando o orçamento a fixar (etapa 4), e até lá diz-se que falta. */
+  if (pedido.modoPagamento === "transferencia") {
+    if (pedido.entrega?.transferenciaRecebidaEm) return "PAGO POR TRANSFERÊNCIA";
+    const semTaxa = pedido.entrega?.custoCent === null ? " · ENTREGA POR ORÇAMENTAR" : "";
+    return `POR TRANSFERÊNCIA · ${formatarCent(pedido.totalCent, "pt")}${desconto}${porFixar ? " · PREÇO POR FIXAR" : ""}${semTaxa}`;
   }
   const falta = faltaPagarCent(pedido);
   return falta === 0 ? "PAGO" : `SINAL PAGO · FALTA ${formatarCent(falta, "pt")}`;

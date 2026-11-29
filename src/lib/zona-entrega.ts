@@ -32,6 +32,18 @@ export const PORTA_DA_LOJA: Ponto = { lat: 41.2184876, lon: -8.5527949 };
  */
 export const RAIO_ENTREGA_M = 6000;
 
+/**
+ * **O interruptor das entregas ao domicílio** (#186). Desligado, a compra recusa
+ * qualquer pedido de entrega (`entrega-indisponivel`) e o levantamento continua.
+ *
+ * ⚠️ A fronteira já cria a entrega (etapa 3), mas ligar isto antes da etapa 4 dava
+ * pedidos que a casa não consegue orçamentar: a resposta da gerente ainda não fixa a
+ * taxa, e a entrega só se recusa. Liga-se no PR que fechar o percurso inteiro —
+ * orçamento, aceite e transferência — e depois dos cenários 13 e 14 do
+ * `fluxo-do-pedido.md`.
+ */
+export const ENTREGAS_ATIVAS = false;
+
 /** Os limites da morada, os mesmos do formulário (#185). */
 export const LIMITES_MORADA = { rua: 160, porta: 24, codigoPostal: 8, localidade: 100 } as const;
 

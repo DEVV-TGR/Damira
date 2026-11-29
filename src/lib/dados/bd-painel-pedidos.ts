@@ -68,7 +68,7 @@ const CINCO_MINUTOS = 5 * 60_000;
 /* O `podeCancelar` do `regras.ts`, no `WHERE`: a leitura de antes responde com o
    motivo, mas quem decide é a condição da instrução. */
 const podeCancelar = (agora: Date) => sql`(estado = 'pago'
-  or (modo_pagamento = 'na-loja' and estado in ('por-confirmar', 'a-aguardar-aceite', 'confirmado')))
+  or (modo_pagamento not in ('total', 'sinal') and estado in ('por-confirmar', 'a-aguardar-aceite', 'confirmado')))
   and (estado not in ('por-confirmar', 'a-aguardar-aceite') or expira_em > ${instante(agora)})`;
 
 /* Superior a qualquer dia de Lisboa, mudança de hora incluída. A conta exata do
@@ -115,7 +115,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       with mudado as (
         update pedidos set ${mudanca}
         where id = ${id}::uuid and ${condicao}
-        returning id, levantamento_em, cliente_email, modo_pagamento, confirmado_em
+        returning id, levantamento_em, cliente_email, modo_pagamento, confirmado_em, entrega_rua
       ),
       ${passos}
       versao as (
@@ -135,11 +135,12 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
   };
 
   /* Liberta a vaga de quem deixou de a ocupar. Nunca mexe no limite
-     (`base-de-dados.md` › Vagas e quantidades). */
+     (`base-de-dados.md` › Vagas e quantidades). ⚠️ Uma entrega nunca ocupou vaga
+     (`criarPedido`): descontá-la tirava a de outro pedido à mesma hora. */
   const descontarVaga = sql`
     descontada as (
       update vagas set ocupadas = vagas.ocupadas - 1
-      from mudado where vagas.inicio = mudado.levantamento_em
+      from mudado where vagas.inicio = mudado.levantamento_em and mudado.entrega_rua is null
       returning 1
     )`;
 
@@ -154,18 +155,19 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
     )`;
 
   /* Muda a vaga de uma hora para outra, no mesmo `WITH` (`reagendarPedido`, `responderPedido`).
-     ⚠️ Quem decide a última vaga é o `CHECK`, e não a validação de antes. */
+     ⚠️ Quem decide a última vaga é o `CHECK`, e não a validação de antes. Uma entrega não
+     ocupa vaga, nem na hora de antes nem na nova. */
   const moverVaga = (anterior: Date, novo: Date, limite: number | null) => [
     sql`
       a_antiga as (
         update vagas set ocupadas = vagas.ocupadas - 1
-        where vagas.inicio = ${instante(anterior)} and exists (select 1 from mudado)
+        where vagas.inicio = ${instante(anterior)} and exists (select 1 from mudado where mudado.entrega_rua is null)
         returning 1
       )`,
     sql`
       a_nova as (
         insert into vagas (inicio, ocupadas, limite)
-        select ${instante(novo)}, 1, ${limite}::integer from mudado
+        select ${instante(novo)}, 1, ${limite}::integer from mudado where mudado.entrega_rua is null
         on conflict (inicio) do update
           set ocupadas = vagas.ocupadas + 1, limite = excluded.limite
         returning 1
@@ -181,9 +183,11 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       returning 1
     )`;
 
-  /* Os emails de uma decisão do painel sobre um pedido pago na loja, na mesma instrução, como o
-     `emailAoCliente`. Só na loja: os textos são os do pagamento na loja («não será necessário
-     efetuar qualquer pagamento»), e o Stripe, que dorme, terá os seus. Cada par é o modelo e o
+  /* Os emails de uma decisão do painel sobre um pedido pago fora do site, na mesma instrução, como
+     o `emailAoCliente`. Fora do Stripe: os textos são os de quem ainda não pagou nada online («não
+     será necessário efetuar qualquer pagamento»), e o Stripe, que dorme, terá os seus. Numa
+     entrega, hoje, só se recusa um `por-confirmar` (#186, etapa 3), em que nada se pagou; cancelar
+     uma entrega com a transferência já recebida pede outro texto, e chega com a etapa 4. Cada par é o modelo e o
      destinatário, em SQL, lidos do `mudado` — o modelo pode depender do pedido como ficou. */
   const emailsNaLoja = (agora: Date, pares: [modelo: SQL, destinatario: SQL][]) => sql`
     emails_na_loja as (
@@ -191,7 +195,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       ${sql.join(
         pares.map(
           ([modelo, destinatario]) =>
-            sql`select mudado.id, ${modelo}, ${destinatario}, ${instante(agora)} from mudado where mudado.modo_pagamento = 'na-loja'`,
+            sql`select mudado.id, ${modelo}, ${destinatario}, ${instante(agora)} from mudado where mudado.modo_pagamento not in ('total', 'sinal')`,
         ),
         sql` union all `,
       )}
@@ -253,6 +257,8 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       if (!FORMATO_UUID.test(id)) return naoExiste;
       /* Pago na loja, o dinheiro entra no mesmo toque em que o pedido sai do
          balcão: não há falta a perguntar (`pedidos.md` › Os estados). */
+      /* ⚠️ `na-loja` de propósito: uma entrega só se dá por entregue com a transferência
+         recebida, e isso é a etapa 4 da #186. */
       const mudou = await mudar(
         sql`estado = 'entregue', entregue_em = ${instante(agora)}`,
         sql`((estado = 'pago' and (${faltaCobrada}::boolean or total_cent <= pago_online_cent))
@@ -274,7 +280,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       const limite = new Date(agora.getTime() - CINCO_MINUTOS);
       /* Volta ao estado de onde veio: `pago` no Stripe, `confirmado` na loja. */
       const mudou = await mudar(
-        sql`estado = case when modo_pagamento = 'na-loja' then 'confirmado' else 'pago' end, entregue_em = null`,
+        sql`estado = case when modo_pagamento in ('total', 'sinal') then 'pago' else 'confirmado' end, entregue_em = null`,
         sql`estado = 'entregue' and (${papel !== "funcionario"}::boolean or entregue_em >= ${instante(limite)})`,
         id,
       );
@@ -437,6 +443,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
 
       /* ⚠️ Condicional ao pedido estar como foi lido — estado, versão e hora —, e ainda à espera:
          outro aparelho que tenha respondido primeiro não pode ver a resposta duas vezes. */
+      /* `na-loja` de propósito, como no `podeResponder`: o orçamento de uma entrega é a etapa 4. */
       const condicao = sql`modo_pagamento = 'na-loja'
         and estado = ${pedido.estado}
         and proposta_versao = ${pedido.propostaVersao}::integer

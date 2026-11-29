@@ -8,7 +8,7 @@ export function pedidoDeEmail(): Pedido {
     linhas: [{ produtoId: "festa-premium", varianteId: "unica", nome: "Nome guardado", variante: "Grande",
       escolhas: ["Baunilha"], personalizacao: null, unidade: "kg", quantidade: 2, precoUnitarioCent: 1700,
       totalCent: 3400, notas: "Nota guardada", precoDaProposta: false }],
-    totalCent: 3400, observacoes: null, modoPagamento: "na-loja", pagoOnlineCent: 0,
+    totalCent: 3400, observacoes: null, modoPagamento: "na-loja", entrega: null, pagoOnlineCent: 0,
     descontoPercentagem: 0, descontoCent: 0,
     reembolsadoCent: 0, reembolsos: [], avisosTratados: [], chegouTarde: false,
     pagoEm: null, confirmadoEm: null, expiraEm: new Date("2026-10-26T09:00:00Z"), aceiteEm: null, causaExpiracao: null,

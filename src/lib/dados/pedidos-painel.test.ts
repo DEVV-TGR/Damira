@@ -44,6 +44,7 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   observacoes: null,
   totalCent: 33500,
   modoPagamento: "total",
+  entrega: null,
   pagoOnlineCent: 33500,
   descontoPercentagem: 0, descontoCent: 0,
   reembolsadoCent: 0,

@@ -411,6 +411,8 @@ export function criarPainelJson(
       if (pedido.estado === "entregue") return { ok: true, valor: pedido };
       /* Pago na loja, o dinheiro entra no mesmo toque em que o pedido sai do
          balcão: não há falta a perguntar (`pedidos.md` › Os estados). */
+      /* `na-loja` de propósito, como na base de dados: uma entrega só se dá por entregue com a
+         transferência recebida (#186, etapa 4). Sem base de dados nem há entregas. */
       const naLoja = pedido.estado === "confirmado" && pedido.modoPagamento === "na-loja";
       if (pedido.estado !== "pago" && !naLoja) return { ok: false, erro: "estado-mudou" };
       if (!naLoja && faltaPagarCent(pedido) > 0 && !faltaCobrada) return { ok: false, erro: "falta-cobrar" };

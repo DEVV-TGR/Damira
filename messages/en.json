@@ -306,7 +306,12 @@
         "pedido-indisponivel": "The shop cannot receive your order right now. Please try later.",
         "abaixo-do-minimo-da-loja": "Your order is below the shop’s minimum value. Please review your basket.",
         "demasiados-pedidos": "There are already too many active orders with these details. Please contact the shop.",
-        "falha-registo": "We could not confirm that your order was saved. Try again: a duplicate order will not be created."
+        "falha-registo": "We could not confirm that your order was saved. Try again: a duplicate order will not be created.",
+        "entrega-indisponivel": "Home delivery is not available at the moment.",
+        "entrega-fora": "This address is outside the delivery area currently available.",
+        "entrega-inconclusiva": "We couldn't locate this address. Check the street, number and postcode, or choose to collect in store.",
+        "entrega-falha-servico": "We couldn't check the address right now. Try again shortly, or choose to collect in store.",
+        "entrega-campo-invalido": "Please check this part of the address."
       },
       "sucesso": {
         "titulo": "Request sent.",

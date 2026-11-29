@@ -5,9 +5,11 @@ import { FUSO, validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
+import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
 import type {
   ConfiguracaoDaCasa,
   Cotacao,
+  ErroCriarPedido,
   DefinicoesLoja,
   EsquemaEntradaPedido,
   EsquemaEntradaProduto,
@@ -22,6 +24,7 @@ import type {
   Variante,
   OpcoesBolo,
 } from "./tipos";
+import { pagoOnline } from "./tipos";
 
 /**
  * # As regras da fronteira, num sítio só
@@ -536,7 +539,12 @@ export async function conferirPedido(
     levantamentoEm,
     agora,
     { ...configuracao, cozinha: configuracao.cozinha },
-    await ocupacaoDaVaga(levantamentoEm),
+    /* ⚠️ **Uma entrega não ocupa uma vaga de levantamento** (#186): a hora dela é a
+       pretendida, e quem a fixa é o orçamento. Confere-se a cozinha e a antecedência,
+       que valem para entregar como para levantar, mas não a vaga — uma loja cheia às
+       10h00 não diz nada sobre levar um bolo a casa às 10h00. A capacidade das
+       entregas está por fechar com a casa (`pedidos.md` › Em aberto, 8). */
+    dados.entrega ? [] : await ocupacaoDaVaga(levantamentoEm),
   );
   if (!validacao.ok) return { ok: false, erro: validacao.motivo };
 
@@ -576,53 +584,106 @@ export async function conferirPedido(
   };
 }
 
+/** A morada de uma entrega que passou na zona, com a distância que o servidor mediu. */
+export type EntregaMedida = MoradaEntrega & { distanciaM: number };
+
 /**
- * O pedido no momento em que nasce, **a pagar na loja** (`pedidos.md` › Os
- * estados): `confirmado` se não há nada a confirmar, com o `confirmadoEm` de
- * agora; senão `por-confirmar`, com 48 horas para a casa responder. Tudo o que
- * vem depois fica a vazio.
+ * A zona de uma entrega, decidida no servidor antes de o pedido nascer (#186,
+ * `pedidos.md` › Entrega ao domicílio). Um levantamento passa sem perguntar nada.
  *
- * ⚠️ Só levantamentos: a entrega, que nasce sempre `por-confirmar` e paga por
- * transferência, espera pelas regras da casa (`pedidos.md` › Em aberto, 8). E o
- * `pendente` do Stripe dorme com ele: nenhum pedido lá nasce.
+ * ⚠️ **A distância é medida aqui, e nunca lida do browser** (regra 1, aplicada à
+ * morada): o cliente manda a rua, e é o servidor que a põe no mapa. Sem
+ * geocodificador no contexto não há entregas. A distância guarda-se arredondada ao
+ * metro, mas a comparação com o raio é feita antes, sem arredondar (`dentroDoRaio`).
  */
-export const pedidoNaLoja = (
+export async function medirEntrega(
+  entrega: z.output<typeof EsquemaEntradaPedido>["entrega"],
+  geocodificar: Geocodificar | undefined,
+): Promise<{ ok: true; entrega: EntregaMedida | null } | { ok: false; erro: ErroCriarPedido }> {
+  if (entrega === null) return { ok: true, entrega: null };
+  if (!geocodificar) return { ok: false, erro: "entrega-indisponivel" };
+  const { morada, zona } = await avaliarMorada(entrega, geocodificar);
+  switch (zona.tipo) {
+    case "dentro":
+      return { ok: true, entrega: { ...morada!, distanciaM: Math.round(zona.distanciaM) } };
+    case "fora":
+      return { ok: false, erro: "entrega-fora" };
+    case "inconclusiva":
+      return { ok: false, erro: "entrega-inconclusiva" };
+    case "falha-servico":
+      return { ok: false, erro: "entrega-falha-servico" };
+    /* O esquema da entrada já conferiu os campos; chegar aqui é uma morada que só o
+       `lerMorada` recusa (espaços no meio de um código postal, por exemplo). */
+    case "morada-invalida":
+      return { ok: false, erro: "dados-invalidos" };
+  }
+}
+
+/**
+ * O pedido no momento em que nasce (`pedidos.md` › Os estados). Um levantamento
+ * paga-se na loja: `confirmado` se não há nada a confirmar, com o `confirmadoEm`
+ * de agora; senão `por-confirmar`, com 48 horas para a casa responder.
+ *
+ * ⚠️ **Uma entrega nasce sempre `por-confirmar`**, mesmo que todos os produtos
+ * sejam de confirmação imediata: é a casa que sabe se chega lá, a que horas e por
+ * quanto (§1 e §3 da política). Paga-se por transferência, e o custo fica `null`
+ * até ao orçamento. Tudo o que vem depois fica a vazio, e o `pendente` do Stripe
+ * dorme com ele: nenhum pedido lá nasce.
+ */
+export const pedidoNovo = (
   dados: DadosDoPedido,
   conferido: PedidoConferido,
-  { id, referencia, agora, contaId }: { id: string; referencia: string; agora: Date; contaId: string | null },
-): Pedido => ({
-  id,
-  referencia,
-  estado: conferido.porConfirmar ? "por-confirmar" : "confirmado",
-  criadoEm: agora,
-  levantamentoEm: conferido.levantamentoEm,
-  cliente: { ...dados.cliente, contaId },
-  linhas: conferido.linhas,
-  observacoes: dados.observacoes,
-  totalCent: conferido.totalCent,
-  descontoPercentagem: conferido.descontoPercentagem,
-  descontoCent: conferido.descontoCent,
-  modoPagamento: "na-loja",
-  pagoOnlineCent: 0,
-  reembolsadoCent: 0,
-  chegouTarde: false,
-  pagoEm: null,
-  impressoEm: null,
-  entregueEm: null,
-  canceladoEm: null,
-  canceladoPor: null,
-  reembolsos: [],
-  avisosTratados: [],
-  reagendadoEm: null,
-  reagendadoDe: null,
-  confirmadoEm: conferido.porConfirmar ? null : agora,
-  expiraEm: conferido.porConfirmar ? new Date(agora.getTime() + PRAZO_DA_RESPOSTA_MS) : null,
-  aceiteEm: null,
-  causaExpiracao: null,
-  propostaVersao: 0,
-  propostaEm: null,
-  levantamentoAnteriorEm: null,
-});
+  {
+    id,
+    referencia,
+    agora,
+    contaId,
+    entrega = null,
+  }: { id: string; referencia: string; agora: Date; contaId: string | null; entrega?: EntregaMedida | null },
+): Pedido => {
+  const porConfirmar = conferido.porConfirmar || entrega !== null;
+  return {
+    id,
+    referencia,
+    estado: porConfirmar ? "por-confirmar" : "confirmado",
+    criadoEm: agora,
+    levantamentoEm: conferido.levantamentoEm,
+    cliente: { ...dados.cliente, contaId },
+    linhas: conferido.linhas,
+    observacoes: dados.observacoes,
+    totalCent: conferido.totalCent,
+    descontoPercentagem: conferido.descontoPercentagem,
+    descontoCent: conferido.descontoCent,
+    modoPagamento: entrega ? "transferencia" : "na-loja",
+    entrega: entrega && {
+      ...entrega,
+      custoCent: null,
+      ate: null,
+      transferenciaPrazo: null,
+      transferenciaRecebidaEm: null,
+      transferenciaRecebidaPor: null,
+    },
+    pagoOnlineCent: 0,
+    reembolsadoCent: 0,
+    chegouTarde: false,
+    pagoEm: null,
+    impressoEm: null,
+    entregueEm: null,
+    canceladoEm: null,
+    canceladoPor: null,
+    reembolsos: [],
+    avisosTratados: [],
+    reagendadoEm: null,
+    reagendadoDe: null,
+    confirmadoEm: porConfirmar ? null : agora,
+    expiraEm: porConfirmar ? new Date(agora.getTime() + PRAZO_DA_RESPOSTA_MS) : null,
+    aceiteEm: null,
+    causaExpiracao: null,
+    propostaVersao: 0,
+    propostaEm: null,
+    levantamentoAnteriorEm: null,
+  };
+};
 
 // ——— O painel ———
 
@@ -635,7 +696,7 @@ export const pedidoNaLoja = (
 export const CANCELAVEIS_NA_LOJA: readonly Pedido["estado"][] = ["por-confirmar", "a-aguardar-aceite", "confirmado"];
 
 export const podeCancelar = (pedido: Pick<Pedido, "estado" | "modoPagamento" | "expiraEm">, agora: Date): boolean =>
-  (pedido.estado === "pago" || (pedido.modoPagamento === "na-loja" && CANCELAVEIS_NA_LOJA.includes(pedido.estado))) &&
+  (pedido.estado === "pago" || (!pagoOnline(pedido.modoPagamento) && CANCELAVEIS_NA_LOJA.includes(pedido.estado))) &&
   /* Os dois que esperam têm prazo — a casa (48 h) e o cliente (24 h) —, e passado ele já expiraram,
      mesmo antes de a limpeza o gravar: não aparecem como ativos nem se cancelam. */
   ((pedido.estado !== "por-confirmar" && pedido.estado !== "a-aguardar-aceite") ||
@@ -654,7 +715,7 @@ export const REAGENDAVEIS: readonly Pedido["estado"][] = ["pago", "confirmado"];
  * repetem (`pedidos.md` › Os estados).
  */
 export const estadoAntesDeEntregue = (pedido: Pick<Pedido, "modoPagamento">): Pedido["estado"] =>
-  pedido.modoPagamento === "na-loja" ? "confirmado" : "pago";
+  pagoOnline(pedido.modoPagamento) ? "pago" : "confirmado";
 
 /**
  * O texto por onde o painel procura um pedido: o nome e a referência, sem
@@ -675,6 +736,9 @@ export const paraProcura = (texto: string): string => texto.normalize("NFD").rep
  * limpeza gravar a expiração (`pedidos.md` › Expirar às 48 horas).
  */
 export const podeResponder = (pedido: Pick<Pedido, "estado" | "modoPagamento" | "expiraEm">, agora: Date): boolean =>
+  /* ⚠️ `na-loja` de propósito, e não `!pagoOnline`: responder a uma entrega é fixar a
+     taxa e a hora, e esse orçamento é a etapa 4 da #186. Até lá, uma entrega só se
+     recusa (cancelar), e a resposta de um levantamento nunca lhe toca. */
   pedido.modoPagamento === "na-loja" &&
   (pedido.estado === "a-aguardar-aceite" || pedido.estado === "por-confirmar") &&
   /* Os dois têm prazo: as 48 h da casa, ou as 24 h do cliente. Passado, já não se responde. */

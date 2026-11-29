@@ -5,6 +5,7 @@ import type {
   TempoProducao,
   VagaOcupada,
 } from "@/lib/horarios";
+import type { Geocodificar } from "@/lib/zona-entrega";
 
 /**
  * # O contrato da fronteira `src/lib/dados/`
@@ -473,6 +474,23 @@ export const EsquemaCliente = z
   })
   .strict();
 
+/**
+ * A morada de uma entrega, como o browser a manda (#186). Os limites são os do
+ * formulário (`LIMITES_MORADA`, em `src/lib/zona-entrega.ts`, que tem um teste a
+ * conferir que batem). ⚠️ **Só a morada**: a distância e o veredicto da zona
+ * calcula-os o servidor, e um campo para eles aqui era deixar o cliente declarar a
+ * própria morada dentro do raio.
+ */
+export const EsquemaMoradaEntrega = z
+  .object({
+    rua: z.string().trim().min(1).max(160),
+    /** Pode faltar: há moradas sem número («s/n»). */
+    porta: z.string().trim().min(1).max(24).nullable().default(null),
+    codigoPostal: z.string().trim().regex(FORMATO_CODIGO_POSTAL),
+    localidade: z.string().trim().min(1).max(100),
+  })
+  .strict();
+
 export const EsquemaEntradaPedido = z
   .object({
     linhas: z.array(EsquemaLinhaCesto).min(1).max(50),
@@ -487,6 +505,12 @@ export const EsquemaEntradaPedido = z
     chaveIdempotencia: z.uuid(),
     /** O campo-armadilha. Vazio para pessoas; preenchido por robôs. */
     armadilha: z.string().max(500),
+    /**
+     * `null` é levantar na loja. Com morada, é uma entrega ao domicílio, e a hora
+     * (`levantamentoEm`) passa a ser a **pretendida** para entregar: quem a fixa é
+     * o orçamento da casa (`pedidos.md` › Entrega ao domicílio).
+     */
+    entrega: EsquemaMoradaEntrega.nullable().default(null),
   })
   .strict();
 
@@ -500,6 +524,14 @@ export type ContextoPedido = {
   agora: Date;
   ip: string | null;
   contaId: string | null;
+  /**
+   * O mapa que situa a morada de uma entrega (`src/lib/geocodificador.ts`). Entra
+   * pelo contexto, e não pela fonte, porque é rede: a fronteira decide a zona com
+   * ele, mas não o importa, e os testes dão-lhe um falso. **Sem ele não há
+   * entregas** (`entrega-indisponivel`): é assim que a ação as desliga
+   * (`ENTREGAS_ATIVAS`, em `src/lib/zona-entrega.ts`).
+   */
+  geocodificar?: Geocodificar;
 };
 
 // ——— A cotação: o preço que o servidor calcula ———
@@ -593,10 +625,11 @@ export const CAUSAS_EXPIRACAO = ["sem-resposta-da-casa", "sem-pagamento", "sem-a
  * orçamento e o aceite): paga-se depois do aceite, e não é pagamento online — o
  * site não vê a conta da casa, e alguém da equipa marca-a como recebida.
  *
- * ⚠️ Entrou com o esquema das entregas (migração `0017`), antes de haver um pedido
- * de entrega. O código que hoje lê `modoPagamento === "na-loja"` para separar a
- * loja do Stripe trata uma transferência como se fosse do Stripe: tem de ser
- * revisto no PR que cria o primeiro pedido de entrega, não antes.
+ * ⚠️ **Para separar a loja do Stripe, perguntar se é online** (`pagoOnline`, logo
+ * abaixo; `MODOS_ONLINE` em SQL), e não `=== "na-loja"`: a transferência não é
+ * do Stripe. Os sítios que ainda comparam com `na-loja` fazem-no de propósito —
+ * responder, o aceite do cliente e o «entregue» de um confirmado, que numa entrega
+ * esperam pela taxa e pela transferência (#186, etapa 4).
  */
 export const MODOS_PAGAMENTO = ["na-loja", "total", "sinal", "transferencia"] as const;
 
@@ -614,6 +647,14 @@ export const ESTADOS_EM_CURSO = [
 
 /** Os modos do Stripe: só neles há `pendente`, `pago` e `pagoEm`. */
 export const MODOS_ONLINE = ["total", "sinal"] as const satisfies readonly (typeof MODOS_PAGAMENTO)[number][];
+
+/**
+ * Se o pedido se paga pelo Stripe. ⚠️ É assim que se separa a loja do Stripe, e não
+ * com `=== "na-loja"`: a transferência de uma entrega não é pagamento online, e seguia
+ * o caminho do Stripe (ver `MODOS_PAGAMENTO`). Em SQL, `modo_pagamento in ('total', 'sinal')`.
+ */
+export const pagoOnline = (modo: (typeof MODOS_PAGAMENTO)[number]): boolean =>
+  (MODOS_ONLINE as readonly string[]).includes(modo);
 
 /** A referência de balcão: `DAM-DDMM-XXXX`, sem letras que se confundem ao telefone. */
 export const FORMATO_REFERENCIA = /^DAM-[0-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
@@ -701,6 +742,38 @@ export const AVISOS_TRATAVEIS = ["chegou-tarde", "possivel-duplicado", "dia-fech
 export const INICIATIVAS_CANCELAMENTO = ["cliente", "gerente"] as const;
 export type IniciativaCancelamento = (typeof INICIATIVAS_CANCELAMENTO)[number];
 
+/**
+ * A entrega ao domicílio de um pedido (migração `0017`, `pedidos.md` › Entrega ao
+ * domicílio). Num levantamento o pedido tem `entrega: null`, e na base de dados
+ * isso é a morada vazia com `entrega_cent = 0`.
+ */
+export const EsquemaEntregaDoPedido = z.object({
+  rua: z.string(),
+  porta: z.string().nullable(),
+  codigoPostal: z.string().regex(FORMATO_CODIGO_POSTAL),
+  localidade: z.string(),
+  /** Em linha reta desde a porta da loja, medida pelo servidor ao criar. Para a gerente a ver. */
+  distanciaM: z.number().int().nonnegative(),
+  /**
+   * O custo da entrega. ⚠️ **`null` é «ainda não se sabe»**, até o orçamento o fixar;
+   * a partir daí é um inteiro, mesmo `0` numa entrega grátis. Lido como zero, um
+   * `null` anunciava uma entrega grátis que a casa não deu.
+   */
+  custoCent: Cent.nullable(),
+  /** O fim do intervalo de entrega, quando o orçamento propõe um. O início é o `levantamentoEm`. */
+  ate: z.date().nullable(),
+  /** Até quando o cliente tem para transferir: fixa-o o orçamento. */
+  transferenciaPrazo: z.date().nullable(),
+  /**
+   * Quando alguém da equipa marcou a transferência recebida, e com que papel (os
+   * `PAPEIS`, escritos aqui porque são declarados mais abaixo). Não muda o estado.
+   */
+  transferenciaRecebidaEm: z.date().nullable(),
+  transferenciaRecebidaPor: z.enum(["funcionario", "gerente"]).nullable(),
+});
+
+export type EntregaDoPedido = z.infer<typeof EsquemaEntregaDoPedido>;
+
 export const EsquemaPedido = z.object({
   id: z.string(),
   referencia: z.string().regex(FORMATO_REFERENCIA),
@@ -724,6 +797,8 @@ export const EsquemaPedido = z.object({
   /** O desconto em cêntimos, sobre o subtotal (`descontoCent` em `src/lib/desconto.ts`). */
   descontoCent: Cent,
   modoPagamento: z.enum(MODOS_PAGAMENTO),
+  /** `null` é levantar na loja. */
+  entrega: EsquemaEntregaDoPedido.nullable(),
   pagoOnlineCent: Cent,
   /** Só reembolsos `concluido`. O que falta pagar na loja calcula-se, não se guarda. */
   reembolsadoCent: Cent,
@@ -790,6 +865,12 @@ export type AvisoTratavel = (typeof AVISOS_TRATAVEIS)[number];
  * - `demasiados-pedidos`: o limite de pedidos em curso por IP e por email.
  *   **Conta-o a base de dados**; a implementação provisória não o conta.
  *
+ * - `entrega-*`: a morada de uma entrega (`pedidos.md` › Entrega ao domicílio).
+ *   `entrega-fora`, `entrega-inconclusiva` e `entrega-falha-servico` são os
+ *   veredictos da zona (`src/lib/zona-entrega.ts`); `entrega-indisponivel` é não
+ *   haver entregas — desligadas, ou sem base de dados onde as guardar. Em todos,
+ *   nada se grava, e o levantamento continua disponível.
+ *
  * Não há erro para um artigo sem preço: desde o pagamento na loja, o pedido
  * nasce `por-confirmar` e a gerente fixa o preço ao responder (`pedidos.md` ›
  * Confirmar). O `sob-orcamento` que o recusava saiu.
@@ -802,7 +883,11 @@ export type ErroCriarPedido =
   | "abaixo-do-minimo-da-loja"
   | "indisponivel"
   | "vaga-cheia"
-  | "demasiados-pedidos";
+  | "demasiados-pedidos"
+  | "entrega-indisponivel"
+  | "entrega-fora"
+  | "entrega-inconclusiva"
+  | "entrega-falha-servico";
 
 export type ResultadoCriarPedido =
   | { ok: true; pedido: Pedido }

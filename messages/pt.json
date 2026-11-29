@@ -306,7 +306,12 @@
         "pedido-indisponivel": "A loja não pode receber o pedido neste momento. Tente mais tarde.",
         "abaixo-do-minimo-da-loja": "O pedido não atinge o valor mínimo da loja. Reveja o cesto.",
         "demasiados-pedidos": "Já existem demasiados pedidos em curso com estes dados. Contacte a loja.",
-        "falha-registo": "Não foi possível confirmar o registo do pedido. Tente outra vez: não será criado um pedido duplicado."
+        "falha-registo": "Não foi possível confirmar o registo do pedido. Tente outra vez: não será criado um pedido duplicado.",
+        "entrega-indisponivel": "De momento não é possível pedir entrega ao domicílio.",
+        "entrega-fora": "Esta morada está fora do limite de entrega disponível no momento.",
+        "entrega-inconclusiva": "Não conseguimos situar esta morada. Confirma a rua, o número e o código postal, ou escolhe levantar na loja.",
+        "entrega-falha-servico": "Não conseguimos confirmar a morada agora. Tenta daqui a pouco, ou escolhe levantar na loja.",
+        "entrega-campo-invalido": "Confirma este campo da morada."
       },
       "sucesso": {
         "titulo": "Pedido enviado.",

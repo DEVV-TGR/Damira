@@ -80,6 +80,10 @@ export async function enviarCompra(_anterior: Resultado, dados: FormData): Promi
     return registarCompra(dados);
   }
 
+  /* Sem base de dados não há entregas (#186): o pedido acaba num email, e a casa não tinha
+     onde lhe responder com o orçamento. Recusa-se, em vez de o deixar cair num levantamento. */
+  if (dados.has("entrega")) return { estado: "erro", campos: { entrega: t("erros.entrega-indisponivel") } };
+
   /* ⚠️ **A pausa do balcão trava os pedidos** (revisão do #66): é para quando a
      cozinha está cheia. A página já desliga o botão; aqui confirma-se, porque um
      botão desligado não protege nada. */

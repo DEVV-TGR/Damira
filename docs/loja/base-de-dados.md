@@ -855,7 +855,11 @@ e um reagendar para lá era recusado.
 instante não tem de pensar nisso.
 
 **O que ocupa:** `por-confirmar`, `a-aguardar-aceite`, `confirmado`, `pendente`,
-`pago` e `entregue`. Só `expirado` e `cancelado` libertam a vaga. O `entregue`
+`pago` e `entregue`. Só `expirado` e `cancelado` libertam a vaga. ⚠️ **Uma entrega
+ao domicílio nunca ocupa vaga** (`pedidos.md` › Entrega ao domicílio, #186): não
+soma ao nascer, e por isso cada desconto — a limpeza, recusar a proposta,
+cancelar, reagendar — salta os pedidos com `entrega_rua`. Sem esse filtro, uma
+entrega cancelada tirava a vaga a um levantamento da mesma hora. O `entregue`
 continua a ocupar porque já gastou a capacidade daquela hora e pode ser desfeito.
 O `ocupacao(desde, ate)` do contrato é um `SELECT` nesta tabela, sem cache, e
 devolve `{ inicio, pedidos: ocupadas }`.
