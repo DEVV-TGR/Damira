@@ -488,6 +488,7 @@ passa a lê-la).
 | `estado` | `text` `CHECK` dos 8 estados (`ESTADOS_PEDIDO`) | `estado` |
 | `criado_em`, `levantamento_em` | `timestamptz` | iguais |
 | `pago_em`, `impresso_em`, `entregue_em`, `cancelado_em`, `reagendado_em` | `timestamptz` nulo | iguais |
+| `talao_cancelamento_em` | `timestamptz` nulo, `CHECK pedidos_talao_cancelamento` | `talaoCancelamentoEm` — quando a impressora confirmou o talão de cancelamento; só num `cancelado` com `impresso_em`. É a fila dele: o aparelho do balcão imprime-o quando abrir, mesmo que o cancelamento tenha sido feito com ele fechado (`0018`, 29/11, `impressao.md`) |
 | `confirmado_em` | `timestamptz` nulo | `confirmadoEm` — quando ficou `confirmado`; fica depois de entregue ou cancelado (migração `0006`) |
 | `expira_em` | `timestamptz` nulo | `expiraEm` — o prazo da casa num `por-confirmar`, 48 h corridas; num `a-aguardar-aceite`, as 24 h do cliente para aceitar, que a proposta grava por cima (`0010`); fica depois |
 | `aceite_em` | `timestamptz` nulo | `aceiteEm` — quando o cliente aceitou a resposta da casa |
