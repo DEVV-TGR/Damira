@@ -501,7 +501,13 @@ passa a lê-la).
 | `observacoes` | `text` nulo | `observacoes` |
 | `total_cent`, `pago_online_cent` | `integer` `>= 0` | iguais — o `total_cent` é o que o cliente paga, **já com o desconto** |
 | `desconto_percentagem`, `desconto_cent` | `integer`, `0` por defeito, `CHECK pedidos_desconto` | o desconto da loja que o pedido teve (migração `0013`, 27/11) — ver abaixo |
-| `modo_pagamento` | `text` `CHECK` (`na-loja`, `total`, `sinal`) | `modoPagamento` — o `total` e o `sinal` são do Stripe, e dormem |
+| `modo_pagamento` | `text` `CHECK` (`na-loja`, `total`, `sinal`, `transferencia`) | `modoPagamento` — o `total` e o `sinal` são do Stripe, e dormem; a `transferencia` é a das entregas (migração `0017`, 29/11) |
+| `entrega_rua`, `entrega_porta`, `entrega_codigo_postal`, `entrega_localidade` | `text` nulo, `CHECK pedidos_entrega_morada` | `entrega` — a morada de uma entrega ao domicílio; sem ela é um levantamento (`0017`) — ver abaixo |
+| `entrega_distancia_m` | `integer` nulo `>= 0` | a distância em linha reta da porta da loja, medida pelo servidor ao criar; vem sempre com a morada (`0017`) |
+| `entrega_cent` | `integer` nulo, `0` por defeito, `CHECK pedidos_entrega_cent` | `entregaCent` — `0` num levantamento; numa entrega, `NULL` até ao orçamento (`0017`) |
+| `entrega_ate` | `timestamptz` nulo, `CHECK pedidos_entrega_ate` | o fim do intervalo de entrega, quando o orçamento propõe um; o início é o `levantamento_em` (`0017`) |
+| `transferencia_prazo` | `timestamptz` nulo | até quando o cliente tem para transferir; fixa-o o orçamento (`0017`) |
+| `transferencia_recebida_em`, `transferencia_recebida_por` | `timestamptz` nulo, `text` nulo `CHECK` (`funcionario`, `gerente`) | quando alguém da equipa marcou a transferência recebida, e com que papel (`0017`) |
 | `chegou_tarde` | `boolean` | `chegouTarde` |
 | `cancelado_por` | `text` nulo `CHECK` (`cliente`, `gerente`) | `canceladoPor` |
 | `avisos_tratados` | `text[]`, `CHECK` contra os 4 do contrato | `avisosTratados` |
@@ -541,6 +547,36 @@ foi reagendado): os pedidos reagendados antes da `0015` não a sabem, e ficam
 válidos. ⚠️ **Recusar não tem coluna**: uma recusa é um `cancelado` com
 `cancelado_por = 'gerente'` e sem `confirmado_em` — a casa desistiu de um pedido
 que nunca confirmou —, e o `confirmado_em` fica depois de cancelado.
+
+**A entrega ao domicílio vive no pedido, em colunas** (`0017`, 29/11, #186). Uma
+entrega é um pedido com morada; sem morada é um levantamento. A morada vai em
+colunas, e não num JSON, para a base a conferir (`pedidos_entrega_morada`): vem
+inteira — rua, código postal no formato `4445-397`, localidade e a distância que o
+servidor mediu —, ou não vem; a porta pode faltar (há moradas «s/n»), mas só numa
+entrega. **Uma entrega paga-se por transferência**, e a regra é num sentido só: a
+Andreia já falou em aceitar transferência nos bolos (16/11), e isso não pode obrigar
+a uma morada. ⚠️ **O limite dos 6 km não vive na base**: é uma regra da casa, decide-o
+o servidor ao criar o pedido, e muda sem migração; a base só guarda a distância
+medida, para a gerente a ver.
+
+O **`entrega_cent` distingue «não se sabe» de «não custa nada»** (`pedidos_entrega_cent`):
+num levantamento é sempre `0`, e nunca `NULL` — o `is not distinct from 0` é porque
+um `CHECK` deixa passar o que dá `NULL`, e `NULL = 0` dá `NULL`. Numa entrega é
+`NULL` até ao orçamento, e quem espera o aceite (`a-aguardar-aceite`), o deu
+(`confirmado`) ou já recebeu (`entregue`) tem-no fixado, mesmo que seja `0`. Os
+pedidos de antes da `0017` são levantamentos, e ficam com `0`.
+
+**A transferência não é um estado** (`pedidos.md` › O orçamento e o aceite): uma
+entrega paga continua `confirmado` até `entregue`, e «transferência por receber» é
+um `confirmado` sem `transferencia_recebida_em`. O `pedidos_transferencia` obriga o
+prazo a vir de um orçamento (só com `proposta_versao > 0`, numa transferência) e a
+marca de recebida a dizer quando e com que papel, as duas coisas ou nenhuma, e só
+depois do aceite (`confirmado_em`) — antes disso o cliente ainda não tinha a quem
+transferir. O papel e não a pessoa porque o painel não sabe *que* funcionário foi
+(`painel.md` › Os dois papéis). Uma entrega cancelada já paga guarda a marca: a
+devolução é da gerente. O IBAN e o beneficiário **não têm coluna**: vêm da
+configuração do servidor e nunca deste repositório (`pedidos.md` › O orçamento e o
+aceite).
 
 **O cliente vive no pedido** e não numa tabela `clientes`. É a fotografia do
 momento: quem muda de telefone não muda o pedido de ontem. E a conta de cliente

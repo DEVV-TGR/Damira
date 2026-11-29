@@ -120,6 +120,13 @@
       "when": 1795895796650,
       "tag": "0016_opcoes_bolo",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795957501233,
+      "tag": "0017_entregas",
+      "breakpoints": true
     }
   ]
 }
