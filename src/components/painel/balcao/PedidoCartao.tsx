@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { confirmar, entregar } from "@/app/painel/acoes-balcao";
-import type { Pedido } from "@/lib/dados/tipos";
+import { pagoOnline, type Pedido } from "@/lib/dados/tipos";
 import { caminhoDaFotoDoBolo } from "@/lib/bolo-personalizado";
 import { aFazer, balcaoPodeConfirmar, diaPorExtenso, faltaPagarCent, rotuloPagamento } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
@@ -49,9 +49,10 @@ export function PedidoCartao({
   const [confirmarFalta, setConfirmarFalta] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aEnviar, iniciar] = useTransition();
-  /* Num pedido pago na loja nada está pago online, e o «falta» seria o total
-     inteiro: o dinheiro entra no toque do «Entregue» (`pedidos.md`). */
-  const falta = pedido.modoPagamento === "na-loja" ? 0 : faltaPagarCent(pedido);
+  /* Fora do Stripe nada está pago online, e o «falta» seria o total inteiro: na loja
+     o dinheiro entra no toque do «Entregue» (`pedidos.md`); numa entrega, por
+     transferência, e nunca ao balcão. */
+  const falta = pagoOnline(pedido.modoPagamento) ? faltaPagarCent(pedido) : 0;
   const cancelado = pedido.estado === "cancelado";
   const aEspera = pedido.estado === "por-confirmar" || pedido.estado === "a-aguardar-aceite";
 

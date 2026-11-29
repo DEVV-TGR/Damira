@@ -273,14 +273,17 @@ flowchart TB
 - A credencial é `src/lib/proposta.ts` (`caminhoDaProposta`), assinada com o `PROPOSTA_SEGREDO`.
 - O T04 sai com o link da versão em vigor (`dadosDoEmail`, em `src/lib/emails/emissor.ts`, com o link montado em `enviar.ts`). Uma proposta substituída ou que já não espera o aceite é saltada. O link do painel continua, para mandar à mão.
 
-### C4. Entrega ao domicílio (T05, T07, T08, T15) — tudo ❌
+### C4. Entrega ao domicílio (T05, T07, T08, T15) — desligada
 
-Está no diagrama da Andreia e foi pedida para 29/11. No código não existe
-nenhuma parte: nem o modo `transferencia` (`MODOS_PAGAMENTO`, em
-`src/lib/dados/tipos.ts:311`), nem a morada, nem a taxa de entrega, nem o IBAN
-na configuração, nem os modelos T05, T07 e T08. O `pedidos.md` tem as regras
-(`:266-320`), mas o n.º 8 do «Em aberto» (zonas, custo, quem entrega,
-capacidade) ainda espera pela Andreia.
+Está no diagrama da Andreia e foi pedida para 29/11. **29/11 (#186):** o esquema
+(`0017`: morada, custo, prazo e marca da transferência, modo `transferencia`), a
+zona dos 6 km (`zona-entrega.ts`, `geocodificador.ts`) e a fronteira que cria a
+entrega `por-confirmar`, sem ocupar vaga (etapa 3), estão no código, **atrás de
+`ENTREGAS_ATIVAS = false`**. Falta a proposta com a taxa e o aceite com a
+transferência (etapa 4), os modelos de entrega do #185 e a interface. O
+`pedidos.md` tem as regras (› Entrega ao domicílio), e o n.º 8 do «Em aberto»
+(custo, quem entrega, capacidade) ainda espera pela Andreia. O diagrama de baixo
+é o percurso completo, e ainda está todo por ligar.
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}}}%%
@@ -537,8 +540,10 @@ do checkout é a do #185, e o NIB chegou. O esquema é a migração `0017`
 (`base-de-dados.md` › A entrega ao domicílio vive no pedido): a «aguarda
 transferência» é um `confirmado` sem `transferencia_recebida_em`, e não um estado.
 A validação da morada (a zona dos 6 km) está em `src/lib/zona-entrega.ts` e
-`src/lib/geocodificador.ts` (`pedidos.md` › Entrega ao domicílio). Falta a
-fronteira e a proposta com a taxa (#186).
+`src/lib/geocodificador.ts` (`pedidos.md` › Entrega ao domicílio). A fronteira já
+cria a entrega `por-confirmar`, paga por transferência e sem ocupar vaga (etapa 3,
+atrás de `ENTREGAS_ATIVAS = false`). Falta a proposta com a taxa e o aceite com a
+transferência (etapa 4, #186).
 
 **Para o Sobral (PR só de esquema):**
 - o modo `transferencia`;

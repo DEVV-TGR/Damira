@@ -399,11 +399,35 @@ O pedido guarda:
 A hora do pedido (`levantamentoEm`) é, numa entrega, **a hora combinada para
 entregar, ou o início do intervalo**, se o orçamento propuser um intervalo; o
 fim do intervalo guarda-se ao lado. A que o cliente escolhe na página é
-pretendida: quem a fixa é o orçamento (§3). As regras da zona, do custo e do
-horário estão em «Em aberto» (n.º 8): até a casa as dar, a página recolhe a
-morada e o dia/hora pretendidos, e diz que a casa responde com um orçamento.
-A ligação entre a hora de entrega e a capacidade de produção fica por fechar
-no n.º 8; não se promete que uma vaga de levantamento seja uma vaga de entrega.
+pretendida: quem a fixa é o orçamento (§3). As regras do custo e do horário
+estão em «Em aberto» (n.º 8): até a casa as dar, a página recolhe a morada e o
+dia/hora pretendidos, e diz que a casa responde com um orçamento.
+
+**Como nasce** (#186, etapa 3, 29/11). O browser manda a morada e a hora
+pretendida; **a distância mede-a o servidor** (`medirEntrega`, em `regras.ts`),
+com o mapa que a ação lhe passa pelo contexto, e nunca se lê do formulário. A
+fronteira confere primeiro tudo o que não precisa de rede (pausa, artigos,
+mínimo, cozinha e antecedência) e só depois vai ao mapa; uma repetição da mesma
+chave devolve o pedido gravado sem lá voltar. Numa entrega dentro da zona, o
+pedido nasce **`por-confirmar` mesmo que nenhum produto precise de confirmação**,
+com `modoPagamento = transferencia`, o custo `null` e a distância arredondada ao
+metro (a comparação com o raio faz-se antes, sem arredondar). Os emails de
+criação são os de sempre (`criado-por-confirmar-cliente` e `criado-loja`), e o
+texto de entrega escolhe-o o modelo pela morada do pedido (#185).
+
+⚠️ **Uma entrega não ocupa uma vaga de levantamento** (proposta nossa, 29/11,
+n.º 8): não a reserva ao nascer, não é recusada por uma vaga cheia, e expirar,
+recusar ou cancelar não lhe desconta nada — descontar tirava a vaga de outro
+pedido à mesma hora. A cozinha e a antecedência conferem-se como num
+levantamento. Uma loja cheia às 10h00 não diz nada sobre levar um bolo a casa às
+10h00; quantas entregas cabem num dia é a casa que diz.
+
+⚠️ **Está desligada** (`ENTREGAS_ATIVAS = false`, em `src/lib/zona-entrega.ts`):
+a ação recusa qualquer pedido com o campo `entrega` (`entrega-indisponivel`), e
+sem base de dados também — o pedido acabava num email, sem sítio para o
+orçamento. Até à etapa 4 a gerente não responde a uma entrega (`podeResponder`
+só aceita `na-loja`): só a pode recusar. Liga-se no PR que fechar o orçamento, o
+aceite e a transferência, depois dos cenários 13 e 14 do `fluxo-do-pedido.md`.
 
 **A zona: até 6 km da porta da loja, em linha reta, inclusivo** (a Andreia, 26/11
 e 29/11). Decide-a o servidor antes de criar o pedido (`src/lib/zona-entrega.ts`),
@@ -923,6 +947,11 @@ regra que depende de um destes pontos remete para ele.
      aceitar. As regras de horário de loja e reagendamento acima aplicam-se a
      levantamentos; não autorizam, por si, entregas nesse horário. Esta parte
      do contrato tem de ficar fechada antes de ativar pedidos de entrega.
+     *Proposta nossa (29/11, etapa 3):* enquanto espera, uma entrega **não
+     reserva vaga nenhuma** — nem de levantamento, nem de entrega —, e confere só
+     a cozinha e a antecedência (ver «Entrega ao domicílio» › Como nasce). O que
+     se reserva ao aceitar fica para a etapa 4, com a resposta da Andreia sobre
+     quantas entregas por dia. *Decide:* Andreia, com o Gonçalo.
 
    Já respondidas e retiradas: como se paga uma entrega (por transferência,
    depois do orçamento, §3), quem confirma (decidido a 11/11), quando é preciso

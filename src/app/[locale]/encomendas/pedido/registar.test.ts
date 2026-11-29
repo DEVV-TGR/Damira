@@ -6,6 +6,7 @@ import { emailsPorEnviar, pedidos, produtos, variantes, vagas } from "@/db/esque
 import { montarFonteBd } from "@/lib/dados/bd";
 import { comExemplo } from "@/lib/dados/exemplo";
 import type { FonteDeDados } from "@/lib/dados/tipos";
+import { PORTA_DA_LOJA } from "@/lib/zona-entrega";
 import { enviarCompra } from "./acoes";
 
 const dependencias = vi.hoisted(() => ({
@@ -14,6 +15,8 @@ const dependencias = vi.hoisted(() => ({
   enviarDepois: vi.fn(),
   sessao: null as { user: { id: string } } | null,
   modoConta: "demonstracao" as string,
+  entregasAtivas: false,
+  geocodificar: vi.fn(),
 }));
 vi.mock("next-intl/server", async () => (await import("./traducoes-de-teste")).nextIntlDeTeste);
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.8, 203.0.113.9" }) }));
@@ -21,6 +24,12 @@ vi.mock("@/lib/conta", () => ({ get MODO_CONTA() { return dependencias.modoConta
 vi.mock("@/lib/autenticacao", () => ({ auth: async () => dependencias.sessao }));
 vi.mock("@/lib/painel-versao", () => ({ avisarQuePedidosMudaram: dependencias.avisar }));
 vi.mock("@/lib/emails/depois", () => ({ enviarDepois: dependencias.enviarDepois }));
+/* O interruptor das entregas e o mapa: o resto da zona (a decisão) é o verdadeiro. */
+vi.mock("@/lib/zona-entrega", async (original) => ({
+  ...(await original<typeof import("@/lib/zona-entrega")>()),
+  get ENTREGAS_ATIVAS() { return dependencias.entregasAtivas; },
+}));
+vi.mock("@/lib/geocodificador", () => ({ geocodificar: dependencias.geocodificar }));
 /* Só se troca o transporte: as regras e as escritas usam Postgres verdadeiro. */
 vi.mock("@/lib/dados", () => ({
   criarPedido: (...args: Parameters<FonteDeDados["criarPedido"]>) => dependencias.fonte!.criarPedido(...args),
@@ -48,6 +57,11 @@ beforeEach(async () => {
   dependencias.enviarDepois.mockReset();
   dependencias.sessao = null;
   dependencias.modoConta = "demonstracao";
+  dependencias.entregasAtivas = false;
+  /* A porta da loja: 0 m, dentro do raio. */
+  dependencias.geocodificar.mockReset().mockResolvedValue({
+    ok: true, candidatos: [{ ponto: PORTA_DA_LOJA, caixa: null, exato: true, codigoPostal: "4445-397" }],
+  });
 });
 afterEach(async () => {
   await base.cliente.close();
@@ -155,5 +169,61 @@ describe("o pedido do site na base de dados", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await enviar()).toMatchObject({ estado: "enviado" });
     expect(await base.db.select().from(pedidos)).toHaveLength(1);
+  });
+});
+
+describe("a entrega ao domicílio (#186)", () => {
+  const MORADA = {
+    entrega: "sim", "entrega-rua": "Rua de Exemplo", "entrega-porta": "12",
+    "entrega-codigoPostal": "4445-397", "entrega-localidade": "Ermesinde",
+  };
+
+  it("desligada, recusa o pedido de entrega sem o gravar como levantamento — seja qual for o valor do campo", async () => {
+    for (const valor of ["sim", "nao", ""]) {
+      expect(await enviar({ ...MORADA, entrega: valor })).toEqual({
+        estado: "erro", campos: { entrega: "De momento não é possível pedir entrega ao domicílio." },
+      });
+    }
+    expect(await base.db.select().from(pedidos)).toHaveLength(0);
+    expect(dependencias.geocodificar).not.toHaveBeenCalled();
+  });
+
+  it("ligada, grava a entrega por confirmar, com a distância que o servidor mediu", async () => {
+    dependencias.entregasAtivas = true;
+    expect(await enviar({ ...MORADA, "entrega-distancia": "1" })).toMatchObject({ estado: "enviado", estadoPedido: "por-confirmar" });
+    expect(dependencias.geocodificar).toHaveBeenCalledWith({
+      rua: "Rua de Exemplo", porta: "12", codigoPostal: "4445-397", localidade: "Ermesinde",
+    });
+    const [pedido] = await base.db.select().from(pedidos);
+    expect(pedido).toMatchObject({ modoPagamento: "transferencia", entregaCent: null, entregaDistanciaM: 0, entregaRua: "Rua de Exemplo" });
+    /* Uma entrega não ocupa vaga de levantamento. */
+    expect(await base.db.select().from(vagas)).toHaveLength(0);
+  });
+
+  it("um campo da morada errado vai para esse campo, sem ir ao mapa", async () => {
+    dependencias.entregasAtivas = true;
+    expect(await enviar({ ...MORADA, "entrega-codigoPostal": "4445" })).toEqual({
+      estado: "erro", campos: { "entrega-codigoPostal": "Confirma este campo da morada." },
+    });
+    expect(dependencias.geocodificar).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ ok: true, candidatos: [{ ponto: { lat: 41.3, lon: -8.55 }, caixa: null, exato: true, codigoPostal: "4445-397" }] }, "Esta morada está fora do limite de entrega disponível no momento."],
+    [{ ok: false }, "Não conseguimos confirmar a morada agora. Tenta daqui a pouco, ou escolhe levantar na loja."],
+  ])("a zona recusa no campo da entrega, e nada fica gravado", async (resposta, texto) => {
+    dependencias.entregasAtivas = true;
+    dependencias.geocodificar.mockResolvedValue(resposta);
+    expect(await enviar(MORADA)).toEqual({ estado: "erro", campos: { entrega: texto } });
+    expect(await base.db.select().from(pedidos)).toHaveLength(0);
+    expect(await base.db.select().from(emailsPorEnviar)).toHaveLength(0);
+  });
+
+  it("sem base de dados, não há entregas, nem com elas ligadas", async () => {
+    dependencias.entregasAtivas = true;
+    vi.stubEnv("DATABASE_URL", "");
+    expect(await enviar(MORADA)).toEqual({
+      estado: "erro", campos: { entrega: "De momento não é possível pedir entrega ao domicílio." },
+    });
   });
 });

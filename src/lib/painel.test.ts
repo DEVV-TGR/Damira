@@ -13,6 +13,7 @@ import {
   fimDaPausa,
   diaPorExtenso,
   entradaDoProduto,
+  eRecusa,
   filtrarProdutos,
   historicoDe,
   intervaloDeDias,
@@ -138,6 +139,7 @@ const pedido = (id: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   observacoes: null,
   totalCent: 1000,
   modoPagamento: "total",
+  entrega: null,
   pagoOnlineCent: 1000,
   descontoPercentagem: 0, descontoCent: 0,
   reembolsadoCent: 0,
@@ -413,6 +415,27 @@ describe("o que o balcão mostra", () => {
       rotuloPagamento({ totalCent: 11610, pagoOnlineCent: 0, modoPagamento: "na-loja", linhas: [], descontoPercentagem: 10 })
         .replace(/\s/g, " "),
     ).toBe("A PAGAR NA LOJA · 116,10 € · DESCONTO DE 10% INCLUÍDO");
+  });
+
+  it("uma entrega paga-se por transferência, nunca ao balcão, e diz quando a taxa ainda falta (#186)", () => {
+    const entrega = (custoCent: number | null, recebida: Date | null) => ({
+      rua: "Rua de Exemplo", porta: "12", codigoPostal: "4445-397", localidade: "Ermesinde", distanciaM: 2500,
+      custoCent, ate: null, transferenciaPrazo: null,
+      transferenciaRecebidaEm: recebida, transferenciaRecebidaPor: recebida ? ("gerente" as const) : null,
+    });
+    const base = { totalCent: 12900, pagoOnlineCent: 0, modoPagamento: "transferencia" as const, linhas: [] };
+    /* Sem este ramo caía no do Stripe: «SINAL PAGO · FALTA 129,00 €». */
+    expect(rotuloPagamento({ ...base, entrega: entrega(null, null) }).replace(/\s/g, " ")).toBe(
+      "POR TRANSFERÊNCIA · 129,00 € · ENTREGA POR ORÇAMENTAR",
+    );
+    expect(rotuloPagamento({ ...base, entrega: entrega(500, null) }).replace(/\s/g, " ")).toBe("POR TRANSFERÊNCIA · 129,00 €");
+    expect(rotuloPagamento({ ...base, entrega: entrega(500, new Date()) })).toBe("PAGO POR TRANSFERÊNCIA");
+  });
+
+  it("a casa a cancelar uma entrega que nunca confirmou é uma recusa, como na loja", () => {
+    expect(eRecusa({ modoPagamento: "transferencia", confirmadoEm: null }, "gerente")).toBe(true);
+    expect(eRecusa({ modoPagamento: "transferencia", confirmadoEm: new Date() }, "gerente")).toBe(false);
+    expect(eRecusa({ modoPagamento: "total", confirmadoEm: null }, "gerente")).toBe(false);
   });
 
   it("o dia por extenso é o de Lisboa", () => {

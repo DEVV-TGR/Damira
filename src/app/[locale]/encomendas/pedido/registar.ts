@@ -7,6 +7,7 @@ import { MODO_CONTA } from "@/lib/conta";
 import { enviarDepois } from "@/lib/emails/depois";
 import { avisarQuePedidosMudaram } from "@/lib/painel-versao";
 import { esquemaCompra, quandoVoltaALoja } from "@/lib/pedidos";
+import { ENTREGAS_ATIVAS, lerMorada, type MoradaEntrega } from "@/lib/zona-entrega";
 import type { ErroCriarPedido } from "@/lib/dados/tipos";
 import type { Resultado } from "./acoes";
 
@@ -15,6 +16,18 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
   const t = await getTranslations("encomendas.formulario");
   const erro = (campo: string, chave: string): Resultado => ({ estado: "erro", campos: { [campo]: t(`erros.${chave}`) } });
   try {
+    /* A entrega primeiro (#186): com ela desligada, nem se olha para o resto. Basta o campo
+       vir, seja com que valor for — um pedido de entrega nunca pode cair num levantamento. */
+    let entrega: MoradaEntrega | null = null;
+    if (dados.has("entrega")) {
+      if (!ENTREGAS_ATIVAS) return erro("entrega", "entrega-indisponivel");
+      const lida = lerMorada({
+        rua: dados.get("entrega-rua"), porta: dados.get("entrega-porta"),
+        codigoPostal: dados.get("entrega-codigoPostal"), localidade: dados.get("entrega-localidade"),
+      });
+      if (!lida.ok) return erro(`entrega-${lida.campo}`, "entrega-campo-invalido");
+      entrega = lida.morada;
+    }
     const levantamentoEm = String(dados.get("levantamento") ?? "");
     const levantamento = new Date(levantamentoEm);
     if (!levantamentoEm || Number.isNaN(levantamento.getTime())) return erro("data", "data-invalida");
@@ -49,13 +62,17 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
        associar pedidos a uma conta; o checkout continua a aceitar visitantes. */
     const sessao = MODO_CONTA === "fornecedores" ? await (await import("@/lib/autenticacao")).auth() : null;
     const agora = new Date();
+    /* O mapa só entra com uma entrega, e só pelo contexto: quem mede a distância é a fronteira
+       (`medirEntrega`), e o browser só manda a morada. */
+    const geocodificar = entrega ? (await import("@/lib/geocodificador")).geocodificar : undefined;
     const criacao = await criarPedido({
       linhas, levantamentoEm,
       cliente: { nome: validado.data.nome, email: validado.data.email, telefone: validado.data.telefone, nif: validado.data.nif || null },
       observacoes: validado.data.observacoes || null,
       chaveIdempotencia: String(dados.get("chaveIdempotencia") ?? ""),
       armadilha: "",
-    }, { agora, ip, contaId: sessao?.user?.id ?? null });
+      entrega,
+    }, { agora, ip, contaId: sessao?.user?.id ?? null, geocodificar });
     if (!criacao.ok) {
       if (criacao.erro === "recusado") return { estado: "enviado" };
       if (criacao.erro === "loja-em-pausa") {
@@ -69,6 +86,12 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
         "indisponivel": ["data", "vaga-indisponivel"],
         "vaga-cheia": ["data", "vaga-indisponivel"],
         "demasiados-pedidos": ["geral", "demasiados-pedidos"],
+        /* Os da zona vão para o campo da entrega, e o cesto e os dados ficam: o cliente pode
+           escolher o levantamento sem recomeçar (`pedidos.md` › Entrega ao domicílio). */
+        "entrega-indisponivel": ["entrega", "entrega-indisponivel"],
+        "entrega-fora": ["entrega", "entrega-fora"],
+        "entrega-inconclusiva": ["entrega", "entrega-inconclusiva"],
+        "entrega-falha-servico": ["entrega", "entrega-falha-servico"],
       };
       return erro(...erros[criacao.erro]);
     }

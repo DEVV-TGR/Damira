@@ -147,6 +147,7 @@ export function fonteDeExemplo(
       observacoes: talaoFalhou ? "Simulado com o talão a falhar." : null,
       totalCent,
       modoPagamento: "total",
+      entrega: null,
       pagoOnlineCent: totalCent,
       descontoPercentagem: 0, descontoCent: 0,
       reembolsadoCent: 0,
@@ -488,6 +489,7 @@ export function pedidosDoPainelDeExemplo(
       observacoes: p.notas ?? null,
       totalCent,
       modoPagamento: p.porConfirmar ? "na-loja" : p.sinal ? "sinal" : "total",
+      entrega: null,
       /* Com sinal, 30 % pago online; o resto cobra-se na loja. Pago na loja, nada online. */
       pagoOnlineCent: p.porConfirmar ? 0 : p.sinal ? Math.round(totalCent * 0.3) : totalCent,
       descontoPercentagem: 0, descontoCent: 0,
@@ -571,6 +573,7 @@ export function pedidosDoPainelDeExemplo(
       observacoes: "Pode ser com velas? Obrigada!",
       totalCent: natas.totalCent,
       modoPagamento: "na-loja",
+      entrega: null,
       pagoOnlineCent: 0,
       descontoPercentagem: 0, descontoCent: 0,
       reembolsadoCent: 0,

@@ -13,7 +13,7 @@ import mensagensPt from "../../../messages/pt.json";
 import { criarPainelJson, type EstadoJson } from "./json-painel";
 import { categoriasDoCatalogo, FAMILIAS_DE_PARTIDA } from "@/db/categorias";
 import { arvoreDaLoja, categoriaDe, type ArvoreGravada } from "./familias";
-import { conferirPedido, cotarLinhas, gerarReferencia, pedeConfirmacaoInicial, pedidoNaLoja, propostaEmAberto } from "./regras";
+import { conferirPedido, cotarLinhas, gerarReferencia, pedeConfirmacaoInicial, pedidoNovo, propostaEmAberto } from "./regras";
 import {
   EsquemaEntradaPedido,
   EsquemaLinhaCesto,
@@ -497,6 +497,9 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
       if (!lido.success) return { ok: false, erro: "dados-invalidos" };
       const dados = lido.data;
       if (dados.armadilha !== "") return { ok: false, erro: "recusado" };
+      /* Sem base de dados o pedido acaba num email, e uma entrega precisa de ficar
+         guardada para a casa lhe responder com o orçamento (#186): aqui não há entregas. */
+      if (dados.entrega !== null) return { ok: false, erro: "entrega-indisponivel" };
 
       /* A mesma chave devolve o mesmo pedido, seja qual for o resto: é o que
          impede um duplo clique de pagar duas vezes. */
@@ -515,7 +518,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
       let referencia = gerarReferencia(agora);
       while (porReferencia.has(referencia)) referencia = gerarReferencia(agora);
 
-      const pedido = pedidoNaLoja(dados, conferido, { id: randomUUID(), referencia, agora, contaId });
+      const pedido = pedidoNovo(dados, conferido, { id: randomUUID(), referencia, agora, contaId });
 
       pedidos.set(pedido.id, pedido);
       porReferencia.set(referencia, pedido.id);

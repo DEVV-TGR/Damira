@@ -4,7 +4,7 @@ import type { BaseDeDados } from "@/db/catalogo";
 import { casa as tabelaCasa, emailsPorEnviar, linhasPedido, pedidos, reembolsos, vagas } from "@/db/esquema";
 import { erroDoPostgres } from "@/db/erros";
 import type { ExecutarLote } from "@/db/lote";
-import { conferirPedido, gerarReferencia, pedidoNaLoja, PRAZO_DO_PEDIDO_MS, textoDeProcura } from "./regras";
+import { conferirPedido, gerarReferencia, medirEntrega, pedidoNovo, PRAZO_DO_PEDIDO_MS, textoDeProcura } from "./regras";
 import {
   ESTADOS_EM_CURSO,
   EsquemaEntradaPedido,
@@ -91,6 +91,9 @@ const TENTATIVAS_DE_REFERENCIA = 5;
  * Duas ao mesmo tempo não descontam duas vezes: a segunda espera pelo *lock* da
  * linha, volta a avaliar a condição e já não a encontra. Os `UPDATE` dentro do
  * `WITH` correm sempre, mesmo sem ninguém os ler.
+ *
+ * ⚠️ No desconto das vagas, só os levantamentos (`entrega_rua is null`): uma entrega
+ * nunca ocupou vaga (`criarPedido`), e descontá-la tirava a de outro pedido.
  */
 function expirar(db: BaseDeDados, condicao: SQL, agora: Date) {
   return db.execute(sql`
@@ -102,7 +105,7 @@ function expirar(db: BaseDeDados, condicao: SQL, agora: Date) {
           when 'a-aguardar-aceite' then 'sem-aceite-do-cliente'
           else 'sem-resposta-da-casa' end
       where estado in ('pendente', 'por-confirmar', 'a-aguardar-aceite') and (${condicao})
-      returning id, levantamento_em, cliente_email, causa_expiracao
+      returning id, levantamento_em, cliente_email, causa_expiracao, entrega_rua
     ),
     emails as (
       insert into emails_por_enviar (pedido_id, modelo, destinatario, criado_em)
@@ -113,7 +116,9 @@ function expirar(db: BaseDeDados, condicao: SQL, agora: Date) {
       returning 1
     ),
     por_vaga as (
-      select levantamento_em, count(*)::int as n from expirados group by levantamento_em
+      select levantamento_em, count(*)::int as n from expirados
+      where entrega_rua is null
+      group by levantamento_em
     ),
     descontadas as (
       update vagas set ocupadas = vagas.ocupadas - por_vaga.n
@@ -318,6 +323,23 @@ export async function lerPedidos(
       descontoPercentagem: p.descontoPercentagem,
       descontoCent: p.descontoCent,
       modoPagamento: p.modoPagamento,
+      /* Sem rua é um levantamento: o `CHECK pedidos_entrega_morada` garante que a morada
+         vem inteira ou não vem. */
+      entrega:
+        p.entregaRua === null
+          ? null
+          : {
+              rua: p.entregaRua,
+              porta: p.entregaPorta,
+              codigoPostal: p.entregaCodigoPostal,
+              localidade: p.entregaLocalidade,
+              distanciaM: p.entregaDistanciaM,
+              custoCent: p.entregaCent,
+              ate: p.entregaAte,
+              transferenciaPrazo: p.transferenciaPrazo,
+              transferenciaRecebidaEm: p.transferenciaRecebidaEm,
+              transferenciaRecebidaPor: p.transferenciaRecebidaPor,
+            },
       pagoOnlineCent: p.pagoOnlineCent,
       /* Não tem coluna: é a soma dos concluídos (`base-de-dados.md` › Os pedidos). */
       reembolsadoCent: dele.filter((r) => r.estado === "concluido").reduce((soma, r) => soma + r.valorCent, 0),
@@ -368,7 +390,7 @@ export function criarPedidosBd(db: BaseDeDados, emLote: ExecutarLote, opcoes: Op
       return ocupadas;
     },
 
-    async criarPedido(entrada, { agora, ip, contaId }): Promise<ResultadoCriarPedido> {
+    async criarPedido(entrada, { agora, ip, contaId, geocodificar }): Promise<ResultadoCriarPedido> {
       const lido = EsquemaEntradaPedido.safeParse(entrada);
       if (!lido.success) return { ok: false, erro: "dados-invalidos" };
       const dados = lido.data;
@@ -403,12 +425,20 @@ export function criarPedidosBd(db: BaseDeDados, emLote: ExecutarLote, opcoes: Op
       if (!conferido.ok) return conferido;
       const { levantamentoEm, linhas: linhasDoPedido } = conferido;
 
+      /* A zona por último, depois de tudo o que se confere sem rede: um cesto que não
+         passa não vai ao mapa. E depois da chave, para uma repetição devolver o pedido
+         gravado mesmo com o mapa em baixo. */
+      const medida = await medirEntrega(dados.entrega, geocodificar);
+      if (!medida.ok) return medida;
+      const { entrega } = medida;
+
       for (let tentativa = 0; tentativa < TENTATIVAS_DE_REFERENCIA; tentativa++) {
-        const pedido = pedidoNaLoja(dados, conferido, {
+        const pedido = pedidoNovo(dados, conferido, {
           id: randomUUID(),
           referencia: gerarReferencia(agora),
           agora,
           contaId,
+          entrega,
         });
 
         try {
@@ -428,14 +458,20 @@ export function criarPedidosBd(db: BaseDeDados, emLote: ExecutarLote, opcoes: Op
               { pedidoId: pedido.id, modelo: "criado-loja", destinatario: DESTINO_PEDIDOS, criadoEm: agora },
             ]),
             /* A vaga: somar, com o limite de agora copiado para a linha. Se
-               passar, o `CHECK` falha e ninguém fica com meia reserva. */
-            tx
-              .insert(vagas)
-              .values({ inicio: levantamentoEm, ocupadas: 1, limite: configuracao.limitePorVaga })
-              .onConflictDoUpdate({
-                target: vagas.inicio,
-                set: { ocupadas: sql`${vagas.ocupadas} + 1`, limite: configuracao.limitePorVaga },
-              }),
+               passar, o `CHECK` falha e ninguém fica com meia reserva.
+               ⚠️ **Uma entrega não ocupa vaga** (`conferirPedido`): quem a liberta —
+               expirar, cancelar, reagendar — também a salta, pela `entrega_rua`. */
+            ...(entrega
+              ? []
+              : [
+                  tx
+                    .insert(vagas)
+                    .values({ inicio: levantamentoEm, ocupadas: 1, limite: configuracao.limitePorVaga })
+                    .onConflictDoUpdate({
+                      target: vagas.inicio,
+                      set: { ocupadas: sql`${vagas.ocupadas} + 1`, limite: configuracao.limitePorVaga },
+                    }),
+                ]),
             tx
               .update(tabelaCasa)
               .set({ versaoPedidos: sql`${tabelaCasa.versaoPedidos} + 1` })
@@ -489,7 +525,7 @@ export function criarPedidosBd(db: BaseDeDados, emLote: ExecutarLote, opcoes: Op
         sql`
           descontada as (
             update vagas set ocupadas = vagas.ocupadas - 1
-            from mudado where vagas.inicio = mudado.levantamento_em
+            from mudado where vagas.inicio = mudado.levantamento_em and mudado.entrega_rua is null
             returning 1
           ),`,
       );
@@ -517,13 +553,15 @@ function decidirPropostaBd(db: BaseDeDados) {
     efeitos: SQL = sql``,
   ): Promise<ResultadoProposta> => {
     if (!Number.isSafeInteger(versao) || versao < 1) return { ok: false, erro: "nao-existe" };
+    /* ⚠️ `na-loja` de propósito: o aceite de uma entrega leva a transferência (#186, etapa 4),
+       e nenhuma entrega chega aqui antes disso (`podeResponder`). */
     const resultado = await db.execute(sql`
       with mudado as (
         update pedidos set ${mudanca}
         where referencia = ${referencia} and modo_pagamento = 'na-loja'
           and estado = 'a-aguardar-aceite' and proposta_versao = ${versao}::integer
           and expira_em > ${agora.toISOString()}::timestamptz
-        returning id, cliente_email, levantamento_em
+        returning id, cliente_email, levantamento_em, entrega_rua
       ),
       ${efeitos}
       emails as (
@@ -556,14 +594,15 @@ function inserirSeDentroDosLimites(
   pedido: Pedido,
   { ip, chave, deTeste }: { ip: string | null; chave: string; deTeste: boolean },
 ) {
-  const { cliente } = pedido;
+  const { cliente, entrega } = pedido;
   return db.execute(sql`
     insert into pedidos (
       id, referencia, estado, criado_em, levantamento_em,
       cliente_nome, cliente_email, cliente_telefone, cliente_nif, conta_id,
       observacoes, total_cent, desconto_percentagem, desconto_cent,
       modo_pagamento, chave_idempotencia, ip, procura, de_teste,
-      confirmado_em, expira_em
+      confirmado_em, expira_em,
+      entrega_rua, entrega_porta, entrega_codigo_postal, entrega_localidade, entrega_distancia_m, entrega_cent
     )
     select
       ${pedido.id}::uuid, ${pedido.referencia}, ${pedido.estado},
@@ -572,7 +611,10 @@ function inserirSeDentroDosLimites(
       ${pedido.observacoes}::text, ${pedido.totalCent}::integer,
       ${pedido.descontoPercentagem}::integer, ${pedido.descontoCent}::integer, ${pedido.modoPagamento},
       ${chave}::uuid, ${ip}::text, ${textoDeProcura(cliente.nome, pedido.referencia)}, ${deTeste}::boolean,
-      ${pedido.confirmadoEm?.toISOString() ?? null}::timestamptz, ${pedido.expiraEm?.toISOString() ?? null}::timestamptz
+      ${pedido.confirmadoEm?.toISOString() ?? null}::timestamptz, ${pedido.expiraEm?.toISOString() ?? null}::timestamptz,
+      ${entrega?.rua ?? null}::text, ${entrega?.porta ?? null}::text, ${entrega?.codigoPostal ?? null}::text,
+      ${entrega?.localidade ?? null}::text, ${entrega?.distanciaM ?? null}::integer,
+      ${entrega ? entrega.custoCent : 0}::integer
     where (
       ${ip}::text is null
       or (select count(*) from pedidos where estado in (${EM_CURSO}) and ip = ${ip}::text) < ${EM_CURSO_POR_IP}
