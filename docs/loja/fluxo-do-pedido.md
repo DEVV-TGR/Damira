@@ -273,14 +273,28 @@ flowchart TB
 - A credencial é `src/lib/proposta.ts` (`caminhoDaProposta`), assinada com o `PROPOSTA_SEGREDO`.
 - O T04 sai com o link da versão em vigor (`dadosDoEmail`, em `src/lib/emails/emissor.ts`, com o link montado em `enviar.ts`). Uma proposta substituída ou que já não espera o aceite é saltada. O link do painel continua, para mandar à mão.
 
-### C4. Entrega ao domicílio (T05, T07, T08, T15) — tudo ❌
+### C4. Entrega ao domicílio (T05, T07, T08, T15)
 
-Está no diagrama da Andreia e foi pedida para 29/11. No código não existe
-nenhuma parte: nem o modo `transferencia` (`MODOS_PAGAMENTO`, em
-`src/lib/dados/tipos.ts:311`), nem a morada, nem a taxa de entrega, nem o IBAN
-na configuração, nem os modelos T05, T07 e T08. O `pedidos.md` tem as regras
-(`:266-320`), mas o n.º 8 do «Em aberto» (zonas, custo, quem entrega,
-capacidade) ainda espera pela Andreia.
+A Andreia confirmou um raio de 6 km e a frase «Pretendes receber a tua
+encomenda em casa? Vamos avaliar a possibilidade de entrega e enviar-te o
+orçamento por email.» A taxa é definida pela gerente em cada orçamento.
+
+O checkout tem os campos da morada e a mensagem de fora da zona. A opção
+fica desligada até à validação no servidor e à gravação da entrega.
+Os modelos já têm variantes para a receção do pedido, o orçamento (T05) e
+os dados de pagamento depois do aceite (T07). O emissor ainda não recebe
+os dados de entrega. Falta ligar essas variantes ao pedido guardado, mostrar
+o orçamento de entrega na página existente e tratar a transferência recebida
+e o cancelamento por falta de pagamento (T08 e T15).
+
+A integração deve validar a distância em linha reta à porta da loja, incluindo
+o limite de 6 km, e distinguir morada fora do raio, morada inconclusiva e falha
+do serviço. Antes de abrir ao público, confirmar com moradas representativas
+da Maia, de Valongo e de Rio Tinto. Os campos enviados são `entrega=sim`,
+`entrega-rua`, `entrega-porta`, `entrega-codigoPostal` e `entrega-localidade`.
+O backend devolve o erro de zona no campo `entrega` e grava apenas pedidos
+elegíveis. A configuração de transferência fica no servidor e só chega ao
+cliente no email depois do aceite registado.
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": false}, "state": {"useMaxWidth": false}}}%%
@@ -521,16 +535,15 @@ balcão confirma tal como está. O «transferência recebida» fica com as entre
 - **«Precisa de atenção»** mostra os `por-confirmar` e os `a-aguardar-aceite`, com o prazo.
 - **O botão «Recusar»** (T16) no bloco «Responder».
 
-### 8. Entregas ao domicílio — Sobral (esquema) e Gonçalo; bloqueado pela Andreia
+### 8. Entregas ao domicílio — Sobral (esquema e persistência) e Gonçalo
 
 Pedido para 29/11. ⚠️ Ver «Riscos», no fim.
 
 **Para a Andreia, antes de tudo:**
-- as zonas e o custo da entrega;
 - as horas de entrega;
 - quantas entregas por dia;
 - quem entrega;
-- o IBAN e o beneficiário.
+- o IBAN completo e o beneficiário, na configuração do servidor.
 
 **Para o Sobral (PR só de esquema):**
 - o modo `transferencia`;
@@ -540,9 +553,9 @@ Pedido para 29/11. ⚠️ Ver «Riscos», no fim.
 - o IBAN e o beneficiário na configuração da casa, **nunca no repositório** (`pedidos.md:292`).
 
 **Para o Gonçalo:**
-- a opção «entrega» e a morada na compra;
+- ligar a opção «entrega» e a morada na compra quando o servidor estiver pronto;
 - a taxa e a hora na resposta da gerente;
-- os modelos T05, T07 e T08 a partir do PDF;
+- ligar os modelos T05 e T07 ao fluxo guardado e fazer o T08;
 - o botão «Transferência recebida» no detalhe;
 - o T15 quando o prazo passa.
 

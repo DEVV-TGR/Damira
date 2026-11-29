@@ -49,6 +49,14 @@ describe("o formulário manda o cesto sem preços", () => {
   });
 });
 
+it("recusa uma entrega enquanto o servidor só registar levantamentos", async () => {
+  await expect(enviar({ entrega: "sim", "entrega-rua": "Rua de Exemplo" })).resolves.toEqual({
+    estado: "erro",
+    campos: { entrega: "De momento não é possível pedir entrega ao domicílio." },
+  });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 describe("enviarCompra: o email por secções, com os preços do servidor", () => {
   it("o cesto adulterado no browser chega ao email com os preços do catálogo", async () => {
     const adulterado = linhasDoCesto(CESTO.map((item) => ({ ...item, precoCent: 1 })));

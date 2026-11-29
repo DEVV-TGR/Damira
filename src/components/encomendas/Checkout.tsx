@@ -8,6 +8,7 @@ import { enviarCompra, type Resultado } from "@/app/[locale]/encomendas/pedido/a
 import { consultarCompra } from "@/app/[locale]/encomendas/vagas";
 import { useConta } from "@/components/conta/ProvedorConta";
 import { pausaDaLoja } from "@/app/[locale]/encomendas/pedido/pausa";
+import { CAMPOS_MORADA_ENTREGA } from "@/lib/entregas";
 import { CampoTelefone } from "./CampoTelefone";
 import { linhasDoCesto, quantidadeEmTexto, totalDaLinha, type ItemCesto } from "@/lib/cesto";
 import { itensGuardados } from "@/lib/historico";
@@ -66,7 +67,9 @@ function useConsultaCompra(chave: string, ativo: boolean, revisao: number) {
   };
 }
 
-export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale: Locale; telefone: string | null; comBaseDeDados?: boolean }) {
+export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas = false }: {
+  locale: Locale; telefone: string | null; comBaseDeDados?: boolean; comEntregas?: boolean;
+}) {
   const t = useTranslations("encomendas.compra");
   const tf = useTranslations("encomendas.formulario");
   const td = useTranslations("desconto");
@@ -151,6 +154,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale:
   const valor = (nome: string, inicial = "") => campos[nome] ?? inicial;
   const mudar = (nome: string) => (evento: { target: { value: string } }) =>
     setCampos((antes) => ({ ...antes, [nome]: evento.target.value }));
+  const entrega = comEntregas && valor("entrega") === "sim";
   const [autorizado, setAutorizado] = useState(false);
   useEffect(() => {
     if (!comBaseDeDados) return;
@@ -358,7 +362,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale:
         <section aria-labelledby={`${id}-quando`} className="grid gap-4">
           {esperaPelaPrimeiraConsulta && !aPendente && <span hidden className="etapa-espera-compra" />}
           <h2 id={`${id}-quando`} className="titulo-display titulo-gama">
-            <span className="text-tijolo">1</span> · {t("quando")}
+            <span className="text-tijolo">1</span> · {entrega ? t("entrega.quando") : t("quando")}
           </h2>
           {/* ⚠️ **Sempre o calendário embutido, com dia e hora, e nunca a janela
               de data do browser.** Com o horário da cozinha e os tempos, as
@@ -472,6 +476,46 @@ export function Checkout({ locale, telefone, comBaseDeDados = false }: { locale:
               className="mt-2 w-full rounded-xl border border-tinta/20 bg-papel px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo"
             />
           </div>
+          {comEntregas && (
+            <fieldset className="grid gap-4 rounded-2xl border border-tinta/15 p-4">
+              <legend className="px-2 font-semibold">{t("entrega.pergunta")}</legend>
+              <p id={`${id}-entrega-ajuda`} className="text-sm text-tinta-suave">{t("entrega.ajuda")}</p>
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  name="entrega"
+                  value="sim"
+                  checked={entrega}
+                  onChange={(evento) => setCampos((antes) => ({ ...antes, entrega: evento.target.checked ? "sim" : "" }))}
+                  aria-describedby={`${id}-entrega-ajuda`}
+                  className="size-5 shrink-0 accent-tijolo"
+                />
+                {t("entrega.opcao")}
+              </label>
+              {entrega && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {CAMPOS_MORADA_ENTREGA.map(({ nome, autoComplete, maxLength }) => {
+                    const campo = `entrega-${nome}`;
+                    return (
+                      <Campo
+                        key={campo}
+                        id={`${id}-${campo}`}
+                        nome={campo}
+                        rotulo={t(`entrega.${nome}`)}
+                        erro={erros[campo]}
+                        valor={valor(campo)}
+                        aoMudar={mudar(campo)}
+                        autoComplete={autoComplete}
+                        maxLength={maxLength}
+                        obrigatorio
+                      />
+                    );
+                  })}
+                  {erros.entrega && <Erro>{erros.entrega}</Erro>}
+                </div>
+              )}
+            </fieldset>
+          )}
           <label className="flex items-start gap-3 text-sm">
             <input
               type="checkbox"
@@ -575,6 +619,7 @@ function Campo({
   valor,
   aoMudar,
   inputMode,
+  maxLength,
 }: {
   id: string;
   nome: string;
@@ -587,6 +632,7 @@ function Campo({
   valor: string;
   aoMudar: (evento: { target: { value: string } }) => void;
   inputMode?: "numeric";
+  maxLength?: number;
 }) {
   return (
     <div>
@@ -602,6 +648,7 @@ function Campo({
         onChange={aoMudar}
         autoComplete={autoComplete}
         inputMode={inputMode}
+        maxLength={maxLength}
         aria-describedby={erro ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined}
         aria-invalid={erro ? true : undefined}
         className="mt-2 w-full rounded-xl border border-tinta/20 bg-papel px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo"

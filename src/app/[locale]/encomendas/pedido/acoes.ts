@@ -72,6 +72,9 @@ export async function enviarCompra(_anterior: Resultado, dados: FormData): Promi
      apanhado é ensiná-lo a contornar. */
   if (String(dados.get("armadilha") ?? "").length > 0) return { estado: "enviado" };
 
+  // Sem persistência própria, o pedido de entrega nunca pode cair no fluxo de levantamento.
+  if (dados.has("entrega")) return { estado: "erro", campos: { entrega: t("erros.entrega-indisponivel") } };
+
   /* Com persistência, a fonte encontra a chave antes de conferir pausa, preços
      e vagas. Refazer essas conferências aqui recusava uma repetição cujo
      primeiro envio já tinha ocupado a última vaga. Sem BD mantém-se o email. */
