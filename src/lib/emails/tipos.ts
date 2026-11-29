@@ -35,10 +35,27 @@ export type DadosEmailPedido = {
   criadoEm: Date;
   levantamentoEm: Date;
   levantamentoAnteriorEm?: Date;
+  /**
+   * Uma entrega ao domicílio (#186). Com ela, os modelos que diziam «Na loja» e «levantamento»
+   * escrevem-se com os textos de entrega (`textos-entrega.ts`), e o total leva a taxa por cima.
+   */
   entrega?: {
+    /** Já numa linha: «Rua…, porta, 4445-397 Ermesinde». */
     morada: string;
+    /** Em linha reta desde a loja, medida pelo servidor: só para a casa. */
+    distanciaM?: number;
+    /** `null` até o orçamento a fixar: «ainda não se sabe», nunca uma entrega grátis. */
     taxaCent: number | null;
-    transferencia?: { iban: string; beneficiario: string; prazoEm: Date };
+    /** O fim do intervalo de entrega, se o orçamento o propôs. O início é o `levantamentoEm`. */
+    ate?: Date;
+    /** Até quando o cliente transfere; fixa-o o aceite. */
+    prazoTransferencia?: Date;
+    transferenciaRecebida?: boolean;
+    /**
+     * Para onde se transfere: só no T07 (`aceite-cliente`), lido das variáveis de ambiente pelo
+     * emissor (`transferencia.ts`). ⚠️ Nunca no repositório, nem num exemplo.
+     */
+    conta?: { iban: string; beneficiario: string };
   };
   expiraEm?: Date;
   aceiteEm?: Date;

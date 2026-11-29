@@ -281,8 +281,9 @@ zona dos 6 km (`zona-entrega.ts`, `geocodificador.ts`) e a fronteira que cria a
 entrega `por-confirmar`, sem ocupar vaga (etapa 3), e o orçamento com a taxa e o
 aceite que conta o prazo da transferência (etapa 4, a fronteira) estão no código,
 **atrás de `ENTREGAS_ATIVAS = false`**. A transferência recebida, o cancelamento
-por falta de pagamento e o «entregue» de uma entrega também (etapa 4b). Faltam os
-modelos de entrega do #185 e a interface. O
+por falta de pagamento e o «entregue» de uma entrega também (etapa 4b), e os
+emails (parte 5): o T05, o T07 com o IBAN e o T08 com os textos do PDF, e os
+nossos para o resto (`src/lib/emails/textos-entrega.ts`). Falta a interface. O
 `pedidos.md` tem as regras (› Entrega ao domicílio), e o n.º 8 do «Em aberto»
 (custo, quem entrega, capacidade) ainda espera pela Andreia. O diagrama de baixo
 é o percurso completo, e ainda está todo por ligar.
@@ -292,12 +293,12 @@ modelos de entrega do #185 e a interface. O
 flowchart TB
     subgraph CLI["Cliente"]
         A1["Compra com «entrega ao domicílio» + morada ❌"]
-        A2["Recebe T05 «proposta — entrega»<br/>produtos + taxa de entrega + data/hora + morada ❌"]
+        A2["Recebe T05 «proposta — entrega»<br/>produtos + taxa de entrega + data/hora + morada ✅ modelo"]
         A3["Página da proposta: Aceitar / Recusar<br/>(a de C3, com a entrega) ❌"]
-        A4["Recebe T07 «aguarda pagamento»<br/>Beneficiário · IBAN · Montante · Referência · prazo de 24 h ❌"]
+        A4["Recebe T07 «aguarda pagamento»<br/>Beneficiário · IBAN · Montante · Referência · prazo de 24 h ✅ modelo"]
         A5["Faz a transferência no banco"]
-        A6["Recebe T08 «pagamento recebido»<br/>«será entregue na data e hora combinadas» ❌"]
-        A7["Recebe T15 «cancelado por falta de pagamento» ❌"]
+        A6["Recebe T08 «pagamento recebido»<br/>«será entregue na data e hora combinadas» ✅ modelo"]
+        A7["Recebe T15 «cancelado por falta de pagamento» ✅ modelo"]
         A1 --> A2 --> A3 --> A4 --> A5
     end
     subgraph LOJ["Loja"]
@@ -412,11 +413,11 @@ que o modelo exige. Os textos estão em `src/lib/emails/textos.ts`, e a lista em
 | — | `criado-loja` | loja | qualquer compra | ❌ (hoje vai direto, `soPorEmail`) | ✅ | 🟡 |
 | T03 | `confirmado-cliente` | cliente | loja confirma | ✅ `bd-painel-pedidos.ts:412` | ✅ | ✅ |
 | T04 | `resposta-cliente` | cliente | loja propõe / revê | ✅ `:436` | ✅ com o `linkAceitar` da versão em vigor | ✅ |
-| T05 | *(não existe)* | cliente | proposta com entrega | ❌ | ❌ | ❌ |
+| T05 | `resposta-cliente` numa entrega | cliente | proposta com entrega | ✅ a do T04 | ✅ texto de entrega, com a taxa | 🟡 desligada |
 | T06 | `aceite-cliente` | cliente | cliente aceita | ✅ `bd-pedidos.ts:373` | ✅ | ✅ |
 | — | `aceite-loja` | loja | cliente aceita | ✅ `bd-pedidos.ts:373` | ✅ | ✅ |
-| T07 | *(não existe)* | cliente | aceite com entrega: IBAN | ❌ | ❌ | ❌ |
-| T08 | `transferencia-recebida-cliente` | cliente | transferência recebida | ✅ `marcarTransferenciaRecebida` | 🟡 nosso, falta a Andreia | ❌ |
+| T07 | `aceite-cliente` numa entrega | cliente | aceite com entrega: IBAN | ✅ a do T06 | ✅ com `ENTREGA_IBAN`/`ENTREGA_BENEFICIARIO`; sem elas, `dados-do-modelo` | 🟡 desligada |
+| T08 | `transferencia-recebida-cliente` | cliente | transferência recebida | ✅ `marcarTransferenciaRecebida` | ✅ texto do PDF | 🟡 desligada, falta o botão |
 | T09 | `reagendado-cliente` | cliente | loja muda a data | ✅ `reagendarPedido` | ✅ com o `reagendadoDe` | 🟡 falta o botão em «confirmado» |
 | — | `reagendado-loja` | loja | loja muda a data | ✅ `reagendarPedido` | ✅ com o `reagendadoDe` | 🟡 falta o botão em «confirmado» |
 | — | `lembrete-loja` | loja | por-confirmar às 24 h e às 40 h de espera | ✅ `prepararTarefaHoraria` | ✅ (salta se já respondido) | 🟡 tarefa horária por ativar |
@@ -431,9 +432,12 @@ que o modelo exige. Os textos estão em `src/lib/emails/textos.ts`, e a lista em
 
 **Os textos.** Os 17 modelos do código seguem o PDF, com duas diferenças
 pequenas: o T13 diz «o pedido» onde o PDF diz «o seu pedido», e a assinatura
-leva 😊. O T05 e o T07 estão no PDF, mas não no código; o T08 está, com um
-texto nosso a partir da frase do PDF. Falta a
-aprovação final da Andreia (#119).
+leva 😊. O T05, o T07 e o T08 são os do PDF, escritos em
+`textos-entrega.ts` (T05, T07) e `textos.ts` (T08). Numa entrega, os modelos que
+falam de levantamento têm texto próprio, nosso e por aprovar: a entrada (cliente e
+loja), o aceite à loja, o lembrete, o reagendamento e o cancelamento de uma entrega
+já paga; os outros falham (`dados-do-modelo`) em vez de mandar o cliente à loja.
+Falta a aprovação final da Andreia (#119).
 
 **Os emails à loja não levam link para o pedido** (`textos.ts:230,423`). É o
 ponto 7 da secção 6.
@@ -560,7 +564,8 @@ pagamento (só passado o prazo) e o «entregue» de uma entrega também (etapa 4
 **Era do Gonçalo, e desde 29/11 é nosso** (decidido pelo Tomás, no PR #193):
 - a opção «entrega» e a morada na compra;
 - a taxa e a hora na resposta da gerente;
-- os modelos T05 e T07 a partir do PDF, com o IBAN da configuração;
+- ~~os modelos T05 e T07 a partir do PDF~~ — feito na parte 5 (#193), com o IBAN de
+  variáveis de ambiente (`ENTREGA_IBAN`, `ENTREGA_BENEFICIARIO`) e não da configuração;
 - os botões «Transferência recebida» e «Cancelar por falta de pagamento».
 
 ### 9. Alterar produtos de um confirmado (T17) — decide o Gonçalo (Em aberto 6)

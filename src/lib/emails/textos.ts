@@ -356,21 +356,26 @@ Para qualquer questão, entre em contacto connosco através do {telefoneCasa}.
 
 {assinatura}`,
   },
-  // A equipa marcou a transferência de uma entrega como recebida (o T08 da Andreia). Só sai num
-  // pedido ainda por entregar (`marcarTransferenciaRecebida`). ⚠️ Texto nosso, a partir da frase do
-  // PDF («será entregue na data e hora combinadas»): falta a Andreia aprová-lo.
+  // A equipa marcou a transferência de uma entrega como recebida: o T08 do PDF da Andreia. Só sai
+  // num pedido ainda por entregar (`marcarTransferenciaRecebida`), e só existe numa entrega: os
+  // marcadores da entrega falham sem ela (`textos-entrega.ts`).
   "transferencia-recebida-cliente": {
-    assunto: "Recebemos o pagamento do seu pedido {referencia}",
+    assunto: "O seu pedido {referencia} está confirmado 🎂",
     corpo: `{saudacao}
 
-Confirmamos a receção da sua transferência bancária. O seu pedido será entregue na data e hora combinadas.
+Recebemos o seu pagamento! A sua encomenda está confirmada e será entregue na data e hora combinadas.
 
-Se precisar de alguma coisa, entre em contacto connosco através do {telefoneCasa}.
+ENTREGA AO DOMICÍLIO
+{levantamento}
+Morada: {moradaEntrega}
 
-Referência da encomenda: {referencia}
+PRODUTOS ENCOMENDADOS
+{linhas}
 
-Obrigado pela sua preferência!
-{nomeRemetente}`,
+{total}
+Pagamento: Confirmado — {valor}
+
+{rodapeEntrega}`,
   },
 } satisfies Record<ModeloEmail, TextoModelo>;
 
@@ -710,16 +715,21 @@ If you have any questions, please contact us on {telefoneCasa}.
 {assinatura}`,
   },
   "transferencia-recebida-cliente": {
-    assunto: "We have received payment for your order {referencia}",
+    assunto: "Your order {referencia} is confirmed 🎂",
     corpo: `{saudacao}
 
-We confirm that your bank transfer has been received. Your order will be delivered on the agreed date and time.
+We have received your payment! Your order is confirmed and will be delivered on the agreed date and time.
 
-If you need anything, please contact us on {telefoneCasa}.
+HOME DELIVERY
+{levantamento}
+Address: {moradaEntrega}
 
-Order reference: {referencia}
+PRODUCTS ORDERED
+{linhas}
 
-Thank you for choosing us!
-{nomeRemetente}`,
+{total}
+Payment: Confirmed — {valor}
+
+{rodapeEntrega}`,
   },
 } satisfies Record<ModeloCliente, TextoModelo>;

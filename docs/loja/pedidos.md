@@ -304,11 +304,17 @@ link de um pedido que já não espera aceite (cancelado, expirado, já aceite)
 mostra o estado e não muda nada.
 
 ⚠️ **O IBAN da casa nunca vai para este repositório** — nem em exemplos nem em
-testes. Vem da configuração.
+testes. Vem de duas variáveis de ambiente, `ENTREGA_IBAN` e `ENTREGA_BENEFICIARIO`
+(só os nomes no `.env.example`; os valores na Vercel), lidas pelo emissor e
+escritas só no T07 (`src/lib/emails/transferencia.ts`). O IBAN confere-se pelos
+dígitos de controlo antes de sair: sem as duas, ou com um IBAN que não confere, o
+T07 fica nos falhados (`dados-do-modelo`) em vez de sair sem conta ou com uma
+conta errada. A página do orçamento nunca o mostra.
 
 Se houver produtos ao quilo numa entrega, a casa combina diretamente com o
 cliente, **antes do aceite**, como se apura e paga o valor final (§3). O site
-não o calcula (em aberto: ver n.º 3).
+não o calcula (em aberto: ver n.º 3). Por isso os emails de uma entrega com
+orçamento não dizem «valor indicativo»: o total é o da transferência.
 
 **Depois do aceite, o dinheiro de uma entrega** (respostas da Andreia a 12/11,
 ao ponto 3 da política):
@@ -454,8 +460,12 @@ cliente paga `totalCent + entregaCent`.
 **24 horas depois de aceitar, e nunca depois da hora da entrega**
 (`prazoDaTransferencia`, em `regras.ts`). Conta-se do aceite e não da proposta —
 um prazo fixado ao propor podia já ter passado quando o cliente aceitasse. Os
-emails são os do aceite de sempre (`aceite-cliente` e `aceite-loja`); o do cliente
-leva o IBAN quando o #185 o ligar. A recusa e a expiração às 24 h são as de
+emails são os do aceite de sempre (`aceite-cliente` e `aceite-loja`), com o texto
+de entrega: o do cliente é o T07, com o beneficiário, o IBAN, o montante (produtos
+e taxa), a referência e o prazo. O emissor escreve-os com o pedido como está: não
+manda o T07 se a transferência já foi marcada (`transferencia-ja-recebida`) ou se o
+pedido já não está aceite (`transferencia-fechada`), nem o T08 a uma entrega que já
+não está por entregar. A recusa e a expiração às 24 h são as de
 sempre, sem descontar vaga. ⚠️ As 24 h são uma proposta nossa (o cenário 14):
 ver «Em aberto», n.º 8.
 
@@ -653,7 +663,9 @@ referência.
 | lembretes à casa, às 24 h e às 40 h de espera (n.º 11) | loja | lembrete: este pedido ainda não teve resposta, e expira a … |
 | ao expirar sem resposta da casa | cliente | a casa não respondeu a tempo; o pedido não segue e não há nada a pagar |
 | ao expirar sem aceite (24 h depois da proposta) | cliente | terminou o prazo de aceitação; o pedido não segue — não atribuir a falta de resposta à casa |
-| ao cancelar ou recusar | cliente | que não vai ser feito |
+| ao cancelar ou recusar | cliente | que não vai ser feito. Numa entrega com a transferência recebida, que a equipa entra em contacto para a devolução (sem prometer o valor: n.º 3) |
+| transferência recebida (entrega por entregar) | cliente | o T08: está confirmado e será entregue na data e hora combinadas; a morada, os produtos, a taxa e o valor pago |
+| prazo da transferência passou (entrega) | cliente | o T15: o pedido foi cancelado por falta de pagamento |
 
 ⚠️ **A fila única vai escrita** (§2). Quem chega para levantar entra na fila de
 atendimento, por ordem de chegada, com ou sem encomenda confirmada. A hora do
