@@ -353,7 +353,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas
         </p>
         {/* Com BD o pedido nasce confirmado (ou à espera da casa) e paga-se na
             loja; o «confirmamos consigo o valor e a hora» só vale para o email. */}
-        <p className="mt-2 text-sm text-tinta-suave">{t(comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
+        <p className="mt-2 text-sm text-tinta-suave">{t(entrega ? "entrega.pagamento" : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
         {erros.cesto && <Erro>{erros.cesto}</Erro>}
       </aside>
 

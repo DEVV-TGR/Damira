@@ -279,13 +279,15 @@ A Andreia confirmou um raio de 6 km e a frase «Pretendes receber a tua
 encomenda em casa? Vamos avaliar a possibilidade de entrega e enviar-te o
 orçamento por email.» A taxa é definida pela gerente em cada orçamento.
 
-O checkout tem os campos da morada e a mensagem de fora da zona. A opção
-fica desligada até à validação no servidor e à gravação da entrega.
+O checkout tem os campos da morada e o texto da mensagem de fora da zona. A
+opção fica desligada até à validação no servidor e à gravação da entrega.
 Os modelos já têm variantes para a receção do pedido, o orçamento (T05) e
 os dados de pagamento depois do aceite (T07). O emissor ainda não recebe
 os dados de entrega. Falta ligar essas variantes ao pedido guardado, mostrar
 o orçamento de entrega na página existente e tratar a transferência recebida
-e o cancelamento por falta de pagamento (T08 e T15).
+e o cancelamento por falta de pagamento (T08 e T15). Antes de ativar,
+adaptar também os restantes emails que podem sair para uma entrega e ligar
+o calendário às regras de capacidade e horário de entrega.
 
 A integração deve validar a distância em linha reta à porta da loja, incluindo
 o limite de 6 km, e distinguir morada fora do raio, morada inconclusiva e falha

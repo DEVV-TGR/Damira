@@ -454,6 +454,7 @@
         "porta": "Door number",
         "codigoPostal": "Postcode",
         "localidade": "Town or city",
+        "pagamento": "You pay by bank transfer after accepting the quote.",
         "foraDoRaio": "This address is outside our current delivery area."
       },
       "semHorasBd": "We can’t book a collection time online for this order right now. Call us and we’ll arrange it:",

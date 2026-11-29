@@ -454,6 +454,7 @@
         "porta": "Número de porta",
         "codigoPostal": "Código postal",
         "localidade": "Localidade",
+        "pagamento": "Pagas por transferência bancária depois de aceitares o orçamento.",
         "foraDoRaio": "Esta morada está fora do limite de entrega disponível no momento."
       },
       "semHorasBd": "De momento não conseguimos marcar online a hora de levantamento deste pedido. Telefone-nos e combinamos:",
