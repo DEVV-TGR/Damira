@@ -31,6 +31,7 @@ export default async function PaginaCompra({ params }: { params: Promise<{ local
 function Compra({ locale }: { locale: Locale }) {
   const t = useTranslations("encomendas.compra");
   const tp = useTranslations("produto");
+  const simularEntregas = process.env.VERCEL_ENV === "preview";
 
   return (
     <div className="seccao">
@@ -44,7 +45,7 @@ function Compra({ locale }: { locale: Locale }) {
         <h1 className="titulo-display titulo-beta mt-6">{t("titulo")}</h1>
         <p className="mt-3 max-w-[52ch] text-lg text-tinta-suave">{t(process.env.DATABASE_URL ? "introBd" : "intro")}</p>
         <div className="mt-10">
-          <Checkout locale={locale} telefone={casa.telefone} comBaseDeDados={Boolean(process.env.DATABASE_URL)} />
+          <Checkout locale={locale} telefone={casa.telefone} comBaseDeDados={Boolean(process.env.DATABASE_URL)} simularEntregas={simularEntregas} />
         </div>
       </div>
     </div>

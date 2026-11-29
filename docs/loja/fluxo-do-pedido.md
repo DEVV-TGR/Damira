@@ -279,8 +279,10 @@ A Andreia confirmou um raio de 6 km e a frase «Pretendes receber a tua
 encomenda em casa? Vamos avaliar a possibilidade de entrega e enviar-te o
 orçamento por email.» A taxa é definida pela gerente em cada orçamento.
 
-O checkout tem os campos da morada e o texto da mensagem de fora da zona. A
-opção fica desligada até à validação no servidor e à gravação da entrega.
+No preview da Vercel, a opção abre os campos da morada e permite experimentar
+três moradas fictícias (3,2 km, 6 km e 7,4 km). É uma simulação local e os pedidos
+de entrega não são enviados. Em produção, a opção continua desligada até à
+validação no servidor e à gravação da entrega.
 Os modelos já têm variantes para a receção do pedido, o orçamento (T05) e
 os dados de pagamento depois do aceite (T07). O emissor ainda não recebe
 os dados de entrega. Falta ligar essas variantes ao pedido guardado, mostrar

@@ -45,6 +45,14 @@ import { DetalhesDoBolo } from "./DetalhesDoBolo";
 const INICIAL: Resultado = { estado: "inicial" };
 const SEM_CESTO: ItemCesto[] = [];
 
+// Valores fictícios de geocodificação, só para experimentar a interface no preview.
+const AMOSTRAS_ENTREGA = [
+  { rua: "Rua de Ensaio A", porta: "12", codigoPostal: "0000-001", metros: 3200 },
+  { rua: "Rua de Ensaio B", porta: "24", codigoPostal: "0000-002", metros: 6000 },
+  { rua: "Rua de Ensaio C", porta: "36", codigoPostal: "0000-003", metros: 7400 },
+] as const;
+const RAIO_ENTREGA_METROS = 6000;
+
 function useConsultaCompra(chave: string, ativo: boolean, revisao: number) {
   const [resposta, setResposta] = useState<{ chave: string; revisao: number; valor: ConsultaCompra | null } | null>(null);
   useEffect(() => {
@@ -67,8 +75,8 @@ function useConsultaCompra(chave: string, ativo: boolean, revisao: number) {
   };
 }
 
-export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas = false }: {
-  locale: Locale; telefone: string | null; comBaseDeDados?: boolean; comEntregas?: boolean;
+export function Checkout({ locale, telefone, comBaseDeDados = false, simularEntregas = false }: {
+  locale: Locale; telefone: string | null; comBaseDeDados?: boolean; simularEntregas?: boolean;
 }) {
   const t = useTranslations("encomendas.compra");
   const tf = useTranslations("encomendas.formulario");
@@ -154,7 +162,11 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas
   const valor = (nome: string, inicial = "") => campos[nome] ?? inicial;
   const mudar = (nome: string) => (evento: { target: { value: string } }) =>
     setCampos((antes) => ({ ...antes, [nome]: evento.target.value }));
-  const entrega = comEntregas && valor("entrega") === "sim";
+  const entrega = simularEntregas && valor("entrega") === "sim";
+  const amostraEntrega = AMOSTRAS_ENTREGA.find((amostra) =>
+    valor("entrega-rua") === amostra.rua && valor("entrega-porta") === amostra.porta &&
+    valor("entrega-codigoPostal") === amostra.codigoPostal && valor("entrega-localidade") === t("entrega.localidadeEnsaio"));
+  const dentroDoRaio = amostraEntrega !== undefined && amostraEntrega.metros <= RAIO_ENTREGA_METROS;
   const [autorizado, setAutorizado] = useState(false);
   useEffect(() => {
     if (!comBaseDeDados) return;
@@ -261,6 +273,8 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas
     <form
       onSubmit={(evento) => {
         evento.preventDefault();
+        // Enter num campo também pode tentar enviar o formulário.
+        if (entrega) return;
         const dados = new FormData(evento.currentTarget);
         const pessoa = utilizador?.id ?? "visitante";
         let armazenamento: Storage | null = null;
@@ -395,7 +409,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas
               <CalendarioLevantamento
                 vagas={vagas.vagas}
                 diasSemEncomenda={vagas.diasSemEncomenda}
-                aConfirmar={vagas.aConfirmar}
+                aConfirmar={entrega || vagas.aConfirmar}
                 escolhida={escolhidaValida?.inicio ?? null}
                 aoEscolher={setEscolhida}
                 locale={locale}
@@ -476,7 +490,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas
               className="mt-2 w-full rounded-xl border border-tinta/20 bg-papel px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo"
             />
           </div>
-          {comEntregas && (
+          {simularEntregas && (
             <fieldset className="grid gap-4 rounded-2xl border border-tinta/15 p-4">
               <legend className="px-2 font-semibold">{t("entrega.pergunta")}</legend>
               <p id={`${id}-entrega-ajuda`} className="text-sm text-tinta-suave">{t("entrega.ajuda")}</p>
@@ -494,6 +508,30 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas
               </label>
               {entrega && (
                 <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-2 sm:col-span-2">
+                    <p className="text-sm text-tinta-suave">{t("entrega.avisoSimulacao")}</p>
+                    <label htmlFor={`${id}-entrega-ensaio`} className="text-sm font-semibold">{t("entrega.escolherAmostra")}</label>
+                    <select
+                      id={`${id}-entrega-ensaio`}
+                      value={amostraEntrega?.rua ?? ""}
+                      onChange={(evento) => {
+                        const amostra = AMOSTRAS_ENTREGA.find((item) => item.rua === evento.target.value);
+                        setCampos((antes) => ({
+                          ...antes,
+                          "entrega-rua": amostra?.rua ?? "",
+                          "entrega-porta": amostra?.porta ?? "",
+                          "entrega-codigoPostal": amostra?.codigoPostal ?? "",
+                          "entrega-localidade": amostra ? t("entrega.localidadeEnsaio") : "",
+                        }));
+                      }}
+                      className="min-h-11 w-full rounded-xl border border-tinta/20 bg-papel px-4"
+                    >
+                      <option value="">{t("entrega.semAmostra")}</option>
+                      {AMOSTRAS_ENTREGA.map(({ rua, metros }) => (
+                        <option key={rua} value={rua}>{t("entrega.amostra", { km: metros / 1000 })}</option>
+                      ))}
+                    </select>
+                  </div>
                   {CAMPOS_MORADA_ENTREGA.map(({ nome, autoComplete, maxLength }) => {
                     const campo = `entrega-${nome}`;
                     return (
@@ -511,7 +549,16 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas
                       />
                     );
                   })}
-                  {erros.entrega && <Erro>{erros.entrega}</Erro>}
+                  <div aria-live="polite" className="sm:col-span-2">
+                    {amostraEntrega && (
+                      <p className="text-sm text-tinta-suave">
+                        {t("entrega.distancia", { km: amostraEntrega.metros / 1000 })}
+                      </p>
+                    )}
+                    {dentroDoRaio && <p className="mt-1 text-sm font-semibold">{t("entrega.dentroDoRaio")}</p>}
+                    {amostraEntrega && !dentroDoRaio && <Erro>{t("entrega.foraDoRaio")}</Erro>}
+                    {erros.entrega && <Erro>{erros.entrega}</Erro>}
+                  </div>
                 </div>
               )}
             </fieldset>
@@ -548,10 +595,10 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, comEntregas
         {erros.geral && <Erro>{erros.geral}</Erro>}
         <button
           type="submit"
-          disabled={aPendente || pausa !== null || semHorasNaBd}
+          disabled={entrega || aPendente || pausa !== null || semHorasNaBd}
           className="premivel flex min-h-14 items-center justify-center rounded-full bg-tijolo px-8 text-sm font-semibold uppercase tracking-widest text-papel disabled:opacity-60"
         >
-          {aPendente ? tf("aEnviar") : tf("enviar")}
+          {entrega ? t("entrega.envioDesligado") : aPendente ? tf("aEnviar") : tf("enviar")}
         </button>
       </div>
     </form>
