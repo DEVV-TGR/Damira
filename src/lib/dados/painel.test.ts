@@ -253,7 +253,7 @@ describe("a revisão dos alergénios acompanha as escolhas do produto", () => {
 
     const atual = (await f.produtoPorId(criado.valor.id))!;
     const entrada = paraEntrada(atual);
-    entrada.extras = entrada.extras.map((extra) => ({ ...extra, nome: { pt: "Creme com leite", en: null } }));
+    entrada.extras = atual.extras.map((extra) => ({ ...extra, nome: { pt: "Creme com leite", en: null } }));
     entrada.alergeniosRevistos = true; // A gerente confirma a ficha editada antes de guardar.
     expect((await f.editarProduto(atual.id, entrada, GERENTE)).ok).toBe(true);
     expect((await f.produtoPorId(partilhado.valor.id))?.alergeniosRevistos).toBe(false);
