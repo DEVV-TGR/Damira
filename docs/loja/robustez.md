@@ -179,6 +179,9 @@ repetir um envio cuja resposta se perdeu fora da proteção do fornecedor.
   textos vêm das mensagens (`next-intl`), em PT e EN, como já faz o `pedidos.ts`.
 - `error.tsx` na loja, na conta e no painel: nunca uma página em branco.
 - ⚠️ **Um erro nunca esvazia o cesto nem apaga o que o cliente escreveu.**
+- Na página de compra, uma resposta com erros leva o foco e a página ao primeiro
+  campo com erro, pela ordem do formulário. Sem data ou hora válida, leva ao
+  calendário, associado ao aviso existente; o cabeçalho não tapa o destino.
 - **Pedidos que falham por rede:** as leituras repetem sozinhas (o polling); as
   escritas **não se repetem às escondidas** — mostram o erro e «Tentar outra
   vez», com a mesma chave de idempotência. No painel, «Entregue» sem rede falha à
@@ -202,6 +205,10 @@ ao fim de 12 segundos de visualização se a ligação ficar pendurada. As ânco
 da própria página continuam a saltar diretamente. As edições do cesto e a
 atualização das vagas usam o feedback da própria página. Ao concluir o pedido,
 o ecrã acompanha a resposta do envio e deixa ver a confirmação ou o erro.
+A confirmação recebe o foco e fica centrada na área visível, com a referência
+legível no telemóvel e espaço por baixo para o rodapé não ocupar o ecrã.
+Se o cartão não couber na altura disponível, começa por mostrar o topo, abaixo
+do cabeçalho, para não cortar o título.
 
 O fundo é tijolo e o branco usa os contornos do logótipo entregue pela casa
 (`public/marca/damira-espera.svg`). Ondulam apenas os três fios do M, com o
