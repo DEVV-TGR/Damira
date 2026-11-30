@@ -10,6 +10,9 @@ import {
 } from "@/data/casa";
 import { URL_ESTUDIO } from "@/lib/site";
 
+/** O Livro de Reclamações Eletrónico, da Direção-Geral do Consumidor. */
+const URL_LIVRO_RECLAMACOES = "https://www.livroreclamacoes.pt/Inicio/";
+
 // Em 25/11 confirmou-se que este horário se aplica só ao rodapé. Os contactos
 // são os do PDF de design e não configuram o envio das encomendas.
 const HORARIO_RODAPE = "07:00–21:00";
@@ -113,7 +116,18 @@ export function Rodape() {
         </div>
       </div>
 
+      {/* ⚠️ **O Livro de Reclamações é obrigatório e tem de estar à vista**
+          (DL 156/2005, na redação do DL 74/2017): quem vende online põe a
+          ligação ao livro eletrónico no site, de forma visível e destacada.
+          Não se esconde num menu nem só na página da privacidade. */}
       <div className="border-t border-papel/15">
+        <nav aria-label={t("legal")} className="envolvente flex flex-wrap gap-x-6 gap-y-1 pt-4 text-sm">
+          <Link href="/condicoes" className={ligacao}>{t("condicoes")}</Link>
+          <Link href="/privacidade" className={ligacao}>{t("privacidade")}</Link>
+          <a href={URL_LIVRO_RECLAMACOES} target="_blank" rel="noreferrer" className={ligacao}>
+            {t("livroReclamacoes")}
+          </a>
+        </nav>
         {/* Os botões flutuantes precisam de espaço abaixo do crédito para o deixarem legível ao fundo da página. */}
         <div className="envolvente flex flex-wrap items-center justify-between gap-2 pt-5 pb-20 text-xs text-papel/60">
           <p>© {ano} {marca.nome}. {t("direitos")}</p>

@@ -70,7 +70,7 @@ export const URL_ESTUDIO = "https://devplus.pt";
  */
 /* ⚠️ A `/ementa` saiu a 12/11 (#123): o site fica com a página inicial e as
    encomendas. Não volta para aqui sem a página voltar a existir. */
-export const ROTAS_FIXAS = ["/", "/encomendas"] as const;
+export const ROTAS_FIXAS = ["/", "/encomendas", "/condicoes", "/privacidade"] as const;
 
 export type RotaFixa = (typeof ROTAS_FIXAS)[number];
 
