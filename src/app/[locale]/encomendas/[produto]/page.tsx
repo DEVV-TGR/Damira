@@ -207,8 +207,10 @@ function Detalhe({
                   festa tem vinte e tal linhas; sem isto, a coluna da esquerda
                   ficava com a fotografia em cima e dois ecrãs de branco por
                   baixo, e quem chegasse ao preço já não via o produto. Só a
-                  partir do `lg`, que é onde há duas colunas. */}
-              <div className="lg:sticky lg:top-20">
+                  partir do `lg`, que é onde há duas colunas. A folga acompanha
+                  a altura medida do cabeçalho, incluindo a faixa de desconto,
+                  para a fotografia nunca ficar tapada por ela. */}
+              <div className="lg:sticky lg:top-[calc(var(--altura-cabecalho)+1rem)]">
                 <GaleriaProduto fotos={produto.fotos} alt={nome} />
               </div>
             </div>
