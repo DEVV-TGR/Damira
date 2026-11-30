@@ -26,7 +26,7 @@ um estado que os pagamentos não sabem que existe.
 > alteração (#47). O aceite da proposta por link existe desde o #139. O
 > balcão já mostra os `confirmado` e confirma os `por-confirmar` tal como estão
 > (#125). O detalhe e o balcão permitem registar a transferência e cancelar
-> por falta de pagamento (#186). As entregas continuam desligadas
+> por falta de pagamento (#186). As entregas estão ligadas desde 30/11
 > (`ENTREGAS_ATIVAS`). Os lembretes à loja, a expiração e as
 > tentativas sem visitas correm na tarefa horária (#149, passo 4 de 28/11), que
 > continua desligada até ao PR de ativação. Os pontos marcados «(em aberto:
@@ -465,11 +465,11 @@ pedido à mesma hora. A cozinha e a antecedência conferem-se como num
 levantamento. Uma loja cheia às 10h00 não diz nada sobre levar um bolo a casa às
 10h00; quantas entregas cabem num dia gere-o a casa, ao orçamentar.
 
-⚠️ **Está desligada** (`ENTREGAS_ATIVAS = false`, em `src/lib/zona-entrega.ts`):
-a ação recusa qualquer pedido com o campo `entrega` (`entrega-indisponivel`), e
-sem base de dados também — o pedido acabava num email, sem sítio para o
-orçamento. A ativação fica para um PR de uma linha, depois dos cenários 13 e 14
-do `fluxo-do-pedido.md`.
+**Está ligada desde 30/11** (`ENTREGAS_ATIVAS`, em `src/lib/zona-entrega.ts`),
+depois dos cenários 13 e 14 do `fluxo-do-pedido.md`. Desligada, a ação recusa
+qualquer pedido com o campo `entrega` (`entrega-indisponivel`). Sem base de
+dados recusa sempre — o pedido acabava num email, sem sítio para o orçamento.
+**Não há valor mínimo para entregar** (a Andreia, 30/11).
 
 **O orçamento** (#186, etapa 4, a fronteira, 29/11). A gerente responde a uma
 entrega com o `responderPedido` de sempre e mais `entrega: { custoCent, ate }`:
@@ -1010,9 +1010,8 @@ regra que depende de um destes pontos remete para ele.
    levantamento e a equipa só o regista no painel a 23 h. *Proposta nossa:* a
    equipa regista a hora em que o cliente contactou, e é essa que conta para as
    24 h. *Decide:* Gonçalo.
-8. **A entrega: um valor mínimo de encomenda para entregar?** A política não o
-   diz, e a Andreia não o pôs nas respostas de 29/11. *Proposta nossa:* nenhum —
-   a gerente vê o cesto antes de orçamentar, e pode recusar. *Decide:* Andreia.
+8. ~~**A entrega: um valor mínimo de encomenda para entregar?**~~ **Respondida
+   a 30/11: não há.** A gerente vê o cesto antes de orçamentar, e pode recusar.
 
    Já respondidas e retiradas: como se paga uma entrega (por transferência,
    depois do orçamento, §3), quem confirma (decidido a 11/11), quando é preciso

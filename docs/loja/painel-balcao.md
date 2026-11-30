@@ -79,7 +79,7 @@ novamente o estado, o prazo e o pagamento antes de cancelar. O cliente recebe o
 T15. «Entregue» pode marcar-se antes de o pagamento entrar. O detalhe também se
 abre pelo arquivo para registar uma transferência que chegou depois da entrega.
 
-As entregas continuam desligadas no site através de `ENTREGAS_ATIVAS`.
+As entregas estão ligadas no site desde 30/11 (`ENTREGAS_ATIVAS`).
 
 ## Um pedido novo
 
