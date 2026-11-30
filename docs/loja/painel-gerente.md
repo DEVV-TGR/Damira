@@ -338,6 +338,13 @@ branco é o site a não cumprir isso. A advogada confirma; até lá, a regra fic
 olhou para o produto**: um produto novo passa-a sem a gerente abrir o separador,
 e o contador «sem alergénios» não o conta.
 
+Na ficha pública, a linha «Alergénios» aparece abaixo da descrição quando a
+gerente assinala **Alergénios revistos para publicar** e guarda. Os valores
+existentes ficam por confirmar até essa revisão. Mudar a lista no editor
+desmarca a confirmação, para a gerente a poder confirmar de novo antes de
+guardar. Nos produtos com escolhas, a ficha avisa que a informação pode
+variar consoante as opções.
+
 ### Por preencher
 
 Um filtro com contadores — «62 sem foto · 95 sem alergénios · 40 sem tempo de

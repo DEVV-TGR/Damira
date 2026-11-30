@@ -440,10 +440,11 @@ pedido da casa): mais vale avisar a mais, e a gerente retira onde não houver.
 Valem para o catálogo em JSON e para um produto novo no painel
 (`ALERGENIOS_POR_DEFEITO`, em `src/lib/painel.ts`); a base de dados só os tem no
 que lá for gravado. **Não é uma lista verificada**: não diz que não há leite nem
-frutos de casca rija, e pode estar errada, sobretudo nos vegan. Hoje o site
-público não a mostra; antes de a mostrar, a casa tem de a rever produto a
-produto. Fora estes dois, **nada se deduz** da descrição ("tem queijo, logo tem
-lactose").
+frutos de casca rija, e pode estar errada, sobretudo nos vegan. Na ficha
+pública, os alergénios aparecem abaixo da descrição depois de a gerente os
+confirmar em **Alergénios revistos para publicar** e guardar. Mudar a lista
+no editor desmarca essa confirmação. Fora os valores de partida, **nada se
+deduz** da descrição ("tem queijo, logo tem lactose").
 
 ⚠️ **O vegan marca-o a casa, nunca o site.** Desde a edição de produtos (#40) a
 gerente marca «vegan» em qualquer artigo, e por isso saiu a regra que recusava

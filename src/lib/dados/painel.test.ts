@@ -158,6 +158,32 @@ describe("criar e editar produtos", () => {
     expect((await f.criarProduto(novoBolo({ alergenios: [] }), GERENTE)).ok).toBe(true);
   });
 
+  it("a revisão dos alergénios só se grava por confirmação explícita", async () => {
+    const f = await fonte();
+    expect(await f.criarProduto(novoBolo({
+      aVendaOnline: false,
+      alergenios: null,
+      alergeniosRevistos: true,
+    }), GERENTE)).toEqual({ ok: false, erro: "dados-invalidos", campos: ["alergenios"] });
+
+    const novo = await f.criarProduto(novoBolo({ alergenios: ["Glúten", "Ovos"] }), GERENTE);
+    if (!novo.ok) throw new Error("O produto de teste devia ser criado");
+    expect((await f.produtoPorId(novo.valor.id))?.alergeniosRevistos).toBe(false);
+
+    const entrada = paraEntrada(novo.valor);
+    const revisto = await f.editarProduto(novo.valor.id, { ...entrada, alergeniosRevistos: true }, GERENTE);
+    expect(revisto.ok).toBe(true);
+    expect((await f.produtoPorId(novo.valor.id))?.alergeniosRevistos).toBe(true);
+
+    const aRever = await f.editarProduto(novo.valor.id, {
+      ...entrada,
+      alergenios: ["Leite"],
+      alergeniosRevistos: false,
+    }, GERENTE);
+    expect(aRever.ok).toBe(true);
+    expect(await f.produtoPorId(novo.valor.id)).toMatchObject({ alergenios: ["Leite"], alergeniosRevistos: false });
+  });
+
   it("a entrada não traz id nem o arquivado: esses não se escrevem por aqui", async () => {
     const f = await fonte();
     const comId = { ...novoBolo(), id: "outro" };

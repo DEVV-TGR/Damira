@@ -1153,7 +1153,10 @@ export function EditorProduto({
                       checked={modoAlergenios === modo}
                       onChange={() => {
                         setModoAlergenios(modo);
-                        mudar({ alergenios: modo === "por-responder" ? null : modo === "nenhum" ? [] : (alergenios ?? []) });
+                        mudar({
+                          alergenios: modo === "por-responder" ? null : modo === "nenhum" ? [] : (alergenios ?? []),
+                          alergeniosRevistos: false,
+                        });
                       }}
                       className="mt-0.5 size-5 accent-tijolo"
                     />
@@ -1172,7 +1175,10 @@ export function EditorProduto({
                         type="checkbox"
                         checked={(alergenios ?? []).includes(a)}
                         onChange={(ev) =>
-                          mudar({ alergenios: ev.target.checked ? [...(alergenios ?? []), a] : (alergenios ?? []).filter((x) => x !== a) })
+                          mudar({
+                            alergenios: ev.target.checked ? [...(alergenios ?? []), a] : (alergenios ?? []).filter((x) => x !== a),
+                            alergeniosRevistos: false,
+                          })
                         }
                         className="size-5 accent-tijolo"
                       />
@@ -1181,6 +1187,22 @@ export function EditorProduto({
                   ))}
                 </div>
               )}
+              <label className="mt-4 flex min-h-11 items-start gap-3 border-t border-tinta/15 pt-4">
+                <input
+                  type="checkbox"
+                  checked={e.alergeniosRevistos === true}
+                  disabled={modoAlergenios === "por-responder" || (modoAlergenios === "lista" && !alergenios?.length)}
+                  onChange={(ev) => mudar({ alergeniosRevistos: ev.target.checked })}
+                  className="mt-0.5 size-5 shrink-0 accent-tijolo"
+                />
+                <span>
+                  <strong className="block text-sm">Alergénios revistos para publicar</strong>
+                  <span className="block text-sm text-tinta-suave">
+                    Confirme a informação para este produto e as opções que o cliente pode escolher.
+                    A ficha pública mostra-a depois de guardar.
+                  </span>
+                </span>
+              </label>
             </fieldset>
 
             <div className={`${bloco} space-y-4`}>

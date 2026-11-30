@@ -581,6 +581,27 @@
       "nome": "Custom cake",
       "resumo": "Your cake, your way: choose the sponge, covering, filling and decoration, add an inspiration photo, and we tell you the price."
     },
+    "alergenios": {
+      "titulo": "Allergens",
+      "nenhum": "No declared allergens.",
+      "escolhas": "Allergens may vary depending on the options you choose.",
+      "nomes": {
+        "Glúten": "Gluten",
+        "Crustáceos": "Crustaceans",
+        "Ovos": "Eggs",
+        "Peixe": "Fish",
+        "Amendoins": "Peanuts",
+        "Soja": "Soya",
+        "Leite": "Milk",
+        "Frutos de casca rija": "Tree nuts",
+        "Aipo": "Celery",
+        "Mostarda": "Mustard",
+        "Sésamo": "Sesame",
+        "Sulfitos": "Sulphites",
+        "Tremoço": "Lupin",
+        "Moluscos": "Molluscs"
+      }
+    },
     "ver": "View product",
     "desde": "from",
     "sobOrcamento": "Quoted on request",
