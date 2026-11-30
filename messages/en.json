@@ -499,8 +499,7 @@
   "rodape": {
     "seguirNos": "Follow",
     "falarConnosco": "Get in touch",
-    "feitoPor": "Site by",
-    "estudio": "DevPlus",
+    "feitoPor": "Site made <destaque>with a touch of sweetness</destaque> by <estudio>DevPlus</estudio>",
     "direitos": "All rights reserved.",
     "paginas": "Pages",
     "horario": "Opening hours",

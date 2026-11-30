@@ -114,13 +114,33 @@ export function Rodape() {
       </div>
 
       <div className="border-t border-papel/15">
-        <div className="envolvente flex flex-wrap justify-between gap-2 py-5 text-xs text-papel/60">
+        {/* Os botões flutuantes precisam de espaço abaixo do crédito para o deixarem legível ao fundo da página. */}
+        <div className="envolvente flex flex-wrap items-center justify-between gap-2 pt-5 pb-20 text-xs text-papel/60">
           <p>© {ano} {marca.nome}. {t("direitos")}</p>
-          <p>
-            {t("feitoPor")}{" "}
-            <a href={URL_ESTUDIO} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-              {t("estudio")}
-            </a>
+          <p className="flex items-center gap-1.5 text-sm text-papel/70">
+            <Image
+              src="/marca/devplus.png"
+              alt=""
+              width={20}
+              height={20}
+              className="shrink-0 rounded-full"
+              unoptimized
+            />
+            <span>
+              {t.rich("feitoPor", {
+                destaque: (texto) => <em>{texto}</em>,
+                estudio: (texto) => (
+                  <a
+                    href={URL_ESTUDIO}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="alvo-toque font-semibold text-papel underline decoration-[#fe790a] underline-offset-4"
+                  >
+                    {texto}
+                  </a>
+                ),
+              })}
+            </span>
           </p>
         </div>
       </div>
