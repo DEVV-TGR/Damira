@@ -244,10 +244,15 @@ export function EditorProduto({
      como se a correção não tivesse servido. */
   const mudar = (parcial: Partial<EntradaProduto>) => {
     setErro(null);
-    setE((atual) => ({ ...atual, ...parcial }));
+    setE((atual) => ({
+      ...atual,
+      ...parcial,
+      ...(Object.hasOwn(parcial, "alergeniosRevistos") ? {} : { alergeniosRevistos: false }),
+    }));
   };
   const mudarVariante = (i: number, parcial: Partial<VarianteForm>) => {
     setErro(null);
+    setE((atual) => ({ ...atual, alergeniosRevistos: false }));
     setVariantes((atuais) => atuais.map((w, j) => (j === i ? { ...w, ...parcial } : w)));
   };
   const falhar = (texto: string, em: Separador[]) => {
@@ -257,6 +262,7 @@ export function EditorProduto({
   const alergenios = e.alergenios;
   const mudarPecas = (parcial: Partial<PecasForm>) => {
     setErro(null);
+    setE((atual) => ({ ...atual, alergeniosRevistos: false }));
     setPecas((atuais) => ({ ...atuais, ...parcial }));
   };
 
@@ -862,7 +868,7 @@ export function EditorProduto({
                         <button
                           type="button"
                           onClick={() => {
-                            setErro(null);
+                            mudar({ alergeniosRevistos: false });
                             setVariantes(variantes.filter((_, j) => j !== i));
                           }}
                           className="ml-auto min-h-11 text-sm text-tijolo underline underline-offset-4"
@@ -908,7 +914,10 @@ export function EditorProduto({
               </ul>
               <button
                 type="button"
-                onClick={() => setVariantes([...variantes, varianteVazia()])}
+                onClick={() => {
+                  mudar({ alergeniosRevistos: false });
+                  setVariantes([...variantes, varianteVazia()]);
+                }}
                 className={`${BOTAO_SECUNDARIO} mt-3`}
               >
                 {composto ? "+ Juntar grupo" : "+ Tamanho"}
@@ -1153,7 +1162,10 @@ export function EditorProduto({
                       checked={modoAlergenios === modo}
                       onChange={() => {
                         setModoAlergenios(modo);
-                        mudar({ alergenios: modo === "por-responder" ? null : modo === "nenhum" ? [] : (alergenios ?? []) });
+                        mudar({
+                          alergenios: modo === "por-responder" ? null : modo === "nenhum" ? [] : (alergenios ?? []),
+                          alergeniosRevistos: false,
+                        });
                       }}
                       className="mt-0.5 size-5 accent-tijolo"
                     />
@@ -1172,7 +1184,10 @@ export function EditorProduto({
                         type="checkbox"
                         checked={(alergenios ?? []).includes(a)}
                         onChange={(ev) =>
-                          mudar({ alergenios: ev.target.checked ? [...(alergenios ?? []), a] : (alergenios ?? []).filter((x) => x !== a) })
+                          mudar({
+                            alergenios: ev.target.checked ? [...(alergenios ?? []), a] : (alergenios ?? []).filter((x) => x !== a),
+                            alergeniosRevistos: false,
+                          })
                         }
                         className="size-5 accent-tijolo"
                       />
@@ -1181,6 +1196,22 @@ export function EditorProduto({
                   ))}
                 </div>
               )}
+              <label className="mt-4 flex min-h-11 items-start gap-3 border-t border-tinta/15 pt-4">
+                <input
+                  type="checkbox"
+                  checked={e.alergeniosRevistos === true}
+                  disabled={modoAlergenios === "por-responder" || (modoAlergenios === "lista" && !alergenios?.length)}
+                  onChange={(ev) => mudar({ alergeniosRevistos: ev.target.checked })}
+                  className="mt-0.5 size-5 shrink-0 accent-tijolo"
+                />
+                <span>
+                  <strong className="block text-sm">Alergénios revistos para publicar</strong>
+                  <span className="block text-sm text-tinta-suave">
+                    Confirme a informação para este produto e as opções que o cliente pode escolher.
+                    A ficha pública mostra-a depois de guardar.
+                  </span>
+                </span>
+              </label>
             </fieldset>
 
             <div className={`${bloco} space-y-4`}>

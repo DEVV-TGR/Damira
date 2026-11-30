@@ -159,6 +159,32 @@ describe("criar e editar produtos", () => {
     expect((await f.criarProduto(novoBolo({ alergenios: [] }), GERENTE)).ok).toBe(true);
   });
 
+  it("a revisão dos alergénios só se grava por confirmação explícita", async () => {
+    const f = await fonte();
+    expect(await f.criarProduto(novoBolo({
+      aVendaOnline: false,
+      alergenios: null,
+      alergeniosRevistos: true,
+    }), GERENTE)).toEqual({ ok: false, erro: "dados-invalidos", campos: ["alergenios"] });
+
+    const novo = await f.criarProduto(novoBolo({ alergenios: ["Glúten", "Ovos"] }), GERENTE);
+    if (!novo.ok) throw new Error("O produto de teste devia ser criado");
+    expect((await f.produtoPorId(novo.valor.id))?.alergeniosRevistos).toBe(false);
+
+    const entrada = paraEntrada(novo.valor);
+    const revisto = await f.editarProduto(novo.valor.id, { ...entrada, alergeniosRevistos: true }, GERENTE);
+    expect(revisto.ok).toBe(true);
+    expect((await f.produtoPorId(novo.valor.id))?.alergeniosRevistos).toBe(true);
+
+    const aRever = await f.editarProduto(novo.valor.id, {
+      ...entrada,
+      alergenios: ["Leite"],
+      alergeniosRevistos: false,
+    }, GERENTE);
+    expect(aRever.ok).toBe(true);
+    expect(await f.produtoPorId(novo.valor.id)).toMatchObject({ alergenios: ["Leite"], alergeniosRevistos: false });
+  });
+
   it("a entrada não traz id nem o arquivado: esses não se escrevem por aqui", async () => {
     const f = await fonte();
     const comId = { ...novoBolo(), id: "outro" };
@@ -196,6 +222,87 @@ describe("criar e editar produtos", () => {
       campos: ["variantes"],
     });
     expect(await f.editarProduto("nao-existe", entrada, GERENTE)).toEqual({ ok: false, erro: "nao-existe" });
+  });
+});
+
+describe("a revisão dos alergénios acompanha as escolhas do produto", () => {
+  it("altera uma peça partilhada e retira a revisão dos outros produtos que a usam", async () => {
+    const f = await fonte();
+    const criado = await f.criarProduto(
+      novoBolo({
+        alergenios: ["glúten"],
+        alergeniosRevistos: true,
+        extras: [{ nome: { pt: "Creme", en: null }, precoCent: 0, maximo: 1, ativo: true }],
+      }),
+      GERENTE,
+    );
+    expect(criado.ok).toBe(true);
+    if (!criado.ok) return;
+
+    const partilhado = await f.criarProduto(
+      novoBolo({
+        nome: { pt: "Bolo de Cenoura", en: null },
+        alergenios: ["glúten"],
+        alergeniosRevistos: true,
+        extras: [criado.valor.extras[0]],
+      }),
+      GERENTE,
+    );
+    expect(partilhado.ok).toBe(true);
+    if (!partilhado.ok) return;
+
+    const atual = (await f.produtoPorId(criado.valor.id))!;
+    const entrada = paraEntrada(atual);
+    entrada.extras = atual.extras.map((extra) => ({ ...extra, nome: { pt: "Creme com leite", en: null } }));
+    entrada.alergeniosRevistos = true; // A gerente confirma a ficha editada antes de guardar.
+    expect((await f.editarProduto(atual.id, entrada, GERENTE)).ok).toBe(true);
+    expect((await f.produtoPorId(partilhado.valor.id))?.alergeniosRevistos).toBe(false);
+  });
+
+  it("retira a revisão dos kits quando muda um produto que levam", async () => {
+    const f = await fonte();
+    const simples = await f.criarProduto(
+      novoBolo({ alergenios: ["glúten"], alergeniosRevistos: true }),
+      GERENTE,
+    );
+    expect(simples.ok).toBe(true);
+    if (!simples.ok) return;
+
+    const kit = await f.criarProduto(
+      novoBolo({
+        nome: { pt: "Kit de teste", en: null },
+        familia: "box",
+        tipo: "composto",
+        alergenios: ["glúten"],
+        alergeniosRevistos: true,
+        variantes: [{ rotulo: null, pessoas: null, precoCent: 2500, composicao: [], leva: [{ produtoId: simples.valor.id, quantidade: null }] }],
+      }),
+      GERENTE,
+    );
+    expect(kit.ok).toBe(true);
+    if (!kit.ok) return;
+
+    const atual = (await f.produtoPorId(simples.valor.id))!;
+    const entrada = paraEntrada(atual);
+    entrada.descricao = { pt: "Atualização da composição", en: null };
+    entrada.alergeniosRevistos = true;
+    expect((await f.editarProduto(atual.id, entrada, GERENTE)).ok).toBe(true);
+    expect((await f.produtoPorId(kit.valor.id))?.alergeniosRevistos).toBe(false);
+  });
+
+  it("retira a revisão do bolo por medida quando mudam as opções globais", async () => {
+    const f = await fonte();
+    const bolo = (await f.produtoPorId("bolo-por-medida"))!;
+    expect(
+      (await f.editarProduto(bolo.id, { ...paraEntrada(bolo), alergenios: [], alergeniosRevistos: true }, GERENTE)).ok,
+    ).toBe(true);
+    const opcoes = await f.opcoesDoBolo();
+    const alteradas = {
+      ...opcoes,
+      massas: opcoes.massas.map((massa, i) => (i === 0 ? { ...massa, nome: `${massa.nome} (revista)` } : massa)),
+    };
+    expect((await f.guardarOpcoesDoBolo(alteradas, GERENTE)).ok).toBe(true);
+    expect((await f.produtoPorId(bolo.id))?.alergeniosRevistos).toBe(false);
   });
 });
 

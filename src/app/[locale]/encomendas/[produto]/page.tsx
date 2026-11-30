@@ -168,6 +168,7 @@ function Detalhe({
 
   const nome = nomeDe(produto, locale);
   const resumo = descricaoDe(produto, locale);
+  const alergenios = produto.alergeniosRevistos ? produto.alergenios : null;
 
   /* Os tamanhos ou os grupos que se escolhem: os disponíveis. */
   const variantes = produto.variantes
@@ -224,6 +225,13 @@ function Detalhe({
               )}
               {/* As quebras de linha e os espaços fazem parte da descrição escrita no painel. */}
               {resumo && <p className="mt-5 whitespace-pre-wrap wrap-anywhere text-lg text-tinta-suave">{resumo}</p>}
+              {alergenios !== null && (
+                <Alergenios
+                  lista={alergenios}
+                  comEscolhas={opcoes !== null || variantes.length > 1 || produto.tipo === "composto" ||
+                    personalizavel.variancias.length > 0 || personalizavel.opcoes.length > 0 || personalizavel.extras.length > 0}
+                />
+              )}
               {produto.tempoProducao && !produto.tempoProducaoDeExemplo && (
                 <dl className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm">
                   <dt className="font-semibold">{t("tempoProducao.titulo")}</dt>
@@ -279,6 +287,22 @@ function Detalhe({
           link do topo já é o primeiro, e este fica para quem chegou ao fim. */}
       <VoltarAtras para="/encomendas" />
     </>
+  );
+}
+
+function Alergenios({ lista, comEscolhas }: { lista: string[]; comEscolhas: boolean }) {
+  const t = useTranslations("produto.alergenios");
+  const nomes = t.raw("nomes") as Record<string, string>;
+  const valores = lista.map((nome) => Object.hasOwn(nomes, nome) ? nomes[nome] : nome);
+
+  return (
+    <dl className="mt-6 grid gap-x-5 gap-y-1 border-y border-tinta/15 py-3 text-sm min-[451px]:grid-cols-[max-content_minmax(0,1fr)]">
+      <dt className="font-semibold">{t("titulo")}</dt>
+      <dd className="wrap-anywhere">
+        {valores.length > 0 ? valores.join(" · ") : t("nenhum")}
+        {comEscolhas && <p className="mt-1 text-tinta-suave">{t("escolhas")}</p>}
+      </dd>
+    </dl>
   );
 }
 

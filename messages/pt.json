@@ -585,6 +585,27 @@
       "nome": "Bolo personalizado",
       "resumo": "O bolo feito à sua maneira: escolhe a massa, a cobertura, o recheio e a decoração, junta uma foto de inspiração, e a casa diz-lhe o preço."
     },
+    "alergenios": {
+      "titulo": "Alergénios",
+      "nenhum": "Sem alergénios declarados.",
+      "escolhas": "Os alergénios podem variar consoante as opções que escolheres.",
+      "nomes": {
+        "Glúten": "Glúten",
+        "Crustáceos": "Crustáceos",
+        "Ovos": "Ovos",
+        "Peixe": "Peixe",
+        "Amendoins": "Amendoins",
+        "Soja": "Soja",
+        "Leite": "Leite",
+        "Frutos de casca rija": "Frutos de casca rija",
+        "Aipo": "Aipo",
+        "Mostarda": "Mostarda",
+        "Sésamo": "Sésamo",
+        "Sulfitos": "Sulfitos",
+        "Tremoço": "Tremoço",
+        "Moluscos": "Moluscos"
+      }
+    },
     "ver": "Ver o produto",
     "desde": "desde",
     "sobOrcamento": "Sob orçamento",

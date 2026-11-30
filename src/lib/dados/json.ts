@@ -407,7 +407,10 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
   const estado: EstadoJson = {
     /* Cada produto já com a categoria onde aparece (26/11), como os da base de
        dados: a que trouxer, ou a que sai da família, da carta e da categoria. */
-    porId: new Map(catalogo.map((produto) => [produto.id, { ...produto, categoriaId: categoriaDe(produto) }])),
+    porId: new Map(catalogo.map((produto) => [
+      produto.id,
+      { ...produto, alergeniosRevistos: produto.alergeniosRevistos ?? false, categoriaId: categoriaDe(produto) },
+    ])),
     configuracao: opcoes.configuracao ?? CONFIGURACAO_JSON,
     definicoes: opcoes.definicoes ?? DEFINICOES_JSON,
     ordem,

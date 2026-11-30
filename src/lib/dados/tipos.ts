@@ -212,6 +212,7 @@ export const EsquemaProduto = z.object({
    * primeiros é dizer a um alérgico que não há nada quando ninguém verificou.
    */
   alergenios: z.array(z.string()).nullable(),
+  alergeniosRevistos: z.boolean().optional(),
   vegan: z.boolean(),
   /** Marcado pela gerente, como o vegan (`painel-gerente.md`). Nunca deduzido. */
   semGluten: z.boolean(),
@@ -1128,6 +1129,7 @@ export const EsquemaEntradaProduto = EsquemaProduto.omit({
   esgotadoNoDia: true,
 })
   .extend({
+    alergeniosRevistos: z.boolean().default(false),
     variantes: z.array(EsquemaVariante.extend({ id: z.string().min(1).max(100).optional() })).min(1),
     /* As peças da #88 também nascem sem id, que o servidor dá. ⚠️ Uma variância
        ou um extra **com** o id de outro produto é o «ligar»: grava-se por cima
@@ -1173,7 +1175,7 @@ export const EsquemaEntradaProduto = EsquemaProduto.omit({
     /* ⚠️ Na venda à distância os alergénios têm de estar disponíveis antes da
        compra. `null` é «ninguém respondeu», e não conta como «não tem»
        (`painel-gerente.md` › Sem alergénios respondidos). */
-    if (produto.aVendaOnline && produto.alergenios === null) {
+    if ((produto.aVendaOnline || produto.alergeniosRevistos) && produto.alergenios === null) {
       ctx.addIssue({ code: "custom", path: ["alergenios"], message: "por responder" });
     }
     /* A ementa agrupa-se por `{carta}-{categoria}`: um artigo sem as duas não
