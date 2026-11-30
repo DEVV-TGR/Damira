@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -91,6 +91,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   const historico = useHistorico();
   const { utilizador } = useConta();
   const tentativa = useRef<{ pessoa: string; chave: string } | null>(null);
+  const formulario = useRef<HTMLFormElement>(null);
   const [envioPendente, setEnvioPendente] = useState<TentativaCompra | null>(null);
   /* O envio em curso fica guardado logo no clique, mas o cartão de recuperação
      só aparece quando a resposta se perdeu (ou depois de recarregar): durante um
@@ -121,6 +122,17 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
       return { estado: "erro", campos: { geral: tf("erros.falha-registo") }, repetirEnvio: true };
     }
   }, INICIAL);
+
+  useEffect(() => {
+    if (resultado.estado !== "erro") return;
+    // Os avisos podem ficar vários ecrãs acima do botão, sobretudo no telemóvel.
+    const quadro = requestAnimationFrame(() => {
+      const primeiroErro = formulario.current?.querySelector<HTMLElement>('[data-erro-campo], [aria-invalid="true"], [role="alert"]');
+      primeiroErro?.focus({ preventScroll: true });
+      primeiroErro?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [resultado]);
 
   function enviar(dados: FormData) {
     mostrarEnvioDoPedido();
@@ -217,7 +229,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
       estimativaCent: registo.totalCent,
       semPreco: registo.semPreco,
     });
-    if (enviado && (!envioPendente || podeEsvaziarCesto(envioPendente, cesto, utilizador?.id ?? "visitante"))) contexto?.esvaziar();
+    if (enviado && cesto.length > 0 && (!envioPendente || podeEsvaziarCesto(envioPendente, cesto, utilizador?.id ?? "visitante"))) contexto?.esvaziar();
   }, [registo, enviado, historico, cesto, contexto, envioPendente, utilizador?.id]);
 
   const erros = resultado.estado === "erro" ? resultado.campos : {};
@@ -281,6 +293,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
 
   return (
     <form
+      ref={formulario}
       onSubmit={(evento) => {
         evento.preventDefault();
         const dados = new FormData(evento.currentTarget);
@@ -448,7 +461,13 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
         )}
 
         {/* ── Quando levanta, ou quando quer receber ───────────────────── */}
-        <section aria-labelledby={`${id}-quando`} className="grid gap-4">
+        <section
+          aria-labelledby={`${id}-quando`}
+          aria-describedby={erros.data ? `${id}-data-erro` : undefined}
+          data-erro-campo={erros.data ? "data" : undefined}
+          tabIndex={-1}
+          className="grid gap-4"
+        >
           {esperaPelaPrimeiraConsulta && !aPendente && <span hidden className="etapa-espera-compra" />}
           <h2 id={`${id}-quando`} className="titulo-display titulo-gama">
             <span className="text-tijolo">{entregas ? 2 : 1}</span> · {t(entrega ? "entrega.quando" : "quando")}
@@ -631,6 +650,19 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
 /** Depois de enviar: a referência em grande, ou o pedido escrito para mandar à mão. */
 function Enviado({ resultado }: { resultado: Extract<Resultado, { estado: "enviado" | "sem-servico" }> }) {
   const tf = useTranslations("encomendas.formulario");
+  const confirmacao = useRef<HTMLElement>(null);
+  const tituloId = useId();
+  useLayoutEffect(() => {
+    const elemento = confirmacao.current;
+    if (!elemento) return;
+    // O formulário encolhe e deixa o scroll no rodapé. Reposicionar antes de o mostrar.
+    elemento.focus({ preventScroll: true });
+    const pagina = document.documentElement;
+    const folga = parseFloat(getComputedStyle(pagina).scrollPaddingTop) || 0;
+    // Num ecrã baixo, centrar um cartão maior do que a área útil escondia o título.
+    const cabeInteira = elemento.getBoundingClientRect().height <= pagina.clientHeight - folga;
+    elemento.scrollIntoView({ block: cabeInteira ? "center" : "start", behavior: "instant" });
+  }, []);
   const referencia = resultado.registo?.referencia;
   /* Com o pedido guardado, o ecrã diz em que ficou, com as palavras da Andreia (24/11): confirmado
      logo, ou em análise. Sem ele (o pedido ainda acaba num email), diz só que foi enviado.
@@ -642,37 +674,39 @@ function Enviado({ resultado }: { resultado: Extract<Resultado, { estado: "envia
     : estadoPedido ? "recebido.existente" : null;
 
   return (
-    <div className="max-w-[40rem] rounded-2xl border border-tinta/15 p-8">
-      <p className="titulo-display titulo-gama">
-        {chave ? tf(`${chave}.titulo`) : resultado.estado === "enviado" ? tf("sucesso.titulo") : tf("semServico.titulo")}
-      </p>
-      <p className="mt-3 max-w-[52ch] text-tinta-suave">
-        {chave ? tf(`${chave}.texto`) : resultado.estado === "enviado" ? tf("sucesso.texto") : tf("semServico.texto")}
-      </p>
-      {/* A referência é o que a pessoa pode precisar de dizer ao telefone: em
-          grande, e a mesma que foi no assunto do email. */}
-      {referencia && (
-        <p className="mt-6 rounded-xl border border-tinta/15 px-5 py-4">
-          <span className="block text-xs font-semibold uppercase tracking-widest text-tinta-suave">{tf("referencia")}</span>
-          <span className="titulo-display mt-1 block select-all text-2xl tracking-[0.12em]">{referencia}</span>
+    <div className="grid min-h-[calc(100svh-var(--altura-cabecalho))] content-center">
+      <section ref={confirmacao} tabIndex={-1} aria-labelledby={tituloId} className="mx-auto w-full max-w-[40rem] rounded-2xl border border-tinta/15 p-6 sm:p-8">
+        <h2 id={tituloId} className="titulo-display titulo-gama">
+          {chave ? tf(`${chave}.titulo`) : resultado.estado === "enviado" ? tf("sucesso.titulo") : tf("semServico.titulo")}
+        </h2>
+        <p className="mt-3 max-w-[52ch] text-tinta-suave">
+          {chave ? tf(`${chave}.texto`) : resultado.estado === "enviado" ? tf("sucesso.texto") : tf("semServico.texto")}
         </p>
-      )}
-      {resultado.estado === "sem-servico" && (
-        <>
-          <a
-            href={`mailto:${resultado.destino}?subject=${encodeURIComponent(resultado.assunto)}&body=${encodeURIComponent(resultado.corpo)}`}
-            className="premivel mt-6 inline-block rounded-full bg-tijolo px-7 py-4 text-sm font-semibold uppercase tracking-widest text-papel"
-          >
-            {tf("semServico.abrir")}
-          </a>
-          <details className="mt-6">
-            <summary className="cursor-pointer text-sm text-tinta-suave">{tf("semServico.verTexto")}</summary>
-            <pre className="mt-3 max-w-full overflow-x-auto whitespace-pre-wrap rounded-xl bg-tinta/5 p-4 text-sm">
-              {resultado.corpo}
-            </pre>
-          </details>
-        </>
-      )}
+        {/* A referência é o que a pessoa pode precisar de dizer ao telefone: em
+            grande, e a mesma que foi no assunto do email. */}
+        {referencia && (
+          <p className="mt-6 rounded-xl border border-tinta/15 px-4 py-4 sm:px-5">
+            <span className="block text-xs font-semibold uppercase tracking-widest text-tinta-suave">{tf("referencia")}</span>
+            <span className="titulo-display mt-1 block select-all text-xl tracking-[0.08em] sm:text-2xl sm:tracking-[0.12em]">{referencia}</span>
+          </p>
+        )}
+        {resultado.estado === "sem-servico" && (
+          <>
+            <a
+              href={`mailto:${resultado.destino}?subject=${encodeURIComponent(resultado.assunto)}&body=${encodeURIComponent(resultado.corpo)}`}
+              className="premivel mt-6 inline-block rounded-full bg-tijolo px-7 py-4 text-sm font-semibold uppercase tracking-widest text-papel"
+            >
+              {tf("semServico.abrir")}
+            </a>
+            <details className="mt-6">
+              <summary className="cursor-pointer text-sm text-tinta-suave">{tf("semServico.verTexto")}</summary>
+              <pre className="mt-3 max-w-full overflow-x-auto whitespace-pre-wrap rounded-xl bg-tinta/5 p-4 text-sm">
+                {resultado.corpo}
+              </pre>
+            </details>
+          </>
+        )}
+      </section>
     </div>
   );
 }
@@ -736,7 +770,7 @@ function Campo({
 /** `role="alert"`: o leitor de ecrã anuncia o erro quando ele aparece. */
 function Erro({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
-    <p id={id} role="alert" className="mt-1.5 text-sm font-semibold text-tijolo">
+    <p id={id} role="alert" tabIndex={-1} className="mt-1.5 text-sm font-semibold text-tijolo">
       {children}
     </p>
   );
