@@ -462,7 +462,7 @@ montra ficam em `public/fotos/` para voltarem depois das festas. A assinatura «
 **DevPlus**» aparece no rodapé. A fotografia da capa é estática, sem ampliação ao clicar. As seis fotografias de Natal abrem uma secção
 própria, logo depois da capa. A galeria da casa abre com seis fotografias
 (#80) e o botão «Ver mais» mostra as restantes. Cada fotografia abre individualmente, na
-proporção original e ajustada ao ecrã, num quadro que acompanha a imagem.
+proporção original e ajustada ao ecrã, sem moldura nem contorno.
 As setas percorrem as fotos da secção aberta, sem reprodução automática.
 
 As fotografias são servidas em WebP. As da vitrine ficam em
@@ -498,8 +498,10 @@ Os PNG extraídos para a `Marca` são máscaras de alfa. Guardam a forma e usam
 a cor do texto em CSS.
 
 **O site público usa Caros** nos títulos e no corpo, via `next/font/local` em
-`src/app/[locale]/layout.tsx`. O painel usa Bricolage Grotesque e Instrument
-Sans, declaradas em `src/lib/fontes.ts`.
+`src/app/[locale]/layout.tsx`. A regra comum em `globals.css` desliga o kerning,
+usa a renderização normal e dá uma folga de `0.06em` entre palavras, incluindo
+no ecrã de espera. O painel usa Bricolage Grotesque e Instrument Sans,
+declaradas em `src/lib/fontes.ts`.
 
 ## Cores e contraste
 
