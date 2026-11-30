@@ -222,7 +222,8 @@ function Detalhe({
                   {t("vegan")}
                 </span>
               )}
-              {resumo && <p className="mt-5 whitespace-pre-line text-lg text-tinta-suave">{resumo}</p>}
+              {/* As quebras de linha e os espaços fazem parte da descrição escrita no painel. */}
+              {resumo && <p className="mt-5 whitespace-pre-wrap wrap-anywhere text-lg text-tinta-suave">{resumo}</p>}
               <NotaDiasSemEncomenda intervalos={produto.diasSemEncomenda} diasAFrente={diasAFrente} locale={locale} />
 
               {/* O que leva em texto, dos kits de antes da #88. Um grupo que já
