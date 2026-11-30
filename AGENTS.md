@@ -255,14 +255,13 @@ Três coisas que se desfazem sem querer:
   `cancelado-cliente`. A escolha faz-se em SQL, com o pedido como a instrução o
   encontra.
 
-⚠️ **A recuperação horária (#149) existe e está desligada por defeito**, em
-`/api/tarefas/emails`: só corre em Production com `EMAILS_RECUPERACAO_ATIVA=1`,
-e o `crons` ainda não está no `vercel.json`. Até ser ativada, uma falha
-recuperável só se repete quando outra ação chama o emissor. A ativação é um PR
-à parte e exige rever a exceção de 24 verificações/dia à regra 6, configurar o
-`CRON_SECRET` e o alerta de erro/ausência (`docs/loja/recuperacao-emails.md`).
-**É um bloqueador do lançamento.** Não criar outros despertadores ou cadências a
-partir desta exceção.
+⚠️ **A recuperação horária (#149)** está em `/api/tarefas/emails`, chamada ao
+minuto 17 de cada hora pelo `crons` do `vercel.json` (desde 30/11). Só corre em
+Production com `EMAILS_RECUPERACAO_ATIVA=1`; sem a flag a rota responde 503 e o
+monitor dispara, por isso a flag nunca sai sem sair também o `crons`. É a
+exceção de 24 verificações/dia à regra 6, com o `CRON_SECRET` e o alerta de
+erro/ausência (`docs/loja/recuperacao-emails.md`). Não criar outros
+despertadores ou cadências a partir desta exceção.
 
 Não se promete entrega de um email só porque entrou na fila.
 

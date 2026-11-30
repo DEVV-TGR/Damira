@@ -480,8 +480,9 @@ emails com o ponto 5.
 
 **Feito (28/11):** a tarefa horária expira e lembra antes de enviar
 (`prepararTarefaHoraria`, em `bd-pedidos.ts`), com lembretes às 24 h e às 40 h.
-**Falta a ativação:** o `CRON_SECRET`, `EMAILS_RECUPERACAO_ATIVA=1`, o monitor com
-heartbeat e o `crons` no `vercel.json`, num PR próprio (`recuperacao-emails.md` ›
+**Ativação (30/11):** o `CRON_SECRET` e o monitor com heartbeat estão feitos
+(#189); o `crons` no `vercel.json` vai num PR próprio, que entra depois de
+`EMAILS_RECUPERACAO_ATIVA=1` estar em Production (`recuperacao-emails.md` ›
 Ativar).
 
 **Para o Sobral:**
