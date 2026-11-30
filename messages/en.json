@@ -231,7 +231,6 @@
     "intro": "Parties, custom cakes, and boxes for special days. All of it is ordered ahead — it is not what sits on the counter.",
     "festas": {
       "titulo": "Party Kits",
-      "texto": "Three tiers at a fixed price, for twenty, forty, or seventy people. Pick how many you are and compare what each one includes.",
       "quantasPessoas": "How many people?",
       "pessoas": "{n} people",
       "paraPessoas": "for {n} people",
@@ -240,25 +239,22 @@
     },
     "kitsBolo": {
       "titulo": "Cake and decorated table",
-      "texto": "The cake with the rest of the table to match: decorated biscuits, cupcakes, cakesicles, and brigadeiros.",
       "nota": "Delivery and setup are not included in the price."
     },
     "boxes": {
       "titulo": "Boxes for special days",
-      "texto": "A closed box to take away: breakfast in bed, a birthday tea, or a visit to someone close by.",
       "vegan": "Vegan"
     },
     "como": {
-      "titulo": "How to order",
-      "texto": "By phone or by email. Tell us what you want, for how many people, and for which day — we reply with a quote and a confirmation.",
-      "prazo": "Minimum notice is still to be confirmed. Call us and we will tell you right away whether your date works.",
-      "telefonar": "Call — {numero}",
-      "email": "Send an email",
-      "assunto": "Order enquiry"
+      "titulo": "Order online, collect in store.",
+      "pagamento": "No advance payment",
+      "pagamentoTexto": "Pay when you collect your order.",
+      "entrega": "Home delivery.",
+      "entregaTexto": "Prefer to have it delivered? <contacto>Ask us for a delivery quote.</contacto>",
+      "facilidade": "Quick and easy.",
+      "facilidadeTexto": "Choose your favourites and place your order in a few simple steps."
     },
     "formulario": {
-      "titulo": "Ordering",
-      "texto": "Add whatever you like to your order and, at the end, choose when to collect and leave your details. Or give us a call.",
       "assunto": "Order enquiry — {nome}, {data}",
       "enviar": "Send request",
       "aEnviar": "Sending…",
@@ -393,8 +389,6 @@
     },
     "daEmenta": {
       "titulo": "From the menu, to order",
-      "texto": "Seventy menu items the shop makes to order, for taking away in quantity: savouries and pastries by the dozen, vegan cakes by the kilo, and the chocolate in all four sizes.",
-      "aviso": "This is not the counter. Every line has a minimum quantity and needs notice — a single pastry is something you ask for in the shop, no booking needed. Cakes are sold by weight, and the final amount is settled at pickup.",
       "regraUn": "Minimum {minimo} units, in steps of {passo}",
       "regraKg": "Minimum {minimo} kg, sold by weight",
       "cada": "each"
@@ -404,8 +398,7 @@
       "festas": "Parties",
       "kits-bolo": "Cakes",
       "boxes": "Boxes",
-      "da-ementa": "From the menu",
-      "pedido": "Order"
+      "da-ementa": "From the menu"
     },
     "calendario": {
       "titulo": "When would you like to collect?",
@@ -458,7 +451,8 @@
       "vazioTexto": "Add whatever you like from the orders, then come back here.",
       "irEncomendas": "See the orders",
       "rever": "Review and order",
-      "reverTexto": "You already have items in your order. Choose the collection time and your details in the next step.",
+      "reverTexto": "Your favourites are already in the basket.",
+      "reverConvite": "Let's finish your order!",
       "pausa": "The shop is paused until {quando}: the kitchen is full. You can order from then.",
       "entrega": {
         "pergunta": "How would you like to get your order?",
@@ -585,7 +579,7 @@
     },
     "medida": {
       "nome": "Custom cake",
-      "resumo": "Your cake, your way: choose the sponge, covering, filling and decoration, add inspiration photos, and we tell you the price."
+      "resumo": "Your cake, your way: choose the sponge, covering, filling and decoration, add an inspiration photo, and we tell you the price."
     },
     "ver": "View product",
     "desde": "from",
@@ -624,16 +618,16 @@
       "quantasCoberturas": "With this sponge, we make {n, plural, one {# covering} other {# coverings}}.",
       "aPartirDe": "from {preco}",
       "fotosReferencia": "Reference photos",
-      "fotosReferenciaAjuda": "Up to {n, plural, one {# photo} other {# photos}} to show how the cake should look: tiers, covering, decoration. They are for inspiration and are not printed.",
+      "fotosReferenciaAjuda": "{n, plural, one {Add 1 photo as inspiration for the cake decoration.} other {Add up to # photos as inspiration for the cake decoration.}}",
       "fotoImprimir": "Photo to print on the cake",
-      "fotoImprimirAjuda": "If you want a photo printed on top of the cake, on wafer paper, add it here. It is not the same as the reference photos.",
+      "fotoImprimirAjuda": "Add the photo you’d like us to print on wafer paper and place on the cake.",
       "fotoPequena": "This photo is small and may print blurry. If you have a larger one, replace it.",
       "juntarFoto": "Add photo",
       "trocarFoto": "Replace photo",
       "tirarFoto": "Remove",
       "aEnviar": "Uploading…",
       "autorizacao": "I confirm the people in this photo have allowed me to have it printed on the cake.",
-      "notaPreco": "The final price is set by the shop: you get it by email, and the order is only confirmed once you accept it. You pay in store when you collect.",
+      "notaPreco": "We’ll email you a quote for this cake for you to approve.",
       "erros": {
         "tamanho": "Choose the size.",
         "massa": "Choose the sponge.",

@@ -102,11 +102,12 @@ describe("validarBolo", () => {
     ).toBe("autorizacao");
   });
 
-  it("até 3 fotos de referência, sem repetir, e nenhuma é a de imprimir", () => {
-    expect(validarBolo(OPCOES_BOLO, bolo({ fotosReferencia: [FOTO_A, FOTO_B] }))).toBeNull();
-    expect(validarBolo(OPCOES_BOLO, bolo({ fotosReferencia: [FOTO_A, FOTO_A] }))).toBe("fotos-referencia");
-    const sem: OpcoesBolo = { ...OPCOES_BOLO, fotos: { ...OPCOES_BOLO.fotos, referenciaMaximo: 1 } };
-    expect(validarBolo(sem, bolo({ fotosReferencia: [FOTO_A, FOTO_B] }))).toBe("fotos-referencia");
+  it("aceita uma foto de referência por defeito e valida limites configurados e duplicados", () => {
+    expect(validarBolo(OPCOES_BOLO, bolo({ fotosReferencia: [FOTO_A] }))).toBeNull();
+    expect(validarBolo(OPCOES_BOLO, bolo({ fotosReferencia: [FOTO_A, FOTO_B] }))).toBe("fotos-referencia");
+    const duas: OpcoesBolo = { ...OPCOES_BOLO, fotos: { ...OPCOES_BOLO.fotos, referenciaMaximo: 2 } };
+    expect(validarBolo(duas, bolo({ fotosReferencia: [FOTO_A, FOTO_B] }))).toBeNull();
+    expect(validarBolo(duas, bolo({ fotosReferencia: [FOTO_A, FOTO_A] }))).toBe("fotos-referencia");
     expect(
       validarBolo(
         OPCOES_BOLO,

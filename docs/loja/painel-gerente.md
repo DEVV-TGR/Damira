@@ -344,6 +344,10 @@ Um filtro com contadores — «62 sem foto · 95 sem alergénios · 40 sem tempo
 produção» — e a lista do que falta. É a lista de tarefas da casa antes do
 lançamento, e é o que nos diz quando podemos fazer os testes reais.
 
+A lista combina a pesquisa e o estado com os filtros de família e categoria.
+As opções seguem a árvore do catálogo. Nos produtos novos, «À venda online»
+vem ligado. As quebras de linha das descrições aparecem na ficha do produto.
+
 ### ⚠️ Mudar um preço tem efeito imediato — mas em três sítios
 
 1. **O site.** As páginas são estáticas; gravar um produto revalida as páginas
@@ -429,8 +433,7 @@ sítio só, em três níveis — **Família › Categoria › Secção** (decidi
 - **Os nomes repetem-se entre famílias, nunca dentro da mesma** (uns «Doces» no
   Natal e outros na carta). Um nome mudado perde a tradução inglesa, que era a
   do nome antigo; a loja em inglês mostra o português até haver tradução.
-- **O texto de cada família** (a frase por baixo do título) só existe para as
-  quatro de partida, em `messages/*.json`. Uma família nova só tem o nome.
+- **O título de cada família** no site usa o nome que a gerente deu no painel.
 - **A quantidade mínima no título da categoria** só aparece quando é a mesma em
   todos os artigos da carta dessa categoria. Os «Salgados vegan» misturam
   artigos ao quilo e à unidade, e ficam sem ela: antes mostravam a do primeiro
@@ -438,8 +441,8 @@ sítio só, em três níveis — **Família › Categoria › Secção** (decidi
 - ⚠️ **Não é a `familia` do produto.** Essa decide o cartão e a página — pessoas
   num kit de festa, o configurador no bolo por medida — e no editor junta-se à
   `origem` num campo só, **«Tipo de cartão»** (Artigo da carta, Kit de festa,
-  Kit de bolo, Box, Os nossos Bolos); na lista de produtos, o filtro dela
-  chama-se «Todos os tipos». Um bolo de Natal pode ser um «Kit de bolo» na família «Natal».
+  Kit de bolo, Box, Os nossos Bolos). Um bolo de Natal pode ser um «Kit de bolo»
+  na família «Natal».
 - **Alfabética é a portuguesa** (`localeCompare` com `pt`, em
   `src/lib/ordenar.ts`): «Éclair» vem antes de «Tosta», e «Pão» antes de
   «pastel». Ordena-se pelo nome português também na página inglesa.
@@ -471,7 +474,7 @@ do site oferece, e nada que a gerente não tenha escrito lá.
 - **Toppings extra:** no separador Toppings, quantos o cliente pode juntar a
   mais (0 desliga, e é o de partida), e o preço de cada topping **como extra**
   — indicativo, soma só ao «a partir de».
-- **Fotos:** quantas de referência (0 a 3) e **que topping pede a foto para
+- **Fotos:** quantas de referência (0 a 3, com 1 por defeito) e **que topping pede a foto para
   imprimir** («Foto em folha de hóstia»).
 - **Pré-visualizar no site** abre o configurador numa aba nova.
 - **Na base de dados, grava na tabela `opcoes_bolo`** (#152, `base-de-dados.md`):

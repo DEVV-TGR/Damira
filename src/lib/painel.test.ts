@@ -536,18 +536,29 @@ describe("os produtos, na gestão", () => {
     expect(EsquemaEntradaProduto.safeParse(entrada).success).toBe(true);
   });
 
-  it("filtra por nome sem acentos, por família e pelo que falta preencher", () => {
+  it("filtra por nome sem acentos, por categoria e pelo que falta preencher", () => {
     const todos = CATALOGO_JSON;
-    expect(filtrarProdutos(todos, { procura: "pao", vista: "todos", familia: "todas" }).every((p) => /p[ãa]o/i.test(p.nome.pt))).toBe(true);
-    expect(filtrarProdutos(todos, { procura: "", vista: "todos", familia: "festa" })).toHaveLength(3);
-    expect(filtrarProdutos(todos, { procura: "", vista: "por-preencher", familia: "todas" })).toHaveLength(107);
+    expect(filtrarProdutos(todos, { procura: "pao", vista: "todos" }).every((p) => /p[ãa]o/i.test(p.nome.pt))).toBe(true);
+    expect(filtrarProdutos(todos, { procura: "", vista: "por-preencher" })).toHaveLength(107);
+
+    const [primeiro, segundo, terceiro, quarto] = todos;
+    const natal = { ...primeiro, nome: { pt: "Pão de Natal", en: null }, categoriaId: "pao-natal" };
+    const arquivado = { ...segundo, nome: natal.nome, categoriaId: natal.categoriaId, arquivado: true };
+    const doces = { ...terceiro, nome: { pt: "Doce de Natal", en: null }, categoriaId: "doces-natal" };
+    const outraFamilia = { ...quarto, nome: natal.nome, categoriaId: "pao-carta" };
+    const lista = [natal, arquivado, doces, outraFamilia];
+    const categorias = ["pao-natal", "doces-natal"];
+    expect(filtrarProdutos(lista, { procura: "", vista: "todos", categorias })).toEqual([natal, doces]);
+    expect(filtrarProdutos(lista, { procura: "pao", vista: "todos", categorias })).toEqual([natal]);
+    expect(filtrarProdutos(lista, { procura: "", vista: "todos", categorias: ["doces-natal"] })).toEqual([doces]);
+    expect(filtrarProdutos(lista, { procura: "", vista: "todos", categorias: [] })).toEqual([]);
   });
 
   it("os arquivados só aparecem na vista deles", () => {
     const [a, ...resto] = CATALOGO_JSON;
     const lista = [{ ...a, arquivado: true }, ...resto];
-    expect(filtrarProdutos(lista, { procura: "", vista: "todos", familia: "todas" })).toHaveLength(106);
-    expect(filtrarProdutos(lista, { procura: "", vista: "arquivados", familia: "todas" }).map((p) => p.id)).toEqual([a.id]);
+    expect(filtrarProdutos(lista, { procura: "", vista: "todos" })).toHaveLength(106);
+    expect(filtrarProdutos(lista, { procura: "", vista: "arquivados" }).map((p) => p.id)).toEqual([a.id]);
   });
 });
 

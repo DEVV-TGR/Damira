@@ -27,18 +27,6 @@ const VISTAS: { id: VistaProdutos; rotulo: string }[] = [
   { id: "arquivados", rotulo: "Arquivados" },
 ];
 
-const FAMILIAS: { id: Produto["familia"] | "todas"; rotulo: string }[] = [
-  /* É o tipo de cartão (a `familia` do produto), e não as famílias da loja
-     (26/11): chamava-se «Todas as famílias», e com as famílias da gerente ao
-     lado era o mesmo nome para duas coisas. */
-  { id: "todas", rotulo: "Todos os tipos" },
-  { id: "ementa", rotulo: "Carta" },
-  { id: "festa", rotulo: "Kits de festa" },
-  { id: "bolo", rotulo: "Kits de bolo" },
-  { id: "box", rotulo: "Boxes" },
-  { id: "medida", rotulo: "Os nossos Bolos" },
-];
-
 const precoDe = (p: Produto) => {
   const precos = p.variantes.map((v) => v.precoCent).filter((c): c is number => c !== null);
   if (precos.length === 0) return "sob orçamento";
@@ -73,7 +61,8 @@ export function Produtos({
   ];
   const contas = contarPorPreencher(produtos);
   const [vista, setVista] = useState<VistaProdutos>(vistaInicial);
-  const [familia, setFamilia] = useState<Produto["familia"] | "todas">("todas");
+  const [familiaId, setFamiliaId] = useState("");
+  const [categoriaId, setCategoriaId] = useState("");
   const [aEditar, setAEditar] = useState<string | "novo" | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   /* O rascunho da ficha aberta: com alterações, trocar de produto pergunta
@@ -100,7 +89,20 @@ export function Produtos({
 
   /* Por ordem alfabética, como nas encomendas (decidido a 25/11): um produto
      novo aparece logo no sítio dele, aqui e no site. */
-  const lista = porOrdemAlfabetica(filtrarProdutos(produtos, { procura, vista, familia }), "pt");
+  const familiaEscolhida = familias.find((familia) => familia.id === familiaId);
+  const familiasDoFiltro = familiaEscolhida ? [familiaEscolhida] : familias;
+  const categoriasDoFiltro = familiasDoFiltro.flatMap((familia) => familia.categorias);
+  const categoriaEscolhida = categoriasDoFiltro.find((categoria) => categoria.id === categoriaId);
+  const lista = porOrdemAlfabetica(
+    filtrarProdutos(produtos, {
+      procura,
+      vista,
+      categorias: categoriaEscolhida
+        ? [categoriaEscolhida.id]
+        : familiaEscolhida?.categorias.map((categoria) => categoria.id),
+    }),
+    "pt",
+  );
   /* «Da carta · Doces · Vegan»: onde a gerente o arrumou (famílias, categorias e secções). */
   const ondeAparece = new Map(
     familias.flatMap((f) => f.categorias.map((c) => [c.id, { rotulo: `${f.nome.pt} · ${c.nome.pt}`, seccoes: c.seccoes }] as const)),
@@ -192,15 +194,34 @@ export function Produtos({
               ))}
             </select>
             <select
-              value={familia}
-              onChange={(e) => setFamilia(e.target.value as typeof familia)}
-              aria-label="Tipo"
+              value={familiaEscolhida?.id ?? ""}
+              onChange={(e) => {
+                setFamiliaId(e.target.value);
+                setCategoriaId("");
+              }}
+              aria-label="Família"
               className="min-h-12 min-w-0 rounded-xl border border-tinta/20 bg-papel px-3"
             >
-              {FAMILIAS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.rotulo}
+              <option value="">Todas as famílias</option>
+              {familias.map((familia) => (
+                <option key={familia.id} value={familia.id}>
+                  {familia.nome.pt}
                 </option>
+              ))}
+            </select>
+            <select
+              value={categoriaEscolhida?.id ?? ""}
+              onChange={(e) => setCategoriaId(e.target.value)}
+              aria-label="Categoria"
+              className="col-span-full min-h-12 min-w-0 rounded-xl border border-tinta/20 bg-papel px-3"
+            >
+              <option value="">Todas as categorias</option>
+              {familiasDoFiltro.filter((familia) => familia.categorias.length > 0).map((familia) => (
+                <optgroup key={familia.id} label={familia.nome.pt}>
+                  {familia.categorias.map((categoria) => (
+                    <option key={categoria.id} value={categoria.id}>{categoria.nome.pt}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>
@@ -224,7 +245,7 @@ export function Produtos({
                     <span className="block text-sm text-tinta-suave">
                       {/* Onde aparece na loja (26/11): é o que a gerente arruma. */}
                       {ondeEsta(p) ??
-                        (p.familia === "ementa" ? `${p.carta} · ${p.categoria}` : FAMILIAS.find((f) => f.id === p.familia)?.rotulo)}{" "}
+                        "Sem categoria"}{" "}
                       ·{" "}
                       {precoDe(p)}
                     </span>

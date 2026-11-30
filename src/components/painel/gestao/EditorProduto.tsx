@@ -131,7 +131,7 @@ const NOVO: EntradaProduto = {
   tempoProducao: null,
   quantidadeMinima: 1,
   multiplo: 1,
-  aVendaOnline: false,
+  aVendaOnline: true,
   apareceNaEmenta: false,
   alergenios: [...ALERGENIOS_POR_DEFEITO],
   vegan: false,
