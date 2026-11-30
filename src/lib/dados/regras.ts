@@ -387,7 +387,7 @@ export function comPecasPartilhadas(outro: Produto, gravado: Pick<Produto, "vari
     if (novo) mudou = true;
     return novo ?? e;
   });
-  return mudou ? { ...outro, variancias, extras } : null;
+  return mudou ? { ...outro, variancias, extras, alergeniosRevistos: false } : null;
 }
 
 /**

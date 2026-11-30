@@ -244,10 +244,15 @@ export function EditorProduto({
      como se a correção não tivesse servido. */
   const mudar = (parcial: Partial<EntradaProduto>) => {
     setErro(null);
-    setE((atual) => ({ ...atual, ...parcial }));
+    setE((atual) => ({
+      ...atual,
+      ...parcial,
+      ...(Object.hasOwn(parcial, "alergeniosRevistos") ? {} : { alergeniosRevistos: false }),
+    }));
   };
   const mudarVariante = (i: number, parcial: Partial<VarianteForm>) => {
     setErro(null);
+    setE((atual) => ({ ...atual, alergeniosRevistos: false }));
     setVariantes((atuais) => atuais.map((w, j) => (j === i ? { ...w, ...parcial } : w)));
   };
   const falhar = (texto: string, em: Separador[]) => {
@@ -257,6 +262,7 @@ export function EditorProduto({
   const alergenios = e.alergenios;
   const mudarPecas = (parcial: Partial<PecasForm>) => {
     setErro(null);
+    setE((atual) => ({ ...atual, alergeniosRevistos: false }));
     setPecas((atuais) => ({ ...atuais, ...parcial }));
   };
 
@@ -862,7 +868,7 @@ export function EditorProduto({
                         <button
                           type="button"
                           onClick={() => {
-                            setErro(null);
+                            mudar({ alergeniosRevistos: false });
                             setVariantes(variantes.filter((_, j) => j !== i));
                           }}
                           className="ml-auto min-h-11 text-sm text-tijolo underline underline-offset-4"
@@ -908,7 +914,10 @@ export function EditorProduto({
               </ul>
               <button
                 type="button"
-                onClick={() => setVariantes([...variantes, varianteVazia()])}
+                onClick={() => {
+                  mudar({ alergeniosRevistos: false });
+                  setVariantes([...variantes, varianteVazia()]);
+                }}
                 className={`${BOTAO_SECUNDARIO} mt-3`}
               >
                 {composto ? "+ Juntar grupo" : "+ Tamanho"}

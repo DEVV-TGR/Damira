@@ -442,9 +442,11 @@ Valem para o catálogo em JSON e para um produto novo no painel
 que lá for gravado. **Não é uma lista verificada**: não diz que não há leite nem
 frutos de casca rija, e pode estar errada, sobretudo nos vegan. Na ficha
 pública, os alergénios aparecem abaixo da descrição depois de a gerente os
-confirmar em **Alergénios revistos para publicar** e guardar. Mudar a lista
-no editor desmarca essa confirmação. Fora os valores de partida, **nada se
-deduz** da descrição ("tem queijo, logo tem lactose").
+confirmar em **Alergénios revistos para publicar** e guardar. Mudar a lista,
+editar a descrição, as variantes ou as peças do produto desmarca essa confirmação.
+Uma alteração a uma peça partilhada retira-a dos outros produtos ligados, e
+mudar as opções do bolo por medida retira-a nesse bolo. Fora os valores de
+partida, **nada se deduz** da descrição ("tem queijo, logo tem lactose").
 
 ⚠️ **O vegan marca-o a casa, nunca o site.** Desde a edição de produtos (#40) a
 gerente marca «vegan» em qualquer artigo, e por isso saiu a regra que recusava

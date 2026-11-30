@@ -38,6 +38,7 @@ import {
   planearResposta,
   podeCancelar,
   podeMarcarTransferencia,
+  compostosQueLevam,
   podeResponder,
   prepararProduto,
   REAGENDAVEIS,
@@ -243,7 +244,9 @@ export function criarPainelJson(
       if (foraDaOrdem(lido.data.categoria)) return categoriaDesconhecida;
       if (categoriaEscolhidaInvalida(lido.data.categoriaId)) return categoriaEscolhidaRecusada;
       if (seccaoEscolhidaInvalida(lido.data.categoriaId, lido.data.seccaoId)) return seccaoEscolhidaRecusada;
-      const preparado = prepararProduto(lido.data, [...estado.porId.values()], atual);
+      const catalogo = [...estado.porId.values()];
+      const preparadosQueLevam = compostosQueLevam(id, catalogo);
+      const preparado = prepararProduto(lido.data, catalogo, atual);
       if (!preparado.ok) return preparado.resultado;
       /* Sem categoria na entrada, sai outra vez da carta e da categoria: a
          mesma regra do `bd.ts`. */
@@ -256,7 +259,13 @@ export function criarPainelJson(
         categoriaId,
         seccaoId: seccaoGravada(lido.data.categoriaId, lido.data.seccaoId),
       });
-      if (resultado.ok) partilhar(resultado.valor);
+      if (resultado.ok) {
+        partilhar(resultado.valor);
+        for (const composto of preparadosQueLevam) {
+          const atualComposto = estado.porId.get(composto.id);
+          if (atualComposto) estado.porId.set(composto.id, { ...atualComposto, alergeniosRevistos: false });
+        }
+      }
       return resultado;
     },
 
@@ -289,9 +298,14 @@ export function criarPainelJson(
     async guardarOpcoesDoBolo(entrada) {
       const lido = EsquemaOpcoesBolo.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
+      const mudou = JSON.stringify(estado.opcoesBolo) !== JSON.stringify(lido.data);
       /* Um objeto novo: quem leu as opções antes (um configurador aberto) fica
          com as que leu, e o servidor confere o bolo contra as de agora. */
       estado.opcoesBolo = lido.data;
+      if (mudou) {
+        const bolo = estado.porId.get("bolo-por-medida");
+        if (bolo) estado.porId.set(bolo.id, { ...bolo, alergeniosRevistos: false });
+      }
       return { ok: true, valor: estado.opcoesBolo };
     },
 

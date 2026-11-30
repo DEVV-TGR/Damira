@@ -343,7 +343,10 @@ gerente assinala **Alergénios revistos para publicar** e guarda. Os valores
 existentes ficam por confirmar até essa revisão. Mudar a lista no editor
 desmarca a confirmação, para a gerente a poder confirmar de novo antes de
 guardar. Nos produtos com escolhas, a ficha avisa que a informação pode
-variar consoante as opções.
+variar consoante as opções. Alterar uma variante, uma opção, um extra ou a
+composição de um kit também desmarca a revisão. Se a gerente alterar uma peça
+partilhada, os outros produtos ligados a ela ficam por rever; quando muda as
+opções globais do bolo por medida, a revisão desse bolo também se retira.
 
 ### Por preencher
 

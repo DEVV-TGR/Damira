@@ -1,5 +1,5 @@
 import { criarEmailsBd } from "./bd-emails";
-import { and, eq, inArray, like, or, sql } from "drizzle-orm";
+import { and, eq, inArray, like, ne, or, sql, type SQL } from "drizzle-orm";
 import {
   categoriaNova,
   colunasDasDefinicoes,
@@ -20,6 +20,8 @@ import {
   familias as tabelaFamilias,
   opcoesBolo as tabelaOpcoesBolo,
   produtos,
+  produtosExtras,
+  produtosVariancias,
   seccoes,
   variantes,
 } from "@/db/esquema";
@@ -29,7 +31,7 @@ import type { ExecutarLote } from "@/db/lote";
 import { diaDeLisboa } from "@/lib/painel";
 import { criarPedidosDoPainelBd } from "./bd-painel-pedidos";
 import { criarPedidosBd, type LeituraDoPedido, type OpcoesDosPedidos } from "./bd-pedidos";
-import { cotarLinhas, emId, invalido, livre, naoExiste, prepararProduto, simplesLevados } from "./regras";
+import { compostosQueLevam, cotarLinhas, emId, invalido, livre, naoExiste, prepararProduto, simplesLevados } from "./regras";
 import {
   EsquemaDefinicoes,
   EsquemaEntradaProduto,
@@ -97,6 +99,41 @@ export type FonteBd = Pick<
  * transação no PGlite.
  */
 export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
+  /* Uma variância ou um extra ligado é a mesma peça em vários produtos. Se a
+     gerente o grava por um deles, as outras fichas precisam de nova revisão. */
+  const invalidarAlergeniosPartilhados = (
+    d: BaseDeDados,
+    linhas: ReturnType<typeof produtoParaLinhas>,
+    excluirId: string,
+  ) => {
+    const ligacoes: SQL[] = [];
+    const idsVariancias = [...new Set(linhas.ligacoesVariancias.map((linha) => linha.varianciaId))];
+    const idsExtras = [...new Set(linhas.ligacoesExtras.map((linha) => linha.extraId))];
+    if (idsVariancias.length > 0) {
+      ligacoes.push(
+        inArray(
+          produtos.id,
+          d.select({ id: produtosVariancias.produtoId })
+            .from(produtosVariancias)
+            .where(inArray(produtosVariancias.varianciaId, idsVariancias)),
+        ),
+      );
+    }
+    if (idsExtras.length > 0) {
+      ligacoes.push(
+        inArray(
+          produtos.id,
+          d.select({ id: produtosExtras.produtoId })
+            .from(produtosExtras)
+            .where(inArray(produtosExtras.extraId, idsExtras)),
+        ),
+      );
+    }
+    return ligacoes.length === 0
+      ? []
+      : [d.update(produtos).set({ alergeniosRevistos: false }).where(and(ne(produtos.id, excluirId), or(...ligacoes)))];
+  };
+
   const lerUm = async (id: string): Promise<Produto | undefined> =>
     (await lerProdutos(db, eq(produtos.id, id)))[0];
 
@@ -333,6 +370,7 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
             }),
             d.insert(variantes).values(linhas.variantes),
             ...gravarPecas(d, linhas),
+            ...invalidarAlergeniosPartilhados(d, linhas, produto.id),
           ]);
           return { ok: true, valor: (await lerUm(produto.id))! };
         } catch (erro) {
@@ -352,7 +390,9 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
       if (await seccaoEscolhidaInvalida(lido.data.categoriaId, lido.data.seccaoId)) return seccaoEscolhidaRecusada;
       /* As variantes, as peças partilhadas e o que os grupos levam conferem-se
          contra o catálogo inteiro: a mesma regra do `json-painel.ts`. */
-      const preparado = prepararProduto(lido.data, await lerProdutos(db), atual);
+      const catalogo = await lerProdutos(db);
+      const compostosLigados = compostosQueLevam(id, catalogo).map((produto) => produto.id);
+      const preparado = prepararProduto(lido.data, catalogo, atual);
       if (!preparado.ok) return preparado.resultado;
 
       /* A categoria é a que vem; sem ela, sai outra vez da família, da carta e
@@ -376,6 +416,10 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
         d.delete(variantes).where(eq(variantes.produtoId, id)),
         d.insert(variantes).values(linhas.variantes),
         ...gravarPecas(d, linhas),
+        ...invalidarAlergeniosPartilhados(d, linhas, id),
+        ...(compostosLigados.length > 0
+          ? [d.update(produtos).set({ alergeniosRevistos: false }).where(inArray(produtos.id, compostosLigados))]
+          : []),
       ]);
       return { ok: true, valor: (await lerUm(id))! };
     },
@@ -430,12 +474,15 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
     async guardarOpcoesDoBolo(entrada, { agora }) {
       const lido = EsquemaOpcoesBolo.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
-      const [linha] = await db
-        .insert(tabelaOpcoesBolo)
-        .values({ id: 1, opcoes: lido.data, gravadasEm: agora })
-        .onConflictDoUpdate({ target: tabelaOpcoesBolo.id, set: { opcoes: lido.data, gravadasEm: agora } })
-        .returning({ opcoes: tabelaOpcoesBolo.opcoes });
-      return { ok: true, valor: EsquemaOpcoesBolo.parse(linha.opcoes) };
+      const mudou = JSON.stringify(await lerOpcoesBolo()) !== JSON.stringify(lido.data);
+      await emLote((d) => [
+        d
+          .insert(tabelaOpcoesBolo)
+          .values({ id: 1, opcoes: lido.data, gravadasEm: agora })
+          .onConflictDoUpdate({ target: tabelaOpcoesBolo.id, set: { opcoes: lido.data, gravadasEm: agora } }),
+        ...(mudou ? [d.update(produtos).set({ alergeniosRevistos: false }).where(eq(produtos.id, "bolo-por-medida"))] : []),
+      ]);
+      return { ok: true, valor: await lerOpcoesBolo() };
     },
 
     async guardarFamilias(entrada) {
