@@ -14,6 +14,7 @@ import { Arquivo } from "./Arquivo";
 import { Avisos, type Aviso } from "./Avisos";
 import { BOTAO_SECUNDARIO, MENSAGENS, quantidade } from "./comum";
 import { Esgotados } from "./Esgotados";
+import { ImpressoraDoAparelho, ProvedorImpressora, useMotorDaImpressora } from "./Impressora";
 import { Pausa } from "./Pausa";
 import { PedidoCartao } from "./PedidoCartao";
 
@@ -26,6 +27,8 @@ import { PedidoCartao } from "./PedidoCartao";
  * página volta a pedi-los, e é aqui que se vê o que mudou: **um pedido novo**
  * (som uma vez, e um aviso que fica até alguém lhe tocar), **um por confirmar**
  * (som e aviso, sem talão) ou **um cancelado** (som e aviso vermelho). Um talão que não saiu faz o alarme repetir-se.
+ * O aparelho que tem ligado «Este aparelho imprime os talões» manda-os à
+ * impressora (`./Impressora.tsx`).
  *
  * A gerente vê isto tudo e a gestão (`../gestao/Gestao.tsx`), arrumados em três
  * menus junto da pesquisa — Produtos, Pedidos, Loja (proposta de 25/11). Os
@@ -43,6 +46,8 @@ type Props = {
   produtos: ProdutoDoBalcao[];
   pausaAte: Date | null;
   modoTeste: boolean;
+  /** O `IMPRESSORA_IP`: sem ele, nenhum aparelho imprime (`impressao.md`). */
+  impressoraIp: string | null;
   /** Só para a gerente: a página nem os pede para o balcão. */
   gestao: DadosGestao | null;
 };
@@ -55,7 +60,7 @@ const CINCO_MINUTOS = 5 * 60_000;
 
 const mapaDe = (pedidos: Pedido[]) => new Map(pedidos.map((p) => [p.id, p.estado]));
 
-export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, gestao }: Props) {
+export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, impressoraIp, gestao }: Props) {
   const router = useRouter();
   const { tocar, atualizadoEm } = usePainel();
   /* A gerente com avisos por tratar abre neles; o resto abre no dia. */
@@ -79,13 +84,65 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
         /* Confirmado aqui ou pelo link do cliente, o aviso «por confirmar» do
            mesmo pedido já não diz a verdade: sai, e fica o do talão. */
         ...atuais.filter((a) => !(a.tipo === "por-confirmar" && novos.some((p) => p.id === a.pedido.id))),
-        ...novos.map((p): Aviso => ({ id: `novo-${p.id}`, tipo: p.impressoEm ? "novo" : "talao", pedido: p })),
+        /* Sem impressora no painel, um pedido sem talão é logo o aviso vermelho:
+           tem de ser escrito à mão. Com ela, quem decide é o aparelho que imprime
+           (`falhou`, abaixo); os outros só dizem onde está o talão. */
+        ...novos.map(
+          (p): Aviso =>
+            !impressoraIp && !p.impressoEm
+              ? { id: `talao-${p.id}`, tipo: "talao", pedido: p }
+              : { id: `novo-${p.id}`, tipo: "novo", pedido: p },
+        ),
         ...porConfirmar.map((p): Aviso => ({ id: `por-confirmar-${p.id}`, tipo: "por-confirmar", pedido: p })),
         ...cancelados.map((p): Aviso => ({ id: `cancelado-${p.id}`, tipo: "cancelado", pedido: p })),
       ]);
       setToques((t) => t + 1);
     }
   }
+
+  /* A impressora: imprime os pedidos a fazer sem talão, e os cancelamentos sem o
+     talão deles, se este aparelho for o da impressora. Uma falha passa o aviso a
+     vermelho, com o alarme; um que saiu tira o vermelho, e um que estava na fila
+     (chegou, ou foi cancelado, com o aparelho fechado) ganha o aviso que não teve —
+     um cancelamento da noite tem de se ver de manhã, e não só no papel. */
+  const { impressora, ligar } = useMotorDaImpressora(impressoraIp, pedidos, {
+    impresso: (p, cancelamento, origem) => {
+      const tipo = cancelamento ? "cancelado" : "novo";
+      /* Um cancelamento que só agora se descobre toca o som, como um visto em direto. */
+      if (origem === "fila" && cancelamento && !avisos.some((a) => a.pedido.id === p.id && a.tipo === "cancelado")) {
+        setToques((t) => t + 1);
+      }
+      setAvisos((atuais) => {
+        const semVermelho = atuais.filter((a) => !(a.tipo === "talao" && a.pedido.id === p.id));
+        const jaTemAviso = semVermelho.some((a) => a.pedido.id === p.id && a.tipo === tipo);
+        return origem === "fila" && !jaTemAviso ? [...semVermelho, { id: `${tipo}-${p.id}`, tipo, pedido: p }] : semVermelho;
+      });
+    },
+    falhou: (p, cancelamento, motivo) => {
+      setAvisos((atuais) => [
+        ...atuais.filter((a) => !(a.pedido.id === p.id && (a.tipo === "novo" || a.tipo === "talao"))),
+        { id: `talao-${p.id}`, tipo: "talao", pedido: p, cancelamento, motivo },
+      ]);
+      setToques((t) => t + 1);
+    },
+  });
+  const porId = new Map(pedidos.map((p) => [p.id, p]));
+  /* O que o aviso de um pedido novo diz do talão, com o pedido como está agora
+     (o do aviso é de quando chegou). */
+  const textoDoTalao = (pedido: Pedido): string | null => {
+    const atual = porId.get(pedido.id) ?? pedido;
+    if (atual.impressoEm || impressora.estados[pedido.id] === "impresso") return "talão impresso ✓";
+    if (!impressora.ip) return null;
+    return impressora.esteImprime ? "a imprimir o talão…" : "o talão sai no aparelho da impressora";
+  };
+  const [erroReimprimir, setErroReimprimir] = useState<string | null>(null);
+  const [, iniciarReimpressao] = useTransition();
+  const reimprimirAviso = (aviso: Aviso) =>
+    iniciarReimpressao(async () => {
+      setErroReimprimir(null);
+      const falha = await impressora.reimprimir(porId.get(aviso.pedido.id) ?? aviso.pedido);
+      if (falha) setErroReimprimir(falha);
+    });
 
   /* O som toca **uma vez** por leva de novidades. */
   useEffect(() => {
@@ -206,7 +263,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
     : [];
 
   return (
-    <>
+    <ProvedorImpressora value={impressora}>
       <Pausa pausaAte={pausaAte} />
 
       <div className={`mt-4 flex flex-col gap-3 ${ehGerente ? "sm:flex-row sm:items-center" : ""}`}>
@@ -299,9 +356,17 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
         </>
       )}
 
+      <ImpressoraDoAparelho impressora={impressora} ligar={ligar} />
       {modoTeste && <Simulador />}
-      <Avisos avisos={avisos} onFechar={fechar} onDesfazer={desfazerAviso} />
-    </>
+      <Avisos
+        avisos={avisos}
+        onFechar={fechar}
+        onDesfazer={desfazerAviso}
+        textoDoTalao={textoDoTalao}
+        onReimprimir={impressora.ip ? reimprimirAviso : null}
+        erroReimprimir={erroReimprimir}
+      />
+    </ProvedorImpressora>
   );
 }
 

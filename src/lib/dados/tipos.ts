@@ -835,6 +835,11 @@ export const EsquemaPedido = z.object({
   causaExpiracao: z.enum(CAUSAS_EXPIRACAO).nullable(),
   /** A primeira impressão que a impressora confirmou. Reimprimir não o muda. */
   impressoEm: z.date().nullable(),
+  /**
+   * Quando a impressora confirmou o **talão de cancelamento** (migração `0018`). Um cancelado com
+   * `impressoEm` e sem isto está na fila: o aparelho do balcão imprime-o quando abrir.
+   */
+  talaoCancelamentoEm: z.date().nullable().default(null),
   entregueEm: z.date().nullable(),
   canceladoEm: z.date().nullable(),
   canceladoPor: z.enum(INICIATIVAS_CANCELAMENTO).nullable(),
@@ -1377,6 +1382,22 @@ export type FontePainel = {
    * perguntou.
    */
   marcarEntregue(id: string, faltaCobrada: boolean, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  /**
+   * Grava o `impressoEm`: a impressora confirmou o primeiro talão (`impressao.md`).
+   * Quem imprime é o aparelho da loja, porque o servidor não chega à rede dela; isto
+   * só regista que saiu. **Condicional**: só grava se ainda não havia, e um
+   * reimprimir, ou o mesmo talão confirmado por dois aparelhos, devolve o pedido
+   * como está, sem erro — a primeira impressão não se reescreve. Qualquer pessoa
+   * da equipa.
+   */
+  marcarImpresso(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  /**
+   * Grava o `talaoCancelamentoEm`: a impressora confirmou o talão de cancelamento. Só num
+   * `cancelado` que teve o primeiro talão (`estado-mudou` nos outros); **condicional** como o
+   * `marcarImpresso` — a primeira fica, e um reimprimir devolve o pedido como está. Qualquer
+   * pessoa da equipa.
+   */
+  marcarCancelamentoImpresso(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
   /**
    * `entregue → confirmado` (pago na loja) ou `entregue → pago` (Stripe): volta
    * ao estado de onde veio. ⚠️ **A única regra de papel que a fonte verifica ela
