@@ -116,7 +116,7 @@ aceite pelo serviço pode estar no spam do cliente.
 | Vegan, sem glúten | marcados pela gerente |
 | Unidade | à unidade ou ao quilo |
 | Quantidade mínima e múltiplo | ex.: mínimo 6, de 6 em 6 |
-| Tempo de produção | em `horas` ou `dias` (ver `horarios.md`) |
+| Tempo de produção | Mostrado na ficha pública quando a casa o preenche. Define-se em `horas` ou `dias` (ver `horarios.md`) |
 | À venda online | sim / não |
 | Dias em que não se encomenda | intervalos de levantamento por produto; pedidos existentes não mudam |
 | Limitar quantidade | interruptor; ligado pede **quantos** e **por dia / no total** |
@@ -468,12 +468,11 @@ do site oferece, e nada que a gerente não tenha escrito lá.
 - **Compatibilidade:** nas massas, recheios, «à volta» e toppings, uma coluna
   por cobertura, como o PDF da casa. ⚠️ **Lista positiva**: uma cobertura nova,
   ou uma opção nova, entra **desmarcada** — não fica permitida por esquecimento.
-- **Tamanhos:** opcionais, com o «a partir de» em euros (só para mostrar; vazio
-  é «sem a partir de», nunca zero). Sem tamanhos, o bolo é só «sob orçamento».
-  ⚠️ São estes, e não os tamanhos do produto da #88, que cobram (26/11).
+- **Número de pessoas:** o cliente escreve quantas pessoas, a partir de 4.
+  A gerente recebe o número no pedido e prepara o orçamento.
 - **Toppings extra:** no separador Toppings, quantos o cliente pode juntar a
   mais (0 desliga, e é o de partida), e o preço de cada topping **como extra**
-  — indicativo, soma só ao «a partir de».
+  — indicativo; o orçamento final é dado pela gerente.
 - **Fotos:** quantas de referência (0 a 3, com 1 por defeito) e **que topping pede a foto para
   imprimir** («Foto em folha de hóstia»).
 - **Pré-visualizar no site** abre o configurador numa aba nova.

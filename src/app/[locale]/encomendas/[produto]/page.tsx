@@ -224,6 +224,12 @@ function Detalhe({
               )}
               {/* As quebras de linha e os espaços fazem parte da descrição escrita no painel. */}
               {resumo && <p className="mt-5 whitespace-pre-wrap wrap-anywhere text-lg text-tinta-suave">{resumo}</p>}
+              {produto.tempoProducao && !produto.tempoProducaoDeExemplo && (
+                <dl className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                  <dt className="font-semibold">{t("tempoProducao.titulo")}</dt>
+                  <dd>{t(`tempoProducao.${produto.tempoProducao.unidade}`, { tempo: produto.tempoProducao.valor })}</dd>
+                </dl>
+              )}
               <NotaDiasSemEncomenda intervalos={produto.diasSemEncomenda} diasAFrente={diasAFrente} locale={locale} />
 
               {/* O que leva em texto, dos kits de antes da #88. Um grupo que já

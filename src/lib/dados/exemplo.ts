@@ -103,6 +103,7 @@ export function fonteDeExemplo(
   const catalogo = (opcoes.catalogo ?? CATALOGO_JSON).map((produto) => ({
     ...produto,
     tempoProducao: produto.tempoProducao ?? TEMPOS_DE_EXEMPLO[produto.familia],
+    ...(produto.tempoProducao === null ? { tempoProducaoDeExemplo: true as const } : {}),
   }));
   const base = opcoes.configuracao ?? CONFIGURACAO_JSON;
   const configuracao = {
@@ -199,7 +200,7 @@ export function fonteDeExemplo(
 export function comExemplo(fonte: FonteDeDados, ambiente: Ambiente = process.env): FonteDeDados {
   recusarEmProducao(ambiente);
   const preencher = (produto: Produto): Produto =>
-    produto.tempoProducao ? produto : { ...produto, tempoProducao: TEMPOS_DE_EXEMPLO[produto.familia] };
+    produto.tempoProducao ? produto : { ...produto, tempoProducao: TEMPOS_DE_EXEMPLO[produto.familia], tempoProducaoDeExemplo: true };
   const configuracao = async (): Promise<ConfiguracaoDaCasa> => {
     const gravada = await fonte.configuracaoDaCasa();
     return {
@@ -524,7 +525,7 @@ export function pedidosDoPainelDeExemplo(
   if (medida) {
     const criadoEm = new Date(agora.getTime() - 3 * 60 * 60_000);
     const escolha: EscolhaBolo = {
-      tamanhoId: null,
+      pessoas: 8,
       massaId: "red-velvet",
       coberturaId: "butter-cream",
       recheioId: "cream-cheese",

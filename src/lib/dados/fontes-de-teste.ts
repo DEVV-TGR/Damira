@@ -137,7 +137,7 @@ async function guardarPedido(db: BaseDeTeste, pedido: Pedido, limite: number | n
  * medida é recusada com `bolo-invalido` (#51).
  */
 export const BOLO_DE_TESTE = {
-  tamanhoId: null,
+  pessoas: 4,
   massaId: "red-velvet",
   coberturaId: "butter-cream",
   recheioId: "cream-cheese",

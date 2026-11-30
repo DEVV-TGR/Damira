@@ -9,7 +9,7 @@ import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, MENSAGENS } from "../balcao/comum";
  * # Bolos personalizados (`painel-gerente.md` › Bolos personalizados)
  *
  * Tudo o que o configurador do site oferece, e **nada que a gerente não tenha
- * escrito aqui**: os tamanhos (com o «a partir de»), as massas, as coberturas,
+ * escrito aqui**: as massas, as coberturas,
  * os recheios, o «à volta» e os toppings, e que foto se imprime.
  *
  * A **compatibilidade** é a grelha do PDF da casa — uma linha por opção, uma
@@ -25,7 +25,6 @@ type Lista = "tamanhos" | "massas" | "coberturas" | "recheios" | "aVolta" | "top
 type Separador = Lista | "fotos";
 
 const SEPARADORES: { id: Separador; rotulo: string }[] = [
-  { id: "tamanhos", rotulo: "Tamanhos" },
   { id: "massas", rotulo: "Massas" },
   { id: "coberturas", rotulo: "Coberturas" },
   { id: "recheios", rotulo: "Recheios" },
@@ -43,7 +42,7 @@ const AJUDA: Record<Separador, string> = {
   recheios: "Marque com que coberturas faz cada recheio.",
   aVolta: "Marque com que coberturas faz cada opção.",
   toppings:
-    "Marque com que coberturas faz cada topping. Um deles pode abrir a foto para imprimir (em «Fotos»). «Pode ir a mais» diz se o cliente o pode juntar como topping extra; o preço só soma ao «a partir de».",
+    "Marque com que coberturas faz cada topping. Um deles pode abrir a foto para imprimir (em «Fotos»). «Pode ir a mais» diz se o cliente o pode juntar como topping extra; o preço é indicativo e o total é dado no orçamento.",
   fotos: "As fotos que o cliente pode juntar ao bolo.",
 };
 
