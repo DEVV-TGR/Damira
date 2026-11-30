@@ -458,9 +458,10 @@ As imagens da página inicial vêm da Damira. A remessa «Conteúdo Site», de
 26/11/2026, trouxe duas fotografias de capa, novas imagens de pão e de
 decoração de um bolo e o álbum da vitrine. **No Natal, a capa é só um boneco de
 gengibre** (`capa-natal.webp`, 27/11), sem a troca com a montra; a fachada e a
-montra ficam em `public/fotos/` para voltarem depois das festas. As seis fotografias de Natal abrem uma secção própria, logo
-depois da capa. A galeria da casa abre com seis fotografias (#80) e o botão
-«Ver mais» mostra as restantes. Cada fotografia abre individualmente, na
+montra ficam em `public/fotos/` para voltarem depois das festas. A assinatura «Site feito *com um toque doce* pela
+**DevPlus**» aparece no rodapé. As seis fotografias de Natal abrem uma secção
+própria, logo depois da capa. A galeria da casa abre com seis fotografias
+(#80) e o botão «Ver mais» mostra as restantes. Cada fotografia abre individualmente, na
 proporção original e ajustada ao ecrã, num quadro que acompanha a imagem.
 As setas percorrem as fotos da secção aberta, sem reprodução automática.
 
