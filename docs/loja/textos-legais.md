@@ -1,6 +1,6 @@
 # Textos legais — respostas da casa e revisão
 
-Atualizado a 25/11/2026. Parte da #52 e do PR #136 (`feat/textos-legais`).
+Atualizado a 30/11/2026. Parte da #52 e do PR #136 (`feat/textos-legais`).
 **São minutas para revisão. O PR continua em rascunho: a resposta da casa às
 perguntas não substitui a aprovação da advogada nem a implementação das
 garantias que os textos prometem.**
@@ -28,6 +28,30 @@ As condições vivem em `src/lib/legal/condicoes.ts` e a privacidade em
 encomendas da Andreia mantêm-se. A secção «Preços» admite o preço base por
 tamanho dos bolos personalizados, com preço final sob orçamento e aceite do
 cliente, como ficou combinado.
+
+## A advogada fechou a política de privacidade (30/11)
+
+A Andreia mandou a 30/11 os comentários da advogada à minuta de 25/11, com
+«adiciona estes termos e está fechado». Entraram com o texto dela, em
+`privacidade.ts`; só se corrigiram gralhas («A site», pontuação, `damira.pt`
+em minúsculas):
+
+- **Secção 1:** o responsável trata os dados do site «e dos canais digitais
+  utilizados para gerir as encomendas online».
+- **Secção 9:** nova subsecção «Responsabilidade do utilizador».
+- **Secção 11:** o parágrafo sobre o início de sessão com Google, Facebook ou
+  Instagram e as cookies dessas plataformas.
+- **Secção 13 nova, «Privacidade de menores»**; «Atualizações» passou a 14.
+
+⚠️ O parágrafo da secção 11 fala de Instagram, e o site nunca teve entrada com
+o Instagram; a conta está suspensa desde 29/11. É condicional («se iniciar a
+sessão»), por isso não afirma nada falso hoje, mas fica para confirmar com a
+advogada se sai ou fica.
+
+A aprovação jurídica é da **política de privacidade**. As condições de
+encomenda não vieram nestes comentários. E a aprovação não resolve os
+pendentes técnicos da secção seguinte: a política continua a prometer coisas
+que o site ainda não faz.
 
 ## O que a advogada ainda revê
 

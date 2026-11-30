@@ -20,8 +20,8 @@
 
 import type { Seccao } from "./tipos";
 
-/** A data que a secção 13 promete mostrar. Muda-se com cada alteração ao texto. */
-export const ATUALIZADA_EM = "2026-11-18";
+/** A data que a secção 14 promete mostrar. Muda-se com cada alteração ao texto. */
+export const ATUALIZADA_EM = "2026-11-30";
 
 export const EMAIL_PRIVACIDADE = "encomendas@damira.pt";
 
@@ -30,7 +30,7 @@ export const POLITICA: Seccao[] = [
     id: "responsavel",
     titulo: "1. Responsável pelo tratamento",
     blocos: [
-      "A Confeitaria e Pão Quente Damira Lda., NIPC 503600725, com morada na R. Dom António Castro Meireles 155, 4445-397 Ermesinde, é responsável pelo tratamento dos dados pessoais recolhidos através do site damira.pt.",
+      "A Confeitaria e Pão Quente Damira Lda., NIPC 503600725, com morada na R. Dom António Castro Meireles 155, 4445-397 Ermesinde, é responsável pelo tratamento dos dados pessoais recolhidos através do site damira.pt e dos canais digitais utilizados para gerir as encomendas online.",
       `Para questões relacionadas com a proteção dos seus dados pessoais ou para exercer os seus direitos, contacte-nos através de ${EMAIL_PRIVACIDADE}.`,
     ],
   },
@@ -247,6 +247,13 @@ export const POLITICA: Seccao[] = [
           },
         ],
       },
+      {
+        // Texto da advogada (30/11/2026), tal como veio.
+        titulo: "Responsabilidade do utilizador",
+        blocos: [
+          "A proteção dos seus dados depende também da segurança do dispositivo e ligação de Internet que utiliza. Recomendamos que mantenha o seu sistema operativo atualizado e que aceda apenas através do endereço oficial damira.pt. A Damira não pode ser responsabilizada por acessos indevidos ou falhas de segurança resultantes de vulnerabilidades no equipamento do utilizador, na rede utilizada ou da fuga ou divulgação indevida das credenciais ou códigos de acesso do próprio utilizador.",
+        ],
+      },
     ],
   },
   {
@@ -275,6 +282,8 @@ export const POLITICA: Seccao[] = [
         ],
       },
       "A medição de visitas (secção 2) não usa cookies nem guarda nada no seu dispositivo.",
+      // Texto da advogada (30/11/2026); só se corrigiu «A site» para «O site».
+      "O site da Damira não instala cookies de publicidade nem de redes sociais. Contudo, se iniciar a sessão através da sua conta Google, Facebook ou Instagram será redirecionado para e por estas plataformas, que poderão utilizar as suas próprias cookies e sistemas tecnológicos que deverá consultar nas respetivas políticas de privacidade.",
       "Pode apagar os cookies e o armazenamento deste site a qualquer momento nas definições do seu navegador. Se o fizer, sai da conta e perde o conteúdo do cesto.",
     ],
   },
@@ -288,8 +297,17 @@ export const POLITICA: Seccao[] = [
     ],
   },
   {
+    // Secção pedida pela advogada (30/11/2026), com o texto dela; a de
+    // atualizações passou de 13 para 14.
+    id: "menores",
+    titulo: "13. Privacidade de menores",
+    blocos: [
+      `O site damira.pt e o respetivo sistema de encomendas não se destinam a menores de 16 anos. No entanto, como não há verificação de idade nem conta obrigatória, pode ocorrer recolha não intencional. Se os pais ou representantes legais detetarem dados de um menor de 16 anos sem autorização, devem pedir a eliminação através de ${EMAIL_PRIVACIDADE}. Após confirmação, a Damira apagará os dados e/ou a conta em causa, ressalvando-se as exceções previstas na secção 6.`,
+    ],
+  },
+  {
     id: "atualizacoes",
-    titulo: "13. Atualizações",
+    titulo: "14. Atualizações",
     blocos: [
       "Esta política pode ser atualizada para refletir alterações no funcionamento do site ou no tratamento de dados pessoais.",
       "A versão em vigor estará disponível nesta página, com indicação da data da última atualização.",
