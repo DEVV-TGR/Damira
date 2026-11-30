@@ -72,19 +72,14 @@ function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale
               uma vez, no princípio, que é quando se decide para onde ir. */}
           <nav aria-label={t("indice.titulo")} className="mt-8">
             <ul className="flex flex-wrap gap-2">
-              {/* As famílias com produtos, pela ordem da gerente, e o fim da
-                  página. Com o nome que ela lhes deu: um rótulo curto escrito
-                  aqui ficava a dizer «Festas» depois de ela a renomear. */}
-              {[
-                ...seccoes.map(({ familia }) => ({ id: familia.id, nome: emLingua(familia.nome, locale) })),
-                { id: "pedido", nome: t("indice.pedido") },
-              ].map((seccao) => (
-                <li key={seccao.id}>
+              {/* As famílias com produtos, com o nome e a ordem do painel. */}
+              {seccoes.map(({ familia }) => (
+                <li key={familia.id}>
                   <a
-                    href={`#${seccao.id}`}
+                    href={`#${familia.id}`}
                     className="premivel alvo-toque inline-flex min-h-11 items-center rounded-full border border-papel/40 px-5 text-sm font-semibold transition-colors hover:bg-papel hover:text-tijolo"
                   >
-                    {seccao.nome}
+                    {emLingua(familia.nome, locale)}
                   </a>
                 </li>
               ))}
