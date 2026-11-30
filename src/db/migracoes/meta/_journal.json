@@ -134,6 +134,13 @@
       "when": 1795979550271,
       "tag": "0018_talao_cancelamento",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796030095796,
+      "tag": "0019_alergenios_revistos",
+      "breakpoints": true
     }
   ]
 }

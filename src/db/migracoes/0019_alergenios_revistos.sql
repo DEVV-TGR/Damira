@@ -1,0 +1,2 @@
+ALTER TABLE "produtos" ADD COLUMN "alergenios_revistos" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "produtos" ADD CONSTRAINT "produtos_alergenios_revistos" CHECK (not "produtos"."alergenios_revistos" or "produtos"."alergenios" is not null);

@@ -306,6 +306,7 @@ já não tem volta.
 | `quantidade_minima`, `multiplo` | `numeric` `> 0` | iguais |
 | `a_venda_online`, `aparece_na_ementa` | `boolean` | iguais |
 | `alergenios` | `text[]` nulo | ⚠️ `NULL` é «por responder», `{}` é «sem alergénios» |
+| `alergenios_revistos` | `boolean` | Migração 0019. Nasce falso, inclusive nos produtos existentes. Só pode ser verdadeiro quando a lista foi respondida. A migração preserva as listas existentes. |
 | `vegan`, `sem_gluten` | `boolean` | iguais |
 | `pede_confirmacao` | `boolean`, `false` por defeito | `pedeConfirmacao` — «Necessita de confirmação da loja», da gerente (`painel-gerente.md`) |
 | `fotos` | `text[]` | os URLs do Vercel Blob (#32) |
