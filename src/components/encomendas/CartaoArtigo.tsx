@@ -40,19 +40,11 @@ import { Link } from "@/i18n/navigation";
  * - **o botão é o compacto**, com o sinal e a quantidade, e não «juntar ao
  *   pedido» escrito setenta vezes.
  *
- * ## ⚠️ O cartão é tudo o que o artigo tem
- *
- * Até 12/11 o nome levava à página do artigo, em `/ementa/<id>`. A `/ementa`
- * saiu (#123) e as páginas com ela: **o cartão deixou de ser um link**, porque
- * um link para uma página que já não existe é um 404 em cada um dos setenta.
- *
  * ## ⚠️ Um artigo com variantes tem um botão por variante
  *
  * O chocolate do Dubai tem quatro pesos com quatro preços. Um botão só teria de
  * escolher um por ela, e escolher o mais barato — ou o mais caro — é decidir uma
- * coisa que é da pessoa. Antes o cartão dizia «desde» e mandava para a página do
- * artigo, onde estavam os quatro; sem página, os quatro vêm para aqui, cada um
- * com o seu preço e o seu botão.
+ * coisa que é da pessoa. Cada variante tem o seu preço e o seu botão.
  */
 export function CartaoArtigo({
   artigo,
@@ -82,16 +74,18 @@ export function CartaoArtigo({
      via — o Natal parecia sem cartões ao lado dos bolos.
 
      E fica **tijolo ao passar o rato**, como o do `CartaoProduto` (pedido do
-     Gonçalo, 27/11). O cartão não é um link — tem o nome e os botões lá dentro
-     —, por isso o mesmo tijolo também acende com o foco num deles
-     (`focus-within`), para quem chega pelo teclado. */
+     Gonçalo, 27/11). O mesmo tijolo acende com o foco na ligação ou num
+     botão (`focus-within`), para quem chega pelo teclado. */
   return (
-    <li className="flex flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo" data-procura={textoDeProcura(artigo)}>
+    <li className="relative flex flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo" data-procura={textoDeProcura(artigo)}>
       <FotoProduto foto={fotoDe(artigo)} alt={nome} proporcao="3 / 2" cartao galeria={galeriaDoProduto(artigo.fotos, nome)} />
-      {/* O nome leva à página do artigo, que desde 26/11 todos os que se
-          encomendam têm. */}
+      {/* A ligação cobre o cartão. A ampliação da fotografia e os botões
+          ficam acima dela para responder ao clique separadamente. */}
       <h4 className="mt-2.5 text-sm font-semibold leading-snug">
-        <Link href={caminhoDoProduto(artigo.id)} className="alvo-toque hover:underline hover:underline-offset-4">
+        <Link
+          href={caminhoDoProduto(artigo.id)}
+          className="hover:underline hover:underline-offset-4 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-tijolo"
+        >
           {nome}
         </Link>
       </h4>
@@ -189,7 +183,7 @@ function Escolher({ nome, id }: { nome: string; id: string }) {
     <Link
       href={caminhoDoProduto(id)}
       aria-label={t("escolherArtigo", { nome })}
-      className="premivel flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-tinta/25 px-3 text-sm font-semibold hover:bg-tinta hover:text-papel"
+      className="premivel relative z-10 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-tinta/25 px-3 text-sm font-semibold hover:bg-tinta hover:text-papel"
     >
       <span aria-hidden>+</span>
     </Link>

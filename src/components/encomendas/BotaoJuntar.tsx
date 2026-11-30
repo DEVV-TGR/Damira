@@ -74,7 +74,7 @@ export function BotaoJuntar({
           type="button"
           onClick={aoCarregar}
           aria-label={t("juntarArtigo", { nome: item.nome })}
-          className={`premivel flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums ${
+          className={`premivel relative z-10 flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums ${
             noCesto
               ? "bg-tijolo text-papel"
               : "border border-tinta/25 hover:bg-tinta hover:text-papel"

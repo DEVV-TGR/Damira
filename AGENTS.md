@@ -579,7 +579,8 @@ nenhum, a página tem de voltar a existir**: um link esquecido é um 404 no menu
 (`/encomendas/<id>`, `temPagina` em `vista.ts`): é lá que se escolhe o sabor, o
 que se tira e os extras (#88), e que se veem as fotografias todas. O cartão
 (`CartaoArtigo`) continua com nome, preço e o botão compacto, **com a quantidade
-mínima no cabeçalho da categoria**, e o nome leva à página. ⚠️ **O «+» só junta
+mínima no cabeçalho da categoria**. A ligação do nome estende-se ao cartão,
+com a ampliação da fotografia e o «+» em alvos próprios. ⚠️ **O «+» só junta
 logo num artigo sem nada para escolher**; num com variâncias, opções ou extras,
 leva à página — uma janela por cima do cartão foi tentada e desfeita no mesmo
 dia: não cabiam lá as fotografias. Um artigo com variantes (o chocolate do
