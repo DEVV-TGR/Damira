@@ -14,6 +14,7 @@ import { BOTAO_SECUNDARIO, MENSAGENS } from "../balcao/comum";
 import { PedidoCartao } from "../balcao/PedidoCartao";
 import { DecisoesDoPedido } from "./Decisoes";
 import { Responder } from "./Responder";
+import { BotaoReimprimir } from "../balcao/Impressora";
 
 const O_QUE: Record<EventoHistorico["o"], string> = {
   criado: "Criado no site",
@@ -160,8 +161,8 @@ export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
               <Responder pedido={pedido} onFeito={setPedido} />
             )}
             <DecisoesDoPedido pedido={pedido} onFeito={setPedido} />
-            {/* Dizer o que falta, em vez de um botão que não faz nada. */}
-            <p className="text-sm text-tinta-suave">Reimprimir o talão chega com a impressora.</p>
+            {/* Só com impressora no painel (`IMPRESSORA_IP`) e um talão a dar. */}
+            <BotaoReimprimir pedido={pedido} />
           </div>
         </div>
       )}

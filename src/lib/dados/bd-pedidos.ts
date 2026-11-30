@@ -361,6 +361,7 @@ export async function lerPedidos(
       chegouTarde: p.chegouTarde,
       pagoEm: p.pagoEm,
       impressoEm: p.impressoEm,
+      talaoCancelamentoEm: p.talaoCancelamentoEm,
       entregueEm: p.entregueEm,
       canceladoEm: p.canceladoEm,
       canceladoPor: p.canceladoPor,

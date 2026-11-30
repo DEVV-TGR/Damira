@@ -499,8 +499,7 @@
   "rodape": {
     "seguirNos": "Follow",
     "falarConnosco": "Get in touch",
-    "feitoPor": "Site by",
-    "estudio": "DevPlus",
+    "feitoPor": "Site made <destaque>with a touch of sweetness</destaque> by <estudio>DevPlus</estudio>",
     "direitos": "All rights reserved.",
     "paginas": "Pages",
     "horario": "Opening hours",
@@ -569,6 +568,11 @@
     "ampliar": "Enlarge photo of {nome}"
   },
   "produto": {
+    "tempoProducao": {
+      "titulo": "Preparation time",
+      "horas": "{tempo, plural, one {# hour} other {# hours}}",
+      "dias": "{tempo, plural, one {# day} other {# days}}"
+    },
     "voltar": "← All orders",
     "familias": {
       "festa": "Party kit",
@@ -624,8 +628,9 @@
     "escolher": "Choose",
     "fotografias": "Product photos",
     "bolo": {
+      "minimoPessoas": "Minimum of {minimo} people.",
       "passos": {
-        "tamanho": "Size",
+        "pessoas": "Number of people",
         "massa": "Sponge",
         "cobertura": "Covering",
         "recheio": "Filling",
@@ -650,7 +655,7 @@
       "autorizacao": "I confirm the people in this photo have allowed me to have it printed on the cake.",
       "notaPreco": "We’ll email you a quote for this cake for you to approve.",
       "erros": {
-        "tamanho": "Choose the size.",
+        "pessoas": "Enter a whole number of people, starting at 4.",
         "massa": "Choose the sponge.",
         "cobertura": "Choose the covering.",
         "recheio": "Choose the filling.",

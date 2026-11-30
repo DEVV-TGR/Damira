@@ -1,4 +1,4 @@
-import type { EntradaBolo, OpcaoBolo, OpcaoComCoberturas, OpcoesBolo } from "@/lib/dados/tipos";
+import { MINIMO_PESSOAS_BOLO, type EntradaBolo, type OpcaoBolo, type OpcaoComCoberturas, type OpcoesBolo } from "@/lib/dados/tipos";
 import { URL_SITE } from "@/lib/site";
 
 /**
@@ -69,7 +69,7 @@ export const imprimeFoto = (opcoes: OpcoesBolo, toppingId: string | null): boole
  * configurador o poder marcar.
  */
 export type ErroBolo =
-  | "tamanho"
+  | "pessoas"
   | "massa"
   | "cobertura"
   | "recheio"
@@ -87,10 +87,8 @@ export type ErroBolo =
  * a casa deixou de a fazer.
  */
 export function validarBolo(opcoes: OpcoesBolo, escolha: EntradaBolo): ErroBolo | null {
-  const tamanhos = ativas(opcoes.tamanhos);
-  /* Sem tamanhos, não se escolhe nenhum; com tamanhos, escolhe-se um dos ligados. */
-  if (tamanhos.length === 0 ? escolha.tamanhoId !== null : !tamanhos.some((t) => t.id === escolha.tamanhoId)) {
-    return "tamanho";
+  if (escolha.pessoas === undefined || !Number.isSafeInteger(escolha.pessoas) || escolha.pessoas < MINIMO_PESSOAS_BOLO) {
+    return "pessoas";
   }
   if (!opcoes.massas.some((m) => m.id === escolha.massaId && m.ativa)) return "massa";
   if (!coberturasDaMassa(opcoes, escolha.massaId).some((c) => c.id === escolha.coberturaId)) return "cobertura";
@@ -128,7 +126,7 @@ const nomeDe = (lista: readonly OpcaoBolo[], id: string | null): string | null =
 
 /** Os rótulos de cada campo, na língua de quem lê. */
 export type RotulosDoBolo = Record<
-  "tamanho" | "massa" | "cobertura" | "recheio" | "aVolta" | "topping" | "toppingsExtra",
+  "pessoas" | "massa" | "cobertura" | "recheio" | "aVolta" | "topping" | "toppingsExtra",
   string
 >;
 
@@ -138,7 +136,7 @@ export type RotulosDoBolo = Record<
  */
 export function linhasDoBolo(opcoes: OpcoesBolo, escolha: EntradaBolo, rotulos: RotulosDoBolo): string[] {
   const pares: [string, string | null][] = [
-    [rotulos.tamanho, nomeDe(opcoes.tamanhos, escolha.tamanhoId)],
+    [rotulos.pessoas, escolha.pessoas === undefined ? null : String(escolha.pessoas)],
     [rotulos.massa, nomeDe(opcoes.massas, escolha.massaId)],
     [rotulos.cobertura, nomeDe(opcoes.coberturas, escolha.coberturaId)],
     [rotulos.recheio, nomeDe(opcoes.recheios, escolha.recheioId)],
@@ -156,7 +154,7 @@ export function linhasDoBolo(opcoes: OpcoesBolo, escolha: EntradaBolo, rotulos: 
 
 /** Os rótulos em português: o email, o painel e o talão são para a casa. */
 export const ROTULOS_PT: RotulosDoBolo = {
-  tamanho: "Tamanho",
+  pessoas: "Número de pessoas",
   massa: "Massa",
   cobertura: "Cobertura",
   recheio: "Recheio",
@@ -164,21 +162,6 @@ export const ROTULOS_PT: RotulosDoBolo = {
   topping: "Topping",
   toppingsExtra: "Toppings extra",
 };
-
-/**
- * O «a partir de»: o do tamanho escolhido, mais o preço indicativo dos toppings
- * extra que o tenham. Só para mostrar: a linha entra sem preço. ⚠️ Sem preço no
- * tamanho não há «a partir de» nenhum — somar só os extras dava um bolo de 2 €.
- */
-export function precoAPartirDe(
-  opcoes: OpcoesBolo,
-  tamanhoId: string | null,
-  toppingsExtra: readonly string[] = [],
-): number | null {
-  const base = opcoes.tamanhos.find((t) => t.id === tamanhoId)?.precoCent ?? null;
-  if (base === null) return null;
-  return toppingsExtra.reduce((soma, id) => soma + (opcoes.toppings.find((t) => t.id === id)?.precoExtraCent ?? 0), base);
-}
 
 /**
  * O caminho de uma foto do bolo no site. As fotos não se mostram pelo endereço

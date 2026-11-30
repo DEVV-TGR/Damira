@@ -1,7 +1,6 @@
 # Bolos personalizados
 
-> ⚠️ **Falta a Damira dar os tamanhos e o preço base de cada um**, e se a
-> impressão da foto tem custo. As combinações chegaram no PDF «Bolos
+> ⚠️ **Falta confirmar se a impressão da foto tem custo.** As combinações chegaram no PDF «Bolos
 > Personalizados» (26/11) e estão em `src/data/bolos-personalizados.json`; a
 > gerente muda-as no painel (`painel-gerente.md` › Bolos personalizados), e
 > com base de dados ficam gravadas na tabela `opcoes_bolo` (#152).
@@ -13,7 +12,7 @@
 
 ## O que é
 
-O cliente monta o bolo **dentro do que a casa faz** (tamanho, massa, recheio,
+O cliente monta o bolo **dentro do que a casa faz** (número de pessoas, massa, recheio,
 cobertura, topping, «à volta»), junta as fotos (abaixo) e o bolo vai para o
 **cesto como qualquer outro artigo**. Não há formulário à parte.
 
@@ -63,11 +62,10 @@ só se vê quando o cliente vem buscar o bolo.
 - **Preço — sob orçamento, e pago na loja.** Foi a proposta da Andreia («o ideal
   é esse valor ser pago em loja — ficaria algo como sob orçamento»), e o
   pagamento só na loja fecha-a:
-  - o cliente vê um **preço base por tamanho**, como «a partir de», que a gerente
-    define em **Bolos personalizados › Tamanhos** — e não nos tamanhos do produto
-    da #88, que cobram o preço (decidido a 26/11). É só para mostrar: a linha do
-    bolo entra no pedido **sem preço final**. Os **toppings extra** podem ter um
-    preço indicativo, que só soma ao «a partir de»;
+  - o cliente introduz o **número de pessoas** numa caixa, com o mínimo de
+    **4** e só números inteiros (decisão da Andreia a 30/11). O bolo continua a
+    aparecer **sob orçamento**. O número segue com a configuração no pedido
+    para a gerente preparar a proposta;
   - ⚠️ **o bolo personalizado não leva peças da #88** (variâncias, opções,
     extras — decidido a 26/11): é todo do configurador, a ficha do produto não
     as mostra, e o servidor recusa a linha que as traga (`bolo-invalido`). O que
@@ -114,7 +112,7 @@ só se vê quando o cliente vem buscar o bolo.
   hóstia» (no painel, Fotos › o topping que torna a foto obrigatória) passa a
   obrigatória. Com foto, a autorização é sempre obrigatória. Antes o campo só
   aparecia com esse topping, e na base de dados não se conseguia mudar qual era.
-- **A ordem do configurador:** tamanho (se houver), massa, cobertura, recheio,
+- **A ordem do configurador:** número de pessoas, massa, cobertura, recheio,
   «à volta», topping, **toppings extra** (se a gerente os ligar), fotos de
   referência, foto para imprimir, mensagem e observações.
 - **Os toppings extra** (26/11): além do topping, até ao máximo que a gerente
@@ -147,6 +145,5 @@ só se vê quando o cliente vem buscar o bolo.
 
 ## À espera da Damira
 
-- Os tamanhos e o preço base de cada um
 - Se a impressão da foto tem custo
 - O mínimo de resolução para a foto impressa (a cozinha)

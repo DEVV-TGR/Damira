@@ -499,8 +499,7 @@
   "rodape": {
     "seguirNos": "Seguir",
     "falarConnosco": "Falar connosco",
-    "feitoPor": "Site por",
-    "estudio": "DevPlus",
+    "feitoPor": "Site feito <destaque>com um toque doce</destaque> pela <estudio>DevPlus</estudio>",
     "direitos": "Todos os direitos reservados.",
     "paginas": "Páginas",
     "horario": "Horário",
@@ -569,6 +568,11 @@
     "ampliar": "Ampliar fotografia de {nome}"
   },
   "produto": {
+    "tempoProducao": {
+      "titulo": "Tempo de produção",
+      "horas": "{tempo, plural, one {# hora} other {# horas}}",
+      "dias": "{tempo, plural, one {# dia} other {# dias}}"
+    },
     "voltar": "← Todas as encomendas",
     "familias": {
       "festa": "Kit de festa",
@@ -624,8 +628,9 @@
     "escolher": "Escolha",
     "fotografias": "Fotografias do produto",
     "bolo": {
+      "minimoPessoas": "Mínimo de {minimo} pessoas.",
       "passos": {
-        "tamanho": "Tamanho",
+        "pessoas": "Número de pessoas",
         "massa": "Massa",
         "cobertura": "Cobertura",
         "recheio": "Recheio",
@@ -650,7 +655,7 @@
       "autorizacao": "Confirmo que tenho autorização das pessoas que aparecem nesta foto para a imprimir no bolo.",
       "notaPreco": "O preço deste produto será definido mediante orçamento, que receberás por email para aprovação.",
       "erros": {
-        "tamanho": "Escolha o tamanho.",
+        "pessoas": "Introduza um número inteiro de pessoas, a partir de 4.",
         "massa": "Escolha a massa.",
         "cobertura": "Escolha a cobertura.",
         "recheio": "Escolha o recheio.",

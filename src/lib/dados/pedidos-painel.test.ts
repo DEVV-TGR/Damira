@@ -52,6 +52,7 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9, 5),
   impressoEm: null,
+  talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,
   canceladoPor: null,
@@ -193,6 +194,55 @@ describe("entregar", () => {
     const f = await fonte([comSinal]);
     expect(await f.marcarEntregue(u("a"), false, BALCAO)).toEqual({ ok: false, erro: "falta-cobrar" });
     expect((await f.marcarEntregue(u("a"), true, BALCAO)).ok).toBe(true);
+  });
+});
+
+describe("o talão impresso (#47)", () => {
+  it("o balcão regista a primeira impressão, com a hora, e a versão do polling sobe", async () => {
+    const f = await fonte([naLoja("a")]);
+    const antes = await f.versaoPedidos();
+    const resultado = await f.marcarImpresso(u("a"), BALCAO);
+    expect(resultado.ok && resultado.valor.impressoEm).toEqual(AGORA);
+    expect(await f.versaoPedidos()).not.toBe(antes);
+  });
+
+  it("um reimprimir não muda a primeira hora, nem a versão", async () => {
+    const f = await fonte([naLoja("a")]);
+    await f.marcarImpresso(u("a"), BALCAO);
+    const antes = await f.versaoPedidos();
+    const outra = await f.marcarImpresso(u("a"), { ...BALCAO, agora: lisboa(7, 11) });
+    expect(outra.ok && outra.valor.impressoEm).toEqual(AGORA);
+    expect(await f.versaoPedidos()).toBe(antes);
+  });
+
+  it("um pedido que não existe diz que não existe", async () => {
+    expect(await (await fonte([])).marcarImpresso(u("zz"), BALCAO)).toEqual({ ok: false, erro: "nao-existe" });
+  });
+});
+
+describe("o talão de cancelamento (0018)", () => {
+  const cancelado = (alteracoes: Partial<Pedido> = {}) =>
+    naLoja("a", { estado: "cancelado", canceladoEm: lisboa(6, 20), canceladoPor: "gerente", ...alteracoes });
+
+  it("num cancelado que teve talão, regista a primeira hora, e um reimprimir não a muda", async () => {
+    const f = await fonte([cancelado({ impressoEm: lisboa(6, 10) })]);
+    const primeiro = await f.marcarCancelamentoImpresso(u("a"), BALCAO);
+    expect(primeiro.ok && primeiro.valor.talaoCancelamentoEm).toEqual(AGORA);
+    const antes = await f.versaoPedidos();
+    const outro = await f.marcarCancelamentoImpresso(u("a"), { ...BALCAO, agora: lisboa(7, 11) });
+    expect(outro.ok && outro.valor.talaoCancelamentoEm).toEqual(AGORA);
+    expect(await f.versaoPedidos()).toBe(antes);
+  });
+
+  it("um cancelado que nunca teve talão, ou um pedido que não foi cancelado, diz que o estado mudou", async () => {
+    expect(await (await fonte([cancelado()])).marcarCancelamentoImpresso(u("a"), BALCAO)).toEqual({
+      ok: false,
+      erro: "estado-mudou",
+    });
+    expect(await (await fonte([naLoja("a", { impressoEm: lisboa(6, 10) })])).marcarCancelamentoImpresso(u("a"), BALCAO)).toEqual({
+      ok: false,
+      erro: "estado-mudou",
+    });
   });
 });
 

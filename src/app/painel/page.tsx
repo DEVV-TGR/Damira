@@ -131,6 +131,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             )}
           pausaAte={definicoes.pausaAte}
           modoTeste={simularPedidoDeTeste !== null}
+          impressoraIp={process.env.IMPRESSORA_IP?.trim() || null}
           gestao={
             atencao?.ok
               ? {

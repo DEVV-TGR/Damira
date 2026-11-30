@@ -86,6 +86,7 @@ const paraEntrada = (produto: Produto): EntradaProduto => {
   delete entrada.arquivado;
   delete entrada.foraDeVenda;
   delete entrada.esgotadoNoDia;
+  delete entrada.tempoProducaoDeExemplo;
   return entrada as EntradaProduto;
 };
 

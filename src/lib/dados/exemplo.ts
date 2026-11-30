@@ -103,6 +103,7 @@ export function fonteDeExemplo(
   const catalogo = (opcoes.catalogo ?? CATALOGO_JSON).map((produto) => ({
     ...produto,
     tempoProducao: produto.tempoProducao ?? TEMPOS_DE_EXEMPLO[produto.familia],
+    ...(produto.tempoProducao === null ? { tempoProducaoDeExemplo: true as const } : {}),
   }));
   const base = opcoes.configuracao ?? CONFIGURACAO_JSON;
   const configuracao = {
@@ -155,6 +156,7 @@ export function fonteDeExemplo(
       propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
       pagoEm,
       impressoEm: talaoFalhou ? null : new Date(pagoEm.getTime() + 5_000),
+      talaoCancelamentoEm: null,
       entregueEm: null,
       canceladoEm: null,
       canceladoPor: null,
@@ -198,7 +200,7 @@ export function fonteDeExemplo(
 export function comExemplo(fonte: FonteDeDados, ambiente: Ambiente = process.env): FonteDeDados {
   recusarEmProducao(ambiente);
   const preencher = (produto: Produto): Produto =>
-    produto.tempoProducao ? produto : { ...produto, tempoProducao: TEMPOS_DE_EXEMPLO[produto.familia] };
+    produto.tempoProducao ? produto : { ...produto, tempoProducao: TEMPOS_DE_EXEMPLO[produto.familia], tempoProducaoDeExemplo: true };
   const configuracao = async (): Promise<ConfiguracaoDaCasa> => {
     const gravada = await fonte.configuracaoDaCasa();
     return {
@@ -498,6 +500,7 @@ export function pedidosDoPainelDeExemplo(
       propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
       pagoEm: p.porConfirmar ? null : pagoEm,
       impressoEm: p.porConfirmar ? null : new Date(pagoEm.getTime() + 60_000),
+      talaoCancelamentoEm: null,
       entregueEm: estado === "entregue" ? new Date(levantamentoEm.getTime() + 5 * 60_000) : null,
       canceladoEm: estado === "cancelado" ? new Date(pagoEm.getTime() + 60 * 60_000) : null,
       canceladoPor: estado === "cancelado" ? "gerente" : null,
@@ -522,7 +525,7 @@ export function pedidosDoPainelDeExemplo(
   if (medida) {
     const criadoEm = new Date(agora.getTime() - 3 * 60 * 60_000);
     const escolha: EscolhaBolo = {
-      tamanhoId: null,
+      pessoas: 8,
       massaId: "red-velvet",
       coberturaId: "butter-cream",
       recheioId: "cream-cheese",
@@ -580,6 +583,7 @@ export function pedidosDoPainelDeExemplo(
       chegouTarde: false,
       pagoEm: null,
       impressoEm: null,
+      talaoCancelamentoEm: null,
       entregueEm: null,
       canceladoEm: null,
       canceladoPor: null,

@@ -461,10 +461,11 @@ As imagens da página inicial vêm da Damira. A remessa «Conteúdo Site», de
 26/11/2026, trouxe duas fotografias de capa, novas imagens de pão e de
 decoração de um bolo e o álbum da vitrine. **No Natal, a capa é só um boneco de
 gengibre** (`capa-natal.webp`, 27/11), sem a troca com a montra; a fachada e a
-montra ficam em `public/fotos/` para voltarem depois das festas. As seis fotografias de Natal abrem uma secção própria, logo
-depois da capa. A galeria da casa abre com seis fotografias (#80) e o botão
-«Ver mais» mostra as restantes. Cada fotografia abre individualmente, na
-proporção original e ajustada ao ecrã, num quadro que acompanha a imagem.
+montra ficam em `public/fotos/` para voltarem depois das festas. A assinatura «Site feito *com um toque doce* pela
+**DevPlus**» aparece no rodapé. A fotografia da capa é estática, sem ampliação ao clicar. As seis fotografias de Natal abrem uma secção
+própria, logo depois da capa. A galeria da casa abre com seis fotografias
+(#80) e o botão «Ver mais» mostra as restantes. Cada fotografia abre individualmente, na
+proporção original e ajustada ao ecrã, sem moldura nem contorno.
 As setas percorrem as fotos da secção aberta, sem reprodução automática.
 
 As fotografias são servidas em WebP. As da vitrine ficam em
@@ -500,8 +501,10 @@ Os PNG extraídos para a `Marca` são máscaras de alfa. Guardam a forma e usam
 a cor do texto em CSS.
 
 **O site público usa Caros** nos títulos e no corpo, via `next/font/local` em
-`src/app/[locale]/layout.tsx`. O painel usa Bricolage Grotesque e Instrument
-Sans, declaradas em `src/lib/fontes.ts`.
+`src/app/[locale]/layout.tsx`. A regra comum em `globals.css` desliga o kerning,
+usa a renderização normal e dá uma folga de `0.06em` entre palavras, incluindo
+no ecrã de espera. O painel usa Bricolage Grotesque e Instrument Sans,
+declaradas em `src/lib/fontes.ts`.
 
 ## Cores e contraste
 
