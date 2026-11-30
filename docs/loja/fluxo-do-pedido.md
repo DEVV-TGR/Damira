@@ -279,7 +279,7 @@ Está no diagrama da Andreia e foi pedida para 29/11. **29/11 (#186):** o esquem
 zona dos 6 km (`zona-entrega.ts`, `geocodificador.ts`) e a fronteira que cria a
 entrega `por-confirmar`, sem ocupar vaga (etapa 3), e o orçamento com a taxa e o
 aceite que conta o prazo da transferência (etapa 4, a fronteira) estão no código,
-**atrás de `ENTREGAS_ATIVAS = false`**. A transferência recebida, o cancelamento
+atrás de `ENTREGAS_ATIVAS`, **ligado a 30/11**. A transferência recebida, o cancelamento
 por falta de pagamento e o «entregue» de uma entrega também (etapa 4b), e os
 emails (parte 5): o T05, o T07 com o IBAN e o T08 com os textos do PDF, e os
 nossos para o resto (`src/lib/emails/textos-entrega.ts`). E o checkout (parte 6):
@@ -440,9 +440,10 @@ que o modelo exige. Os textos estão em `src/lib/emails/textos.ts`, e a lista em
 pequenas: o T13 diz «o pedido» onde o PDF diz «o seu pedido», e a assinatura
 leva 😊. O T05, o T07 e o T08 são os do PDF, escritos em
 `textos-entrega.ts` (T05, T07) e `textos.ts` (T08). Numa entrega, os modelos que
-falam de levantamento têm texto próprio, nosso e por aprovar: a entrada (cliente e
-loja), o aceite à loja, o lembrete, o reagendamento e o cancelamento de uma entrega
-já paga; os outros falham (`dados-do-modelo`) em vez de mandar o cliente à loja.
+falam de levantamento têm texto próprio, nosso e aprovado pela Andreia a 30/11: a
+entrada (cliente e loja), o aceite à loja, o lembrete, o reagendamento e o
+cancelamento de uma entrega já paga; os outros falham (`dados-do-modelo`) em vez de
+mandar o cliente à loja.
 Falta a aprovação final da Andreia (#119).
 
 **Os emails à loja não levam link para o pedido** (`textos.ts:230,423`). É o
@@ -554,7 +555,7 @@ transferência» é um `confirmado` sem `transferencia_recebida_em`, e não um e
 A validação da morada (a zona dos 6 km) está em `src/lib/zona-entrega.ts` e
 `src/lib/geocodificador.ts` (`pedidos.md` › Entrega ao domicílio). A fronteira já
 cria a entrega `por-confirmar`, paga por transferência e sem ocupar vaga (etapa 3,
-atrás de `ENTREGAS_ATIVAS = false`). A gerente já orçamenta (o `responderPedido`
+atrás de `ENTREGAS_ATIVAS`, ligado a 30/11). A gerente já orçamenta (o `responderPedido`
 leva `entrega: { custoCent, ate }`) e o aceite conta o prazo da transferência
 (etapa 4, a fronteira). A transferência recebida, o cancelamento por falta de
 pagamento (só passado o prazo) e o «entregue» de uma entrega também (etapa 4b).
@@ -566,10 +567,9 @@ balcão. A janela das 7h00 às 19h00 é conferida no servidor ao orçamentar e a
 reagendar. O T07 lê IBAN e beneficiário de `ENTREGA_IBAN` e
 `ENTREGA_BENEFICIARIO`.
 
-Antes de ativar, correr em local contra a base de desenvolvimento os cenários
-13 e 14 e confirmar os envios numa caixa de teste. A Andreia ainda tem de
-confirmar se há um mínimo para entregar e aprovar os textos de entrega
-preparados pela equipa.
+**Ligadas a 30/11**, depois dos cenários 13 e 14 em local contra a base de
+desenvolvimento. A Andreia respondeu que não há mínimo para entregar e aprovou
+os textos de entrega preparados pela equipa.
 
 ### 9. Alterar produtos de um confirmado (T17) — decide o Gonçalo (Em aberto 6)
 

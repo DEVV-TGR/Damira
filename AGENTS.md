@@ -207,10 +207,12 @@ A entrega não ocupa vagas de levantamento. O aceite inicia o prazo da
 transferência. O balcão e a gerente marcam a transferência quando a veem no
 banco e podem cancelar por falta de pagamento quando o prazo acaba.
 
-`ENTREGAS_ATIVAS` fica a `false` em `src/lib/zona-entrega.ts`. A ativação vai
-num PR próprio depois dos cenários 13 e 14 de `docs/loja/fluxo-do-pedido.md`.
-O IBAN e o beneficiário são configuração de ambiente. Os dados bancários vão
-no email T07, depois do aceite.
+⚠️ **Ligadas desde 30/11** (`ENTREGAS_ATIVAS = true`, em
+`src/lib/zona-entrega.ts`), depois dos cenários 13 e 14 de
+`docs/loja/fluxo-do-pedido.md`. Não há valor mínimo para entregar, e a Andreia
+aprovou os textos. O IBAN e o beneficiário são configuração de ambiente
+(`ENTREGA_IBAN`, `ENTREGA_BENEFICIARIO`): sem eles o T07 falha. Os dados
+bancários vão no email T07, depois do aceite, e nunca na página.
 
 ### Os emails dos pedidos — o emissor (#119)
 

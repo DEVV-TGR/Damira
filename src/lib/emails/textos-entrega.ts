@@ -7,9 +7,9 @@
  * - O T05 (`resposta-cliente`) e o T07 (`aceite-cliente`) são os do PDF da Andreia (24/11,
  *   «Diagrama e template Damira»); o T08 (`transferencia-recebida-cliente`) vive em `textos.ts`,
  *   porque só existe para as entregas.
- * - ⚠️ Os outros são nossos e falta a Andreia aprová-los: o aviso de entrada (escrito pelo
- *   Gonçalo no #185) e o do aceite à loja, a entrada do cliente, o lembrete, o reagendamento e o
- *   cancelamento de uma entrega já paga.
+ * - Os outros escrevemo-los nós, e a Andreia aprovou-os a 30/11: o aviso de entrada (escrito
+ *   pelo Gonçalo no #185) e o do aceite à loja, a entrada do cliente, o lembrete, o
+ *   reagendamento e o cancelamento de uma entrega já paga.
  * - Os modelos que aqui não estão e cujo texto geral fala do levantamento (`{levantamento}`)
  *   **falham numa entrega** (`modelos.ts`), em vez de mandarem o cliente buscar à loja o que a
  *   casa lhe leva a casa. Hoje são os que uma entrega nunca recebe: confirmar sem proposta, que

@@ -39,13 +39,14 @@ export const RAIO_ENTREGA_M = 6000;
  * **O interruptor das entregas ao domicílio** (#186). Desligado, a compra recusa
  * qualquer pedido de entrega (`entrega-indisponivel`) e o levantamento continua.
  *
- * ⚠️ A fronteira, os emails e o checkout já estão (etapas 3 a 6). Falta a página do
- * orçamento e o painel — o ecrã da resposta com a taxa, e os botões da transferência:
- * ligar isto antes dava um orçamento que a gerente não consegue escrever. Liga-se num
- * PR de uma linha, depois dos cenários 13 e 14 do `fluxo-do-pedido.md`. Com ele
- * ligado, o checkout só oferece a entrega com a base de dados (`pedido/page.tsx`).
+ * Ligado a 30/11, com o fluxo inteiro no `main` (#193) e a Andreia a dizer que não há
+ * valor mínimo e que os textos estão aprovados. Mesmo ligado, o checkout só oferece a
+ * entrega com a base de dados (`pedido/page.tsx`). ⚠️ **Precisa do `ENTREGA_IBAN` e do
+ * `ENTREGA_BENEFICIARIO` na Vercel**: sem eles o T07, o email com os dados da
+ * transferência, falha, e o cliente aceita um orçamento que não sabe como pagar.
+ * Desligar é pôr `false` e fazer deploy; as entregas já feitas seguem até ao fim.
  */
-export const ENTREGAS_ATIVAS = false;
+export const ENTREGAS_ATIVAS = true;
 
 export type Ponto = { lat: number; lon: number };
 
