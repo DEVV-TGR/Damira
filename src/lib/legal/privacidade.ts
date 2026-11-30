@@ -206,10 +206,14 @@ export const POLITICA: Seccao[] = [
               "Sentry (Functional Software, Inc.) — monitorização de erros do site.",
               "Google — caixa de correio da loja; e a entrada na conta, se o cliente a escolher.",
               "Meta Platforms — a entrada na conta com o Facebook, se o cliente a escolher.",
+              /* O geocodificador (`src/lib/geocodificador.ts`) manda a morada ao Nominatim
+                 em cada entrega que se pede. Não há acordo de tratamento com a fundação:
+                 é um serviço público, por isso entra na exceção da frase de baixo. */
+              "OpenStreetMap Foundation (Reino Unido), serviço Nominatim — confirma se a morada de uma entrega ao domicílio fica dentro da zona de entregas. Recebe só a rua, o número da porta, o código postal e a localidade, sem nome nem contactos.",
               "DevPlus — desenvolvimento e manutenção do site, por conta da Damira.",
             ],
           },
-          "Todos atuam como subcontratantes da Damira, só para estas finalidades, com exceção do Google e da Meta na entrada na conta, que tratam os dados da conta que o cliente lá tem segundo as suas próprias políticas.",
+          "Todos atuam como subcontratantes da Damira, só para estas finalidades, com exceção do Google e da Meta na entrada na conta, que tratam os dados da conta que o cliente lá tem segundo as suas próprias políticas, e da OpenStreetMap Foundation, que recebe a morada segundo a política do serviço Nominatim.",
         ],
       },
     ],

@@ -48,6 +48,14 @@ o Instagram; a conta está suspensa desde 29/11. É condicional («se iniciar a
 sessão»), por isso não afirma nada falso hoje, mas fica para confirmar com a
 advogada se sai ou fica.
 
+**Acrescentado por nós a 30/11, depois da aprovação** (decidido pelo Tomás): a
+OpenStreetMap Foundation (serviço Nominatim) na lista «Os prestadores que
+usamos», da secção 7, que é texto nosso. As entregas ao domicílio ligaram-se
+a 30/11, e o geocodificador manda a morada (sem nome nem contactos) ao
+Nominatim para medir os 6 km. Não é subcontratante, e por isso entra na
+exceção da frase a seguir à lista. O Sentry fica na lista: entra no fim da
+semana de 30/11, e sai do texto se isso passar para mais tarde.
+
 A aprovação jurídica é da **política de privacidade**. As condições de
 encomenda não vieram nestes comentários. E a aprovação não resolve os
 pendentes técnicos da secção seguinte: a política continua a prometer coisas
