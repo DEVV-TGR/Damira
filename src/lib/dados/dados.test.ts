@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import ementaJson from "@/data/ementa.json";
 import encomendasJson from "@/data/encomendas.json";
 import { fonteDeExemplo, fonteDoAmbiente } from "./exemplo";
-import { fonteDaLoja, NA_BASE_DE_DADOS } from "./fontes-de-teste";
+import { fonteDaLoja, NA_BASE_DE_DADOS, BOLO_DE_TESTE } from "./fontes-de-teste";
 import { CATALOGO_JSON, CONFIGURACAO_JSON, criarFonteJson } from "./json";
 import { FORMATO_REFERENCIA, type EntradaPedido, type FonteDeDados } from "./tipos";
 
@@ -14,6 +14,8 @@ import { FORMATO_REFERENCIA, type EntradaPedido, type FonteDeDados } from "./tip
    quarta às 7h30, à abertura da loja. */
 const AGORA = new TZDate(2026, 9, 5, 10, 0, "Europe/Lisbon");
 const QUARTA_7H30 = new TZDate(2026, 9, 7, 7, 30, "Europe/Lisbon").toISOString();
+/* O bolo por medida leva cinco dias de cozinha: a quarta seguinte chega. */
+const QUARTA_SEGUINTE_7H30 = new TZDate(2026, 9, 14, 7, 30, "Europe/Lisbon").toISOString();
 const TERCA_7H30 = new TZDate(2026, 9, 6, 7, 30, "Europe/Lisbon").toISOString();
 const CONTEXTO = { agora: AGORA, ip: "203.0.113.1", contaId: null };
 
@@ -111,17 +113,17 @@ describe.skipIf(NA_BASE_DE_DADOS)("o catálogo, tal como sai dos JSON", () => {
     });
     const medida = CATALOGO_JSON.find((p) => p.id === "bolo-por-medida")!;
     expect(medida.variantes).toEqual([
-      { id: "unica", rotulo: null, pessoas: null, precoCent: null, composicao: [] },
+      { id: "unica", rotulo: null, pessoas: null, precoCent: null, composicao: [], leva: [], ativa: true },
     ]);
-    expect(medida.nome.pt).toBe("Bolo por medida");
+    expect(medida.nome.pt).toBe("Bolo personalizado");
   });
 
   it("o que a casa não deu fica por preencher, e não se inventa", () => {
     for (const produto of CATALOGO_JSON) {
       expect(produto.tempoProducao).toBeNull();
-      // `null` e não `[]`: o JSON diz «por preencher», não «sem alergénios».
-      expect(produto.alergenios).toBeNull();
       expect(produto.sinalPercent).toBeNull();
+      // Os de partida (pedido de 28/11), não uma lista verificada.
+      expect(produto.alergenios).toEqual(["Glúten", "Ovos"]);
     }
   });
 
@@ -199,7 +201,11 @@ describe("cotar o cesto: o preço calcula-se no servidor", () => {
       valida: true,
       semPreco: 0,
       // 18 × 300 + 1,5 × 1700 + 2 × 1075
-      totalCent: 5400 + 2550 + 2150,
+      subtotalCent: 5400 + 2550 + 2150,
+      // O desconto da loja (10 %, `src/lib/desconto.ts`), aplicado no servidor.
+      descontoPercentagem: 10,
+      descontoCent: 1010,
+      totalCent: 10100 - 1010,
     });
   });
 
@@ -225,10 +231,13 @@ describe("cotar o cesto: o preço calcula-se no servidor", () => {
 
   it("sob orçamento conta-se à parte, e nunca como zero no total", async () => {
     const resultado = await fonte.cotarCesto([
-      { produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1 },
+      { produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE },
       { produtoId: "box-aniversario", varianteId: "unica", quantidade: 1 },
     ]);
-    expect(resultado.ok && resultado.cotacao).toMatchObject({ totalCent: 3500, semPreco: 1, valida: true });
+    /* O desconto aplica-se só à parte com preço; o resto leva-o quando a casa o fixar. */
+    expect(resultado.ok && resultado.cotacao).toMatchObject({
+      subtotalCent: 3500, descontoCent: 350, totalCent: 3150, semPreco: 1, valida: true,
+    });
   });
 });
 
@@ -240,15 +249,20 @@ describe.skipIf(NA_BASE_DE_DADOS)("criar o pedido", () => {
     expect(resultado).toEqual({ ok: false, erro: "indisponivel" });
   });
 
-  it("com os valores de exemplo, cria o pedido pendente com o total do servidor", async () => {
+  it("com os valores de exemplo, cria o pedido confirmado, a pagar na loja, com o total do servidor", async () => {
     const resultado = await fonteDeExemplo().criarPedido(entrada(), CONTEXTO);
     expect(resultado.ok).toBe(true);
     if (!resultado.ok) return;
     expect(resultado.pedido).toMatchObject({
-      estado: "pendente",
-      totalCent: 33500,
-      modoPagamento: "total",
+      estado: "confirmado",
+      // 335,00 € com os 10 % da loja: o total gravado é o que se paga.
+      totalCent: 30150,
+      descontoPercentagem: 10,
+      descontoCent: 3350,
+      modoPagamento: "na-loja",
       pagoOnlineCent: 0,
+      confirmadoEm: AGORA,
+      expiraEm: null,
     });
     expect(resultado.pedido.referencia).toMatch(FORMATO_REFERENCIA);
     expect(resultado.pedido.referencia.startsWith("DAM-0510-")).toBe(true);
@@ -300,12 +314,58 @@ describe.skipIf(NA_BASE_DE_DADOS)("criar o pedido", () => {
     expect(resultado).toEqual({ ok: false, erro: "recusado" });
   });
 
-  it("recusa um cesto com um artigo sob orçamento", async () => {
+  it("um artigo sem preço: o pedido nasce por confirmar, com 48 h para a casa responder", async () => {
+    /* O bolo por medida não tem preço: a gerente fixa-o ao responder. O total é
+       só a parte conhecida, e a linha sem preço guarda `null`, nunca zero
+       (`pedidos.md` › Confirmar e › Dinheiro). */
     const resultado = await fonteDeExemplo().criarPedido(
-      entrada({ linhas: [{ produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1 }] }),
+      entrada({
+        levantamentoEm: QUARTA_SEGUINTE_7H30,
+        linhas: [
+          { produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE },
+          { produtoId: "box-aniversario", varianteId: "unica", quantidade: 1 },
+        ],
+      }),
       CONTEXTO,
     );
-    expect(resultado.ok === false && resultado.erro).toBe("sob-orcamento");
+    if (!resultado.ok) throw new Error(`devia ter criado o pedido: ${resultado.erro}`);
+    expect(resultado.pedido).toMatchObject({
+      estado: "por-confirmar",
+      modoPagamento: "na-loja",
+      totalCent: 3150,
+      descontoPercentagem: 10,
+      descontoCent: 350,
+      confirmadoEm: null,
+      expiraEm: new Date(AGORA.getTime() + 48 * 3_600_000),
+    });
+    expect(resultado.pedido.linhas[0]).toMatchObject({ produtoId: "bolo-por-medida", precoUnitarioCent: null, totalCent: null });
+    expect(resultado.pedido.linhas[1]).toMatchObject({ precoUnitarioCent: 3500, totalCent: 3500 });
+  });
+
+  it("o mínimo da loja só se confere quando se sabem todos os preços", async () => {
+    /* Com uma linha por orçar, a parte conhecida não diz quanto vai custar: quem
+       decide é a gerente, ao responder. Sem linhas por orçar, confere-se. */
+    const fonte = fonteDeExemplo({
+      definicoes: { aceitarCancelamentosSite: false, devolverSinalAoCancelar: false, valorMinimoCent: 5000, pausaAte: null },
+    });
+    const box = { produtoId: "box-aniversario", varianteId: "unica", quantidade: 1 };
+    const comBolo = await fonte.criarPedido(
+      entrada({ levantamentoEm: QUARTA_SEGUINTE_7H30, linhas: [{ produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE }, box] }),
+      CONTEXTO,
+    );
+    expect(comBolo.ok && comBolo.pedido.estado).toBe("por-confirmar");
+    expect(
+      await fonte.criarPedido(entrada({ linhas: [box], chaveIdempotencia: "4f1b2c3d-1111-4222-8333-888888888888" }), CONTEXTO),
+    ).toEqual({ ok: false, erro: "abaixo-do-minimo-da-loja" });
+  });
+
+  it("o mínimo da loja confere-se antes do desconto: 10 % não põem ninguém abaixo dele", async () => {
+    /* O kit são 335,00 €; com 10 % paga-se 301,50 €. Com o mínimo a 320,00 €, passa: conta o subtotal. */
+    const fonte = fonteDeExemplo({
+      definicoes: { aceitarCancelamentosSite: false, devolverSinalAoCancelar: false, valorMinimoCent: 32000, pausaAte: null },
+    });
+    const resultado = await fonte.criarPedido(entrada(), CONTEXTO);
+    expect(resultado.ok && resultado.pedido).toMatchObject({ totalCent: 30150, descontoCent: 3350 });
   });
 
   it("recusa a loja em pausa", async () => {
@@ -446,5 +506,16 @@ describe.skipIf(NA_BASE_DE_DADOS)("os pedidos de exemplo do modo de teste", () =
       porDia.set(dia, (porDia.get(dia) ?? 0) + o.pedidos);
     }
     expect(Math.max(...porDia.values()) - Math.min(...porDia.values())).toBeGreaterThan(20);
+  });
+});
+
+describe.skipIf(NA_BASE_DE_DADOS)("criar pedido com dias sem encomenda nos JSON", () => {
+  it("recusa o produto bloqueado e aceita um cesto sem ele, incluindo um kit que o leva", async () => {
+    const catalogo = CATALOGO_JSON.map(p => p.id === "bolo-de-cenoura"
+      ? { ...p, diasSemEncomenda: [{ de: "2026-10-07", ate: "2026-10-07" }] }
+      : p.id === "festa-premium" ? { ...p, variantes: p.variantes.map(v => ({ ...v, leva: [{ produtoId: "bolo-de-cenoura", quantidade: 12 }] })) } : p);
+    const f = fonteDeExemplo({ catalogo });
+    expect(await f.criarPedido(entrada({ linhas: [{ produtoId: "bolo-de-cenoura", varianteId: "unica", quantidade: 12 }] }), CONTEXTO)).toMatchObject({ ok: false, erro: "indisponivel" });
+    expect((await f.criarPedido(entrada(), CONTEXTO)).ok).toBe(true);
   });
 });

@@ -47,6 +47,7 @@ dela** — e o `pedidos.md`, que é o contrato de que todos dependem.
 |---|---|
 | **Quem faz o quê, e com quem estás a trabalhar** | `divisao.md` |
 | O pedido: estados, referência, dinheiro, cancelamento | `pedidos.md` |
+| **O fluxo do pedido de ponta a ponta, com os emails, e o que falta** | `fluxo-do-pedido.md` |
 | Calendário, tempos de produção, até quando se cancela | `horarios.md` |
 | Stripe: checkout, webhook, reembolsos | `pagamentos.md` |
 | Painel: entrada, papéis, sessões | `painel.md` |
@@ -55,6 +56,7 @@ dela** — e o `pedidos.md`, que é o contrato de que todos dependem.
 | Talão e impressora | `impressao.md` |
 | Bolos personalizados | `bolos-personalizados.md` |
 | Concorrência, limites, erros, cache, logs, backups | `robustez.md` |
+| **Restaurar a base de dados, passo a passo** | `restauro.md` |
 | Base de dados: tabelas, contadores, migração | `base-de-dados.md` |
 | **Ligar a Neon: o que falta fazer e confirmar com a conta** | `ligar-a-neon.md` |
 
@@ -80,6 +82,9 @@ esquecerem:
 8. **Esconder um botão não é proteger.** Cada acção de gestão verifica o papel
    no servidor. (`painel.md`)
 9. **Um pedido pago nunca se perde e nunca se apaga.** (`pedidos.md`)
+
+Os dias sem encomenda são do **produto**, não da casa: não são dias fechados,
+os kits não os herdam, e os pedidos existentes não mudam (`horarios.md`).
 
 ### O modo de teste — e é um bloqueador de lançamento
 
@@ -127,18 +132,139 @@ calendário volta a «indisponível», nunca a um prazo inventado, e o painel di
 que a entrada ainda não está ligada. Lê-se no build: mudar o interruptor obriga
 a um novo deploy.
 
-### A página de compra — e, até ao Stripe, acaba num email
+### A página de compra — pedidos guardados e pagamento na loja
 
 O cesto leva a **`/encomendas/pedido`** (#37): o resumo com o total do servidor,
 o calendário de levantamento (sempre embutido, com dia e hora — sem os dados da
-cozinha, as horas são as da loja e a escolhida é **pretendida**, a confirmar) e
-os dados da pessoa. O botão do carrinho não aparece nesta página. O formulário que vivia no
-fundo das encomendas saiu. ⚠️ **Até ao pagamento online (#38) o pedido acaba num
-email à casa**, por secções e com todos os dados (os opcionais vazios
-escrevem-se «—»); com o Stripe, o botão do fim passa a «Pagar» e o resto da
-página fica. ⚠️ Os campos são controlados e o envio é feito à mão, sem o
+cozinha, as horas são as da loja e a escolhida é **pretendida**, a confirmar; ⚠️
+**com `DATABASE_URL` não**: a fonte recusa uma hora sem tempos, e o checkout diz
+que não se marca online e dá o telefone) e
+os dados da pessoa. O botão do carrinho não aparece nesta página. «Alterar o pedido» abre o cartão
+do cesto por cima da compra para editar as quantidades e voltar ao formulário. O formulário que vivia no
+fundo das encomendas saiu.
+
+**Com `DATABASE_URL`, a ação cria o pedido na fonte** (`registar.ts` →
+`criarPedido`): `confirmado` ou `por-confirmar`, a pagar na loja, como manda
+`pedidos.md`. A referência, a data e o total da resposta são os gravados, também
+numa repetição — e uma repetição devolve o pedido **como está agora** (se a loja
+já o cancelou, o ecrã diz que já estava registado, não «confirmada»). Os dois
+emails de criação ficam na fila na mesma transação, e a ação pede o envio
+**depois** dela (`enviarDepois()`, ver a secção seguinte). Não se oferece
+`mailto` de um pedido já registado.
+
+**Sem base de dados, o pedido acaba num email à casa**, por secções e com todos
+os dados (os opcionais vazios escrevem-se «—»). Desde 25/11 esse email é o
+**modelo `criado-loja`** (moldura, logótipo, assunto que começa pelo estado —
+`src/lib/emails/compra.ts`) com a marca **`soPorEmail`**: sem ela, o modelo
+diria «responde-se no painel» e «o talão sai no balcão», que só são verdade com
+o pedido guardado. Sem hora de levantamento, ou se o modelo falhar, vai o texto
+simples de antes. O Stripe continua adiado; com ele, o botão do fim passa a «Pagar» e o
+resto da página fica.
+
+**Uma tentativa sem resposta guarda-se temporariamente no `sessionStorage` do
+separador**, com a chave, os dados enviados e o cesto daquele envio. Recarregar
+ou entrar na conta não cria outra tentativa: aparece «Verificar envio anterior».
+Uma resposta definitiva remove esses dados; se o armazenamento estiver bloqueado,
+só sobrevivem em memória. Recuperar um envio antigo não apaga um cesto entretanto
+alterado. A chave é gerada no primeiro envio e reutilizada nas tentativas seguintes.
+
+⚠️ Os campos são controlados e o envio é feito à mão, sem o
 reinício automático do `<form action>` do React 19: um erro do servidor nunca
 apaga o que a pessoa escreveu (`robustez.md` › Erros).
+
+### O desconto da loja — 10 % em toda a loja (decidido a 27/11)
+
+**Toda a loja está com 10 % de desconto, para toda a gente**, até a casa dizer
+que acabou. Não há códigos nem «primeiras N encomendas»: a Andreia faz
+encomendas de teste, e isso não pode gastar descontos. Os produtos mostram o
+preço normal; o desconto aparece na faixa fixa por baixo do cabeçalho
+(`FaixaDesconto`), no cesto, na confirmação da encomenda, nos emails ao cliente e
+à casa, no painel e no talão: subtotal, desconto e total.
+
+Três coisas que se desfazem sem querer:
+
+- ⚠️ **Calcula-o o servidor** (regra 1). A percentagem vive num sítio só,
+  `DESCONTO_PERCENTAGEM` em `src/lib/desconto.ts`; a cotação devolve o subtotal,
+  o desconto e o total, e o `criarPedido` grava-os. O cesto, que ainda não tem a
+  cotação, mostra uma estimativa com a mesma conta. **Desligar é pôr `0` lá e
+  fazer deploy**: a faixa e as linhas desaparecem, e os pedidos já feitos
+  guardam o desconto que tiveram.
+- ⚠️ **O `total_cent` do pedido é o que se paga, já com o desconto**; o subtotal
+  é `total_cent + desconto_cent` (migração `0013`). O balcão, o talão e o
+  dinheiro em falta leem o total e ficam certos sem saberem do desconto.
+- ⚠️ **A percentagem fica gravada no pedido** (`desconto_percentagem`): a
+  resposta da gerente que fixa um preço sob orçamento recalcula o desconto com a
+  percentagem com que o pedido nasceu, mesmo depois de o desconto da loja
+  desligar. O `CHECK pedidos_desconto` recusa um total mudado sem o desconto
+  refeito. O mínimo da loja confere-se sobre o subtotal, antes do desconto.
+
+### Entregas ao domicílio (#186)
+
+A gerente indica a taxa e, se combinar um intervalo, o fim em «Responder».
+A taxa soma-se aos produtos depois do desconto. A fronteira confere proposta
+e reagendamento na janela de entrega do mesmo dia, das 7h00 às 19h00 de Lisboa.
+A entrega não ocupa vagas de levantamento. O aceite inicia o prazo da
+transferência. O balcão e a gerente marcam a transferência quando a veem no
+banco e podem cancelar por falta de pagamento quando o prazo acaba.
+
+⚠️ **Ligadas desde 30/11** (`ENTREGAS_ATIVAS = true`, em
+`src/lib/zona-entrega.ts`), depois dos cenários 13 e 14 de
+`docs/loja/fluxo-do-pedido.md`. Não há valor mínimo para entregar, e a Andreia
+aprovou os textos. O IBAN e o beneficiário são configuração de ambiente
+(`ENTREGA_IBAN`, `ENTREGA_BENEFICIARIO`): sem eles o T07 falha. Os dados
+bancários vão no email T07, depois do aceite, e nunca na página.
+
+### Os emails dos pedidos — o emissor (#119)
+
+O emissor de `emails_por_enviar` está em `src/lib/emails/enviar.ts`, com reserva
+condicional e idempotência no Resend. **Desde 26/11 está ligado às ações**: a
+compra (`registar.ts`), o aceite e a recusa da proposta e as decisões do painel
+(responder, reagendar, cancelar), e o «Confirmar» do balcão, chamam `enviarDepois()` **depois** de a escrita
+ficar gravada, nunca antes, e só se ela correu bem. A fronteira continua a pôr os
+emails na fila na mesma instrução que muda o pedido; a ação só pede o envio.
+
+Três coisas que se desfazem sem querer:
+
+- ⚠️ **Com `LOJA_EM_TESTE=1`, nada sai sem `EMAILS_SO_PARA`, nem em produção**
+  (`executar.ts`): o site no ar grava pedidos de ensaio, e nenhum aviso desses
+  pode chegar a um cliente nem à casa. Fora de produção, `EMAILS_SO_PARA` é
+  sempre obrigatória. Sem ela, o emissor nem consulta a base.
+- ⚠️ **O corte da fila** (`CORTE_DA_FILA`, em `emissor.ts`): o que entrou na fila
+  antes de o emissor ser ligado sai como `saltado: anterior-ao-emissor`, sem
+  tentativa. Não se adianta a data.
+- **A expiração às 48 h e às 24 h** grava o email na limpeza; sai no próximo
+  envio pedido (uma compra cria sempre um, porque a limpeza corre dentro do
+  `criarPedido`) ou na volta horária. ⚠️ **Desde 28/11 a volta horária também
+  expira e grava os lembretes à loja, às 24 h e às 40 h de espera**
+  (`prepararTarefaHoraria`, em `bd-pedidos.ts`), antes de enviar. Enquanto a
+  tarefa não estiver ativada, nada disto corre sem visitas.
+- ⚠️ **A proposta (`resposta-cliente`) escreve-se com o pedido como está
+  agora**, com o link assinado da versão em vigor. Por isso só sai a proposta
+  em vigor: a que outra mais nova substituiu sai como
+  `saltado: proposta-substituida`, e a de um pedido que já não espera o aceite
+  como `saltado: proposta-fechada`. Sem `PROPOSTA_SEGREDO` falha
+  (`dados-do-modelo`) em vez de sair sem botão. A hora pedida
+  (`levantamentoAnteriorEm`) **só vai na proposta**: não é a hora de antes de
+  um reagendamento, que é o `reagendadoDe` (migração `0015`). Os dois emails
+  do reagendamento seguem a mesma regra: `saltado: reagendamento-substituido`
+  quando outro mais novo o ultrapassou, `saltado: reagendamento-fechado` quando
+  o pedido já não está por levantar.
+- ⚠️ **Recusar não é uma operação à parte**: é o `cancelarPedido` com a
+  iniciativa `gerente` num pedido na loja que nunca confirmou (`eRecusa`, em
+  `src/lib/painel.ts`), e sai o `recusado-cliente` em vez do
+  `cancelado-cliente`. A escolha faz-se em SQL, com o pedido como a instrução o
+  encontra.
+
+⚠️ **A recuperação horária (#149) existe e está desligada por defeito**, em
+`/api/tarefas/emails`: só corre em Production com `EMAILS_RECUPERACAO_ATIVA=1`,
+e o `crons` ainda não está no `vercel.json`. Até ser ativada, uma falha
+recuperável só se repete quando outra ação chama o emissor. A ativação é um PR
+à parte e exige rever a exceção de 24 verificações/dia à regra 6, configurar o
+`CRON_SECRET` e o alerta de erro/ausência (`docs/loja/recuperacao-emails.md`).
+**É um bloqueador do lançamento.** Não criar outros despertadores ou cadências a
+partir desta exceção.
+
+Não se promete entrega de um email só porque entrou na fila.
 
 ### A documentação muda no mesmo PR que o código
 
@@ -151,8 +277,10 @@ que as torna falsas:
 
 - **«O modelo de dados — quatro ficheiros»** — no PR que passa o catálogo para a
   base de dados.
-- **«A conta de cliente», regras 2 e 3** — no PR que liga as chaves e no que
-  passa o histórico para o servidor.
+- **«A conta de cliente», regras 2 e 3** — no PR que volta a ligar a conta
+  (`CONTA_SUSPENSA = false`) e no que passa o histórico para o servidor.
+- ~~«Os artigos da carta não têm página»~~ — reescrita no PR da #88 que lhes
+  deu página (decidido a 26/11).
 - ~~O `vegan: true` só na carta vegan e os mínimos por categoria em
   `encomendavel.ts`~~ — reescritas no PR da edição de produtos (#40, no #66).
 
@@ -169,6 +297,13 @@ que as torna falsas:
   contra a de produção — com uma exceção: o site no ar em modo de teste, até ao
   lançamento, compra com cartões de teste contra ela (`pagamentos.md` ›
   Ambientes). Os pedidos que isso deixa lá saem das contas no lançamento.
+- ⚠️ **Desde 27/11/2026 o catálogo do `production` é trabalho da casa**: a
+  gerente preenche-o no painel, e não há outra cópia. Uma migração só preenche
+  o que ela própria cria, a partir do que já está na base, e nunca altera um
+  valor que a gerente edita. Antes de cada migração no `production` cria-se um
+  ramo de segurança na Neon. O `production` nunca se repõe a partir do
+  `desenvolvimento` nem dos JSON. As quatro regras inteiras estão em
+  `base-de-dados.md` › O catálogo do `production` é da casa.
 
 ### Revisão
 
@@ -178,6 +313,12 @@ o resto: merge pelo próprio, depois de `lint`, `build` e `test`.
 
 Antes de abrir qualquer PR, revê o diff com o Claude. Não substitui a revisão do
 outro onde ela é obrigatória; apanha o básico onde não é.
+
+⚠️ **Suspensa até à abertura da loja** (decidido pelo Tomás a 27/11): o
+«Require review from Code Owners» do `main` foi desligado para os merges não
+esperarem pela aprovação do outro. O PR continua obrigatório, e quem faz o
+merge deixa no PR o que mudou, para o outro rever depois. **Volta a ligar-se
+depois da abertura**, e esta nota sai no mesmo PR.
 
 ### O repositório é público
 
@@ -226,19 +367,44 @@ papel:
 | `ementa.json` | 95 artigos com preço, em 4 cartas | pede-se ao balcão e leva-se |
 | `encomendas.json` | kits de festa, kits de bolo, boxes | tem data, antecedência e orçamento |
 | `bolos.json` | catálogo de massas, recheios, coberturas | **não tem preços nenhuns** |
+
+⚠️ O configurador do bolo personalizado **não lê o `bolos.json`**: lê as
+opções pela fronteira (`opcoesDoBolo`) — com base de dados, as que a gerente
+gravou na tabela `opcoes_bolo` (#152); antes de ela gravar, e sem base de
+dados, o `bolos-personalizados.json` (o PDF da casa de novembro de 2026, #51).
+O `bolos.json` ficou para os textos da página inicial.
 | `casa.json` | morada, telefone, horário, entregas | é um objeto, não uma lista |
 
 Há ainda `marca.json` (nome e redes, fonte única do cabeçalho e do rodapé) e
 `redes.json` (os *reels*): auxiliares, não fazem parte desta divisão.
 
-⚠️ **Não juntar a encomenda à ementa.** Um kit para setenta pessoas ao lado de um
-croissant é o que leva alguém a aparecer ao sábado à espera de o levar debaixo do
-braço. A separação está no site como duas páginas e aqui como dois ficheiros.
+**A encomenda e a carta vivem juntas.** Havia aqui uma regra para não
+juntar a encomenda à ementa; saiu com a `/ementa` (#123, decisão de 12/11). A
+carta — o que se pede ao balcão, um croissant, um pão com manteiga — **continua
+a chamar-se «Carta»** (decidido a 25/11: a troca para «Dia a dia» de 15/11 foi
+desfeita), e o que dela se encomenda vive na `/encomendas`, na secção
+**«Da carta»**: 70 dos 95 artigos.
 
-**Isto continua a valer, com uma nuance que passou a existir em setembro de
-2026.** A `/encomendas` tem hoje uma secção — *Da carta, por encomenda* — com 70
-dos 95 artigos da ementa. O que evita o mal-entendido não é escondê-los: é a
-**quantidade mínima**, escrita no cabeçalho de cada categoria. Um artigo que só se
+**As secções da `/encomendas` são as famílias da gerente** (pedido de 26/11):
+Kit Festas, Bolo e mesa decorada, Boxes, Da carta (e o Natal, que a gerente cria) — criadas, renomeadas
+e ordenadas por ela em **Produtos › Famílias, categorias e secções**, em três
+níveis: **Família › Categoria › Secção** (`painel-gerente.md`, tabelas
+`familias` e `seccoes`, migração `0012`). **Cada produto vive numa categoria só,
+e numa secção dela ou em nenhuma** (`categoriaId` e `seccaoId`, os dois campos
+de sítio do editor). As âncoras de partida ficaram as de antes (`#festas`,
+`#da-ementa`…). ⚠️ **Não confundir com a `familia` do produto**, que decide o
+cartão e a página e no editor é o «Tipo de cartão».
+
+**Na `/encomendas`, todos os produtos têm o mesmo cartão e a mesma grelha**
+(`GRELHA_CARTOES`, em `vista.ts`) — kits, bolos, boxes e carta —, **todos por
+ordem alfabética** (`porOrdemAlfabetica`), e há uma pesquisa por cima deles
+(`PesquisaProdutos`). Decidido a 25/11. A lista de produtos do painel segue a
+mesma ordem; as famílias e as categorias seguem a ordem da gerente (26/11). Os dois ficheiros continuam separados
+(`ementa.json` e `encomendas.json`) até o catálogo passar a categorias (#124).
+
+O que evita alguém aparecer ao sábado à espera de levar um kit debaixo do braço
+não é separá-los: é a **quantidade mínima**, escrita no cabeçalho de cada
+categoria. Um artigo que só se
 pede à dúzia, ou ao quilo, nunca se confunde com um que se tira da vitrine — e
 quem quer um pastel continua a entrar na loja e a pedi-lo.
 
@@ -252,9 +418,12 @@ fora (`aVendaOnline: false`): não se encomenda um galão para sexta-feira.
 ### A ementa tem `carta` além de `categoria`
 
 Porque as categorias **repetem-se entre cartas**: há `doces` na carta da casa e
-`doces` na vegan, `salgados` nas duas. A âncora de uma secção é por isso
-`{carta}-{categoria}` e não só a categoria — duas âncoras iguais deixavam uma
-delas inalcançável, sem aviso nenhum.
+`doces` na vegan, `salgados` nas duas. Na `/ementa`, que saiu a 12/11, a âncora
+de uma secção era por isso `{carta}-{categoria}` e não só a categoria — duas
+âncoras iguais deixavam uma delas inalcançável, sem aviso nenhum. Desde 26/11
+a `/encomendas` já não lê a carta para desenhar: as categorias são as da
+gerente («Doces vegan»), e o título colado leva a **família** à frente («Da
+carta · Doces vegan»), pela mesma razão.
 
 ### `unidade` decide se o preço está certo ou errado
 
@@ -265,16 +434,21 @@ com o cliente à frente. O `superRefine` obriga `bolos-inteiros` a ser `kg`.
 ### O que a casa não afirma, o site não afirma
 
 ⚠️ **Não há *best sellers*.** O Santo Burga tinha doze artigos com selo no
-impresso; **os impressos da Damira não marcam nada**. A homepage destaca em vez
-disso as *combinações perfeitas*, que estão escritas no menu — é a diferença
-entre mostrar o que a casa recomenda e escolher seis artigos porque a grelha
-precisava de seis.
+impresso; **os impressos da Damira não marcam nada**. As combinações recomendadas
+pela casa estão no menu impresso.
 
-⚠️ **Os alergénios estão vazios nos 95 e ficam assim** até a pastelaria os
-preencher. É informação com peso legal e clínico, e uma lista deduzida da
-descrição ("tem queijo, logo tem lactose") é pior do que nenhuma, porque parece
-autoridade. Numa casa com carta vegan isto pesa a dobrar: quem procura a folha
-verde costuma ter uma razão para a procurar.
+⚠️ **Os produtos trazem «Glúten» e «Ovos» por defeito** (decidido a 28/11, a
+pedido da casa): mais vale avisar a mais, e a gerente retira onde não houver.
+Valem para o catálogo em JSON e para um produto novo no painel
+(`ALERGENIOS_POR_DEFEITO`, em `src/lib/painel.ts`); a base de dados só os tem no
+que lá for gravado. **Não é uma lista verificada**: não diz que não há leite nem
+frutos de casca rija, e pode estar errada, sobretudo nos vegan. Na ficha
+pública, os alergénios aparecem abaixo da descrição depois de a gerente os
+confirmar em **Alergénios revistos para publicar** e guardar. Mudar a lista,
+editar a descrição, as variantes ou as peças do produto desmarca essa confirmação.
+Uma alteração a uma peça partilhada retira-a dos outros produtos ligados, e
+mudar as opções do bolo por medida retira-a nesse bolo. Fora os valores de
+partida, **nada se deduz** da descrição ("tem queijo, logo tem lactose").
 
 ⚠️ **O vegan marca-o a casa, nunca o site.** Desde a edição de produtos (#40) a
 gerente marca «vegan» em qualquer artigo, e por isso saiu a regra que recusava
@@ -283,63 +457,56 @@ carta vegan é vegan —, que continua a ser verdade no JSON. O que **não** mud
 deduzi-lo ("não tem carne, logo é vegan") era pôr o site a garantir uma coisa
 que a casa não garantiu.
 
-## Fotografia — o buraco fechou-se
+## Fotografia
 
-**Havia aqui um aviso a dizer que este site não tinha fotografia nenhuma.**
-Deixou de ser verdade em duas etapas, e o aviso ficou para trás nas duas: vale
-a pena lembrar que um ficheiro de instruções desactualizado engana com mais
-autoridade do que um ficheiro vazio.
+As imagens da página inicial vêm da Damira. A remessa «Conteúdo Site», de
+26/11/2026, trouxe duas fotografias de capa, novas imagens de pão e de
+decoração de um bolo e o álbum da vitrine. **No Natal, a capa é só um boneco de
+gengibre** (`capa-natal.webp`, 27/11), sem a troca com a montra; a fachada e a
+montra ficam em `public/fotos/` para voltarem depois das festas. A assinatura «Site feito *com um toque doce* pela
+**DevPlus**» aparece no rodapé. A fotografia da capa é estática, sem ampliação ao clicar. As seis fotografias de Natal abrem uma secção
+própria, logo depois da capa. A galeria da casa abre com seis fotografias
+(#80) e o botão «Ver mais» mostra as restantes. Cada fotografia abre individualmente, na
+proporção original e ajustada ao ecrã, sem moldura nem contorno.
+As setas percorrem as fotos da secção aberta, sem reprodução automática.
 
-Hoje há **vinte e uma fotografias**, todas do álbum publicado pela própria casa e
-todas com a marca de água dela — que é o critério de origem, e não a
-composição:
+As fotografias são servidas em WebP. As da vitrine ficam em
+`public/vitrine/`, as dos capítulos em `public/fotos/`. Os originais não são
+versionados e pedem-se ao DevPlus. A fotografia antiga `public/vitrine/09.webp`
+mostra dois clientes reconhecíveis e saiu da galeria quando entrou a nova remessa.
 
-| Onde | Quantas | O que é |
-|---|---|---|
-| `public/fotos/` | 5 | a fachada, a vitrine, as mãos, os bombons, o prato |
-| `public/vitrine/` | 16 | o álbum de gestão, importado inteiro |
-
-Os originais vivem em `originais/fotos`, `originais/heroi` e
-`originais/fotos-gestao`, mas ⚠️ **`originais/` não é versionado** (`.gitignore`):
-um clone novo não os tem, e pedem-se ao DevPlus. Importam-se assim:
-
-```bash
-npm run fotos -- originais/fotos-gestao public/vitrine   # 1600 px, WebP
-```
-
-⚠️ **Continua a valer a proibição de banco de imagens.** O que mudou foi haver
-material da casa; o que não mudou foi a regra. Um croissant genérico ao lado do
-preço de um croissant continua a ser uma promessa que a casa não fez.
-
-⚠️ **A `vitrine/09.webp` mostra dois clientes de frente e reconhecíveis.**
-Levantei o consentimento e o cliente decidiu usá-la. Fica escrito porque é o
-tipo de coisa que ninguém volta a perguntar depois de estar publicada — e
-porque se a autorização não existir, é aquele ficheiro que sai.
+**Não usar fotografias de banco de imagens.** Uma fotografia do produto, ao
+lado de um preço, é uma promessa sobre o que a casa serve.
 
 O campo `artigo.foto` do `ementa.json` continua a `null` nos 95: há fotografia
 da casa, não há fotografia **por artigo**.
 
 ## A marca
 
-O logótipo e o motivo das ondas saem do PDF do menu de almoço:
+O cabeçalho usa `public/marca/damira-horizontal.png` e o rodapé usa
+`public/marca/damira-branco.png`, entregues pela Damira em novembro de 2026.
+
+Os ficheiros usados pela `Marca` nos restantes sítios e o motivo das ondas
+saem do PDF do menu de almoço:
 
 ```bash
 npm run marca    # public/marca/{logotipo,logotipo-assinado,ondas}.png
 npm run icons    # favicon + ícones, a partir de public/marca/ondas.png
 ```
 
-⚠️ **São PNG rasterizados a 300 dpi, não vetores.** Chegam para cabeçalho,
-rodapé e ícones; não escalam para lá disso. Quando aparecer o vetor, trocar em
-`src/components/Marca.tsx` **e** correr `npm run icons`, ao mesmo tempo — são
-dois sítios e esquecer um deixa o site com duas marcas.
+Os PNG extraídos do menu são rasterizados a 300 dpi. Uma atualização geral
+da marca revê os PNG do cabeçalho e do rodapé, o componente
+`src/components/Marca.tsx`, os ícones (`npm run icons`) e o logótipo que os
+emails levam embutido (`npm run marca:email`, em `src/lib/emails/logotipo.ts`).
 
-São máscaras de alfa e não imagens: guardam só a forma, e a cor vem do CSS. É o
-que permite o mesmo ficheiro servir o logótipo a tijolo sobre papel e a papel
-sobre tinta.
+Os PNG extraídos para a `Marca` são máscaras de alfa. Guardam a forma e usam
+a cor do texto em CSS.
 
-**As duas fontes são aproximações.** A Bricolage Grotesque e a Instrument Sans
-aproximam o impresso; as verdadeiras não se identificam a partir de um PDF
-achatado. Trocam-se em `src/app/[locale]/layout.tsx`.
+**O site público usa Caros** nos títulos e no corpo, via `next/font/local` em
+`src/app/[locale]/layout.tsx`. A regra comum em `globals.css` desliga o kerning,
+usa a renderização normal e dá uma folga de `0.06em` entre palavras, incluindo
+no ecrã de espera. O painel usa Bricolage Grotesque e Instrument Sans,
+declaradas em `src/lib/fontes.ts`.
 
 ## Cores e contraste
 
@@ -392,33 +559,74 @@ de apresentação, sem dados, estão em `src/lib/vista.ts`.
 
 ⚠️ **As fotografias dos produtos estão vazias em todos, e não se preenchem com o
 que há.**
-Existem vinte e uma fotografias da casa, e **nenhuma é deste kit ou desta box**.
+As fotografias da página inicial mostram a casa, a montra e a pastelaria.
 Numa página de produto qualquer imagem se lê como sendo o produto: pôr ali a
 montra vista da rua é anunciar uma coisa e entregar outra, e é a mesma regra que
 proíbe banco de imagens no resto do site. O `FotoProduto` guarda o espaço e diz
 que a fotografia está por chegar.
 
-**Os 95 artigos da carta também têm página**, em `/ementa/<id>`. ⚠️ Ficam
-debaixo de `/ementa` e não de `/encomendas`: é a mesma separação de sempre. O
-que as mantém do lado certo é dizerem o que o artigo é — os 70 encomendáveis
-mostram o botão de juntar **com a quantidade mínima ao lado do botão**, e os
-outros 25 não têm botão nenhum e dizem que se pedem ao balcão. Um galão com um
-botão de encomendar era prometer um serviço que a casa não tem.
+Nos cartões, o browser escolhe a variante da imagem pela largura da coluna e
+pela densidade do ecrã. Os cartões e a galeria da página do produto usam
+recortes 3:2. Ao clicar numa fotografia, abre-se o enquadramento completo,
+ajustado ao ecrã. As setas percorrem apenas as fotografias desse produto.
 
-⚠️ **O painel da `/ementa` continua a existir**, e faz bem: quem percorre
-noventa e cinco artigos não quer sair da lista a cada curiosidade. A página é
-para quem quer o **endereço** — partilhar, guardar, ou chegar por uma pesquisa. O
-painel leva lá por um botão; sem ele eram noventa e cinco páginas que ninguém
-visitava.
+**A gerente pode pôr várias por produto**, e a página mostra-as numa galeria
+(`GaleriaProduto`). Cada escolha de uma variância pode ter a sua (o bolo de
+morango, o de chocolate): ao escolhê-la, a galeria mostra-a. ⚠️ Uma foto que
+uma escolha ainda mostra **não se apaga do Blob** quando sai do produto — a
+variância pode estar ligada a outro (`gravarProduto`).
+
+⚠️ **A `/ementa` saiu a 12/11 (#123)**, com as 95 páginas `/ementa/<id>` e o
+painel que levava lá. O site fica com a página inicial e as encomendas. Saíram
+também do `sitemap.xml`, das `ROTAS_FIXAS` e de todos os links — o cabeçalho, o
+rodapé, a folha de rosto e o capítulo do vegan, que agora levam a
+`/encomendas#da-ementa`. ⚠️ **Antes de pôr um link para `/ementa` em lado
+nenhum, a página tem de voltar a existir**: um link esquecido é um 404 no menu.
+
+**Desde 26/11 os artigos da carta que se encomendam também têm página**
+(`/encomendas/<id>`, `temPagina` em `vista.ts`): é lá que se escolhe o sabor, o
+que se tira e os extras (#88), e que se veem as fotografias todas. O cartão
+(`CartaoArtigo`) continua com nome, preço e o botão compacto, **com a quantidade
+mínima no cabeçalho da categoria**. A ligação do nome estende-se ao cartão,
+com a ampliação da fotografia e o «+» em alvos próprios. ⚠️ **O «+» só junta
+logo num artigo sem nada para escolher**; num com variâncias, opções ou extras,
+leva à página — uma janela por cima do cartão foi tentada e desfeita no mesmo
+dia: não cabiam lá as fotografias. Um artigo com variantes (o chocolate do
+Dubai, quatro pesos) tem **um botão por variante** no cartão. ⚠️ **A linha do
+cesto tem o mesmo id no cartão e na página** (`ementa:<id>`): com ids
+diferentes, o mesmo artigo juntado nos dois sítios ficava em duas linhas. O que
+não se encomenda (`aVendaOnline: false`: as bebidas, os pratos, a pausa) não
+chega à `/encomendas`, não tem página e não ganha botão em lado nenhum: um galão
+com um botão de encomendar era prometer um serviço que a casa não tem.
 
 ⚠️ **O bolo por medida não vem do JSON.** Não é um produto de catálogo, é uma
 conversa: não tem preço e o que se escolhe são massas e recheios. Entra na lista
 para ter página e cartão, com `preco: null`, que é *sob orçamento* e não zero.
+Desde 26/11 (#51) chama-se **«Bolo personalizado»** no site (o id continua
+`bolo-por-medida`, que está nos cestos) e a página é o **configurador**
+(`ConfiguradorBolo`): as opções vêm pela fronteira (`opcoesDoBolo`) — as que a
+gerente gravou (tabela `opcoes_bolo`, #152) ou, até lá, o
+`bolos-personalizados.json`, o PDF da casa —, e as regras de combinação vivem em
+`src/lib/bolo-personalizado.ts`, as mesmas no browser e no servidor. O
+`bolos.json` antigo fica só para os textos da página inicial.
 
 ## A conta de cliente, e as três regras que a seguram
 
 Entrar com o Google ou o Facebook existe desde setembro de 2026 (`next-auth` v5,
-em `src/lib/autenticacao.ts`). Três decisões que se desfazem sem querer:
+em `src/lib/autenticacao.ts`).
+
+⚠️ **Desde 29/11/2026 a conta está suspensa** (`CONTA_SUSPENSA`, em
+`src/lib/conta.ts`): a loja abre sem o botão «Entrar», sem `/entrar` e sem
+`/conta`, e sem fornecedores na rota `/api/auth`, mesmo com as chaves postas. O
+código fica todo. Saiu porque a demonstração não pode ir para o ar (regra 2), o
+código por email (#120) não chegou a tempo e o Google e o Facebook pedem a
+política de privacidade, que está com a advogada (#52). A lista dos pedidos
+feitos neste browser continua na `/encomendas` (regra 3). Volta a ligar-se no PR
+que fechar a #120 ou que puser as chaves, e esse PR reescreve este parágrafo e a
+regra 2. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
+Facebook e um código por email: a suspensão tem de lhe ser dita.
+
+Três decisões que se desfazem sem querer:
 
 1. ⚠️ **A conta nunca é obrigatória para encomendar.** Não é preferência, é a
    linha: obrigar alguém a registar-se para pedir um bolo de anos numa
@@ -431,13 +639,15 @@ em `src/lib/autenticacao.ts`). Três decisões que se desfazem sem querer:
    para o cliente que a devia avaliar. Hoje o `MODO_CONTA` é `demonstracao`:
    escreve-se nome e email e fica no `localStorage`.
    **O que a impede de ser uma mentira é o aviso**, na entrada e na conta. Não se
-   apaga. E é um **bloqueador de lançamento**: ou entram chaves, ou a conta sai.
+   apaga. E é um **bloqueador de lançamento**: ou entram chaves, ou a conta sai
+   — e saiu, suspensa, na abertura (ver acima).
    O `SessionProvider` continua a não ser montado nesse modo, e continua a valer
    **nunca importar o `autenticacao.ts` num componente de cliente** — o
    `conta.ts` existe para ser o lado seguro dessa fronteira.
 3. ⚠️ **O histórico é do browser e não da casa, e a lista diz isso por cima de
-   si própria.** Não há base de dados: a sessão é um JWT num cookie e nada nosso
-   guarda o que foi pedido. Quem pediu no telemóvel não vê esse pedido no
+   si própria.** Os pedidos feitos com `DATABASE_URL` ficam na base de dados,
+   mas esta lista ainda lê o armazenamento do browser; a sessão continua num
+   JWT. Quem pediu no telemóvel não vê esse pedido no
    computador. **Essa ressalva não se apaga** enquanto o histórico não for do
    servidor — um histórico que parece completo e não é vale menos do que nenhum,
    porque quem não encontra lá o pedido conclui que ele se perdeu. Ver
@@ -496,12 +706,15 @@ primeiras sete vieram do Santo Burga e continuam a valer — o motor é o mesmo.
    inteiro. Se voltar a haver scroll programático, manter a posição num
    acumulador em vírgula flutuante, à parte do DOM.
 8. **Uma categoria em duas cartas dá duas âncoras iguais.** É a armadilha nova
-   deste site, e é a razão de a âncora ser `{carta}-{categoria}`. Ver
-   `SeccaoEmenta.tsx`.
+   deste site, e foi a razão de a âncora da `/ementa` ser `{carta}-{categoria}`.
+   A página saiu (#123), e com ela o `SeccaoEmenta.tsx`; na `/encomendas` a
+   categoria não tem âncora — só a família —, e o título colado leva o nome da
+   família à frente («Da carta · Doces vegan») pela mesma razão. Desde 26/11
+   **duas categorias podem ter o mesmo nome em famílias diferentes**: volta a
+   morder no dia em que alguém der um `id` de DOM a uma categoria.
 9. **`background: currentColor` resolve para a cor do *próprio* elemento.** Uma
    pastilha com `background: currentColor` e `color: transparent` fica
-   transparente, não fica da cor herdada. Declarar as duas cores. Ver o fólio em
-   `cartaz.css`.
+   transparente, não fica da cor herdada. Declarar as duas cores.
 10. **O enchimento à direita de um contentor flex não entra no `scrollWidth`.**
     Quem conta com ele para dar curso a um carril fica com o último item
     cortado. Usar margem no último filho. Ver `.festa__carril`.
@@ -538,7 +751,8 @@ primeiras sete vieram do Santo Burga e continuam a valer — o motor é o mesmo.
     layout. Do mesmo golpe, o botão flutuante «encomendar» escondia-se com
     `caminho === "/encomendas"` e voltava a aparecer nas páginas de produto, por
     cima da barra. **E voltou a morder em outubro:** com a barra em todas as
-    páginas, na ementa o «Encomendas» ficava por baixo dela. A barra saiu, e os
+    páginas, na ementa (que entretanto saiu) o «Encomendas» ficava por baixo
+    dela. A barra saiu, e os
     dois botões passaram a ocupar o mesmo canto e a trocar-se — dois elementos
     fixos no mesmo sítio só não se tapam se um souber do outro.
 18. **Uma fotografia quadrada num cartão é a mais alta que há, não a mais
@@ -628,3 +842,13 @@ actualizar uma, regenerar o inventário:
 ```bash
 npm run skills:lock
 ```
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

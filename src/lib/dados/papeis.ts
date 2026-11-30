@@ -51,27 +51,44 @@ export function protegerPainel(fonte: FontePainel): FontePainel {
     guardarOrdemCategorias: exigirPapel(SO_GERENTE, (entrada: unknown, ctx) =>
       fonte.guardarOrdemCategorias(entrada, ctx),
     ),
+    /* As famílias e as categorias desenham a loja inteira (26/11): da gerente. */
+    guardarFamilias: exigirPapel(SO_GERENTE, (entrada: unknown, ctx) => fonte.guardarFamilias(entrada, ctx)),
+    /* As opções do bolo personalizado mudam o que o site vende: da gerente. */
+    guardarOpcoesDoBolo: exigirPapel(SO_GERENTE, (entrada: unknown, ctx) =>
+      fonte.guardarOpcoesDoBolo(entrada, ctx),
+    ),
     /* Os pedidos têm nomes e telefones: mesmo as leituras pedem um papel válido. */
     listarPedidos: exigirPapel(EQUIPA, (filtro: unknown, ctx) => fonte.listarPedidos(filtro, ctx)),
     pedidoDoPainel: exigirPapel(EQUIPA, (id: string, ctx) => fonte.pedidoDoPainel(id, ctx)),
     marcarEntregue: exigirPapel(EQUIPA, (id: string, faltaCobrada: boolean, ctx) =>
       fonte.marcarEntregue(id, faltaCobrada, ctx),
     ),
+    /* Quem estiver ao pé da impressora: o balcão imprime, e regista que saiu. */
+    marcarImpresso: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarImpresso(id, ctx)),
+    marcarCancelamentoImpresso: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarCancelamentoImpresso(id, ctx)),
     /* Os dois papéis entram; os 5 minutos do balcão verifica-os a fonte, porque
        dependem do pedido. */
     desfazerEntregue: exigirPapel(EQUIPA, (id: string, ctx) => fonte.desfazerEntregue(id, ctx)),
+    /* O dinheiro de uma entrega (`pedidos.md` › O orçamento e o aceite): quem foi ao banco é quem
+       marca, e quem vê o prazo passar é quem cancela — o balcão também. As condições (sem a marca,
+       com o prazo acabado) verifica-as a fonte, porque dependem do pedido. */
+    marcarTransferenciaRecebida: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarTransferenciaRecebida(id, ctx)),
+    cancelarSemPagamento: exigirPapel(EQUIPA, (id: string, ctx) => fonte.cancelarSemPagamento(id, ctx)),
     precisaDeAtencao: exigirPapel(SO_GERENTE, (ctx) => fonte.precisaDeAtencao(ctx)),
     /* As decisões da gerente: cancelar, reembolsar, mudar a data, dar por tratado. */
     tratarAviso: exigirPapel(SO_GERENTE, (id: string, tipo: AvisoTratavel, ctx) => fonte.tratarAviso(id, tipo, ctx)),
     reagendarPedido: exigirPapel(SO_GERENTE, (id: string, levantamentoEm: unknown, ctx) =>
       fonte.reagendarPedido(id, levantamentoEm, ctx),
     ),
-    cancelarPedido: exigirPapel(SO_GERENTE, (id: string, reembolsoCent: number, ctx) =>
-      fonte.cancelarPedido(id, reembolsoCent, ctx),
+    cancelarPedido: exigirPapel(SO_GERENTE, (id: string, reembolsoCent: number, iniciativa: unknown, ctx) =>
+      fonte.cancelarPedido(id, reembolsoCent, iniciativa, ctx),
     ),
     reembolsarPedido: exigirPapel(SO_GERENTE, (id: string, valorCent: number, ctx) =>
       fonte.reembolsarPedido(id, valorCent, ctx),
     ),
+    /* Os dois entram: o «sim» pode dá-lo o balcão. Propor um preço ou uma hora é só da gerente, e
+       quem o verifica é a fonte, porque depende do que vem na resposta (`planearResposta`). */
+    responderPedido: exigirPapel(EQUIPA, (id: string, entrada: unknown, ctx) => fonte.responderPedido(id, entrada, ctx)),
     /* Pública de propósito: é um número, servido da cache (`painel.md`). */
     versaoPedidos: () => fonte.versaoPedidos(),
   };

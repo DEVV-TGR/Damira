@@ -4,13 +4,16 @@ import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cestoEmTexto, estimativa, pessoasSugeridas, tipoSugerido } from "@/lib/cesto";
+import { aplicarDesconto } from "@/lib/desconto";
 import { configuracaoDaCasa, cotarCesto, definicoesLoja, ocupacao, produtoPorId } from "@/lib/dados";
 import { enviarEmailDePedido } from "@/lib/email";
+import { emailDaCompraParaLoja } from "@/lib/emails/compra";
 import { gerarReferencia } from "@/lib/historico";
 import { emModoDeTeste } from "@/lib/modo-teste";
 import { itensDoServidor } from "@/lib/pedido-servidor";
 import { corpoDaCompra, DESTINO_PEDIDOS, esquemaCompra, quandoVoltaALoja, type TipoPedido } from "@/lib/pedidos";
 import { confirmarLevantamento } from "@/lib/vagas-servidor";
+import type { Pedido } from "@/lib/dados/tipos";
 
 /** O que fica no histórico do browser. O total é **o do servidor**. */
 export type Registo = {
@@ -24,9 +27,15 @@ export type Registo = {
 
 export type Resultado =
   | { estado: "inicial" }
-  | { estado: "enviado"; registo?: Registo }
+  /**
+   * `estadoPedido`: em que ficou o pedido guardado. Vem quando a página grava o pedido na base de
+   * dados (#126): `confirmado` logo, ou `por-confirmar` à espera da casa — e, se o envio repetiu um
+   * pedido já gravado (a resposta perdeu-se), o estado em que esse pedido estiver agora. Sem base de
+   * dados não vem, e o ecrã diz só que o pedido foi enviado.
+   */
+  | { estado: "enviado"; registo?: Registo; estadoPedido?: Pedido["estado"] }
   | { estado: "sem-servico"; assunto: string; corpo: string; destino: string; registo: Registo }
-  | { estado: "erro"; campos: Record<string, string> };
+  | { estado: "erro"; campos: Record<string, string>; repetirEnvio?: boolean };
 
 const LISBOA = { in: tz("Europe/Lisbon") };
 const fonte = { configuracaoDaCasa, cotarCesto, ocupacao, produtoPorId };
@@ -35,27 +44,45 @@ const fonte = { configuracaoDaCasa, cotarCesto, ocupacao, produtoPorId };
  * # Enviar o pedido da página de compra
  *
  * O browser manda as **linhas** do cesto (ids e quantidades, nunca preços), a
- * hora escolhida no calendário e os dados da pessoa. Aqui:
+ * hora escolhida no calendário, os dados da pessoa e a chave do envio.
+ *
+ * **Com `DATABASE_URL`, o pedido fica gravado** (`registar.ts`): a fonte
+ * (`criarPedido`) refaz os preços, reserva a vaga, grava o pedido `confirmado`
+ * ou `por-confirmar`, a pagar na loja, e deixa os emails de criação na fila — e
+ * a mesma chave devolve sempre o mesmo pedido.
+ *
+ * **Sem base de dados, o pedido acaba num email à casa**, como antes:
  *
  * 1. refaz-se o cesto a partir do catálogo, com os preços do servidor;
  * 2. confirma-se a hora com o mesmo motor do calendário — e a data do pedido
  *    passa a ser a dela, em Lisboa;
  * 3. valida-se o resto; e
- * 4. escreve-se o email por secções e manda-se à casa.
- *
- * ⚠️ **Até ao Stripe (#38) o pedido acaba aqui, num email.** Com o Stripe, este
- * passo passa a criar o pedido `pendente` e a sessão de pagamento.
+ * 4. escreve-se o email à casa com o modelo `criado-loja` (moldura, logótipo,
+ *    assunto com o estado) e manda-se; sem hora de levantamento, vai o texto simples.
  */
 export async function enviarCompra(_anterior: Resultado, dados: FormData): Promise<Resultado> {
   /* Os erros na língua de quem encomenda; o email em português, sempre — é para
      a casa. */
   const t = await getTranslations("encomendas.formulario");
   const tc = await getTranslations({ locale: "pt", namespace: "encomendas.cesto" });
+  const td = await getTranslations({ locale: "pt", namespace: "desconto" });
   const agora = new Date();
 
   /* A armadilha primeiro: para o robô, o pedido foi aceite. Dizer-lhe que foi
      apanhado é ensiná-lo a contornar. */
   if (String(dados.get("armadilha") ?? "").length > 0) return { estado: "enviado" };
+
+  /* Com persistência, a fonte encontra a chave antes de conferir pausa, preços
+     e vagas. Refazer essas conferências aqui recusava uma repetição cujo
+     primeiro envio já tinha ocupado a última vaga. Sem BD mantém-se o email. */
+  if (process.env.DATABASE_URL) {
+    const { registarCompra } = await import("./registar");
+    return registarCompra(dados);
+  }
+
+  /* Sem base de dados não há entregas (#186): o pedido acaba num email, e a casa não tinha
+     onde lhe responder com o orçamento. Recusa-se, em vez de o deixar cair num levantamento. */
+  if (dados.has("entrega")) return { estado: "erro", campos: { entrega: t("erros.entrega-indisponivel") } };
 
   /* ⚠️ **A pausa do balcão trava os pedidos** (revisão do #66): é para quando a
      cozinha está cheia. A página já desliga o botão; aqui confirma-se, porque um
@@ -110,10 +137,13 @@ export async function enviarCompra(_anterior: Resultado, dados: FormData): Promi
 
   const referencia = gerarReferencia(agora);
   const { somaCent, semPreco } = estimativa(refeito.itens);
+  /* O total do histórico e do email é o do servidor, com o desconto da loja (`src/lib/desconto.ts`). */
+  const { totalCent, descontoPercentagem } = aplicarDesconto(somaCent);
   const cesto = cestoEmTexto(refeito.itens, "pt", {
     semPreco: tc("semPreco"),
     estimativa: tc("estimativa"),
     aPartirDe: tc("aPartirDe"),
+    desconto: { subtotal: td("subtotal"), linha: td("linha", { n: descontoPercentagem }) },
   });
   const corpo = corpoDaCompra({
     referencia,
@@ -125,22 +155,46 @@ export async function enviarCompra(_anterior: Resultado, dados: FormData): Promi
     dados: validado.data,
     cesto,
   });
+  /* O email da casa com a moldura da Damira e o assunto que diz o estado (#137).
+     ⚠️ **Nunca à custa do pedido**: sem hora, ou se o modelo recusar os dados, vai
+     o texto simples de antes — um pedido não se perde por causa de uma moldura. */
+  let modelo: ReturnType<typeof emailDaCompraParaLoja> = null;
+  try {
+    modelo = emailDaCompraParaLoja({
+      referencia,
+      criadoEm: agora,
+      modoDeTeste: emModoDeTeste(),
+      levantamento,
+      aConfirmar,
+      dados: validado.data,
+      itens: refeito.itens,
+    });
+  } catch (erro) {
+    console.error(`[pedidos] ${referencia}: o modelo do email falhou, vai o texto simples:`, erro);
+  }
   const quando = levantamento ? format(levantamento, "d/M HH:mm", LISBOA) : data;
   /* ⚠️ **A referência vai no assunto.** É por ela que quem atende procura o
      email quando o cliente liga a dizer o código. */
-  const assunto = `Pedido ${referencia} — ${validado.data.nome} · levantamento ${quando}`;
+  const assunto = modelo?.assunto ?? `Pedido ${referencia} — ${validado.data.nome} · levantamento ${quando}`;
+  const textoDoEmail = modelo?.texto ?? corpo;
 
   const registo: Registo = {
     referencia,
     tipo: tipoSugerido(refeito.itens) ?? "outro",
     data,
     pessoas: pessoasSugeridas(refeito.itens),
-    totalCent: somaCent,
+    totalCent,
     semPreco,
   };
 
-  const envio = await enviarEmailDePedido({ referencia, assunto, corpo, responderPara: validado.data.email });
+  const envio = await enviarEmailDePedido({
+    referencia,
+    assunto,
+    corpo: textoDoEmail,
+    html: modelo?.html,
+    responderPara: validado.data.email,
+  });
   return envio === "enviado"
     ? { estado: "enviado", registo }
-    : { estado: "sem-servico", assunto, corpo, destino: DESTINO_PEDIDOS, registo };
+    : { estado: "sem-servico", assunto, corpo: textoDoEmail, destino: DESTINO_PEDIDOS, registo };
 }

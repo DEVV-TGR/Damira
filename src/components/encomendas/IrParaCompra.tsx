@@ -15,8 +15,9 @@ export function IrParaCompra() {
   if (!contexto?.pronto || contexto.cesto.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-papel/25 p-8">
-      <p className="max-w-[46ch] text-papel/85">{t("reverTexto")}</p>
+    <div className="w-full rounded-2xl border border-papel/25 p-6 sm:p-8 lg:max-w-md lg:justify-self-end">
+      <p className="text-lg font-semibold text-papel">{t("reverTexto")}</p>
+      <p className="mt-1 text-papel/85">{t("reverConvite")}</p>
       <Link
         href="/encomendas/pedido"
         className="premivel mt-6 inline-flex min-h-12 items-center rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel"

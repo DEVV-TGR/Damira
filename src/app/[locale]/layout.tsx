@@ -1,23 +1,37 @@
 import type { Metadata } from "next";
+import fonteLocal from "next/font/local";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Analytics } from "@vercel/analytics/next";
 import { Cabecalho } from "@/components/Cabecalho";
+import { familiasDaLoja } from "@/lib/dados";
+import { emLingua } from "@/lib/vista";
 import { Rodape } from "@/components/Rodape";
 import { BotaoEncomendar } from "@/components/BotaoEncomendar";
+import { ComPreviaFotografia } from "@/components/PreviaFotografia";
+import { FaixaDesconto } from "@/components/FaixaDesconto";
 import { FaixaModoTeste } from "@/components/FaixaModoTeste";
 import { DadosEstruturados } from "@/components/DadosEstruturados";
 import { ProvedorConta } from "@/components/conta/ProvedorConta";
 import { CestoProvider } from "@/components/encomendas/CestoProvider";
 import { ProvedorHistorico } from "@/components/encomendas/ProvedorHistorico";
 import { Cesto } from "@/components/encomendas/Cesto";
+import { EsperaPublica } from "@/components/espera/EsperaPublica";
 import { MODO_CONTA } from "@/lib/conta";
 import { routing, type Locale } from "@/i18n/routing";
 import { URL_SITE, urlLocalizado } from "@/lib/site";
 import { imagensDePartilha } from "@/lib/metadata";
-import { corpo, display } from "@/lib/fontes";
 import "../globals.css";
+
+const caros = fonteLocal({
+  src: [
+    { path: "./_fontes/caros-regular.woff", weight: "400", style: "normal" },
+    { path: "./_fontes/caros-bold.woff", weight: "700", style: "normal" },
+  ],
+  variable: "--fonte-caros",
+  display: "swap",
+});
 
 /** As duas línguas geram-se no `build`; não há renderização a pedido. */
 export function generateStaticParams() {
@@ -89,11 +103,20 @@ export default async function LayoutIdioma({
      dinâmica — e perde-se a geração estática das duas línguas. */
   setRequestLocale(locale);
 
+  /* O menu «Encomendas» do cabeçalho mostra as famílias da gerente (26/11).
+     Lê-se aqui, no servidor e uma vez por página gerada: o cabeçalho é de
+     cliente e não pode ir à fronteira. Gravar no painel revalida o layout
+     (`revalidatePath("/", "layout")`), e o menu muda com a página. */
+  const seccoesDoMenu = (await familiasDaLoja()).map(({ familia }) => ({
+    id: familia.id,
+    nome: emLingua(familia.nome, locale as Locale),
+  }));
+
   const t = await getTranslations({ locale, namespace: "metadata.inicio" });
   const nav = await getTranslations({ locale, namespace: "nav" });
 
   return (
-    <html lang={locale} className={`${display.variable} ${corpo.variable}`}>
+    <html lang={locale} className={`${caros.variable} site-publico`}>
       <body>
         {/* ⚠️ **O provedor da conta envolve tudo, mas só monta o `next-auth`
             quando há chaves.** Sem elas o modo é `demonstracao`, a conta vive no
@@ -118,8 +141,14 @@ export default async function LayoutIdioma({
           {/* O modo de teste diz-se em voz alta, no topo de todas as páginas.
               Ver `src/lib/modo-teste.ts`. */}
           <FaixaModoTeste />
-          <Cabecalho locale={locale as Locale} />
-          <main id="conteudo">{children}</main>
+          <Cabecalho
+            locale={locale as Locale}
+            seccoes={seccoesDoMenu}
+            faixaDesconto={<FaixaDesconto />}
+          />
+          <ComPreviaFotografia>
+            <main id="conteudo">{children}</main>
+          </ComPreviaFotografia>
           <Rodape />
           {/* Fica fora do `<main>`: é navegação persistente, não conteúdo da
               página. Ver o componente para as duas regras que o mantêm
@@ -132,6 +161,7 @@ export default async function LayoutIdioma({
               produto, e o sinal de que se acertou tem de estar em todas. Nunca os
               dois ao mesmo tempo. */}
           <Cesto locale={locale as Locale} />
+          <EsperaPublica />
         </ProvedorHistorico>
         </CestoProvider>
         </ProvedorConta>

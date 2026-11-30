@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { FORNECEDORES, MODO_CONTA } from "@/lib/conta";
@@ -21,6 +22,8 @@ export async function generateMetadata({
 }: {
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
+  /* Suspensa, o título é o do 404 e não «Entrar» (ver o corpo da página). */
+  if (MODO_CONTA === "suspensa") notFound();
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "conta" });
   return { title: t("entrar"), robots: { index: false, follow: false } };
@@ -31,6 +34,10 @@ export default async function PaginaEntrar({
 }: {
   params: Promise<{ locale: string }>;
 }) {
+  /* ⚠️ Com a conta suspensa, a página não existe (ver `CONTA_SUSPENSA`):
+     um 404 e não um ecrã que já não leva a lado nenhum. */
+  if (MODO_CONTA === "suspensa") notFound();
+
   const { locale } = await params;
   setRequestLocale(locale);
 

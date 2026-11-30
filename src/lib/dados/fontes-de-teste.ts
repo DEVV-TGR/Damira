@@ -26,10 +26,17 @@ export const NA_BASE_DE_DADOS = process.env.FONTE_DOS_TESTES === "bd";
    cópia limpa dele. */
 let modelo: ReturnType<typeof catalogoDeTeste> | undefined;
 
+/* A cópia fecha-se sozinha no fim do teste que a abriu: é o `copia()` de
+   `src/db/teste.ts` que trata disso, para todos os ficheiros (#139 e o CI que
+   encravava). */
+async function copiaDoModelo() {
+  modelo ??= catalogoDeTeste();
+  return (await modelo).copia();
+}
+
 /** A fonte da base de dados, numa cópia limpa do catálogo de hoje. */
 export async function fonteDaBaseDeDados(): Promise<FonteDeDados> {
-  modelo ??= catalogoDeTeste();
-  const { db } = await (await modelo).copia();
+  const { db } = await copiaDoModelo();
   return montarFonteBd(db, loteEmTransacao(db), { deTeste: false });
 }
 
@@ -60,8 +67,7 @@ export async function fonteComPedidos(pedidos: Pedido[], casa: CasaDeTeste = {})
 
 /** A fonte da base de dados com estes pedidos, e a base de dados, para os testes a espreitarem. */
 export async function baseComPedidos(pedidos: Pedido[], casa: CasaDeTeste = {}) {
-  modelo ??= catalogoDeTeste();
-  const { db } = await (await modelo).copia();
+  const { db } = await copiaDoModelo();
   if (casa.limitePorVaga !== undefined) {
     await db.update(tabelaCasa).set({ limitePorVaga: casa.limitePorVaga }).where(eq(tabelaCasa.id, 1));
   }
@@ -87,16 +93,27 @@ async function guardarPedido(db: BaseDeTeste, pedido: Pedido, limite: number | n
     contaId: cliente.contaId,
     observacoes: pedido.observacoes,
     totalCent: pedido.totalCent,
+    descontoPercentagem: pedido.descontoPercentagem,
+    descontoCent: pedido.descontoCent,
     modoPagamento: pedido.modoPagamento,
     pagoOnlineCent: pedido.pagoOnlineCent,
     chegouTarde: pedido.chegouTarde,
     avisosTratados: pedido.avisosTratados,
     pagoEm: pedido.pagoEm,
     impressoEm: pedido.impressoEm,
+    talaoCancelamentoEm: pedido.talaoCancelamentoEm,
     entregueEm: pedido.entregueEm,
     canceladoEm: pedido.canceladoEm,
     canceladoPor: pedido.canceladoPor,
     reagendadoEm: pedido.reagendadoEm,
+    reagendadoDe: pedido.reagendadoDe,
+    confirmadoEm: pedido.confirmadoEm,
+    expiraEm: pedido.expiraEm,
+    aceiteEm: pedido.aceiteEm,
+    propostaVersao: pedido.propostaVersao,
+    propostaEm: pedido.propostaEm,
+    levantamentoAnteriorEm: pedido.levantamentoAnteriorEm,
+    causaExpiracao: pedido.causaExpiracao,
     chaveIdempotencia: pedido.id,
     procura: textoDeProcura(cliente.nome, pedido.referencia),
     reembolsoReservadoCent: devolvidos.reduce((soma, r) => soma + r.valorCent, 0),
@@ -106,11 +123,27 @@ async function guardarPedido(db: BaseDeTeste, pedido: Pedido, limite: number | n
   for (const reembolso of pedido.reembolsos) {
     await db.insert(tabelaReembolsos).values({ ...reembolso, pedidoId: pedido.id });
   }
-  /* O que ocupa: pendente, pago e entregue (`base-de-dados.md`). */
-  if (pedido.estado === "pendente" || pedido.estado === "pago" || pedido.estado === "entregue") {
+  /* O que ocupa: tudo menos o cancelado e o expirado (`base-de-dados.md`). */
+  if (pedido.estado !== "cancelado" && pedido.estado !== "expirado") {
     await db
       .insert(vagas)
       .values({ inicio: pedido.levantamentoEm, ocupadas: 1, limite })
       .onConflictDoUpdate({ target: vagas.inicio, set: { ocupadas: sql`${vagas.ocupadas} + 1` } });
   }
 }
+
+/**
+ * Um bolo personalizado que a casa faz (o PDF): sem ele, uma linha do bolo por
+ * medida é recusada com `bolo-invalido` (#51).
+ */
+export const BOLO_DE_TESTE = {
+  pessoas: 4,
+  massaId: "red-velvet",
+  coberturaId: "butter-cream",
+  recheioId: "cream-cheese",
+  aVoltaId: "migalhas-red-velvet",
+  toppingId: "frutos-vermelhos-a-decorar",
+  fotosReferencia: [],
+  fotoImprimir: null,
+  autorizaFoto: false,
+};

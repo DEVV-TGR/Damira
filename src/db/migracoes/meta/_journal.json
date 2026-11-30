@@ -43,6 +43,104 @@
       "when": 1794415422071,
       "tag": "0005_pede_confirmacao",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794762268742,
+      "tag": "0006_pedidos_na_loja",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794783137858,
+      "tag": "0007_linha_sem_preco",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794833829626,
+      "tag": "0008_categorias",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795615183009,
+      "tag": "0009_aceite_proposta",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795635861947,
+      "tag": "0010_aceite_em_24_horas",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795651027493,
+      "tag": "0011_personalizacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795728948171,
+      "tag": "0012_familias",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795804627293,
+      "tag": "0013_desconto",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795811439003,
+      "tag": "0014_dias_sem_encomenda",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795869954961,
+      "tag": "0015_reagendado_de",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795895796650,
+      "tag": "0016_opcoes_bolo",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795957501233,
+      "tag": "0017_entregas",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795979550271,
+      "tag": "0018_talao_cancelamento",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796030095796,
+      "tag": "0019_alergenios_revistos",
+      "breakpoints": true
     }
   ]
 }

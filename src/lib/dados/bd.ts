@@ -1,8 +1,11 @@
-import { and, eq, inArray, like, or, sql } from "drizzle-orm";
+import { criarEmailsBd } from "./bd-emails";
+import { and, eq, inArray, like, ne, or, sql, type SQL } from "drizzle-orm";
 import {
+  categoriaNova,
   colunasDasDefinicoes,
   colunasDosHorarios,
   colunasEditaveis,
+  gravarPecas,
   lerCasa,
   lerProdutos,
   linhaParaCasa,
@@ -10,21 +13,35 @@ import {
   type BaseDeDados,
   type DadosDaCasa,
 } from "@/db/catalogo";
-import { casa as tabelaCasa, produtos, variantes } from "@/db/esquema";
-import { violouChave } from "@/db/erros";
+import { OPCOES_BOLO } from "@/data/bolos-personalizados";
+import {
+  casa as tabelaCasa,
+  categorias,
+  familias as tabelaFamilias,
+  opcoesBolo as tabelaOpcoesBolo,
+  produtos,
+  produtosExtras,
+  produtosVariancias,
+  seccoes,
+  variantes,
+} from "@/db/esquema";
+import { erroDoPostgres, violouChave } from "@/db/erros";
+import { arvoreDaLoja, planearFamilias, type ArvoreGravada } from "./familias";
 import type { ExecutarLote } from "@/db/lote";
 import { diaDeLisboa } from "@/lib/painel";
 import { criarPedidosDoPainelBd } from "./bd-painel-pedidos";
 import { criarPedidosBd, type LeituraDoPedido, type OpcoesDosPedidos } from "./bd-pedidos";
-import { comIds, cotarLinhas, emId, invalido, livre, naoExiste } from "./regras";
+import { compostosQueLevam, cotarLinhas, emId, invalido, livre, naoExiste, prepararProduto, simplesLevados } from "./regras";
 import {
   EsquemaDefinicoes,
   EsquemaEntradaProduto,
   EsquemaHorarios,
   EsquemaLinhaCesto,
+  EsquemaOpcoesBolo,
   EsquemaOrdemCategorias,
   EsquemaProduto,
   type FonteDeDados,
+  type OpcoesBolo,
   type Produto,
   type ResultadoPainel,
 } from "./tipos";
@@ -53,6 +70,7 @@ export type FonteBd = Pick<
   | "listarProdutos"
   | "produtoPorId"
   | "ordemDaEmenta"
+  | "familias"
   | "configuracaoDaCasa"
   | "definicoesLoja"
   | "cotarCesto"
@@ -69,6 +87,10 @@ export type FonteBd = Pick<
   | "guardarDefinicoes"
   | "pausarLoja"
   | "guardarOrdemCategorias"
+  | "guardarFamilias"
+  // Os bolos personalizados.
+  | "opcoesDoBolo"
+  | "guardarOpcoesDoBolo"
 >;
 
 /**
@@ -77,6 +99,41 @@ export type FonteBd = Pick<
  * transação no PGlite.
  */
 export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
+  /* Uma variância ou um extra ligado é a mesma peça em vários produtos. Se a
+     gerente o grava por um deles, as outras fichas precisam de nova revisão. */
+  const invalidarAlergeniosPartilhados = (
+    d: BaseDeDados,
+    linhas: ReturnType<typeof produtoParaLinhas>,
+    excluirId: string,
+  ) => {
+    const ligacoes: SQL[] = [];
+    const idsVariancias = [...new Set(linhas.ligacoesVariancias.map((linha) => linha.varianciaId))];
+    const idsExtras = [...new Set(linhas.ligacoesExtras.map((linha) => linha.extraId))];
+    if (idsVariancias.length > 0) {
+      ligacoes.push(
+        inArray(
+          produtos.id,
+          d.select({ id: produtosVariancias.produtoId })
+            .from(produtosVariancias)
+            .where(inArray(produtosVariancias.varianciaId, idsVariancias)),
+        ),
+      );
+    }
+    if (idsExtras.length > 0) {
+      ligacoes.push(
+        inArray(
+          produtos.id,
+          d.select({ id: produtosExtras.produtoId })
+            .from(produtosExtras)
+            .where(inArray(produtosExtras.extraId, idsExtras)),
+        ),
+      );
+    }
+    return ligacoes.length === 0
+      ? []
+      : [d.update(produtos).set({ alergeniosRevistos: false }).where(and(ne(produtos.id, excluirId), or(...ligacoes)))];
+  };
+
   const lerUm = async (id: string): Promise<Produto | undefined> =>
     (await lerProdutos(db, eq(produtos.id, id)))[0];
 
@@ -107,6 +164,25 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
     return lida;
   };
 
+  /* As opções do bolo (#152): as que a gerente gravou, ou — sem linha, que é
+     como a `0016` deixa a tabela — as de partida, do PDF da casa. ⚠️ Um `jsonb`
+     que não passe no esquema é um erro, não um dado: rebenta a dizer onde, em
+     vez de o configurador mostrar ou o servidor aceitar meia lista. */
+  const lerOpcoesBolo = async (): Promise<OpcoesBolo> => {
+    const [linha] = await db
+      .select({ opcoes: tabelaOpcoesBolo.opcoes })
+      .from(tabelaOpcoesBolo)
+      .where(eq(tabelaOpcoesBolo.id, 1));
+    if (!linha) return OPCOES_BOLO;
+    const lido = EsquemaOpcoesBolo.safeParse(linha.opcoes);
+    if (!lido.success) {
+      throw new Error(
+        `src/lib/dados/bd.ts: as opções do bolo gravadas (opcoes_bolo) não passam no EsquemaOpcoesBolo: ${lido.error.message}`,
+      );
+    }
+    return lido.data;
+  };
+
   /* A casa muda-se numa instrução só, que devolve a linha já mudada. Sem linha,
      a base de dados não foi importada — o mesmo erro das leituras. */
   const mudarCasa = async (mudanca: Partial<typeof tabelaCasa.$inferInsert>): Promise<DadosDaCasa> => {
@@ -126,6 +202,63 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
     erro: "dados-invalidos",
     campos: ["categoria"],
   };
+
+  /* A árvore como está gravada, arquivadas incluídas: é o que a gravação confere. */
+  const lerArvore = async (): Promise<ArvoreGravada> => {
+    const [fs, cs, ss] = await Promise.all([
+      db.select().from(tabelaFamilias),
+      db.select().from(categorias),
+      db.select().from(seccoes),
+    ]);
+    const nome = (l: { nomePt: string; nomeEn: string | null }) => ({ pt: l.nomePt, en: l.nomeEn });
+    return {
+      familias: fs.map((f) => ({ id: f.id, nome: nome(f), posicao: f.posicao, arquivada: f.arquivada })),
+      categorias: cs.map((c) => ({
+        id: c.id,
+        nome: nome(c),
+        posicao: c.posicao,
+        arquivada: c.arquivada,
+        familiaId: c.familiaId,
+      })),
+      seccoes: ss.map((x) => ({
+        id: x.id,
+        nome: nome(x),
+        posicao: x.posicao,
+        arquivada: x.arquivada,
+        categoriaId: x.categoriaId,
+      })),
+    };
+  };
+
+  /* ⚠️ Escolher a categoria no editor (26/11) é escolher uma que existe e está
+     em uso. Sem isto, a chave estrangeira recusava a que não existe, mas uma
+     arquivada passava — e o produto desaparecia da loja sem aviso. */
+  const categoriaEscolhidaInvalida = async (categoriaId: string | undefined) => {
+    if (categoriaId === undefined) return false;
+    const [linha] = await db
+      .select({ id: categorias.id })
+      .from(categorias)
+      .where(and(eq(categorias.id, categoriaId), eq(categorias.arquivada, false)));
+    return !linha;
+  };
+  const categoriaEscolhidaRecusada: ResultadoPainel<never> = {
+    ok: false,
+    erro: "dados-invalidos",
+    campos: ["categoriaId"],
+  };
+  /* A secção (27/11) tem de ser da categoria escolhida e estar em uso. A chave
+     composta recusava a de outra categoria, mas com um erro de base de dados em
+     vez do campo certo — e uma arquivada passava. */
+  const seccaoEscolhidaInvalida = async (categoriaId: string | undefined, seccaoId: string | null | undefined) => {
+    if (seccaoId === undefined || seccaoId === null) return false;
+    if (categoriaId === undefined) return true;
+    const [linha] = await db
+      .select({ id: seccoes.id })
+      .from(seccoes)
+      .where(and(eq(seccoes.id, seccaoId), eq(seccoes.categoriaId, categoriaId), eq(seccoes.arquivada, false)));
+    return !linha;
+  };
+  const seccaoEscolhidaRecusada: ResultadoPainel<never> = { ok: false, erro: "dados-invalidos", campos: ["seccaoId"] };
 
   return {
     async listarProdutos(filtro = {}) {
@@ -151,6 +284,10 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
       return (await casa()).ordem;
     },
 
+    async familias() {
+      return arvoreDaLoja(await lerArvore());
+    },
+
     async configuracaoDaCasa() {
       return (await casa()).configuracao;
     },
@@ -168,8 +305,16 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
          «produto desconhecido». */
       const ids = [...new Set(lido.data.map((linha) => linha.produtoId))];
       const doCesto = await lerProdutos(db, inArray(produtos.id, ids));
-      const porId = new Map(doCesto.map((produto) => [produto.id, produto]));
-      return { ok: true, cotacao: cotarLinhas(lido.data, (id) => porId.get(id)) };
+      /* Os simples que os compostos levam, para as variâncias deles: mais uma
+         consulta, e só se houver compostos. */
+      const levados = simplesLevados(doCesto).filter((id) => !ids.includes(id));
+      const dentro = levados.length > 0 ? await lerProdutos(db, inArray(produtos.id, levados)) : [];
+      const porId = new Map([...doCesto, ...dentro].map((produto) => [produto.id, produto]));
+      /* As opções do bolo só servem a uma linha que traga um bolo: um cesto sem
+         ele não lê os ~150 KB delas. Uma linha do bolo sem `bolo` é
+         recusada na mesma (`cotarUma`), com ou sem opções. */
+      const opcoes = lido.data.some((linha) => linha.bolo) ? await lerOpcoesBolo() : undefined;
+      return { ok: true, cotacao: cotarLinhas(lido.data, (id) => porId.get(id), opcoes) };
     },
 
     // ——— O painel: os produtos ———
@@ -188,6 +333,8 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
       const lido = EsquemaEntradaProduto.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
       if (await foraDaOrdem(lido.data.categoria)) return categoriaDesconhecida;
+      if (await categoriaEscolhidaInvalida(lido.data.categoriaId)) return categoriaEscolhidaRecusada;
+      if (await seccaoEscolhidaInvalida(lido.data.categoriaId, lido.data.seccaoId)) return seccaoEscolhidaRecusada;
       const base = emId(lido.data.nome.pt) || "produto";
 
       /* O id é o primeiro livre de `base`, `base-2`… Entre ler os ocupados e
@@ -202,10 +349,12 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
               .where(or(eq(produtos.id, base), like(produtos.id, `${base}-%`)))
           ).map((linha) => linha.id),
         );
+        const preparado = prepararProduto(lido.data, await lerProdutos(db), null);
+        if (!preparado.ok) return preparado.resultado;
         const produto = EsquemaProduto.parse({
           ...lido.data,
           id: livre(base, (candidato) => ocupados.has(candidato)),
-          variantes: comIds(lido.data.variantes),
+          ...preparado.campos,
           arquivado: false,
           foraDeVenda: false,
           esgotadoNoDia: null,
@@ -213,12 +362,15 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
         const linhas = produtoParaLinhas(produto, 0);
         try {
           await emLote((d) => [
+            ...(linhas.categoria ? [categoriaNova(d, linhas.categoria)] : []),
             /* Para o fim do catálogo, contado na própria instrução. */
             d.insert(produtos).values({
               ...linhas.produto,
               posicao: sql`(select coalesce(max(${produtos.posicao}), -1) + 1 from ${produtos})`,
             }),
             d.insert(variantes).values(linhas.variantes),
+            ...gravarPecas(d, linhas),
+            ...invalidarAlergeniosPartilhados(d, linhas, produto.id),
           ]);
           return { ok: true, valor: (await lerUm(produto.id))! };
         } catch (erro) {
@@ -234,17 +386,28 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
       const lido = EsquemaEntradaProduto.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
       if (await foraDaOrdem(lido.data.categoria)) return categoriaDesconhecida;
-      /* Um id de variante que o produto não tem não se aceita: era o browser a
-         inventar ids, e são eles que os cestos guardam. Uma variante que falte
-         na entrada sai. (A mesma regra do `json-painel.ts`.) */
-      const existentes = new Set(atual.variantes.map((v) => v.id));
-      if (lido.data.variantes.some((v) => v.id !== undefined && !existentes.has(v.id))) {
-        return { ok: false, erro: "dados-invalidos", campos: ["variantes"] };
-      }
+      if (await categoriaEscolhidaInvalida(lido.data.categoriaId)) return categoriaEscolhidaRecusada;
+      if (await seccaoEscolhidaInvalida(lido.data.categoriaId, lido.data.seccaoId)) return seccaoEscolhidaRecusada;
+      /* As variantes, as peças partilhadas e o que os grupos levam conferem-se
+         contra o catálogo inteiro: a mesma regra do `json-painel.ts`. */
+      const catalogo = await lerProdutos(db);
+      const compostosLigados = compostosQueLevam(id, catalogo).map((produto) => produto.id);
+      const preparado = prepararProduto(lido.data, catalogo, atual);
+      if (!preparado.ok) return preparado.resultado;
 
-      const produto = EsquemaProduto.parse({ ...atual, ...lido.data, variantes: comIds(lido.data.variantes) });
+      /* A categoria é a que vem; sem ela, sai outra vez da família, da carta e
+         da categoria (`categoriaDoProduto`) — e não fica a gravada, senão mudar
+         a carta num editor antigo deixava o produto onde estava. */
+      const produto = EsquemaProduto.parse({
+        ...atual,
+        ...lido.data,
+        categoriaId: lido.data.categoriaId,
+        seccaoId: lido.data.seccaoId ?? null,
+        ...preparado.campos,
+      });
       const linhas = produtoParaLinhas(produto, 0);
       await emLote((d) => [
+        ...(linhas.categoria ? [categoriaNova(d, linhas.categoria)] : []),
         /* ⚠️ Só as colunas que a entrada traz: sem os interruptores do balcão,
            que a gerente não pode desfazer por gravar um preço. */
         d.update(produtos).set(colunasEditaveis(produto)).where(eq(produtos.id, id)),
@@ -252,6 +415,11 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
            não apontam para estas linhas (`pedidos.md` › fotografia do momento). */
         d.delete(variantes).where(eq(variantes.produtoId, id)),
         d.insert(variantes).values(linhas.variantes),
+        ...gravarPecas(d, linhas),
+        ...invalidarAlergeniosPartilhados(d, linhas, id),
+        ...(compostosLigados.length > 0
+          ? [d.update(produtos).set({ alergeniosRevistos: false }).where(inArray(produtos.id, compostosLigados))]
+          : []),
       ]);
       return { ok: true, valor: (await lerUm(id))! };
     },
@@ -290,6 +458,135 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
         return { ok: false, erro: "dados-invalidos", campos: ["pausaAte"] };
       }
       return { ok: true, valor: (await mudarCasa({ pausaAte: ate })).definicoes };
+    },
+
+    /* As opções do bolo personalizado (#152, tabela `opcoes_bolo`, migração
+       `0016`). A loja e o painel leem as mesmas: não há opções «de exemplo», e
+       a camada do modo de teste não as tapa. */
+    async opcoesDoBolo() {
+      return lerOpcoesBolo();
+    },
+
+    /* Inteiras, numa instrução só: a primeira gravação cria a linha, as outras
+       substituem-na. ⚠️ Ganha a última gravação, como nos horários
+       (`base-de-dados.md` › `opcoes_bolo`). O que se devolve é o que ficou
+       gravado, lido pelo mesmo esquema que valida a leitura. */
+    async guardarOpcoesDoBolo(entrada, { agora }) {
+      const lido = EsquemaOpcoesBolo.safeParse(entrada);
+      if (!lido.success) return invalido(lido.error);
+      const mudou = JSON.stringify(await lerOpcoesBolo()) !== JSON.stringify(lido.data);
+      await emLote((d) => [
+        d
+          .insert(tabelaOpcoesBolo)
+          .values({ id: 1, opcoes: lido.data, gravadasEm: agora })
+          .onConflictDoUpdate({ target: tabelaOpcoesBolo.id, set: { opcoes: lido.data, gravadasEm: agora } }),
+        ...(mudou ? [d.update(produtos).set({ alergeniosRevistos: false }).where(eq(produtos.id, "bolo-por-medida"))] : []),
+      ]);
+      return { ok: true, valor: await lerOpcoesBolo() };
+    },
+
+    async guardarFamilias(entrada) {
+      const atual = await lerArvore();
+      const usadas = await db.selectDistinct({ id: produtos.categoriaId }).from(produtos);
+      const planeado = planearFamilias(entrada, atual, new Set(usadas.map((u) => u.id)));
+      if (!planeado.ok) return planeado;
+      const { plano } = planeado;
+
+      const linhaFamilia = (f: (typeof plano.familias)[number]) => ({
+        id: f.id,
+        nomePt: f.nome.pt,
+        nomeEn: f.nome.en,
+        posicao: f.posicao,
+        arquivada: false,
+      });
+      const substituir = <T extends Record<string, unknown>>(colunas: T) =>
+        Object.fromEntries(Object.entries(colunas).map(([chave, nome]) => [chave, sql.raw(`excluded."${nome}"`)]));
+
+      try {
+        await emLote((d) => [
+          /* As famílias primeiro: as categorias novas apontam para elas. E as
+             categorias que saem antes das famílias que saem, pela mesma razão. */
+          d
+            .insert(tabelaFamilias)
+            .values(plano.familias.map(linhaFamilia))
+            .onConflictDoUpdate({
+              target: tabelaFamilias.id,
+              set: substituir({ nomePt: "nome_pt", nomeEn: "nome_en", posicao: "posicao", arquivada: "arquivada" }),
+            }),
+          ...(plano.categorias.length > 0
+            ? [
+                d
+                  .insert(categorias)
+                  .values(
+                    plano.categorias.map((c) => ({ ...linhaFamilia(c), familiaId: c.familiaId })),
+                  )
+                  .onConflictDoUpdate({
+                    target: categorias.id,
+                    set: substituir({
+                      nomePt: "nome_pt",
+                      nomeEn: "nome_en",
+                      posicao: "posicao",
+                      familiaId: "familia_id",
+                    }),
+                  }),
+              ]
+            : []),
+          ...(plano.seccoes.length > 0
+            ? [
+                d
+                  .insert(seccoes)
+                  .values(plano.seccoes.map((x) => ({ ...linhaFamilia(x), categoriaId: x.categoriaId })))
+                  .onConflictDoUpdate({
+                    target: seccoes.id,
+                    set: substituir({ nomePt: "nome_pt", nomeEn: "nome_en", posicao: "posicao" }),
+                  }),
+              ]
+            : []),
+          /* Os produtos das secções que saem ficam na categoria, sem secção. */
+          ...(plano.apagarSeccoes.length > 0
+            ? [d.update(produtos).set({ seccaoId: null }).where(inArray(produtos.seccaoId, plano.apagarSeccoes))]
+            : []),
+          /* Os produtos das que saem passam para o destino **antes** de elas
+             saírem, arquivados incluídos, e sem secção — a do destino é outra
+             conversa: senão a chave estrangeira recusava. */
+          ...plano.moverProdutos.map(({ de, para }) =>
+            d.update(produtos).set({ categoriaId: para, seccaoId: null }).where(eq(produtos.categoriaId, de)),
+          ),
+          ...(plano.apagarSeccoes.length > 0
+            ? [d.delete(seccoes).where(inArray(seccoes.id, plano.apagarSeccoes))]
+            : []),
+          ...(plano.apagarCategorias.length > 0
+            ? [d.delete(categorias).where(inArray(categorias.id, plano.apagarCategorias))]
+            : []),
+          ...(plano.arquivarFamilias.length > 0
+            ? [
+                d
+                  .update(tabelaFamilias)
+                  .set({ arquivada: true })
+                  .where(inArray(tabelaFamilias.id, plano.arquivarFamilias)),
+              ]
+            : []),
+          ...(plano.apagarFamilias.length > 0
+            ? [d.delete(tabelaFamilias).where(inArray(tabelaFamilias.id, plano.apagarFamilias))]
+            : []),
+        ]);
+      } catch (erro) {
+        /* Um nome que a base recusou (dois trocados entre si, que a regra de
+           unicidade confere linha a linha) ou um produto que entrou numa
+           categoria a apagar entre a leitura e a gravação: não grava nada, e a
+           gerente tenta outra vez. */
+        const { code, constraint } = erroDoPostgres(erro);
+        if (code === "23505" || code === "23503") {
+          const campo = constraint?.startsWith("familias")
+            ? "familias"
+            : constraint?.startsWith("seccoes")
+              ? "seccoes"
+              : "categorias";
+          return { ok: false, erro: "dados-invalidos", campos: [campo] };
+        }
+        throw erro;
+      }
+      return { ok: true, valor: arvoreDaLoja(await lerArvore()) };
     },
 
     async guardarOrdemCategorias(entrada) {
@@ -344,6 +641,7 @@ export type OpcoesDaFonteBd = Omit<OpcoesDosPedidos, "leitura"> & {
 export function montarFonteBd(db: BaseDeDados, emLote: ExecutarLote, opcoes: OpcoesDaFonteBd): FonteDeDados {
   const fonte: FonteDeDados = {
     ...criarFonteBd(db, emLote),
+    ...criarEmailsBd(db),
     ...criarPedidosBd(db, emLote, { ...opcoes, leitura: opcoes.leitura ?? (() => fonte) }),
     ...criarPedidosDoPainelBd(db, {
       /* Como está gravada, e nunca a de exemplo: é a mesma que a gerente vê

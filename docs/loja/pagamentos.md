@@ -1,5 +1,23 @@
 # Pagamentos — Stripe
 
+⚠️ **A dormir desde 04/11/2026.** A casa decidiu que, para já, não há pagamento
+online: um levantamento paga-se na loja, ao levantar, e uma entrega paga-se por
+transferência, depois de o cliente aceitar o orçamento (`pedidos.md`). Nada
+deste ficheiro corre hoje, e a rota do webhook não tem pedidos para marcar. Fica
+escrito como estava — é o desenho para o dia em que o pagamento online voltar,
+e a casa disse «para já», não «nunca». Até lá, não se constrói mais nada aqui.
+
+⚠️ **A fonte dos pedidos já segue a política de pagamento na loja (#132).**
+O `criarPedido`, em `bd-pedidos.ts`, cria levantamentos `confirmado` ou
+`por-confirmar`, com `modoPagamento: na-loja`; já não cria `pendente` do Stripe.
+A limpeza mantém a expiração dos pendentes antigos do Stripe e passa também a
+expirar os pedidos sem resposta da casa às 48 horas. **Com `DATABASE_URL`, a
+página de compra grava o pedido** nessa fonte (#126); sem base de dados continua
+a acabar num email à casa. A gerente vê-os na lista «Pedidos» da gestão e
+responde aos que esperam pela casa (#139); ⚠️ a vista do balcão ainda só conta
+os `pago` (#125). As entregas continuam por ligar, e a tarefa horária (novas
+tentativas, expiração e lembretes) está escrita mas por ativar; o contrato completo não está todo ligado.
+
 Como o dinheiro entra e sai. O que acontece ao pedido quando é pago, expira ou é
 cancelado está em `pedidos.md`; aqui está a ligação ao Stripe.
 

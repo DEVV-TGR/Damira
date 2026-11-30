@@ -35,12 +35,10 @@ Antes de dar trabalho por pronto, correr **`npm run lint`, `npm run build` e
 
 | Rota | O que é |
 |---|---|
-| `/` | homepage — herói, combinações, carta vegan, festas, contactos, fecho |
-| `/ementa` | as quatro cartas, 95 artigos, com painel de detalhe por artigo |
-| `/ementa/<artigo>` | uma página por artigo — fotografia, descrição, e, nos 70 encomendáveis, o botão de juntar com a quantidade mínima |
-| `/encomendas` | índice: cartões dos doze produtos, **70 artigos da carta por encomenda**, cesto, histórico e pedido |
+| `/` | homepage — um cartaz em capítulos, da porta aos reels (ver o `AGENTS.md`) |
+| `/encomendas` | índice: cartões dos doze produtos, **70 artigos «Do dia a dia» por encomenda**, cesto, histórico e pedido |
 | `/encomendas/<produto>` | uma página por produto — fotografia, o que leva, escalão, personalização e juntar ao pedido |
-| `/entrar` | entrar com o Google ou o Facebook — **só existe com chaves configuradas** |
+| `/entrar` | entrar com o Google ou o Facebook — ⚠️ **404 enquanto a conta estiver suspensa** (desde 29/11/2026) |
 | `/conta` | quem entrou, e o que a conta faz (e não faz) — idem |
 
 Em inglês, as mesmas com prefixo `/en`. O português não leva prefixo
@@ -48,11 +46,13 @@ Em inglês, as mesmas com prefixo `/en`. O português não leva prefixo
 
 ## A conta de cliente
 
-A conta existe sempre, em **dois modos** que nunca coexistem (ver
-`src/lib/conta.ts`):
+⚠️ **Desde 29/11/2026 a conta está suspensa** (`CONTA_SUSPENSA` em
+`src/lib/conta.ts`): a loja abre sem conta de cliente. Volta a ligar-se pondo
+essa constante a `false`; então funciona num destes dois modos:
 
 | Modo | Quando | O que é |
 |---|---|---|
+| `suspensa` | `CONTA_SUSPENSA = true` (a abertura) | sem botão, sem `/entrar` nem `/conta`, sem fornecedores |
 | `fornecedores` | há `AUTH_SECRET` e chaves | entra-se com o Google ou o Facebook, sessão em JWT num cookie |
 | `demonstracao` | não há chaves | escreve-se nome e email, e fica **só neste browser** |
 
@@ -77,12 +77,11 @@ os três kits de bolo, o bolo por medida e as cinco boxes. É lá que se escolhe
 escalão, se escreve a mensagem do bolo e se junta ao pedido — a `/encomendas`
 ficou a ser o índice.
 
-**E os 95 artigos da carta também têm página**, em `/ementa/<id>`. ⚠️ Ficam do
-lado da ementa e não das encomendas, que é a separação que o `AGENTS.md` manda
-manter. O que as segura é dizerem o que o artigo é: os 70 que a casa faz por
-encomenda mostram o botão de juntar **com a quantidade mínima ao lado**; os
-outros 25 — bebidas, pratos, pausa — não têm botão nenhum e dizem que se pedem ao
-balcão.
+**A `/ementa` saiu a 12/11 (#123)**, e com ela as 95 páginas `/ementa/<id>`: o
+site fica com a página inicial e as encomendas. Os 70 artigos do dia a dia que a
+casa faz por encomenda vivem na `/encomendas`, em «Do dia a dia», cada um num
+cartão com o botão de juntar e a quantidade mínima no cabeçalho da categoria; os
+outros 25 — bebidas, pratos, pausa — não se encomendam e não aparecem lá.
 
 O catálogo unificado está em `src/lib/produtos.ts`. ⚠️ **É uma vista e não uma
 segunda fonte de verdade**: não há lá um único dado que não venha do
@@ -103,16 +102,16 @@ lista que aparece na conta **e** no topo de `/encomendas`, com um botão para
 *pedir o mesmo*.
 
 ⚠️ **É o histórico deste browser, não o histórico da casa** — e o site diz isso
-por cima da lista, sempre. Não há base de dados: a sessão é um JWT num cookie e
-nada nosso guarda o que foi pedido. Quem encomendou no telemóvel não vê esse
+por cima da lista, sempre. Com `DATABASE_URL`, o pedido fica na base de dados,
+mas esta lista ainda só lê o armazenamento local. A sessão é um JWT num cookie.
+Quem encomendou no telemóvel não vê esse
 pedido no computador, e limpar os dados do site apaga a lista.
 
 **Chamar-lhe «as suas encomendas» sem essa ressalva era mentir com uma
 funcionalidade**: quem não encontra lá o pedido conclui que ele se perdeu. Um
-histórico partilhado entre dispositivos exige base de dados e adaptador de
-sessão — é âmbito novo, com custo, e está na #1.
+histórico partilhado entre dispositivos ainda falta (#41/#50).
 
-Um pedido que ficou por enviar (sem serviço de email configurado, o pedido volta
+Sem base de dados, um pedido que ficou por enviar (sem serviço de email configurado, o pedido volta
 para a pessoa o mandar do seu correio) fica marcado **por enviar**, para não se
 esquecer.
 
@@ -157,10 +156,13 @@ falta, faz o site mentir a alguém:
       lançamento**: um site publicado a mandar as encomendas para quem o
       construiu é uma casa a perder trabalho sem dar por isso. Muda-se com a
       variável `EMAIL_PEDIDOS`.
-- [ ] **Chave do serviço de email (`RESEND_API_KEY`) e domínio verificado.** Sem
-      ela o formulário não se parte — devolve o pedido escrito para a pessoa o
-      enviar do seu correio —, mas cada pedido passa a depender de ela carregar
-      em enviar uma segunda vez.
+- [ ] **Fila e envio dos emails (#119), `RESEND_API_KEY` e domínio verificado.**
+      Com BD, a compra grava pedido, linhas, vaga e os dois emails de criação
+      juntos. O emissor da fila existe (#141), mas a compra ainda não o chama:
+      até esse PR, os emails ficam na fila e não saem. Sem BD, mantém-se o pedido escrito para enviar
+      pelo correio da própria pessoa. Uma tentativa persistente sem resposta
+      guarda-se temporariamente no `sessionStorage` e recupera-se com a mesma
+      chave; uma resposta definitiva remove os dados dessa tentativa.
 - [ ] **Política de privacidade.** O formulário recolhe nome, email, telefone e
       uma data, e pede consentimento explícito para os tratar. Falta a página
       que diz durante quanto tempo se guardam e como se pede a eliminação.
@@ -203,10 +205,10 @@ falta, faz o site mentir a alguém:
 - [ ] **Escalões do Kit Premium.** O de 20 pax (335 €) fica 35 € acima do Médio
       (300 €), mas o de 40 salta de 590 € para 650 €. Confirmar que é mesmo assim.
 
-- [ ] ⚠️ **A conta está em modo de demonstração.** Sem chaves, o ecrã de entrada
-      aceita qualquer nome e email e guarda-os no browser. É de propósito, para o
-      cliente ver a funcionalidade — e **não pode ir para o ar assim**. Ou entram
-      as chaves do Google/Facebook (`.env.example`), ou a conta sai.
+- [x] ⚠️ **A conta estava em modo de demonstração**, que não pode ir para o ar.
+      Resolvido a 29/11/2026: a conta está suspensa (`CONTA_SUSPENSA`). Ao voltar
+      a ligá-la, ou entram as chaves do Google/Facebook (`.env.example`), ou a
+      demonstração volta — e essa não vai para o ar.
 
 ### A pedir ao cliente
 

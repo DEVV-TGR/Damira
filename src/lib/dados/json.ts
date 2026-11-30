@@ -1,14 +1,27 @@
+import { criarEmailsJson } from "./json-emails";
 import { randomUUID } from "node:crypto";
+import { OPCOES_BOLO } from "@/data/bolos-personalizados";
 import { casa, DIAS_DA_SEMANA } from "@/data/casa";
 import { CARTAS, CATEGORIAS, ementa, SUBCATEGORIAS, type Artigo } from "@/data/ementa";
 import type { Box, KitBolo, Linha } from "@/data/encomendas";
 import { regraDe } from "@/lib/encomendavel";
+import { ALERGENIOS_POR_DEFEITO } from "@/lib/painel";
 import { PREDEFINICOES, type HorarioSemanal, type VagaOcupada } from "@/lib/horarios";
 import { PRODUTOS, type Produto as ProdutoDasEncomendas } from "@/lib/produtos";
 import mensagensEn from "../../../messages/en.json";
 import mensagensPt from "../../../messages/pt.json";
 import { criarPainelJson, type EstadoJson } from "./json-painel";
-import { conferirPedido, cotarLinhas, gerarReferencia, pedeConfirmacaoInicial, pedidoPorPagar } from "./regras";
+import { categoriasDoCatalogo, FAMILIAS_DE_PARTIDA } from "@/db/categorias";
+import { arvoreDaLoja, categoriaDe, type ArvoreGravada } from "./familias";
+import {
+  conferirPedido,
+  cotarLinhas,
+  gerarReferencia,
+  pedeConfirmacaoInicial,
+  pedidoAceite,
+  pedidoNovo,
+  propostaEmAberto,
+} from "./regras";
 import {
   EsquemaEntradaPedido,
   EsquemaLinhaCesto,
@@ -19,10 +32,13 @@ import {
   type FonteDeDados,
   type FonteLoja,
   type GrupoComposicao,
+  type OpcoesBolo,
+  type Variancia,
   type OrdemEmenta,
   type Pedido,
   type Produto,
   type ResultadoCriarPedido,
+  type ResultadoProposta,
 } from "./tipos";
 
 /**
@@ -62,6 +78,28 @@ const emCent = (euros: number, onde: string): number => {
    (`montarCatalogo`): é calculado, e não um dado dos JSON. */
 type SemConfirmacao = Omit<Produto, "pedeConfirmacao">;
 
+/**
+ * Os sabores de um artigo, como variância a 0 € (#88). ⚠️ **Os mesmos ids que a
+ * migração `0011` dá** (`<produto>-sabor`, `s1`, `s2`…): um cesto feito sobre
+ * os JSON tem de continuar a valer sobre a base de dados.
+ */
+export const varianciaDosSabores = (produtoId: string, sabores: readonly string[]): Variancia[] =>
+  sabores.length === 0
+    ? []
+    : [
+        {
+          id: `${produtoId}-sabor`,
+          nome: { pt: "Sabor", en: "Flavour" },
+          escolhas: sabores.map((sabor, i) => ({
+            id: `s${i + 1}`,
+            nome: { pt: sabor, en: null },
+            acrescimoCent: 0,
+            ativa: true,
+            foto: null,
+          })),
+        },
+      ];
+
 const daEmenta = (artigo: Artigo): SemConfirmacao => {
   /* O mínimo e o passo da encomenda vivem ainda numa tabela por categoria (ver
      `encomendavel.ts`). Passam a ser por produto quando a gerente os puder
@@ -84,6 +122,8 @@ const daEmenta = (artigo: Artigo): SemConfirmacao => {
           pessoas: null,
           precoCent: emCent(variante.preco, `${artigo.id} (${variante.chave})`),
           composicao: [],
+          leva: [],
+          ativa: true,
         }))
       : [
           {
@@ -92,17 +132,22 @@ const daEmenta = (artigo: Artigo): SemConfirmacao => {
             pessoas: null,
             precoCent: artigo.preco === null ? null : emCent(artigo.preco, artigo.id),
             composicao: [],
+            leva: [],
+            ativa: true,
           },
         ],
-    escolhas: artigo.sabores,
+    tipo: "simples",
+    variancias: varianciaDosSabores(artigo.id, artigo.sabores),
+    opcoes: [],
+    extras: [],
     tempoProducao: null,
     quantidadeMinima: regra?.minimo ?? 1,
     multiplo: regra?.passo ?? 1,
     aVendaOnline: regra !== null,
     apareceNaEmenta: true,
-    /* O JSON escreve `[]` em todos, e ali quer dizer **por preencher** — nunca
-       «sem alergénios». Aqui passa a `null`, que é o que significa. */
-    alergenios: artigo.alergenios.length > 0 ? artigo.alergenios : null,
+    /* O JSON escreve `[]` em todos, e ali quer dizer que ninguém os preencheu —
+       nunca «sem alergénios». Levam os de partida. */
+    alergenios: artigo.alergenios.length > 0 ? artigo.alergenios : [...ALERGENIOS_POR_DEFEITO],
     vegan: artigo.vegan,
     fotos: artigo.foto ? [artigo.foto] : [],
     sinalPercent: null,
@@ -111,6 +156,7 @@ const daEmenta = (artigo: Artigo): SemConfirmacao => {
     arquivado: false,
     foraDeVenda: false,
     esgotadoNoDia: null,
+    diasSemEncomenda: [],
   };
 };
 
@@ -148,6 +194,8 @@ const daEncomenda = (produto: ProdutoDasEncomendas): SemConfirmacao => {
             { grupo: "salgados" as const, linhas: linhas(escalao.salgados) },
             { grupo: "doces" as const, linhas: linhas(escalao.doces) },
           ],
+          leva: [],
+          ativa: true,
         }))
       : [
           {
@@ -156,6 +204,8 @@ const daEncomenda = (produto: ProdutoDasEncomendas): SemConfirmacao => {
             pessoas: null,
             precoCent: produto.preco === null ? null : emCent(produto.preco, produto.id),
             composicao: composicaoDe(produto),
+            leva: [],
+            ativa: true,
           },
         ];
 
@@ -178,13 +228,18 @@ const daEncomenda = (produto: ProdutoDasEncomendas): SemConfirmacao => {
     subcategoria: null,
     unidade: "un",
     variantes,
-    escolhas: [],
+    /* O que se descreve pelo que leva é composto — a mesma conta da base de
+       dados (`tipoDoProduto`). O bolo por medida é simples. */
+    tipo: variantes.some((v) => v.composicao.length > 0) ? "composto" : "simples",
+    variancias: [],
+    opcoes: [],
+    extras: [],
     tempoProducao: null,
     quantidadeMinima: 1,
     multiplo: 1,
     aVendaOnline: true,
     apareceNaEmenta: false,
-    alergenios: null,
+    alergenios: [...ALERGENIOS_POR_DEFEITO],
     vegan: produto.vegan,
     fotos: produto.foto ? [produto.foto] : [],
     sinalPercent: null,
@@ -193,6 +248,7 @@ const daEncomenda = (produto: ProdutoDasEncomendas): SemConfirmacao => {
     arquivado: false,
     foraDeVenda: false,
     esgotadoNoDia: null,
+    diasSemEncomenda: [],
   };
 };
 
@@ -272,15 +328,25 @@ const ORDEM_JSON: OrdemEmenta = {
 // ——— A fonte ———
 
 /* O `entregue` continua a ocupar a vaga: gastou a capacidade daquela hora, e o
-   «desfazer» nunca pode esbarrar no limite (`pedidos.md` › O levantamento). Só o
-   cancelado e o expirado a libertam. */
-const ATIVOS = new Set<Pedido["estado"]>(["pendente", "pago", "entregue"]);
+   «desfazer» nunca pode esbarrar no limite (`pedidos.md` › O levantamento). Os
+   que esperam pela casa ou pelo cliente também a ocupam, como um confirmado
+   (`pedidos.md` › Confirmar). Só o cancelado e o expirado a libertam. */
+const ATIVOS = new Set<Pedido["estado"]>([
+  "por-confirmar",
+  "a-aguardar-aceite",
+  "confirmado",
+  "pendente",
+  "pago",
+  "entregue",
+]);
 
 export type OpcoesFonteJson = {
   catalogo?: readonly Produto[];
   configuracao?: ConfiguracaoDaCasa;
   definicoes?: DefinicoesLoja;
   ordem?: OrdemEmenta;
+  /** As opções do bolo personalizado. Por defeito, as do PDF da casa. */
+  opcoesBolo?: OpcoesBolo;
   /**
    * Pedidos que contam para a ocupação sem estarem no `Map` — os de exemplo do
    * modo de teste (`exemplo.ts`). Somam-se aos verdadeiros **dentro da fonte**,
@@ -298,6 +364,31 @@ export type OpcoesFonteJson = {
  * A fonte sobre os JSON. Cada chamada tem os seus próprios pedidos em memória —
  * é o que deixa os testes não se pisarem uns aos outros.
  */
+/**
+ * As famílias e as categorias de partida, sem base de dados: as mesmas que a
+ * migração `0012` e a importação deixam numa base nova — as famílias de
+ * `FAMILIAS_DE_PARTIDA` e uma categoria por cada uma que o catálogo usa.
+ */
+function arvoreDePartida(catalogo: readonly Produto[], ordem: OrdemEmenta): ArvoreGravada {
+  return {
+    familias: FAMILIAS_DE_PARTIDA.map((f) => ({
+      id: f.id,
+      nome: { pt: f.nomePt, en: f.nomeEn ?? null },
+      posicao: f.posicao,
+      arquivada: false,
+    })),
+    categorias: categoriasDoCatalogo(catalogo, ordem).map((c) => ({
+      id: c.id,
+      nome: { pt: c.nomePt, en: c.nomeEn ?? null },
+      posicao: c.posicao,
+      familiaId: c.familiaId,
+      arquivada: false,
+    })),
+    /* As secções nascem vazias (27/11): é a gerente quem as cria. */
+    seccoes: [],
+  };
+}
+
 export function criarFonteJson(opcoes: OpcoesFonteJson = {}): FonteDeDados {
   return criarFonteJsonComEstado(opcoes).fonte;
 }
@@ -311,14 +402,23 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
   /* O catálogo, a configuração e as definições num estado que o painel
      (`json-painel.ts`) também escreve: o que a gerente grava é o que a loja lê
      a seguir. A ordem do `Map` é a do catálogo, com os produtos novos no fim. */
+  const catalogo = opcoes.catalogo ?? CATALOGO_JSON;
+  const ordem = opcoes.ordem ?? ORDEM_JSON;
   const estado: EstadoJson = {
-    porId: new Map((opcoes.catalogo ?? CATALOGO_JSON).map((produto) => [produto.id, produto])),
+    /* Cada produto já com a categoria onde aparece (26/11), como os da base de
+       dados: a que trouxer, ou a que sai da família, da carta e da categoria. */
+    porId: new Map(catalogo.map((produto) => [
+      produto.id,
+      { ...produto, alergeniosRevistos: produto.alergeniosRevistos ?? false, categoriaId: categoriaDe(produto) },
+    ])),
     configuracao: opcoes.configuracao ?? CONFIGURACAO_JSON,
     definicoes: opcoes.definicoes ?? DEFINICOES_JSON,
-    ordem: opcoes.ordem ?? ORDEM_JSON,
+    ordem,
     pedidos: new Map((opcoes.pedidos ?? []).map((pedido) => [pedido.id, pedido])),
     porReferencia: new Map((opcoes.pedidos ?? []).map((pedido) => [pedido.referencia, pedido.id])),
     versao: 0,
+    opcoesBolo: opcoes.opcoesBolo ?? OPCOES_BOLO,
+    arvore: arvoreDePartida(catalogo, ordem),
   };
   const { porId, pedidos, porReferencia } = estado;
 
@@ -330,7 +430,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
 
   /* A regra é a de `regras.ts`, a mesma que a fonte da base de dados usa. */
   const cotar = (linhas: ReturnType<typeof EsquemaLinhaCesto.parse>[]): Cotacao =>
-    cotarLinhas(linhas, (id) => porId.get(id));
+    cotarLinhas(linhas, (id) => porId.get(id), estado.opcoesBolo);
 
   const ocupacaoEntre = (desde: Date, ate: Date): VagaOcupada[] => {
     const contagem = new Map<number, number>();
@@ -369,6 +469,10 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
       return produto && !produto.arquivado ? produto : null;
     },
 
+    async familias() {
+      return arvoreDaLoja(estado.arvore);
+    },
+
     async ordemDaEmenta() {
       /* Cópias: quem a recebe pode mexer-lhe (o painel move categorias num
          rascunho) sem mudar a da fonte. */
@@ -388,6 +492,10 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
       return ocupacaoEntre(desde, ate);
     },
 
+    async opcoesDoBolo() {
+      return estado.opcoesBolo;
+    },
+
     async cotarCesto(entrada) {
       const lido = EsquemaLinhaCesto.array().max(50).safeParse(entrada);
       if (!lido.success) return { ok: false, erro: "dados-invalidos" };
@@ -400,6 +508,9 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
       if (!lido.success) return { ok: false, erro: "dados-invalidos" };
       const dados = lido.data;
       if (dados.armadilha !== "") return { ok: false, erro: "recusado" };
+      /* Sem base de dados o pedido acaba num email, e uma entrega precisa de ficar
+         guardada para a casa lhe responder com o orçamento (#186): aqui não há entregas. */
+      if (dados.entrega !== null) return { ok: false, erro: "entrega-indisponivel" };
 
       /* A mesma chave devolve o mesmo pedido, seja qual for o resto: é o que
          impede um duplo clique de pagar duas vezes. */
@@ -409,6 +520,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
       const conferido = await conferirPedido(dados, agora, {
         definicoes,
         configuracao,
+        opcoesBolo: estado.opcoesBolo,
         produtoDe: (id) => porId.get(id),
         ocupacaoDaVaga: (vaga) => ocupacaoEntre(vaga, vaga),
       });
@@ -417,7 +529,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
       let referencia = gerarReferencia(agora);
       while (porReferencia.has(referencia)) referencia = gerarReferencia(agora);
 
-      const pedido = pedidoPorPagar(dados, conferido, { id: randomUUID(), referencia, agora, contaId });
+      const pedido = pedidoNovo(dados, conferido, { id: randomUUID(), referencia, agora, contaId });
 
       pedidos.set(pedido.id, pedido);
       porReferencia.set(referencia, pedido.id);
@@ -429,7 +541,38 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     async pedidoPorReferencia(referencia) {
       return pedidos.get(porReferencia.get(referencia) ?? "") ?? null;
     },
+
+    async aceitarProposta(referencia, versao, agora) {
+      return decidirProposta(referencia, versao, agora, (pedido) => pedidoAceite(pedido, agora));
+    },
+
+    async recusarProposta(referencia, versao, agora) {
+      return decidirProposta(referencia, versao, agora, (pedido) => ({
+        ...pedido,
+        estado: "cancelado",
+        canceladoEm: agora,
+        canceladoPor: "cliente",
+      }));
+    },
   };
 
-  return { fonte: { ...loja, ...criarPainelJson(estado, ocupacaoEntre) }, estado };
+  /* O aceite e a recusa: só na versão que o link assina, e só se ainda espera o aceite. */
+  function decidirProposta(
+    referencia: string,
+    versao: number,
+    agora: Date,
+    mudar: (pedido: Pedido) => Pedido,
+  ): ResultadoProposta {
+    const pedido = pedidos.get(porReferencia.get(referencia) ?? "");
+    if (!pedido) return { ok: false, erro: "nao-existe" };
+    if (!propostaEmAberto(pedido, versao, agora)) {
+      return { ok: false, erro: "estado-mudou", pedido };
+    }
+    const decidido = mudar(pedido);
+    pedidos.set(decidido.id, decidido);
+    estado.versao++;
+    return { ok: true, pedido: decidido };
+  }
+
+  return { fonte: { ...loja, ...criarPainelJson(estado, ocupacaoEntre), ...criarEmailsJson(() => [...estado.pedidos.values()]) }, estado };
 }

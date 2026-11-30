@@ -1,6 +1,14 @@
 import { TZDate, tz } from "@date-fns/tz";
 import { addDays, format, getDay } from "date-fns";
-import type { AvisoAtencao, ConfiguracaoDaCasa, EntradaProduto, Pedido, Produto } from "@/lib/dados/tipos";
+import type {
+  AvisoAtencao,
+  ConfiguracaoDaCasa,
+  EntradaProduto,
+  IniciativaCancelamento,
+  Pedido,
+  Produto,
+} from "@/lib/dados/tipos";
+import { pagoOnline } from "@/lib/dados/tipos";
 import { FUSO, inicioDaProducao } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 
@@ -98,6 +106,26 @@ export const faltaPagarCent = (pedido: Pick<Pedido, "totalCent" | "pagoOnlineCen
 export const porDevolverCent = (pedido: Pick<Pedido, "pagoOnlineCent" | "reembolsos">): number =>
   pedido.pagoOnlineCent - pedido.reembolsos.filter((r) => r.estado !== "falhado").reduce((s, r) => s + r.valorCent, 0);
 
+/**
+ * Cancelar é recusar quando a casa desiste de um pedido pago na loja que nunca confirmou: um
+ * `por-confirmar`, ou um `a-aguardar-aceite` cuja proposta o cliente ainda não aceitou. O cliente
+ * recebe o T16 («não conseguimos dar resposta nas condições solicitadas») e não o T12, que fala
+ * de uma encomenda que já estava combinada. É o que o painel usa para chamar ao botão «Recusar».
+ *
+ * Não há estado nem coluna para isto (`base-de-dados.md`, migração `0015`): o `confirmadoEm` fica
+ * depois de cancelado, e é por ele que se distingue. Com o Stripe nunca há `confirmadoEm`, por
+ * isso o modo entra na conta. Uma entrega (transferência) que a casa cancela antes do orçamento
+ * aceite também é recusada.
+ */
+export const eRecusa = (
+  pedido: Pick<Pedido, "modoPagamento" | "confirmadoEm">,
+  iniciativa: IniciativaCancelamento,
+): boolean => iniciativa === "gerente" && !pagoOnline(pedido.modoPagamento) && pedido.confirmadoEm === null;
+
+/** Um cancelado que foi uma recusa da casa (ver `eRecusa`): para o histórico e o detalhe. */
+export const foiRecusado = (pedido: Pick<Pedido, "estado" | "canceladoPor" | "modoPagamento" | "confirmadoEm">): boolean =>
+  pedido.estado === "cancelado" && pedido.canceladoPor !== null && eRecusa(pedido, pedido.canceladoPor);
+
 export type EventoHistorico = {
   quando: Date;
   o: "criado" | "pago" | "impresso" | "entregue" | "cancelado" | "reagendado" | "reembolso";
@@ -143,12 +171,48 @@ export type AProduzir = {
   referencias: string[];
 };
 
+/**
+ * Os pedidos que a cozinha faz: o `confirmado` de quem paga na loja e o `pago` do
+ * Stripe, que dorme (`pedidos.md` › Os estados). ⚠️ Antes da #125 o balcão só
+ * contava os `pago`, e com o pagamento na loja isso queria dizer **nenhum**: um
+ * pedido gravado pelo site não aparecia em lista nenhuma.
+ */
+export const aFazer = (pedido: Pick<Pedido, "estado">): boolean =>
+  pedido.estado === "pago" || pedido.estado === "confirmado";
+
+/**
+ * Um pedido que espera pela casa, e o que o balcão precisa de saber para não o
+ * esquecer (`pedidos.md` › Por confirmar não é esquecido): até quando espera e
+ * quando a produção teria de começar.
+ */
+export type PorConfirmar = {
+  pedido: Pedido;
+  /** O mais cedo de todas as linhas; `null` sem a cozinha ou sem o tempo de um produto. */
+  comecaAte: Date | null;
+  /**
+   * A produção teria de começar hoje, ou já devia ter começado — ou não se sabe
+   * quando, e isso também é motivo para responder já.
+   */
+  urgente: boolean;
+};
+
 export type Balcao = {
-  /** Pagos para hoje, e os cancelados de hoje, riscados até ao fim do dia. */
+  /** Confirmados (ou pagos) para hoje, e os cancelados de hoje, riscados até ao fim do dia. */
   levantamHoje: Pedido[];
   produzirHoje: AProduzir[];
-  /** Pagos para depois de hoje. */
+  /** Confirmados (ou pagos) para depois de hoje. */
   proximos: Pedido[];
+  /**
+   * Os `por-confirmar` ainda dentro do prazo, os urgentes primeiro e depois pelo
+   * prazo que acaba mais cedo. Não entram em «Produzir» nem em «Levantam»: a casa
+   * ainda não disse que os faz.
+   */
+  porConfirmar: PorConfirmar[];
+  /**
+   * Os `a-aguardar-aceite`: a casa já respondeu e é o cliente que tem de aceitar.
+   * O balcão não pode fazer nada por eles; mostra-os para quem atende o telefone.
+   */
+  aEsperaDoCliente: Pedido[];
   /**
    * Pedidos de que não se sabe quando começar — falta o horário da cozinha ou o
    * tempo de um produto. Mostram-se à parte: uma lista de produção que os
@@ -182,13 +246,33 @@ export function organizarBalcao(
 
   const levantamHoje: Pedido[] = [];
   const proximos: Pedido[] = [];
+  const porConfirmar: PorConfirmar[] = [];
+  const aEsperaDoCliente: Pedido[] = [];
   const semInicio = new Set<string>();
   const aProduzir = new Map<string, AProduzir>();
+  /* Um prazo que já passou é um pedido expirado, mesmo antes de a limpeza o
+     gravar (`pedidos.md` › Expirar às 48 horas): o balcão já não lhe responde. */
+  const dentroDoPrazo = (pedido: Pedido) => pedido.expiraEm === null || pedido.expiraEm.getTime() > agora.getTime();
 
   for (const pedido of pedidos) {
     const dia = diaDeLisboa(pedido.levantamentoEm);
-    if (dia === hoje && (pedido.estado === "pago" || pedido.estado === "cancelado")) levantamHoje.push(pedido);
-    if (pedido.estado !== "pago") continue;
+    if (pedido.estado === "por-confirmar" && dentroDoPrazo(pedido)) {
+      const inicios = pedido.linhas.map((linha) => {
+        const tempo = tempos.get(linha.produtoId);
+        return config && tempo ? inicioDaProducao([{ tempo }], pedido.levantamentoEm, config) : null;
+      });
+      const comecaAte = inicios.includes(null)
+        ? null
+        : new Date(Math.min(...(inicios as Date[]).map((d) => d.getTime())));
+      porConfirmar.push({ pedido, comecaAte, urgente: comecaAte === null || diaDeLisboa(comecaAte) <= hoje });
+      continue;
+    }
+    if (pedido.estado === "a-aguardar-aceite" && dentroDoPrazo(pedido)) {
+      aEsperaDoCliente.push(pedido);
+      continue;
+    }
+    if (dia === hoje && (aFazer(pedido) || pedido.estado === "cancelado")) levantamHoje.push(pedido);
+    if (!aFazer(pedido)) continue;
     if (dia > hoje) proximos.push(pedido);
     if (dia < hoje) continue;
 
@@ -225,6 +309,13 @@ export function organizarBalcao(
     levantamHoje: levantamHoje.sort(porLevantamento),
     produzirHoje: [...aProduzir.values()].sort((a, b) => a.comecaAte.getTime() - b.comecaAte.getTime()),
     proximos: proximos.sort(porLevantamento),
+    porConfirmar: porConfirmar.sort(
+      (a, b) =>
+        Number(b.urgente) - Number(a.urgente) ||
+        (a.pedido.expiraEm?.getTime() ?? Infinity) - (b.pedido.expiraEm?.getTime() ?? Infinity) ||
+        porLevantamento(a.pedido, b.pedido),
+    ),
+    aEsperaDoCliente: aEsperaDoCliente.sort(porLevantamento),
     semInicio: [...semInicio],
   };
 }
@@ -244,7 +335,7 @@ const assinatura = (pedido: Pedido) =>
  * sozinho.
  *
  * - **Chegou tarde:** pago depois de expirar (`pedidos.md`).
- * - **Possível duplicado:** mesmo email, mesmos artigos, mesma vaga, pagos com
+ * - **Possível duplicado:** mesmo email, mesmos artigos, mesma vaga, confirmados ou pagos com
  *   menos de 10 minutos de diferença (`robustez.md`) — o cliente abriu dois
  *   separadores. Para o sistema são dois pedidos legítimos; decide a gerente.
  * - **Dia fechado:** marcado para um dia que entretanto fechou à loja
@@ -261,9 +352,10 @@ export function avisosDosPedidos(
   agora: Date,
 ): AvisoAtencao[] {
   const hoje = diaDeLisboa(agora);
+  const confirmadoOuPagoEm = (pedido: Pedido) => pedido.confirmadoEm ?? pedido.pagoEm;
   const vivos = pedidos
-    .filter((p) => p.estado === "pago" && diaDeLisboa(p.levantamentoEm) >= hoje)
-    .sort((a, b) => (a.pagoEm?.getTime() ?? 0) - (b.pagoEm?.getTime() ?? 0));
+    .filter((p) => (p.estado === "pago" || p.estado === "confirmado") && diaDeLisboa(p.levantamentoEm) >= hoje)
+    .sort((a, b) => (confirmadoOuPagoEm(a)?.getTime() ?? 0) - (confirmadoOuPagoEm(b)?.getTime() ?? 0));
   const avisos: AvisoAtencao[] = [];
 
   const tratado = (p: Pedido, tipo: Pedido["avisosTratados"][number]) => p.avisosTratados.includes(tipo);
@@ -287,8 +379,9 @@ export function avisosDosPedidos(
   for (let i = 0; i < vivos.length; i++) {
     for (let j = i + 1; j < vivos.length; j++) {
       const [a, b] = [vivos[i], vivos[j]];
-      const perto =
-        a.pagoEm !== null && b.pagoEm !== null && Math.abs(b.pagoEm.getTime() - a.pagoEm.getTime()) < DEZ_MINUTOS;
+      const instanteA = confirmadoOuPagoEm(a);
+      const instanteB = confirmadoOuPagoEm(b);
+      const perto = instanteA !== null && instanteB !== null && Math.abs(instanteB.getTime() - instanteA.getTime()) < DEZ_MINUTOS;
       if (
         perto &&
         !tratado(a, "possivel-duplicado") &&
@@ -312,9 +405,38 @@ export function avisosDosPedidos(
 
 /**
  * O estado do pagamento, em grande no cartão e no talão (`painel-balcao.md`):
- * `PAGO`, ou `SINAL PAGO · FALTA 12,50 €`.
+ * `PAGO`, ou `SINAL PAGO · FALTA 12,50 €` com o Stripe; `A PAGAR NA LOJA · 129,00 €` num pedido
+ * pago na loja (`impressao.md`), com `· PREÇO POR FIXAR` enquanto uma linha não tem preço — o total
+ * é só a parte conhecida, e o balcão não pode cobrar só isso.
+ *
+ * ⚠️ Sem o modo, o pedido pago na loja aparecia como «SINAL PAGO · FALTA» o total inteiro, porque
+ * não tem nada pago online.
  */
-export const rotuloPagamento = (pedido: Pick<Pedido, "totalCent" | "pagoOnlineCent">): string => {
+export const rotuloPagamento = (
+  pedido: Pick<Pedido, "totalCent" | "pagoOnlineCent"> &
+    Partial<Pick<Pedido, "modoPagamento" | "linhas" | "descontoPercentagem" | "entrega">>,
+): string => {
+  const porFixar = pedido.linhas?.some((linha) => linha.totalCent === null) ?? false;
+  /* O total já tem o desconto da loja: diz-se, para o balcão não o descontar outra vez. */
+  const desconto = pedido.descontoPercentagem ? ` · DESCONTO DE ${pedido.descontoPercentagem}% INCLUÍDO` : "";
+  if (pedido.modoPagamento === "na-loja") {
+    return `A PAGAR NA LOJA · ${formatarCent(pedido.totalCent, "pt")}${desconto}${porFixar ? " · PREÇO POR FIXAR" : ""}`;
+  }
+  /* Uma entrega (#186): paga-se por transferência, e nunca ao balcão. Sem este ramo caía no do
+     Stripe e aparecia «SINAL PAGO · FALTA» o total inteiro. Com o orçamento feito, o montante é o
+     dos produtos mais a entrega (a taxa fica fora do desconto, que é dos produtos); antes dele, só
+     os produtos, e diz-se que a entrega falta. */
+  if (pedido.modoPagamento === "transferencia") {
+    if (pedido.entrega?.transferenciaRecebidaEm) return "PAGO POR TRANSFERÊNCIA";
+    const custo = pedido.entrega?.custoCent ?? null;
+    const entrega =
+      custo === null
+        ? " · ENTREGA POR ORÇAMENTAR"
+        : custo === 0
+          ? " · ENTREGA GRÁTIS"
+          : ` · ENTREGA DE ${formatarCent(custo, "pt")} INCLUÍDA`;
+    return `POR TRANSFERÊNCIA · ${formatarCent(pedido.totalCent + (custo ?? 0), "pt")}${desconto}${porFixar ? " · PREÇO POR FIXAR" : ""}${entrega}`;
+  }
   const falta = faltaPagarCent(pedido);
   return falta === 0 ? "PAGO" : `SINAL PAGO · FALTA ${formatarCent(falta, "pt")}`;
 };
@@ -334,19 +456,33 @@ export const diaPorExtenso = (instante: Date): string => DIA_DE_LISBOA.format(in
  * e **cancelados** (som e aviso vermelho). Na primeira leitura não há nada de
  * novo — abrir o painel de manhã não é receber trinta pedidos.
  *
- * Um pedido novo é um `pago` que não estava lá antes; um cancelado é um que
- * estava `pago` e passou a `cancelado`.
+ * - **novo:** um pedido a fazer (`confirmado`, ou `pago`) que não estava lá, ou
+ *   que estava à espera — da casa ou do cliente — e foi confirmado. É o momento
+ *   do talão (`pedidos.md`: os efeitos saem da transição).
+ * - **por confirmar:** um `por-confirmar` que não estava lá. Toca o som e avisa,
+ *   mas **não é um talão**: a casa ainda não disse que o faz.
+ * - **cancelado:** um que estava a fazer e passou a `cancelado` — o talão já
+ *   está na cozinha. Um que ainda esperava não teve talão; sai da lista calado.
  */
 export function novidades(
   anteriores: ReadonlyMap<string, Pedido["estado"]> | null,
   atuais: readonly Pedido[],
-): { novos: Pedido[]; cancelados: Pedido[] } {
-  if (anteriores === null) return { novos: [], cancelados: [] };
+): { novos: Pedido[]; porConfirmar: Pedido[]; cancelados: Pedido[] } {
+  if (anteriores === null) return { novos: [], porConfirmar: [], cancelados: [] };
+  const aEspera = (estado: Pedido["estado"] | undefined) => estado === "por-confirmar" || estado === "a-aguardar-aceite";
   return {
-    novos: atuais.filter((p) => p.estado === "pago" && !anteriores.has(p.id)),
-    cancelados: atuais.filter((p) => p.estado === "cancelado" && anteriores.get(p.id) === "pago"),
+    novos: atuais.filter((p) => aFazer(p) && (!anteriores.has(p.id) || aEspera(anteriores.get(p.id)))),
+    porConfirmar: atuais.filter((p) => p.estado === "por-confirmar" && !anteriores.has(p.id)),
+    cancelados: atuais.filter((p) => {
+      const antes = anteriores.get(p.id);
+      return p.estado === "cancelado" && antes !== undefined && aFazer({ estado: antes });
+    }),
   };
 }
+
+/** O balcão confirma «tal como está»: sem uma linha por fixar preço, que é da gerente (`pedidos.md` › Quem confirma). */
+export const balcaoPodeConfirmar = (pedido: Pick<Pedido, "estado" | "linhas" | "modoPagamento">): boolean =>
+  pedido.estado === "por-confirmar" && pedido.modoPagamento !== "transferencia" && pedido.linhas.every((linha) => linha.precoUnitarioCent !== null);
 
 // ——— Os formulários da gestão ———
 
@@ -406,15 +542,23 @@ export const ALERGENIOS_UE = [
 ] as const;
 
 /**
+ * O que um produto traz marcado antes de alguém o rever: os do catálogo em JSON
+ * e os que a gerente cria. Pedido da casa (28/11): mais vale avisar a mais e
+ * retirar onde não houver do que ficar por marcar. ⚠️ **Não é uma lista
+ * verificada** — nem completa, nem certa em todos (os vegan também a trazem).
+ */
+export const ALERGENIOS_POR_DEFEITO = ["Glúten", "Ovos"] as const satisfies readonly (typeof ALERGENIOS_UE)[number][];
+
+/**
  * O produto como o formulário o grava (`EsquemaEntradaProduto`): sem o id, o
  * arquivado, o fora de venda e o esgotado, que têm funções próprias. As
  * variantes levam o seu id — é o que não as deixa trocar nos cestos de quem já
  * as juntou.
  */
 export function entradaDoProduto(produto: Produto): EntradaProduto {
-  const { id: _id, arquivado: _a, foraDeVenda: _f, esgotadoNoDia: _e, ...entrada } = produto;
+  const { id: _id, arquivado: _a, foraDeVenda: _f, esgotadoNoDia: _e, tempoProducaoDeExemplo, ...entrada } = produto;
   void [_id, _a, _f, _e];
-  return entrada;
+  return tempoProducaoDeExemplo ? { ...entrada, tempoProducao: null } : entrada;
 }
 
 export type VistaProdutos = "todos" | "por-preencher" | "a-venda" | "fora" | "arquivados";
@@ -431,15 +575,16 @@ export const porPreencher = (p: Produto) => p.fotos.length === 0 || p.alergenios
  */
 export function filtrarProdutos(
   produtos: readonly Produto[],
-  { procura, vista, familia }: { procura: string; vista: VistaProdutos; familia: Produto["familia"] | "todas" },
+  { procura, vista, categorias }: { procura: string; vista: VistaProdutos; categorias?: readonly string[] },
 ): Produto[] {
   const termo = semAcentos(procura.trim());
+  const categoriasPermitidas = categorias && new Set(categorias);
   return produtos.filter((p) => {
     if (vista === "arquivados" ? !p.arquivado : p.arquivado) return false;
     if (vista === "por-preencher" && !porPreencher(p)) return false;
     if (vista === "a-venda" && !(p.aVendaOnline && !p.foraDeVenda)) return false;
     if (vista === "fora" && p.aVendaOnline && !p.foraDeVenda) return false;
-    if (familia !== "todas" && p.familia !== familia) return false;
+    if (categoriasPermitidas && (p.categoriaId == null || !categoriasPermitidas.has(p.categoriaId))) return false;
     return termo === "" || semAcentos(`${p.nome.pt} ${p.id}`).includes(termo);
   });
 }

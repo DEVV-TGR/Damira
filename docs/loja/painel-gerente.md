@@ -4,15 +4,48 @@ A gerente vê tudo o que o balcão vê (`painel-balcao.md`) e, por cima disso, a
 gestão. Usa-o no tablet e no telemóvel — **tudo aqui tem de funcionar num
 telemóvel**, incluindo tirar uma foto a um bolo e pô-la no site.
 
+## Como se navega (proposta de 25/11)
+
+Ao lado da pesquisa, três menus em vez de uma fila de separadores:
+
+| Menu | Vistas |
+|---|---|
+| **Produtos** | Todos os produtos · Famílias e categorias · Bolos personalizados · Por preencher · Esgotados |
+| **Pedidos** | Levantam hoje · Produzir hoje · Próximos · Todos os pedidos · Arquivo |
+| **Loja** | Precisa de atenção · Horários · Definições · Emails que não saíram · Equipa |
+
+As migalhas por baixo dizem onde se está. A pesquisa procura produtos na lista
+de produtos, e pedidos em todo o resto. **Todos os produtos ficam por ordem alfabética**, na lista do painel e na
+`/encomendas` — um produto novo entra logo no sítio dele. As famílias e as
+categorias seguem a ordem que a gerente escolhe (Famílias e categorias). **Levantam hoje** e **Próximos**
+aparecem à gerente em lista compacta (hora, referência, cliente, estado,
+total); «Ver pedido» abre o mesmo cartão do balcão, com o «Entregue». O balcão
+continua com cartões grandes e separadores (`painel-balcao.md`).
+
+O catálogo é lista à esquerda e ficha à direita a partir de 1024 px; abaixo, a
+ficha toma o lugar da lista. A ficha tem separadores e o guardar num rodapé
+fixo. Desde a #88 (`EditorProduto.tsx`, `PecasProduto.tsx`) os separadores
+dependem do tipo: no **simples**, Geral, Preço e tamanhos, Variâncias, Opções,
+Extras, Encomenda, Alergénios, Fotografias; no **composto**, Geral, **Grupos**,
+Encomenda, Alergénios, Fotografias. «Opção» quer dizer *tirar* (ver › Simples e
+compostos). Com
+alterações por guardar, trocar de produto ou de menu pergunta primeiro, e o
+painel não recarrega sozinho.
+
+Cada parâmetro tem um «?» com a explicação e um exemplo (`Ajuda.tsx`): abre
+com clique, toque ou teclado, e fecha com Escape ou um toque fora. O que é
+preciso para não errar fica à vista, fora do «?».
+
 Ordem de construção: **Produtos primeiro.** É por lá que a casa preenche fotos,
 alergénios e tempos de produção dos 95 artigos, e os testes reais só acontecem
 depois disso.
 
 ## Precisa de atenção
 
-O topo do painel da gerente é uma lista do que espera por ela, e só aparece
-quando há alguma coisa:
+Em **Loja › Precisa de atenção** está a lista do que espera pela gerente. Com
+alguma coisa lá, é onde o painel abre, e o menu «Loja» leva um ponto:
 
+- pedidos à espera da resposta da loja ou do aceite do cliente, por ordem de prazo;
 - pedidos pagos que chegaram depois de expirar (`chegouTarde`, ver `pedidos.md`);
 - possíveis pedidos duplicados (ver `robustez.md`);
 - reembolsos que falharam e disputas abertas (ver `pagamentos.md`);
@@ -26,15 +59,50 @@ quando há alguma coisa:
 
 | Aviso | Decisões |
 |---|---|
+| À espera da loja ou do cliente | **Abrir o pedido** para responder, cancelar ou recusar |
 | Pago depois de expirar | **aceitar o pedido** · mudar a data · cancelar e reembolsar |
 | Possível duplicado | **comparar lado a lado** → «ficar com este» (o outro é cancelado e reembolsado por inteiro) · «são dois pedidos diferentes» |
 | Dia que fechou | mudar a data · cancelar e reembolsar · manter neste dia |
 | Reembolso falhado | «já devolvi por outra via» |
 
 Mudar a data só deixa escolher horas em que a loja está aberta e com vaga, e o
-servidor confirma ao gravar. Cancelar pergunta o reembolso — tudo, uma parte ou
-nada — e diz o valor antes de confirmar. Os mesmos botões estão no detalhe de
-qualquer pedido, com «reembolsar parte» para os que seguem.
+servidor confirma ao gravar. Cancelar pergunta de quem foi a iniciativa. Quando
+há um pagamento a devolver, pergunta também quanto e mostra o valor antes
+de confirmar. No bloco «Responder», «Recusar» regista a decisão da loja de
+não avançar com um pedido que ainda não confirmou.
+
+## Emails que não saíram (#119)
+
+Em **Loja › Emails que não saíram**, os emails dos pedidos que a fila não
+conseguiu enviar (`emailsFalhados`, só a gerente). É para aqui que remete o
+alerta da recuperação horária, que avisa **uma vez** de cada falha
+(`recuperacao-emails.md`): o histórico é deste ecrã. Os mais recentes primeiro,
+em três grupos:
+
+| Grupo | O que é | O que pede |
+|---|---|---|
+| **Não chegaram** | o site desistiu (5 tentativas, ou uma recusa definitiva) | ligar ao cliente; num aviso à loja, ver o pedido no painel |
+| **Ainda a tentar** | falhou, mas ainda tem tentativas | nada: sai no próximo envio do site, ou sobe para cima |
+| **Não enviados de propósito** (fechado) | `saltado: …` — uma proposta mais nova, um pedido já respondido | nada |
+
+Cada email diz, em palavras, **que email era** (nunca o nome do modelo), a quem,
+o pedido (referência, cliente e, se era ao cliente, o telefone), **porque não
+saiu** e as tentativas. Os erros que a loja não resolve sozinha (a chave do
+serviço de email, falta de dados para o escrever, um erro do site) acrescentam
+«avise a DevPlus». As palavras vivem em `src/lib/painel-emails.ts`: **um modelo
+novo em `MODELOS_EMAIL` sem nome lá não compila**.
+
+O menu conta os que não saíram (os de propósito não) e fica a tijolo quando há
+algum que não chegou.
+
+⚠️ **Não há «Tentar outra vez».** Um email de que o site desistiu pode já ter
+passado as 24 horas em que o Resend reconhece uma repetição, ou ter sido
+recusado pelo próprio serviço: repô-lo podia mandá-lo duas vezes, ou escrito com
+um pedido que entretanto mudou. O remédio é o telefone. Um botão de repetir
+precisa de regras próprias.
+
+⚠️ **«Saiu» não é «chegou».** O ecrã diz isso por cima de si próprio: um email
+aceite pelo serviço pode estar no spam do cliente.
 
 ## Produtos
 
@@ -44,20 +112,33 @@ qualquer pedido, com «reembolsar parte» para os que seguem.
 |---|---|
 | Nome, descrição, fotos | fotos tiradas no telemóvel, reduzidas no browser antes de subir |
 | Carta e categoria | como hoje no `ementa.json` |
-| Alergénios | lista, ou «sem alergénios» marcado expressamente |
+| Alergénios | lista, ou «sem alergénios» marcado expressamente; um produto novo traz «Glúten» e «Ovos» |
 | Vegan, sem glúten | marcados pela gerente |
 | Unidade | à unidade ou ao quilo |
 | Quantidade mínima e múltiplo | ex.: mínimo 6, de 6 em 6 |
-| Tempo de produção | em `horas` ou `dias` (ver `horarios.md`) |
-| Aparece na ementa | sim / não |
+| Tempo de produção | Mostrado na ficha pública quando a casa o preenche. Define-se em `horas` ou `dias` (ver `horarios.md`) |
 | À venda online | sim / não |
+| Dias em que não se encomenda | intervalos de levantamento por produto; pedidos existentes não mudam |
 | Limitar quantidade | interruptor; ligado pede **quantos** e **por dia / no total** |
 | Pede sinal | interruptor; ligado pede a percentagem (ver `pagamentos.md`) |
 | Necessita de confirmação da loja | sim / não — ver abaixo |
 
-**«Aparece na ementa» e «à venda online» são coisas diferentes.** A ementa tem 95
-artigos e nem todos se encomendam — não se encomenda um galão para sexta. Hoje
+**«À venda online» decide se o artigo chega à `/encomendas`.** A carta tem
+95 artigos e nem todos se encomendam — não se encomenda um galão para sexta. Hoje
 essa regra está numa tabela em `encomendavel.ts`; passa a ser este campo.
+
+⚠️ **Saiu a caixa «Aparece na ementa»** com a `/ementa` (#123, 12/11): nenhuma
+página lia o valor, e uma caixa que não muda nada no site engana quem a marca.
+A coluna `aparece_na_ementa` continua na base de dados, e o valor que lá está
+guarda-se ao gravar; sai, ou ganha um uso, com as categorias da gerente (#124).
+
+⚠️ **Decidido a 25/11, por fazer: «Mostrar nas encomendas».** A proposta dos
+painéis separa **mostrar** (o produto aparece na `/encomendas`, na sua
+categoria) de **vender** (tem botão de encomendar — «À venda online»). Hoje não
+há onde o guardar: a coluna `aparece_na_ementa` está a `true` nos 95 da carta e
+a `false` nos kits, e reaproveitá-la escondia os kits todos. Pede um campo (ou a
+coluna renomeada, com os valores acertados numa migração): **PR do esquema,
+revisto pelo Sobral**. Até lá, a ficha mostra só «À venda online».
 
 **Limitar quantidade.** Desligado (por defeito), o artigo vende sem limite e só
 contam as regras de horários. Ligado: **por dia** é a capacidade da cozinha e
@@ -87,9 +168,135 @@ com preço ou sem ele. No código é o `pedeConfirmacao` (`tipos.ts`).
   a migração `0005` liga-a de partida nos produtos que lá estão sem preço
   (`base-de-dados.md`).
 
-### Variantes e escolhas
+### Simples e compostos
 
-Duas coisas diferentes, e a diferença é o preço:
+Decidido a 25/11 (#88), e feito a 26/11 — no painel, na fronteira e na loja.
+O que ficou diferente do desenho, ou por fazer, está em › O que ficou de fora,
+no fim desta secção.
+
+**O catálogo é da gerente.** Nós não decidimos que tamanhos, grupos, variâncias,
+opções ou extras existem, nem em que produtos: o painel dá-lhe as peças, livres, e
+ela monta o que quiser. O sistema não conhece «queijo», «topper» ou «20
+pessoas», e não tem regras sobre o que faz sentido juntar a quê. Só valida o
+que não é conteúdo (`pedidos.md` › Personalização).
+
+Há dois tipos de produto (`produtos.tipo`, #124), e marca-o ela.
+
+⚠️ **O bolo personalizado é a exceção** (decidido a 26/11): é um simples, mas
+não leva tamanhos, variâncias, opções nem extras da #88 — a ficha dele não os
+mostra, e tudo o que se escolhe nele está em › Bolos personalizados, mais
+abaixo. O preço é sempre o que a gerente der a cada pedido.
+
+| | **Produto simples** | **Produto composto** |
+|---|---|---|
+| O que é | um produto só: um cachorro, um bolo ao quilo | é feito de produtos simples: um kit, uma box |
+| Preço | **um preço, ou um por tamanho** (se ela lhe der tamanhos), por unidade ou por quilo, **× a quantidade** | **o do grupo** que o cliente escolhe |
+| O cliente escolhe | o tamanho (se houver), variâncias, opções, extras, quantidade | **um grupo**, a quantidade, e as variâncias dos simples lá dentro |
+| Separadores da ficha | Preço e tamanhos · Variâncias · Opções · Extras | Grupos |
+
+**No simples:**
+
+| Peça | O que é | O cliente escolhe | Preço |
+|---|---|---|---|
+| **Tamanho** (opcional) | versões do produto com preço próprio: 390 g / 470 g; pequeno / grande; caixa de 6 / de 12 | **1**, e depois a quantidade | **o preço do tamanho** × a quantidade |
+| **Variância** | **trocar** uma coisa por outra, sem tirar nem pôr: Salsicha — alemã / americana; Sabor; Cor | **1 por variância** | 0 € ou `+X €` em cada escolha |
+| **Opção** | **tirar**: sem queijo, sem cebola | as que quiser | sem preço; tirar não desconta |
+| **Extra** | **pôr a mais**: + fatia de queijo, + ovo, topper | as que quiser, até ao máximo que ela define | `+X €` por unidade, ou 0 € |
+
+- **Os tamanhos põem-se ou não**: sem tamanhos, o produto tem um preço só; com
+  tamanhos, cada um tem o seu, e o produto deixa de ter um preço à parte. O
+  tamanho **é** o preço; a variância **soma** ao preço. O nome do tamanho é
+  dela («470 g», «Caixa de 12»), e o mínimo e o múltiplo continuam a ser do
+  produto.
+- **Extras e opções não se ligam a ingredientes.** Um extra é um nome, um
+  preço e um máximo; se ela quiser um extra que o produto não leva, põe-no.
+- **Não há combinações proibidas.** «Sem queijo» e «+ queijo» na mesma linha
+  passam: é ela e a cozinha que sabem se é erro.
+- **Reaproveitar:** além de «Criar», «Usar de outro produto» — **ligar**
+  (partilhado: mudar o preço num muda em todos, e o painel diz em quantos
+  está) ou **copiar** (independente). Variâncias e extras ligam-se; opções são
+  de cada produto.
+
+**No composto, grupos.** Um grupo tem **nome**, **preço** (ou sob orçamento) e
+a lista dos **produtos simples** que leva — **quantos ela quiser**, cada um com
+a quantidade que ela quiser, ou sem quantidade. No painel há sempre um
+«+ Juntar produto» no grupo e um «+ Juntar grupo» no composto, sem limite. O
+cliente **escolhe um grupo**; para dois, junta o produto duas vezes.
+
+- O nome é dela, e o sistema não lhe dá sentido: no kit de festa os grupos são
+  «20 pessoas» · 335 € e «40 pessoas» · 650 €; no kit de Natal podem ser «Kit
+  bolo-rei» e «Kit pão de ló». Um kit de bolo ou uma box têm um grupo só, com
+  todos os produtos que levam lá dentro.
+- **Só produtos simples dentro de um grupo** — não há kits dentro de kits.
+- **Pode entrar um simples que não se vende sozinho** (fora de venda):
+  «Salgados variados» cria-se como produto só para entrar em kits.
+- Na página do composto aparecem **as variâncias dos simples lá dentro** (o
+  sabor do bolo do kit), porque sem elas a cozinha não sabe o que fazer. As
+  opções e os extras deles **não**: um kit de 40 salgados não pede 40 caixas
+  «sem queijo».
+- O composto **não herda** limites, esgotados nem tempos de produção dos simples
+  lá dentro: tem os seus.
+- **Arquivar um simples não o tira dos grupos** — lá dentro é conteúdo, e um kit
+  não muda sozinho. O painel avisa «está em 3 kits», e é no kit que se tira.
+
+**Para os dois:**
+
+- Cada escolha, opção, extra, tamanho e grupo **desliga-se** sem se apagar
+  («esgotou o morango», caixa «Disponível»), e a ordem muda-se com ↑ e ↓ — é a
+  que o cliente vê. Não se arrasta: no telemóvel arrastava-se a página em vez
+  do item, e as setas também se usam com o teclado.
+- ⚠️ **Livre é livre para errar**: um extra a 40 € em vez de 0,40 € cobra
+  40 €. Cada preço repete-se por extenso ao lado do campo («+0,40 € cada»), e
+  a ficha tem um **«Como o cliente vê»**: o que se pergunta e quanto custa uma
+  unidade, do mais barato ao mais caro.
+- **Uma página por produto**, os da carta incluídos (decidido a 26/11,
+  `temPagina`): é lá que se personaliza (`ComprarProduto`). O «+» do cartão só
+  junta logo num produto sem nada para escolher; nos outros, leva à página.
+- **Várias fotografias por produto**, numa galeria na página. Cada escolha de
+  uma variância pode ter uma delas («Fotografia» na escolha): escolher o sabor
+  mostra a fotografia dele. Ligada a outro produto, a variância leva as
+  fotografias junto; copiada, não.
+
+**No código**, o tamanho do simples e o grupo do composto são os dois a
+**`variante`** de hoje: já tem nome e preço, e os pedidos gravados já guardam o
+`varianteId` e o nome dela. Um simples sem tamanhos fica com uma só, a
+`"unica"` — como hoje. O que muda é o que a variante do composto leva: a
+`composicao` em texto passa a uma lista de produtos simples com quantidade
+(`base-de-dados.md`).
+
+**Os produtos de hoje ficam**, e convertem-se para testarmos:
+
+- as `escolhas` passam a uma variância «Sabor» a 0 € (`<produto>-sabor`, com
+  as escolhas `s1`, `s2`…), na migração `0011` e na fonte dos JSON
+  (`varianciaDosSabores`). Um cesto de antes, que manda o sabor pelo nome,
+  continua a valer: o servidor procura-o nessa variância;
+- as variantes dos simples ficam como tamanhos (o Chocolate do Dubai, quatro
+  pesos, quatro preços), sem mudar nada;
+- os escalões dos kits ficam como grupos, com o que levam **ainda em texto**
+  (a `composicao`). Passa-se à mão a produtos simples fora de venda — não há
+  conversão automática que acerte em «1 unidade (800gr)». A ficha mostra o
+  texto antigo por baixo de cada grupo, e o site continua a mostrá-lo até o
+  grupo levar produtos.
+
+#### O que ficou de fora
+
+- **Personalizações de exemplo** (extras e opções inventados em alguns
+  produtos, só nos JSON com `LOJA_EM_TESTE`) não se fizeram: testa-se criando-os
+  no painel de teste, que não grava nada.
+- **O talão** ainda não existe; o cartão do pedido no balcão já escreve uma
+  escolha por linha, com o `SEM` a negrito (`impressao.md`).
+- **O mínimo por linha** continua em aberto (`pedidos.md` › Personalização).
+
+**Quando ela se sentar para montar o catálogo**, apagam-se os produtos e ela
+cria-os um a um. ⚠️ Só se apagam **enquanto nenhum pedido verdadeiro apontar
+para eles** (`linhas_pedido.produto_id` tem chave estrangeira; regra 9);
+depois do primeiro, arquivam-se. É um script nosso, com cópia de segurança
+antes (`restauro.md`), não um botão.
+
+### Variantes e escolhas (antes da #88)
+
+Fica para se perceber de onde vêm os dados. Duas coisas diferentes, e a
+diferença era o preço:
 
 - **Variantes mudam o preço** — tamanho, quilos, pessoas («Kit 20 pessoas»,
   «Kit 40 pessoas»). Cada variante tem o seu preço.
@@ -97,7 +304,8 @@ Duas coisas diferentes, e a diferença é o preço:
 
 Um bolo pode ter as duas: variantes de tamanho e uma escolha de sabor. Isto evita
 a explosão de combinações («Chocolate · 1 kg», «Chocolate · 2 kg», «Morango ·
-1 kg»…) que ninguém consegue manter num telemóvel.
+1 kg»…) que ninguém consegue manter num telemóvel. Com a #88, as escolhas passam
+a variâncias e as variantes a grupos dos compostos (acima).
 
 ### Regras que mudam em relação ao site atual
 
@@ -112,7 +320,9 @@ elas, no mesmo PR, ou o painel rebenta ao gravar:
    que a gerente percebe quando abre um artigo. A tabela de `encomendavel.ts` só
    preenche o JSON, e a migração tira dela os 70 mínimos, para ninguém os ter de
    escrever.
-3. **Alergénios vazios.** Continuam a não se deduzir. Ver o ⚠️ abaixo.
+3. **Alergénios.** Desde 28/11, a pedido da casa, trazem «Glúten» e «Ovos» por
+   defeito, e a gerente retira onde não houver. O resto continua a não se
+   deduzir. Ver o ⚠️ abaixo.
 
 ### ⚠️ Sem alergénios respondidos, não vai à venda online
 
@@ -124,11 +334,29 @@ Na venda à distância, a informação obrigatória dos alimentos — alergénio
 incluídos — tem de estar disponível antes da compra. Vender um bolo com o campo em
 branco é o site a não cumprir isso. A advogada confirma; até lá, a regra fica.
 
+⚠️ Com «Glúten» e «Ovos» por defeito, esta regra **já não garante que alguém
+olhou para o produto**: um produto novo passa-a sem a gerente abrir o separador,
+e o contador «sem alergénios» não o conta.
+
+Na ficha pública, a linha «Alergénios» aparece abaixo da descrição quando a
+gerente assinala **Alergénios revistos para publicar** e guarda. Os valores
+existentes ficam por confirmar até essa revisão. Mudar a lista no editor
+desmarca a confirmação, para a gerente a poder confirmar de novo antes de
+guardar. Nos produtos com escolhas, a ficha avisa que a informação pode
+variar consoante as opções. Alterar uma variante, uma opção, um extra ou a
+composição de um kit também desmarca a revisão. Se a gerente alterar uma peça
+partilhada, os outros produtos ligados a ela ficam por rever; quando muda as
+opções globais do bolo por medida, a revisão desse bolo também se retira.
+
 ### Por preencher
 
 Um filtro com contadores — «62 sem foto · 95 sem alergénios · 40 sem tempo de
 produção» — e a lista do que falta. É a lista de tarefas da casa antes do
 lançamento, e é o que nos diz quando podemos fazer os testes reais.
+
+A lista combina a pesquisa e o estado com os filtros de família e categoria.
+As opções seguem a árvore do catálogo. Nos produtos novos, «À venda online»
+vem ligado. As quebras de linha das descrições aparecem na ficha do produto.
 
 ### ⚠️ Mudar um preço tem efeito imediato — mas em três sítios
 
@@ -140,45 +368,131 @@ lançamento, e é o que nos diz quando podemos fazer os testes reais.
    checkout, se o preço mudou, o cliente vê «o preço deste artigo mudou» antes
    de pagar — nunca descobre no extrato.
 
+### Dias em que não se encomenda
+
+No editor, junto de «À venda online»: intervalos «De» e «Até» (vazio = o mesmo
+dia), «Juntar» e «Tirar». Os passados dizem «já passou». Só mudam ao gravar;
+o servidor valida até 50 intervalos, datas reais e ordenadas, sem repetidos.
+O campo continua nos produtos arquivados ou fora de venda. É **do produto**:
+um kit não herda os dias dos simples que leva, como nos tempos e esgotados.
+
+O produto continua no site com uma nota; os dias bloqueados ficam indisponíveis
+no calendário da compra, com os nomes. Os pedidos já existentes **não mudam**,
+e este campo **não cria avisos em «Precisa de atenção»**.
+
+Ao mudar o levantamento ou responder com outra hora, a gerente vê «Este dia está
+bloqueado para: … Pode marcar na mesma.». A leitura é do servidor, pelos produtos
+do pedido, e **não impede gravar**: a gerente conhece a cozinha. Mantêm-se as
+horas da loja, sem tempos de produção, e a verificação do papel no servidor.
+
 ### ⚠️ Apagar é arquivar
 
-«Apagar» tira o produto de todo o lado, mas não o apaga da base de dados: os
+«Arquivar» (no separador Geral, com dois toques) tira o produto de todo o lado, mas não o apaga da base de dados: os
 pedidos antigos continuam a apontar para ele. Um produto apagado a sério deixava
 pedidos pagos a referir uma coisa que não existe.
 
-### Ordem das categorias
+### Famílias, categorias e secções
 
-Pedido da casa a 12/10 (#87). No separador **Categorias**, a gerente escolhe a
-ordem em que as categorias aparecem — na ementa e na secção «Da carta, por
-encomenda» das encomendas. **Dentro de cada categoria, os produtos ficam por
-ordem alfabética**, e isso não se escolhe: ninguém ordena noventa e cinco
-artigos à mão num telemóvel. Não há subcategorias para ordenar (os títulos das
-bebidas ficam na ordem do impresso), e as cartas também não se ordenam.
+Pedido da casa a 26/11, com a **família «Natal»** como primeira nova — que **a
+gerente cria aqui** (decidido a 27/11: nenhuma migração escreve uma família
+vazia). Substitui a
+«Ordem das categorias» (#87), que só ordenava as da carta. Em **Produtos ›
+Famílias, categorias e secções**, a gerente arruma a `/encomendas` inteira num
+sítio só, em três níveis — **Família › Categoria › Secção** (decidido a 27/11):
 
-- **Subir e descer, sem arrastar.** Arrastar num telemóvel briga com a rolagem,
-  não se faz com o teclado e pede uma biblioteca. Cada categoria tem os dois
-  botões; o foco acompanha a categoria que se move, e um leitor de ecrã ouve
-  para que lugar ela foi.
-- A ordem muda num rascunho e **só vai para o site ao gravar**. Gravar revalida
-  as páginas, como um preço.
-- ⚠️ **Grava-se a lista inteira, e tem de ser uma permutação das categorias que
-  existem.** Uma categoria que faltasse não ia para o fim — desaparecia da
-  ementa, porque a navegação sai desta lista. O servidor recusa listas com
-  categorias a menos, a mais ou repetidas.
-- ⚠️ **Só a gerente**: o papel verifica-se no servidor (`papeis.ts`), como nos
-  produtos.
+- **As famílias, pela ordem em que aparecem na loja**: Kit Festas, Bolo e mesa
+  decorada, Boxes para dias especiais, Da carta — e as que ela criar, o Natal
+  primeiro.
+- **Dentro de cada família, as categorias, pela ordem dela.** Cria categorias
+  novas, muda-lhes o nome e **passa uma categoria para outra família** («Passar
+  para»): os produtos vão com ela.
+- **Dentro de cada categoria, as secções**, opcionais e pela ordem dela («Doces ›
+  Da casa / Vegan»). **Cada secção é de uma categoria só**. Nascem vazias: é ela
+  quem as cria (27/11). Apagar uma secção com produtos não pede destino: ficam
+  na categoria, sem secção, e continuam à vista.
+- **Cada produto vive numa categoria só** (decidido a 26/11), e numa secção dela
+  ou em nenhuma. **No editor são dois campos, Categoria e Secção**, e mais nada
+  sobre o sítio (27/11): antes eram cinco (Como se vende, Secção, Categoria,
+  Grupo, Onde aparece). Um produto sem categoria não grava. A carta, a
+  categoria e o grupo do impresso ficam fechados em «Do impresso · não muda
+  onde aparece no site»: o contrato pede-os num artigo da carta, mas já não
+  decidem nada à vista.
+- **As ajudas «?» mostram como aparece no site** (`ExemploLoja`): um desenho
+  pequeno da loja com o nível de que se fala marcado — família, categoria,
+  secção ou cartão. ⚠️ Se a loja mudar de forma, o desenho muda com ela.
+- **Dentro de cada categoria, os produtos ficam por ordem alfabética**, e isso
+  não se escolhe: ninguém ordena noventa e cinco artigos à mão num telemóvel.
+- ⚠️ **Uma família ou categoria sem produtos não aparece no site** — nem secção,
+  nem link no índice ou no menu do cabeçalho. O ecrã diz-o ao lado de cada uma
+  («Sem produtos — ainda não aparece no site»). O Natal criado vazio só se vê
+  quando tiver o primeiro produto.
+- **Apaga-se qualquer família ou categoria, mas nenhum produto fica sem
+  sítio** (decidido a 27/11). Ao apagar uma com produtos, aparece **«A apagar
+  ao gravar»**, e a gerente escolhe para que categoria passa cada uma — uma que
+  já exista e fique (uma nova grava-se primeiro). Passam todos, arquivados
+  incluídos, e só depois a categoria sai: os pedidos antigos continuam a
+  apontar para os mesmos produtos. Sem destino o «Gravar» não se liga, e o
+  servidor recusa na mesma (`destinos` no `EsquemaFamilias`). Apagar uma família
+  é apagá-la com as categorias dela.
+- **Subir e descer, sem arrastar**, como na #87: arrastar num telemóvel briga
+  com a rolagem, não se faz com o teclado e pede uma biblioteca.
+- Tudo muda num rascunho e **só vai para o site ao gravar** — a árvore inteira
+  de uma vez (`EsquemaFamilias`, `guardarFamilias`). Gravar revalida as páginas,
+  como um preço. Ganha a última gravação.
+- ⚠️ **Só a gerente**: o papel verifica-se no servidor (`papeis.ts`).
+- **Os nomes repetem-se entre famílias, nunca dentro da mesma** (uns «Doces» no
+  Natal e outros na carta). Um nome mudado perde a tradução inglesa, que era a
+  do nome antigo; a loja em inglês mostra o português até haver tradução.
+- **O título de cada família** no site usa o nome que a gerente deu no painel.
+- **A quantidade mínima no título da categoria** só aparece quando é a mesma em
+  todos os artigos da carta dessa categoria. Os «Salgados vegan» misturam
+  artigos ao quilo e à unidade, e ficam sem ela: antes mostravam a do primeiro
+  artigo, que estava errada para metade.
+- ⚠️ **Não é a `familia` do produto.** Essa decide o cartão e a página — pessoas
+  num kit de festa, o configurador no bolo por medida — e no editor junta-se à
+  `origem` num campo só, **«Tipo de cartão»** (Artigo da carta, Kit de festa,
+  Kit de bolo, Box, Os nossos Bolos). Um bolo de Natal pode ser um «Kit de bolo»
+  na família «Natal».
 - **Alfabética é a portuguesa** (`localeCompare` com `pt`, em
   `src/lib/ordenar.ts`): «Éclair» vem antes de «Tosta», e «Pão» antes de
   «pastel». Ordena-se pelo nome português também na página inglesa.
-- Ordena-se **na fronteira** (`listarProdutos` do `index.ts`), e não nos
-  componentes nem na base de dados: as páginas recebem a lista já ordenada, e
-  ninguém depende da colação do Postgres. Os produtos de encomenda (kits, boxes)
-  não têm categoria e ficam pela ordem do catálogo.
-- **As duas páginas desenham as cartas e as categorias pela mesma função**
-  (`cartasComArtigos` e `categoriasDaCarta`, em `src/lib/vista.ts`), a partir da
-  ordem gravada: a ementa e a carta por encomenda nunca divergem.
-- Por defeito, até a gerente mexer, é a ordem do impresso (`CATEGORIAS`, em
-  `src/data/ementa.ts`).
+- Na base de dados: `familias` e `categorias.familia_id` (migração `0012`,
+  `base-de-dados.md`). Sem base de dados, a árvore vive na memória da fonte
+  JSON, e ⚠️ **não passa do painel para a loja**: cada uma tem a sua cópia (o
+  limite que a «Ordem das categorias» já tinha).
+- A ordem das categorias de antes (`casa.ordem_ementa`, `guardarOrdemCategorias`)
+  continua na fronteira, sem ecrã: ainda ordena os artigos que o
+  `listarProdutos` devolve, mas a `/encomendas` já não a usa para desenhar.
+
+### Bolos personalizados
+
+Em **Produtos › Bolos personalizados** (#51, 26/11): tudo o que o configurador
+do site oferece, e nada que a gerente não tenha escrito lá.
+
+- **Separadores:** Tamanhos · Massas · Coberturas · Recheios · À volta ·
+  Toppings · Fotos, cada um com o número de opções ligadas.
+- **Cada lista:** juntar, mudar o nome, ligar/desligar e subir/descer (a ordem
+  é a que o cliente vê). **Desligar não apaga**: os pedidos antigos continuam a
+  dizer o que se pediu. Apagar só existe numa linha nova, ainda por gravar. O
+  id sai do nome quando a opção se grava e nunca muda.
+- **Compatibilidade:** nas massas, recheios, «à volta» e toppings, uma coluna
+  por cobertura, como o PDF da casa. ⚠️ **Lista positiva**: uma cobertura nova,
+  ou uma opção nova, entra **desmarcada** — não fica permitida por esquecimento.
+- **Número de pessoas:** o cliente escreve quantas pessoas, a partir de 4.
+  A gerente recebe o número no pedido e prepara o orçamento.
+- **Toppings extra:** no separador Toppings, quantos o cliente pode juntar a
+  mais (0 desliga, e é o de partida), e o preço de cada topping **como extra**
+  — indicativo; o orçamento final é dado pela gerente.
+- **Fotos:** quantas de referência (0 a 3, com 1 por defeito) e **que topping pede a foto para
+  imprimir** («Foto em folha de hóstia»).
+- **Pré-visualizar no site** abre o configurador numa aba nova.
+- **Na base de dados, grava na tabela `opcoes_bolo`** (#152, `base-de-dados.md`):
+  até à primeira gravação o painel e o site mostram as do PDF da casa
+  (`src/data/bolos-personalizados.json`); a partir dela, as gravadas, e o
+  servidor confere cada bolo do cesto e do pedido contra elas. ⚠️ **Ganha a
+  última gravação**: duas pessoas a gravar ao mesmo tempo ficam com a de quem
+  gravou depois. Nos JSON (modo de teste sem base de dados) grava em memória.
+  Nos dois casos o site mostra logo as novas (o «Gravar» revalida as páginas).
 
 ### Fotos
 
@@ -212,6 +526,19 @@ bebidas ficam na ordem do impresso), e as cartas também não se ordenam.
   (`AGENTS.md` › As páginas de produto), por isso não há nada a migrar.
 
 ## Pedidos
+
+Numa entrega, **Responder** pede a taxa em euros (0 para entrega grátis) e,
+se a casa combinar um intervalo, a hora a que termina. A gerente vê no botão
+o total dos produtos com desconto mais a taxa. O orçamento segue para o
+cliente aceitar. A proposta e o reagendamento conferem a janela de entrega
+das 7h00 às 19h00, em Lisboa, sem consultar a ocupação das vagas de
+levantamento.
+
+O detalhe mostra a morada, a distância, a taxa, o total e a indicação
+«Transferência por receber», com o prazo. A gerente pode usar os mesmos botões
+de confirmação da transferência e de cancelamento por falta de pagamento que
+o balcão. O cancelamento geral da gerente continua disponível segundo as regras
+do pedido.
 
 - Lista com filtros: dia, estado, referência, nome. Paginada (ver `robustez.md`).
 - Detalhe do pedido, com tudo o que o balcão vê e mais o histórico (quando foi
@@ -252,3 +579,19 @@ o ecrã di-lo. A implementação sobre a base de dados é do Sobral (#33).
 Relatórios de vendas (ficam para depois — os dados guardam-se desde o primeiro
 pedido) · editar os textos das outras páginas do site · cupões e campanhas (em
 aberto) · as opções dos bolos personalizados (ver `bolos-personalizados.md`).
+
+## Responder a um pedido que espera pela casa (#126, #119)
+
+No detalhe de um pedido `por-confirmar`, o bloco **«Responder ao pedido»**:
+
+- **Sem nada novo**, o botão é **«Confirmar o pedido»**: o pedido fica
+  `confirmado`, e o cliente recebe a confirmação. O balcão também o pode dar.
+- **Com o preço de uma linha sem preço** (o bolo por medida), **ou com outra
+  hora**, o botão é **«Enviar a proposta · total»**: o pedido fica «À espera do
+  cliente» (`a-aguardar-aceite`), e o cliente aceita ou recusa por um link. Só a
+  gerente: fixa dinheiro.
+- O preço que o cliente viu ao pedir não se muda aqui. Escreve-se o preço
+  unitário; o total da linha e do pedido faz-se no servidor.
+- **À espera do cliente**, o bloco deixa rever a proposta (o link antigo deixa de
+  servir) e mostra **o link para o cliente**, com «Copiar», para o mandar por
+  mensagem enquanto os emails não saem sozinhos.

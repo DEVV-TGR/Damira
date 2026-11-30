@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { ipDaRedeLocal } from "./src/lib/talao-epos";
 
 const withNextIntl = createNextIntlPlugin();
 
@@ -80,10 +81,47 @@ const CSP = [
  * troca-se pelo endereço exato, aqui e no `remotePatterns`.
  */
 const BLOB = "https://*.public.blob.vercel-storage.com";
+
+/**
+ * **O IP da impressora da loja**, para o balcão lhe mandar o talão
+ * (`impressao.md`). Quem imprime é o aparelho do balcão, que está na rede dela:
+ * por isso o painel inteiro pode falar com este endereço, e só com este. O CSP
+ * não aceita intervalos de IPs, e abrir o painel a qualquer `https:` dava a um
+ * script injetado um sítio para onde mandar os pedidos.
+ *
+ * Lê-se no build, como o `LOJA_EM_TESTE`: mudar o IP obriga a um novo deploy.
+ * Sem ele, o balcão não imprime e diz que a impressora não está ligada. Um valor
+ * que não seja um IP da rede local rebenta o build — senão o painel ficava a
+ * falar com um endereço de fora sem ninguém dar por isso.
+ */
+const IMPRESSORA_IP = process.env.IMPRESSORA_IP?.trim() || null;
+if (IMPRESSORA_IP && !ipDaRedeLocal(IMPRESSORA_IP)) {
+  throw new Error(`IMPRESSORA_IP tem de ser um IP da rede da loja (192.168.…, 10.… ou 172.16–31.…), e é «${IMPRESSORA_IP}».`);
+}
+/* As duas formas: https no site no ar, http no portátil na rede da loja. */
+const IMPRESSORA = IMPRESSORA_IP ? ` https://${IMPRESSORA_IP} http://${IMPRESSORA_IP}` : "";
+
 const CSP_DO_PAINEL = CSP.replace("img-src 'self' data: blob:", `img-src 'self' data: blob: ${BLOB}`).replace(
   "connect-src 'self'",
-  `connect-src 'self' https://vercel.com ${BLOB}`,
+  `connect-src 'self' https://vercel.com ${BLOB}${IMPRESSORA}`,
 );
+
+/**
+ * A página de teste da impressora (`/painel/talao`) é a única que fala com
+ * outro endereço: o browser manda o talão direto ao IP da impressora, que é
+ * como o tablet imprime com a TM-m30II base (`impressao.md`). Com o
+ * `connect-src` do painel o pedido nem sai. Os IPs da loja não se conhecem
+ * aqui, e o CSP não aceita intervalos de IPs, por isso abre-se a qualquer
+ * `http:`/`https:` — só nesta página, que está atrás da entrada do painel e não
+ * mostra conteúdo de ninguém. O `http:` só serve no portátil: numa página em
+ * https o browser recusa-o de qualquer forma.
+ *
+ * ⚠️ **Parte da CSP do painel, e não da geral**, senão a página perdia o Blob.
+ * Fica aberta mesmo depois de o talão sair do balcão (com o `IMPRESSORA_IP`,
+ * acima): é nesta página que se experimenta uma impressora nova antes de o IP
+ * ir para a Vercel.
+ */
+const CSP_TESTE_IMPRESSORA = CSP_DO_PAINEL.replace("connect-src 'self'", "connect-src 'self' http: https:");
 
 const CABECALHOS = [
   { key: "Content-Security-Policy", value: CSP },
@@ -118,6 +156,9 @@ const CABECALHOS = [
  */
 const nextConfig: NextConfig = {
   images: {
+    /* Os tamanhos intermédios evitam saltar de 384 para 640 px nos cartões
+       que precisam de cerca de 450 px num telemóvel de densidade 3x. */
+    imageSizes: [32, 48, 64, 96, 128, 160, 256, 320, 384, 480, 560],
     /* Só o Blob, e nenhum outro sítio. Ainda aceita qualquer loja do Blob: ver o comentário de cima. */
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
@@ -126,6 +167,8 @@ const nextConfig: NextConfig = {
       { source: "/:caminho*", headers: CABECALHOS },
       /* Depois da geral: entre regras iguais, ganha a última. */
       { source: "/painel/:caminho*", headers: [{ key: "Content-Security-Policy", value: CSP_DO_PAINEL }] },
+      /* E esta depois da do painel, pela mesma razão. */
+      { source: "/painel/talao", headers: [{ key: "Content-Security-Policy", value: CSP_TESTE_IMPRESSORA }] },
     ];
   },
 };

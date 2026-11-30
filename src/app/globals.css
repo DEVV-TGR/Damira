@@ -157,6 +157,24 @@
  * utilitários (`hover:bg-tijolo hover:text-papel`).
  */
 @layer components {
+  .faixa-desconto {
+    min-height: var(--altura-faixa-desconto);
+    background-color: var(--color-tijolo);
+    color: var(--color-papel);
+  }
+  .faixa-desconto__destaque {
+    background-color: var(--color-papel);
+    color: var(--color-tijolo);
+  }
+  /* A faixa a tinta distingue-se do herói a tijolo. */
+  .cabecalho-publico[data-catalogo] > .faixa-desconto,
+  .cabecalho-publico:has(+ main > .bloco-tijolo:first-child) > .faixa-desconto {
+    background-color: var(--color-tinta);
+  }
+  :is(.cabecalho-publico[data-catalogo], .cabecalho-publico:has(+ main > .bloco-tijolo:first-child)) .faixa-desconto__destaque {
+    background-color: var(--color-tijolo);
+    color: var(--color-papel);
+  }
   /* A cor da marca em superfície inteira: o herói, o fecho, os selos. Texto a
      papel — nunca a tinta. */
   .bloco-tijolo {
@@ -201,19 +219,21 @@
    tokens de desenho: são medidas de composição, e o `@theme` deixa de fora do
    CSS final as variáveis que nenhum utilitário usa. */
 :root {
-  /* ⚠️ **É o `h-16` do `Cabecalho.tsx`, escrito outra vez.** O CSS não o
-     consegue ler de lá: se a barra mudar de altura, muda nos dois sítios, ou os
-     títulos fixos ficam com uma fresta ou por baixo dela. */
-  --altura-cabecalho: 4rem;
+  --altura-barra-principal: 4rem;
+  --altura-faixa-desconto: 2.25rem;
+  --altura-cabecalho: var(--altura-barra-principal);
   /* O `scroll-padding-top` do documento, com nome para se poder descontar (ver
      `.ancora-rente`). */
   --folga-ancoras: 8rem;
 }
 
+:root:has(.cabecalho-publico > .faixa-desconto) {
+  --altura-cabecalho: calc(var(--altura-barra-principal) + var(--altura-faixa-desconto));
+}
+
 html {
   scroll-behavior: smooth;
-  /* Cabeçalho (4rem) mais a navegação da ementa (~3rem), e uma folga. Sem isto,
-     saltar para uma secção esconde-lhe o título por baixo das duas barras. */
+  /* A folga inclui o cabeçalho com a faixa em duas linhas. */
   scroll-padding-top: var(--folga-ancoras);
 }
 
@@ -249,15 +269,19 @@ body::after {
 
 /* ── Tipografia ───────────────────────────────────────────────────────── */
 
-/**
- * A Bricolage Grotesque tem eixo de largura e de tamanho ótico. É o que permite
- * um título enorme e aberto e uma etiqueta minúscula e apertada **na mesma
- * fonte** — em vez de duas famílias a fingir que combinam.
- *
- * O impresso é caixa alta condensada; aqui a caixa alta fica para as etiquetas e
- * os títulos ficam em caixa normal. Cento e vinte e dois artigos com títulos de
- * secção aos berros é o que separa um menu de um cartaz.
- */
+.site-publico {
+  --fonte-display: var(--fonte-caros);
+  --fonte-corpo: var(--fonte-caros);
+}
+
+.site-publico body {
+  /* A folga entre palavras mantém-se legível com o tracking dos títulos
+     e nas legendas pequenas, incluindo o ecrã de espera. */
+  font-kerning: none;
+  word-spacing: 0.06em;
+  text-rendering: auto;
+}
+
 /**
  * ⚠️ **O tracking e a entrelinha da base são os do texto pequeno, não os do
  * título grande.**
@@ -352,6 +376,11 @@ body::after {
   line-height: 1;
 }
 
+/* A Caros não é condensada. «Encomendas» tem de caber a 320 px. */
+.site-publico .titulo-capa {
+  font-size: clamp(2.125rem, 9vw, 7.5rem);
+}
+
 /**
  * Etiqueta de secção: pequena, em caixa alta, precedida de um filete tijolo.
  *
@@ -403,6 +432,18 @@ body::after {
 
 .seccao {
   padding-block: var(--espaco-seccao);
+}
+
+/* ⚠️ **A primeira secção depois da pesquisa sobe** (27/11). O `--espaco-seccao`
+   separa duas secções e chega a 8rem num monitor; entre a pesquisa e o primeiro
+   título deixava um vazio que parecia a página por carregar. A pesquisa já
+   abre o bloco, por isso basta metade. */
+.pesquisa-produtos + .seccao {
+  padding-block-start: clamp(2rem, 4vw, 3.5rem);
+}
+
+.seccao.ficha-produto {
+  padding-block-start: clamp(1.25rem, 3vw, 2rem);
 }
 
 /**
@@ -540,6 +581,30 @@ body::after {
   content: "";
   position: absolute;
   inset: -0.75rem 0;
+}
+
+/* Em ecrãs estreitos, a moldura dos controlos mede 36 px e o alvo mede 44 px. */
+@media (width < 40rem) {
+  .controlo-cabecalho {
+    isolation: isolate;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .controlo-cabecalho::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    z-index: -1;
+    border: 1px solid color-mix(in srgb, var(--color-tinta) 25%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+    transition: background-color 160ms ease;
+  }
+
+  .controlo-cabecalho:hover::before {
+    background-color: var(--color-tinta);
+  }
 }
 
 /* ── Movimento ────────────────────────────────────────────────────────── */
@@ -782,6 +847,15 @@ body::after {
     overlay 0.18s allow-discrete;
 }
 
+.cartao-cesto.menu-encomendas {
+  width: min(25rem, calc(100% - 2rem));
+  overflow-y: auto;
+}
+
+html:has(.menu-encomendas[open]) {
+  overflow: hidden;
+}
+
 .cartao-cesto[open] {
   scale: 1;
   opacity: 1;
@@ -864,7 +938,7 @@ body::after {
 /* ── Títulos fixos e secções que se minimizam ───────────────────────────── */
 
 /**
- * Na `/encomendas` e na `/ementa`, o título da secção — e o da categoria, por
+ * Na `/encomendas`, o título da secção — e o da categoria, por
  * baixo dele — fica colado ao topo enquanto se rola por ela (#85), para se saber
  * sempre onde se está. Na `/encomendas` esse título é também o `<summary>` que
  * abre e fecha a secção (#84): é o mesmo elemento, e é por isso que quem está a
@@ -904,7 +978,7 @@ body::after {
  * Ao passar de cartão em cartão com o `Tab` (e sobretudo com `Shift+Tab`, a
  * subir), o browser só rola se o cartão estiver fora da área à vista — e essa
  * área desconta só o `scroll-padding-top` do documento, os 8 rem. Na
- * `/encomendas` o que está colado no topo passa disso: o cabeçalho (4 rem), o
+ * `/encomendas` o que está colado no topo passa disso: o cabeçalho e a faixa, o
  * título da secção (~5 rem, duas linhas a 320 px) e, na carta por encomenda, o
  * da categoria (~3,5 rem). O cartão com o foco ficava escondido por baixo deles.
  *
@@ -968,4 +1042,131 @@ details[data-seccao] summary.titulo-fixo-categoria {
  */
 .seccao-minimizavel:not(:has(> details[open])) {
   padding-block: clamp(1rem, 3vw, 1.75rem);
+}
+
+/* A ampliação mostra o enquadramento original da fotografia. */
+.ampliar-fotografia {
+  cursor: zoom-in;
+}
+.ampliar-fotografia:focus-visible {
+  outline: 2px solid var(--color-papel);
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px var(--color-tinta);
+}
+.previa-fotografia {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 52% 37%, #56312c 0%, #2e211d 50%, var(--color-tinta) 90%);
+  color: var(--color-papel);
+}
+.previa-fotografia[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+body:has(.previa-fotografia[open]) {
+  overflow: hidden;
+}
+.previa-fotografia__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: max(1rem, env(safe-area-inset-top)) clamp(1rem, 2.5vw, 2.5rem) 0;
+}
+.previa-fotografia__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.previa-fotografia__contador {
+  color: color-mix(in srgb, var(--color-papel) 75%, transparent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.previa-fotografia__palco {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  padding: 1rem 5rem 2rem;
+}
+.previa-fotografia__quadro {
+  --limite-largura: min(100cqw, 58rem);
+  --limite-altura: min(100cqh, 48rem);
+  width: max-content;
+  max-width: 100%;
+}
+.previa-fotografia__quadro img:not([hidden]) {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: var(--limite-largura);
+  max-height: var(--limite-altura);
+}
+.previa-fotografia__quadro[style] img:not([hidden]) {
+  width: min(var(--limite-largura), calc(var(--limite-altura) * var(--proporcao-foto)));
+}
+.previa-fotografia__estado {
+  font-size: 0.875rem;
+}
+.previa-fotografia button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-papel) 38%, transparent);
+  border-radius: 99px;
+  color: var(--color-papel);
+  background: var(--color-tinta);
+  cursor: pointer;
+}
+.previa-fotografia button:hover:not([aria-disabled="true"]) {
+  background: var(--color-tijolo);
+}
+.previa-fotografia button:focus-visible {
+  outline: 2px solid var(--color-papel);
+  outline-offset: 2px;
+}
+.previa-fotografia button[aria-disabled="true"] {
+  opacity: 0.48;
+  cursor: default;
+}
+.previa-fotografia__fechar {
+  flex-shrink: 0;
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+}
+.previa-fotografia__fechar span {
+  margin-inline-start: 0.375rem;
+}
+.previa-fotografia__setas {
+  position: absolute;
+  inset-inline: clamp(1rem, 2.5vw, 2.5rem);
+  top: 50%;
+  display: flex;
+  justify-content: space-between;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.previa-fotografia__setas button {
+  font-size: 1.125rem;
+  pointer-events: auto;
+}
+@media (max-width: 44rem) {
+  .previa-fotografia__palco {
+    padding: 0.75rem 1rem;
+  }
+  .previa-fotografia__setas {
+    position: static;
+    padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
+    transform: none;
+  }
 }

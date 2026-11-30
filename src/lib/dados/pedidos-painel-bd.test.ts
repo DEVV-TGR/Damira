@@ -1,9 +1,12 @@
 import { TZDate } from "@date-fns/tz";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { casa, pedidos, reembolsos, vagas } from "@/db/esquema";
+import { casa, emailsPorEnviar, pedidos, reembolsos, vagas } from "@/db/esquema";
 import { porDevolverCent } from "@/lib/painel";
 import { criarPedidosDoPainelBd } from "./bd-painel-pedidos";
+import { executarEmissor } from "@/lib/emails/executar";
+import { criarEmailsBd } from "./bd-emails";
+import { limparExpirados } from "./bd-pedidos";
 import { baseComPedidos, idDeTeste as u, type CasaDeTeste } from "./fontes-de-teste";
 import type { ContextoPainel, Pedido } from "./tipos";
 
@@ -38,27 +41,38 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
       nome: "Kit Premium",
       variante: "20 pessoas",
       escolhas: [],
+      personalizacao: null,
       unidade: "un",
       quantidade: 1,
       precoUnitarioCent: 33500,
       totalCent: 33500,
       notas: null,
+      precoDaProposta: false,
     },
   ],
   observacoes: null,
   totalCent: 33500,
   modoPagamento: "total",
+  entrega: null,
   pagoOnlineCent: 33500,
+  descontoPercentagem: 0, descontoCent: 0,
   reembolsadoCent: 0,
   chegouTarde: false,
+  propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9, 5),
   impressoEm: null,
+  talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,
   canceladoPor: null,
   reembolsos: [],
   avisosTratados: [],
   reagendadoEm: null,
+  reagendadoDe: null,
+  confirmadoEm: null,
+  expiraEm: null,
+  aceiteEm: null,
+  causaExpiracao: null,
   ...alteracoes,
 });
 
@@ -82,11 +96,23 @@ describe("duas ações ao mesmo tempo", () => {
     expect(await versao()).toBe(antes + 1);
   });
 
+  it("dois aparelhos a registar o mesmo talão gravam a primeira hora, uma vez", async () => {
+    const { fonte, versao } = await montar([pedido("a")]);
+    const antes = await versao();
+    const [um, outro] = await Promise.all([
+      fonte.marcarImpresso(u("a"), BALCAO),
+      fonte.marcarImpresso(u("a"), { ...BALCAO, agora: lisboa(7, 10, 1) }),
+    ]);
+    expect(um.ok && outro.ok).toBe(true);
+    expect(um.ok && outro.ok && um.valor.impressoEm?.getTime() === outro.valor.impressoEm?.getTime()).toBe(true);
+    expect(await versao()).toBe(antes + 1);
+  });
+
   it("dois a cancelar libertam a vaga uma vez", async () => {
     const { fonte, ocupadas } = await montar([pedido("a"), pedido("b")]);
     const [um, outro] = await Promise.all([
-      fonte.cancelarPedido(u("a"), 0, GERENTE),
-      fonte.cancelarPedido(u("a"), 0, GERENTE),
+      fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE),
+      fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE),
     ]);
     expect([um.ok, outro.ok].sort()).toEqual([false, true]);
     expect(await ocupadas(QUINTA)).toBe(1);
@@ -115,7 +141,7 @@ describe("a decisão é da base de dados, mesmo com a leitura desatualizada", ()
       erro: "dados-invalidos",
       campos: ["valorCent"],
     });
-    expect(await fonte.cancelarPedido(u("a"), 1000, GERENTE)).toEqual({
+    expect(await fonte.cancelarPedido(u("a"), 1000, "gerente", GERENTE)).toEqual({
       ok: false,
       erro: "dados-invalidos",
       campos: ["reembolsoCent"],
@@ -171,17 +197,19 @@ describe("os contadores", () => {
     expect(await versao()).toBe(antes + 1);
   });
 
-  it("reagendar para a mesma hora não mexe na vaga, mesmo com ela cheia", async () => {
-    const { fonte, ocupadas } = await montar([pedido("a")], { limitePorVaga: 1 });
+  it("reagendar para a mesma hora não grava nada, nem mexe na vaga, mesmo com ela cheia", async () => {
+    const { fonte, ocupadas, versao } = await montar([pedido("a")], { limitePorVaga: 1 });
+    const antes = await versao();
     const resultado = await fonte.reagendarPedido(u("a"), QUINTA.toISOString(), GERENTE);
-    expect(resultado.ok && resultado.valor.reagendadoEm).toEqual(AGORA);
+    expect(resultado.ok && resultado.valor).toMatchObject({ reagendadoEm: null, reagendadoDe: null });
     expect(await ocupadas(QUINTA)).toBe(1);
+    expect(await versao()).toBe(antes);
   });
 
   it("baixar o limite e depois cancelar nunca falha: descontar não mexe no limite", async () => {
     const { db, fonte, ocupadas } = await montar([pedido("a"), pedido("b")], { limitePorVaga: 2 });
     await db.update(casa).set({ limitePorVaga: 1 });
-    expect((await fonte.cancelarPedido(u("a"), 0, GERENTE)).ok).toBe(true);
+    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
     expect(await ocupadas(QUINTA)).toBe(1);
   });
 
@@ -202,10 +230,11 @@ describe("os contadores", () => {
 describe("o reembolso", () => {
   it("nasce pendente: o estado vem do webhook, e o reembolsado só soma os concluídos", async () => {
     const { db, fonte, ocupadas } = await montar([pedido("a")]);
-    const resultado = await fonte.cancelarPedido(u("a"), 10000, GERENTE);
+    const resultado = await fonte.cancelarPedido(u("a"), 10000, "gerente", GERENTE);
     if (!resultado.ok) throw new Error("devia cancelar");
     expect(resultado.valor).toMatchObject({
       estado: "cancelado",
+      descontoPercentagem: 0, descontoCent: 0,
       reembolsadoCent: 0,
       reembolsos: [expect.objectContaining({ valorCent: 10000, estado: "pendente", pedidoEm: AGORA })],
     });
@@ -218,7 +247,7 @@ describe("o reembolso", () => {
 
   it("cancelar sem reembolso não cria reembolso nenhum", async () => {
     const { db, fonte } = await montar([pedido("a")]);
-    await fonte.cancelarPedido(u("a"), 0, GERENTE);
+    await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE);
     expect(await db.select().from(reembolsos)).toHaveLength(0);
   });
 
@@ -316,10 +345,12 @@ describe("um id que não é um uuid vem de um browser a inventar", () => {
     for (const tentativa of [
       fonte.pedidoDoPainel(inventado, GERENTE),
       fonte.marcarEntregue(inventado, false, GERENTE),
+      fonte.marcarImpresso(inventado, GERENTE),
+      fonte.marcarCancelamentoImpresso(inventado, GERENTE),
       fonte.desfazerEntregue(inventado, GERENTE),
       fonte.tratarAviso(inventado, "chegou-tarde", GERENTE),
       fonte.reagendarPedido(inventado, SEXTA.toISOString(), GERENTE),
-      fonte.cancelarPedido(inventado, 0, GERENTE),
+      fonte.cancelarPedido(inventado, 0, "gerente", GERENTE),
       fonte.reembolsarPedido(inventado, 1, GERENTE),
     ]) {
       expect(await tentativa).toEqual({ ok: false, erro: "nao-existe" });
@@ -330,5 +361,232 @@ describe("um id que não é um uuid vem de um browser a inventar", () => {
     const { fonte } = await montar([]);
     expect(await fonte.marcarEntregue(u("zz"), false, GERENTE)).toEqual({ ok: false, erro: "nao-existe" });
     expect(await fonte.desfazerEntregue(u("zz"), GERENTE)).toEqual({ ok: false, erro: "nao-existe" });
+  });
+});
+
+describe("a resposta e o aceite deixam o email por enviar, na mesma instrução (#119)", () => {
+  const porConfirmar = (nome: string) => {
+    const base = pedido(nome);
+    return {
+      ...base,
+      estado: "por-confirmar" as const,
+      modoPagamento: "na-loja" as const,
+      pagoOnlineCent: 0,
+      pagoEm: null,
+      confirmadoEm: null,
+      expiraEm: new Date("2099-01-01T00:00:00Z"),
+      linhas: [base.linhas[0], { ...base.linhas[0], nome: "Bolo por medida", precoUnitarioCent: null, totalCent: null }],
+    };
+  };
+  const modelos = async (db: Awaited<ReturnType<typeof montar>>["db"]) =>
+    (await db.select().from(emailsPorEnviar)).map((e) => `${e.modelo} → ${e.destinatario}`).sort();
+
+  it("propor, aceitar: o email da proposta ao cliente, e os dois do aceite", async () => {
+    const { db, fonte, versao } = await montar([porConfirmar("a")]);
+    const antes = await versao();
+    const proposta = await fonte.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null }, GERENTE);
+    expect(proposta.ok).toBe(true);
+    expect(await modelos(db)).toEqual(["resposta-cliente → teste@example.com"]);
+    expect(await versao()).toBe(antes + 1);
+
+    const referencia = proposta.ok ? proposta.valor.referencia : "";
+    expect((await fonte.aceitarProposta(referencia, 1, lisboa(7, 11))).ok).toBe(true);
+    const depois = await modelos(db);
+    expect(depois).toContain("aceite-cliente → teste@example.com");
+    expect(depois.filter((m) => m.startsWith("aceite-loja → "))).toHaveLength(1);
+    /* Um segundo aceite não muda nada, e não manda outra vez. */
+    await fonte.aceitarProposta(referencia, 1, lisboa(7, 12));
+    expect(await modelos(db)).toHaveLength(3);
+  });
+
+  it("a limpeza expira a proposta passadas as 24 horas, e o pedido sem resposta às 48, cada um com o seu email", async () => {
+    const semResposta = { ...porConfirmar("b"), referencia: "DAM-0710-BBBB", expiraEm: lisboa(7, 9) };
+    const { db, fonte, ocupadas } = await montar([porConfirmar("a"), semResposta]);
+    const proposta = await fonte.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null }, GERENTE);
+    const vaga = proposta.ok ? proposta.valor.levantamentoEm : new Date();
+    const antes = await ocupadas(vaga);
+    const limpeza = new Date(AGORA.getTime() + 25 * 3_600_000);
+    await limparExpirados(db, limpeza);
+    /* Os emails nascem com o `agora` da limpeza, e não com o relógio da base de dados (regra 3). */
+    const criados = (await db.select().from(emailsPorEnviar)).filter((e) => e.modelo !== "resposta-cliente");
+    expect(criados.map((e) => e.criadoEm)).toEqual([limpeza, limpeza]);
+    const [a, b2] = await Promise.all([fonte.pedidoDoPainel(u("a"), GERENTE), fonte.pedidoDoPainel(u("b"), GERENTE)]);
+    expect(a.ok && a.valor).toMatchObject({ estado: "expirado", causaExpiracao: "sem-aceite-do-cliente" });
+    expect(b2.ok && b2.valor).toMatchObject({ estado: "expirado", causaExpiracao: "sem-resposta-da-casa" });
+    expect(await ocupadas(vaga)).toBe(antes - 2);
+    expect(await modelos(db)).toEqual(
+      ["expirado-cliente → teste@example.com", "proposta-expirada-cliente → teste@example.com", "resposta-cliente → teste@example.com"].sort(),
+    );
+  });
+
+  it("recusar liberta a vaga e avisa o cliente", async () => {
+    const { db, fonte, ocupadas } = await montar([porConfirmar("a")]);
+    const proposta = await fonte.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null }, GERENTE);
+    const referencia = proposta.ok ? proposta.valor.referencia : "";
+    const vaga = proposta.ok ? proposta.valor.levantamentoEm : new Date();
+    expect(await ocupadas(vaga)).toBe(1);
+    expect((await fonte.recusarProposta(referencia, 1, lisboa(7, 11))).ok).toBe(true);
+    expect(await ocupadas(vaga)).toBe(0);
+    expect(await modelos(db)).toContain("proposta-recusada-cliente → teste@example.com");
+  });
+
+  it("com desconto, a proposta recalcula-o com a percentagem do pedido, e a base aceita (0013)", async () => {
+    /* O pedido nasceu com 10 %: só o kit tinha preço (335,00 € → 33,50 € de desconto). A gerente
+       fixa o bolo a 45,00 €: o subtotal passa a 380,00 €, o desconto a 38,00 €, e paga-se 342,00 €.
+       Se o UPDATE mudasse o total sem o desconto, o CHECK pedidos_desconto recusava-o. */
+    const comDesconto = { ...porConfirmar("a"), totalCent: 30150, descontoPercentagem: 10, descontoCent: 3350 };
+    const { db, fonte } = await montar([comDesconto]);
+    const proposta = await fonte.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null }, GERENTE);
+    expect(proposta.ok && proposta.valor).toMatchObject({ totalCent: 34200, descontoPercentagem: 10, descontoCent: 3800 });
+    const [gravado] = await db.select().from(pedidos);
+    expect(gravado).toMatchObject({ totalCent: 34200, descontoPercentagem: 10, descontoCent: 3800 });
+  });
+
+  it("a percentagem é a do pedido, e não a de agora: um pedido de 20 % fica com 20 %", async () => {
+    /* Se a loja mudar ou desligar o desconto, quem encomendou com ele mantém-no na resposta. */
+    const de20 = { ...porConfirmar("a"), totalCent: 26800, descontoPercentagem: 20, descontoCent: 6700 };
+    const { fonte } = await montar([de20]);
+    const proposta = await fonte.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null }, GERENTE);
+    expect(proposta.ok && proposta.valor).toMatchObject({ totalCent: 30400, descontoPercentagem: 20, descontoCent: 7600 });
+  });
+
+  it("o «sim» do balcão deixa a confirmação ao cliente", async () => {
+    const base = porConfirmar("a");
+    const { db, fonte } = await montar([{ ...base, linhas: [base.linhas[0]] }]);
+    expect((await fonte.responderPedido(u("a"), { precos: [], levantamentoEm: null }, BALCAO)).ok).toBe(true);
+    expect(await modelos(db)).toEqual(["confirmado-cliente → teste@example.com"]);
+  });
+});
+
+describe("cancelar, recusar e reagendar deixam os emails por enviar, na mesma instrução (ponto 5)", () => {
+  const naLoja = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido =>
+    pedido(nome, {
+      estado: "confirmado", modoPagamento: "na-loja", pagoOnlineCent: 0, pagoEm: null, confirmadoEm: lisboa(6, 9),
+      ...alteracoes,
+    });
+  const porConfirmar = (nome: string) =>
+    naLoja(nome, { estado: "por-confirmar", confirmadoEm: null, expiraEm: new Date("2099-01-01T00:00:00Z") });
+  const fila = async (db: Awaited<ReturnType<typeof montar>>["db"]) =>
+    (await db.select().from(emailsPorEnviar)).map((e) => ({ modelo: e.modelo, para: e.destinatario, criadoEm: e.criadoEm }));
+
+  it("a casa recusa um por-confirmar: o T16 ao cliente", async () => {
+    const { db, fonte } = await montar([porConfirmar("a")]);
+    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect(await fila(db)).toEqual([{ modelo: "recusado-cliente", para: "teste@example.com", criadoEm: AGORA }]);
+  });
+
+  it("a casa desiste de uma proposta por aceitar: também é recusar", async () => {
+    const aguarda = naLoja("a", {
+      estado: "a-aguardar-aceite", confirmadoEm: null, expiraEm: new Date("2099-01-01T00:00:00Z"),
+      propostaVersao: 1, propostaEm: lisboa(7, 9),
+    });
+    const { db, fonte } = await montar([aguarda]);
+    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fila(db)).map((e) => e.modelo)).toEqual(["recusado-cliente"]);
+  });
+
+  it("o cliente desiste antes da resposta, ou cancela um confirmado: o T11", async () => {
+    const { db, fonte } = await montar([porConfirmar("a"), { ...naLoja("b"), referencia: "DAM-0710-BBBB" }]);
+    expect((await fonte.cancelarPedido(u("a"), 0, "cliente", GERENTE)).ok).toBe(true);
+    expect((await fonte.cancelarPedido(u("b"), 0, "cliente", GERENTE)).ok).toBe(true);
+    expect((await fila(db)).map((e) => e.modelo)).toEqual(["cancelado-cliente", "cancelado-cliente"]);
+    const [a] = await db.select().from(pedidos).where(eq(pedidos.id, u("a")));
+    expect(a.canceladoPor).toBe("cliente");
+  });
+
+  it("a casa cancela um confirmado: o T12, o mesmo modelo com canceladoPor gerente", async () => {
+    const { db, fonte } = await montar([naLoja("a")]);
+    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fila(db)).map((e) => e.modelo)).toEqual(["cancelado-cliente"]);
+    const [a] = await db.select().from(pedidos).where(eq(pedidos.id, u("a")));
+    expect(a.canceladoPor).toBe("gerente");
+  });
+
+  it("confirmado por outro aparelho entre a leitura e a escrita: já não é recusa, é o T12", async () => {
+    const { db, fonte } = await montar([porConfirmar("a")]);
+    const original = db.execute.bind(db);
+    /* A primeira instrução crua é a do cancelar: o balcão confirma mesmo antes dela. */
+    const confirmadoAntes = async (consulta: Parameters<typeof db.execute>[0]) => {
+      await db.update(pedidos).set({ estado: "confirmado", confirmadoEm: lisboa(7, 9, 59) }).where(eq(pedidos.id, u("a")));
+      return original(consulta);
+    };
+    /* O Drizzle devolve uma consulta preguiçosa; aqui basta o que se espera dela. */
+    vi.spyOn(db, "execute").mockImplementationOnce(confirmadoAntes as unknown as typeof db.execute);
+    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fila(db)).map((e) => e.modelo)).toEqual(["cancelado-cliente"]);
+  });
+
+  it("com o Stripe, que dorme, cancelar não põe email nenhum na fila", async () => {
+    const { db, fonte } = await montar([pedido("a")]);
+    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect(await fila(db)).toEqual([]);
+  });
+
+  it("uma iniciativa que não existe não cancela nem grava email", async () => {
+    const { db, fonte, ocupadas } = await montar([naLoja("a")]);
+    expect(await fonte.cancelarPedido(u("a"), 0, "balcao", GERENTE)).toEqual({
+      ok: false, erro: "dados-invalidos", campos: ["iniciativa"],
+    });
+    expect(await fila(db)).toEqual([]);
+    expect(await ocupadas(QUINTA)).toBe(1);
+  });
+
+  it("reagendar um confirmado: a hora de antes, o T09 ao cliente e o aviso à loja", async () => {
+    const { db, fonte, ocupadas } = await montar([naLoja("a")]);
+    const mudado = await fonte.reagendarPedido(u("a"), SEXTA.toISOString(), GERENTE);
+    expect(mudado.ok && mudado.valor).toMatchObject({ levantamentoEm: SEXTA, reagendadoDe: QUINTA, reagendadoEm: AGORA });
+    const emails = await fila(db);
+    expect(emails).toHaveLength(2);
+    expect(emails).toContainEqual({ modelo: "reagendado-cliente", para: "teste@example.com", criadoEm: AGORA });
+    expect(emails.find((e) => e.modelo === "reagendado-loja")).toMatchObject({ criadoEm: AGORA });
+    expect(emails.find((e) => e.modelo === "reagendado-loja")?.para).not.toBe("teste@example.com");
+    expect([await ocupadas(QUINTA), await ocupadas(SEXTA)]).toEqual([0, 1]);
+  });
+
+  it("reagendar para a mesma hora não avisa ninguém", async () => {
+    const { db, fonte } = await montar([naLoja("a")]);
+    expect((await fonte.reagendarPedido(u("a"), QUINTA.toISOString(), GERENTE)).ok).toBe(true);
+    expect(await fila(db)).toEqual([]);
+  });
+
+  it("reagendar com o Stripe guarda a hora de antes, sem emails", async () => {
+    const { db, fonte } = await montar([pedido("a")]);
+    const mudado = await fonte.reagendarPedido(u("a"), SEXTA.toISOString(), GERENTE);
+    expect(mudado.ok && mudado.valor.reagendadoDe).toEqual(QUINTA);
+    expect(await fila(db)).toEqual([]);
+  });
+
+  it("um reagendamento recusado pela última vaga não deixa email nenhum", async () => {
+    const { db, fonte } = await montar([naLoja("a"), { ...naLoja("b"), referencia: "DAM-0710-BBBB", levantamentoEm: SEXTA }], {
+      limitePorVaga: 1,
+    });
+    const desatualizada = criarPedidosDoPainelBd(db, { configuracao: fonte.configuracaoDoPainel, ocupacao: async () => [] });
+    expect((await desatualizada.reagendarPedido(u("a"), SEXTA.toISOString(), GERENTE)).ok).toBe(false);
+    expect(await fila(db)).toEqual([]);
+  });
+
+  it("dois reagendamentos seguidos: o emissor só manda os do último, com a hora de antes dele", async () => {
+    const { db, fonte } = await montar([naLoja("a")]);
+    expect((await fonte.reagendarPedido(u("a"), SEXTA.toISOString(), GERENTE)).ok).toBe(true);
+    const depois = lisboa(7, 11);
+    const SABADO = lisboa(10, 11);
+    expect((await fonte.reagendarPedido(u("a"), SABADO.toISOString(), { ...GERENTE, agora: depois })).ok).toBe(true);
+
+    const buscar = vi.fn<typeof fetch>().mockResolvedValue(new Response('{"id":"inventado"}', { status: 200 }));
+    const resumo = await executarEmissor({ agora: depois, limite: 10 }, {
+      fonte: criarEmailsBd(db),
+      ambiente: { VERCEL_ENV: "preview", EMAILS_SO_PARA: "ensaio@example.com", RESEND_API_KEY: "chave-inventada", LOJA_EM_TESTE: "1" },
+      casa: { nome: "Casa", morada: "Rua Exemplo", localidade: "Localidade", telefone: "+351 229 730 939", email: "casa@example.com" },
+      buscar, esperar: async () => {}, decorrido: () => 0, corte: new Date(0),
+    });
+    expect(resumo).toMatchObject({ enviados: 2, saltados: 2, falhados: 0 });
+    const textos = buscar.mock.calls.map((c) => JSON.parse(c[1]!.body as string).text as string);
+    /* O «antes» é sexta (a hora do primeiro reagendamento, que o cliente recebeu primeiro), e
+       nunca quinta, a de origem: o email do primeiro reagendamento ficou ultrapassado. */
+    for (const texto of textos) {
+      expect(texto).toMatch(/sexta/i);
+      expect(texto).toMatch(/s[áa]bado/i);
+      expect(texto).not.toMatch(/quinta/i);
+    }
   });
 });

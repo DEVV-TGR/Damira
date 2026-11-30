@@ -64,6 +64,228 @@ o código que os testes provam é o mesmo que corre no site.
 
 ## O catálogo
 
+### `familias` — o nível de cima (pedido de 26/11, migração `0012`)
+
+A 26/11 a casa pediu as famílias de volta, **dela**: a gerente ordena as
+famílias da `/encomendas` e, dentro de cada uma, as categorias, num sítio só do
+painel, e cria famílias novas — a primeira é o **Natal**. Desfaz a parte
+«acabam as famílias» da decisão de 15/11; o resto (as categorias são dela,
+todas) fica. **Cada produto vive numa categoria só, e cada categoria numa
+família só** (decidido a 26/11): para pôr um produto no Natal, muda-se de
+categoria.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | `text` chave primária, `[a-z0-9-]` | a âncora da secção na `/encomendas`; nunca muda |
+| `nome_pt`, `nome_en` | `text`, `text` nulo | as mesmas regras das categorias |
+| `posicao` | `integer >= 0` | a ordem da loja; sem `UNIQUE`, como nas categorias |
+| `arquivada` | `boolean`, `false` por defeito | |
+
+- ⚠️ **Não é a `produtos.familia`**, que decide o cartão e a página (pessoas
+  num kit de festa, o configurador no bolo por medida). Essa fica.
+- **O nome é único entre as que estão em uso** (`familias_nome_unico`).
+- **Uma família com categorias não se apaga** (a chave estrangeira de
+  `categorias.familia_id`).
+- ⚠️ **`categorias.familia_id` tem `DEFAULT 'da-ementa'`, só por causa do
+  deploy.** Entre aplicar a `0012` e o deploy do código novo, o código antigo
+  continua a criar categorias da carta sem família a cada produto gravado
+  (`categoriaNova`); sem o `DEFAULT`, o `NOT NULL` recusava-as e o painel dava
+  erro nesses minutos. O código novo escreve sempre a família. Sai numa
+  limpeza, quando já não correr código de antes da `0012`.
+- **A ordem no production:** ramo `antes-0012`, aplicar a `0012`, merge do
+  esquema e só depois o da funcionalidade (#162), que lê a tabela no build — ao
+  contrário, o build falha (`relation "familias" does not exist`). O mesmo no
+  `desenvolvimento` antes da Preview do #162.
+- As de partida são as secções da `/encomendas` de hoje, **com as âncoras de
+  hoje**: `festas`, `kits-bolo`, `boxes`, `da-ementa` (o cabeçalho e o rodapé
+  levam lá). ⚠️ **O Natal não vem da migração** (decidido a 27/11): cria-o a
+  gerente em «Famílias e categorias», para a `0012` não escrever nada que não
+  saia da base (a regra 1 de cima). A `0012` dá a cada categoria a sua: as três das
+  encomendas a do mesmo nome, as da carta a `da-ementa`. Não muda o nome nem a
+  posição de nenhuma categoria (as regras do catálogo do `production`).
+
+### `seccoes` — o nível de baixo (pedido de 27/11, migração `0012`)
+
+A `/encomendas` tem três níveis: **Família › Categoria › Secção** («Da carta ›
+Doces › Vegan»). **Cada secção é de uma categoria só**, pela ordem da gerente,
+e uma categoria sem secções mostra os produtos diretamente.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | `text` chave primária, `[a-z0-9-]` | não vai em âncora nenhuma |
+| `categoria_id` | `text` → `categorias` | as secções andam com a categoria quando ela muda de família |
+| `nome_pt`, `nome_en` | `text`, `text` nulo | as mesmas regras das categorias; único dentro da categoria |
+| `posicao` | `integer >= 0` | a ordem dentro da categoria |
+| `arquivada` | `boolean` | |
+
+- **`produtos.seccao_id`**, nulo = sem secção. ⚠️ **A secção de um produto é
+  sempre da categoria dele**, e quem o garante é a chave estrangeira composta
+  `produtos_seccao_da_categoria` (`(categoria_id, seccao_id)` →
+  `seccoes(categoria_id, id)`, sobre o `UNIQUE` `seccoes_categoria_id_unico`).
+  Com `seccao_id` nulo não se confere. Mudar um produto de categoria obriga a
+  largar ou mudar a secção na mesma instrução.
+- **Nascem vazias** (decidido a 27/11): nenhuma migração as tira da carta. É a
+  gerente quem as cria e arruma os produtos.
+
+### `categorias` — as da gerente (#124, migração `0008`)
+
+Decidido a 15/11: acabam as famílias e a gerente cria, renomeia e ordena as
+categorias — **todas**, kits e boxes incluídos (`painel-gerente.md` › Produtos).
+Desde 26/11 cada uma vive numa família (`familia_id`, migração `0012`), e a
+`posicao` conta dentro da família.
+
+| Coluna | Tipo | Notas |
+|---|---|---|
+| `id` | `text` chave primária, `[a-z0-9-]` | vai nas âncoras e nunca muda, mesmo quando o nome muda |
+| `nome_pt`, `nome_en` | `text`, `text` nulo | sem nome em branco, até 60 carateres (o limite do `EsquemaOrdemCategorias`) |
+| `posicao` | `integer >= 0` | a ordem da loja |
+| `arquivada` | `boolean`, `false` por defeito | uma que já teve produtos não se apaga, arquiva-se |
+
+- **O nome é único entre as que estão em uso na mesma família, sem distinguir
+  maiúsculas** (`categorias_nome_unico`, um índice parcial sobre `familia_id` e
+  `lower(nome_pt)`; até à `0012` era sobre o catálogo todo). Uns «Doces» no
+  Natal e outros na carta lêem-se cada um debaixo da sua família. Dois na mesma
+  família eram a armadilha 8 de volta: duas secções iguais na loja, e a gerente
+  sem saber em qual pôs o produto. Uma arquivada não ocupa o nome — a do Natal
+  deste ano não impede a do próximo.
+- **A `posicao` não é única, de propósito.** Reordenar troca posições, e uma
+  regra de unicidade recusava a troca a meio da instrução. Quem lê desempata
+  pelo `id`.
+- **Uma categoria com produtos não se apaga**: a chave estrangeira recusa-o,
+  arquivados incluídos (`produtos_categoria_id_categorias_id_fk`). Uma que nunca
+  teve produtos apaga-se.
+
+As 12 de partida saem do que cada produto é hoje (`src/db/categorias.ts`):
+
+| Categoria (`id`) | Nome | De onde vem |
+|---|---|---|
+| `festas` | Kit Festas | os 3 kits de festa |
+| `kits-bolo` | Bolo e mesa decorada | os 3 kits de bolo **e o bolo por medida**, que já vive nessa grelha |
+| `boxes` | Boxes para dias especiais | as 5 boxes |
+| `casa-pausa` | Para uma pausa | carta da casa |
+| `casa-salgados` | Salgados | carta da casa |
+| `casa-doces` | Doces | carta da casa |
+| `casa-bebidas` | Bebidas | carta da casa (os títulos das bebidas ficam na `subcategoria`) |
+| `fim-de-semana-pratos` | Pratos de fim de semana | almoço de fim de semana |
+| `vegan-salgados` | Salgados vegan | carta vegan |
+| `vegan-doces` | Doces vegan | carta vegan |
+| `vegan-bolos-inteiros` | Bolos inteiros vegan | carta vegan |
+| `chocolate-formatos` | Chocolate do Dubai | chocolate |
+
+Os `id` da carta são o `{carta}-{categoria}` de hoje, que já é a âncora das
+secções (`SeccaoEmenta`), e os das encomendas são as âncoras da `/encomendas`.
+A ordem de partida é a da `/encomendas`: as encomendas primeiro, depois a carta
+pela ordem das cartas e, dentro de cada uma, pela ordem que a gerente gravou
+(#87). Os nomes são os das páginas; a gerente muda-os.
+
+**Simples e composto** é a coluna `produtos.tipo`. Composto é o que se descreve
+pelo que leva: os 11 kits e boxes. O bolo por medida é simples — as massas e os
+recheios dele são escolhas, que a #88 passa a variâncias. Hoje, **o que um
+composto leva vive na `composicao` das variantes**, em texto.
+
+Com a #88 (decidido a 25/11, `painel-gerente.md` › Simples e compostos), **a
+variante passa a ser o grupo do composto** — já tem nome e preço, e os pedidos
+gravados já guardam o `variante_id` e o nome —, e o que leva deixa de ser
+texto: passa à tabela `variantes_leva`, de **produtos simples** com quantidade
+(opcional). No simples, as variantes são os tamanhos (opcionais); sem tamanhos,
+fica com uma só, a `"unica"`, como hoje. As tabelas estão em › A personalização,
+abaixo (migração `0011`).
+
+#### A passagem, em três tempos
+
+⚠️ **Hoje quem manda continua a ser a `familia`, a `carta` e a `categoria`.**
+O esquema muda antes do código, e o site não pode parar a meio:
+
+1. **Este PR (`0008`).** As colunas novas nascem e enchem-se a partir das
+   antigas — na migração para os 107 produtos da Neon, e no
+   `src/db/categorias.ts` para a importação e para o painel (criar e editar um
+   produto escrevem as duas). Pôr um artigo numa carta e categoria que ninguém
+   usava cria a categoria no fim (`categoriaNova`). **As duas contas, SQL e
+   TypeScript, provam-se iguais** sobre o catálogo inteiro em
+   `src/db/migracao-categorias.test.ts`.
+2. **A fronteira (Gonçalo, #124).** Os tipos e as funções passam a ler
+   `categoria_id`, `tipo` e `categorias.posicao`; o painel ganha o «+», o
+   renomear e o ordenar. ⚠️ Até lá, ordenar no separador **Categorias** continua
+   a gravar a `casa.ordem_ementa` e **não** a `categorias.posicao`: se a
+   gerente reordenar antes, o PR da fronteira recalcula a posição com a mesma
+   conta da `0008`.
+3. **A limpeza.** Uma migração tira a `familia`, a `carta`, a `categoria`, o
+   `aparece_na_ementa` e a `ordem_ementa.categorias`, e sai o
+   `src/db/categorias.ts`. Só depois de nada as ler.
+
+#### A ordem do deploy — a base de dados antes do código
+
+Este ponto é a fonte única da ordem de migração e deploy; a checklist de
+`ligar-a-neon.md` remete para aqui. **Migrar primeiro não é sempre compatível
+com o código antigo:** é preciso verificar também as escritas, não só as
+leituras. Na `0008`, as colunas obrigatórias criam a janela descrita abaixo.
+
+⚠️ **O `next build` lê os produtos da base de dados** (as páginas estáticas), e
+desde a `0008` pede o `categoria_id` e o `tipo`. Um build contra uma base sem a
+`0008` falha com `column "categoria_id" does not exist`. Foi o que aconteceu ao
+preview do #134: a Preview aponta para o `desenvolvimento` (`ligar-a-neon.md`),
+que não estava migrado.
+
+- **Preview:** migrar o `desenvolvimento` (`npm run bd:migrar`) e refazer o
+  deploy. Os previews de outros PRs, feitos a partir do `main`, passam a correr
+  sobre um esquema mais novo do que o código deles: ler continua a funcionar,
+  criar um produto ou um pedido pode falhar. É o ramo de desenvolvimento.
+- **Produção:** integrar → `npm run bd:migrar` no `production` → refazer o
+  deploy. Se o deploy correr antes da migração, o build falha e o site no ar
+  fica como estava: não parte nada, refaz-se depois.
+- **Entre migrar e o deploy novo ficar no ar** (uns minutos), o código antigo
+  corre sobre o esquema novo: ler e editar produtos funcionam, mas **criar um
+  produto no painel falha**, porque a coluna é obrigatória e o código antigo
+  não a escreve. Não se cria nenhum produto durante a passagem — não vale a
+  pena um `DEFAULT` inventado para tapar esses minutos.
+
+A `0008` mantém o preenchimento e o `NOT NULL` na mesma migração, como revisto
+no #134. Dividir em expansão e contração exigiria uma segunda migração e um
+novo preenchimento dos produtos criados pelo código antigo entre as duas.
+**Esta passagem faz-se antes de a casa recriar o catálogo por categorias e
+nunca no dia do lançamento.**
+
+#### O catálogo do `production` é da casa (desde 27/11/2026)
+
+A 27/11 a gerente começa a preencher o catálogo no painel do `production`:
+preços, descrições, alergénios, tempos de produção, fotografias, variâncias.
+**Daí para a frente, o que lá está é trabalho dela e não tem outra cópia.** Os
+JSON foram só o ponto de partida da importação, e o `desenvolvimento` já tem
+dados diferentes (na `0011`, sete produtos com sabores contra seis). Quatro
+regras seguram isso:
+
+1. **Uma migração só preenche o que ela própria cria, e só a partir do que já
+   está na base.** Uma coluna ou tabela nova pode nascer cheia a partir das
+   colunas que já existem, como na `0005` (o `pede_confirmacao` sai dos preços),
+   na `0008` (a categoria sai da família, da carta e da categoria) e na `0011`
+   (as variâncias saem das `escolhas`). **Nunca altera um valor que a gerente
+   edita**, e nunca escreve um preço, um tempo, um alergénio ou uma
+   classificação escritos à mão no SQL. Uma coluna nova sem origem nasce com o
+   valor que quer dizer «por preencher» (`NULL`), e não com um inventado.
+2. **Antes de cada migração no `production`, um ramo de segurança.** Neon →
+   **Branches** → **New branch**, com o `production` como pai e os dados de
+   agora. Leva o nome da migração (`antes-0012`). Ao contrário da janela de
+   restauro, não caduca. Só se apaga depois de o deploy novo estar no ar e o
+   catálogo conferido.
+3. **O `production` nunca se repõe a partir do `desenvolvimento` nem dos
+   JSON.** O `npm run bd:importar` já recusa uma base com produtos. Essa recusa
+   não se contorna, nem esvaziando a tabela antes. Voltar a um ponto do passado
+   segue o `restauro.md`, que começa por olhar num ramo: restaurar o
+   `production` desfaz também tudo o que a gerente gravou depois desse ponto.
+4. **Uma limpeza que tira colunas** (a da #124, a das `escolhas`) só corre
+   depois de duas confirmações. Primeiro, que nenhum código lê essas colunas.
+   Depois, com uma consulta só de leitura **no próprio `production`**, que o
+   que elas guardavam já está nas colunas novas, produto a produto.
+
+E duas coisas que a gerente deve saber, porque o painel ainda não a protege
+delas: **gravar por cima é definitivo**, porque o histórico de alterações é a
+#121, depois do lançamento. E **ganha a última gravação**: o mesmo produto aberto
+em dois separadores, ou por duas pessoas, fica com o que se gravou por último.
+
+⚠️ A janela de restauro tem de estar nos **7 dias** (`restauro.md`) antes de ela
+começar. Com as 6 horas do plano gratuito, um erro descoberto no dia seguinte
+já não tem volta.
+
 ### `produtos`
 
 | Coluna | Tipo | Do contrato |
@@ -71,22 +293,27 @@ o código que os testes provam é o mesmo que corre no site.
 | `id` | `text` chave primária | `id` (`nata`, `festa-premium`) |
 | `posicao` | `integer` | a ordem do catálogo; um produto novo vai para o fim |
 | `origem` | `text` `CHECK` (`ementa`, `encomendas`) | `origem` |
-| `familia` | `text` `CHECK` (`ementa`, `festa`, `bolo`, `box`, `medida`) | `familia` |
+| `familia` | `text` `CHECK` (`ementa`, `festa`, `bolo`, `box`, `medida`) | `familia` — sai na limpeza da #124 |
+| `categoria_id` | `text` → `categorias` | a categoria da gerente (#124); até a fronteira a ler, sai da família, da carta e da categoria |
+| `tipo` | `text` `CHECK` (`simples`, `composto`) | #124; idem |
 | `nome_pt`, `nome_en` | `text`, `text` nulo | `nome` |
 | `descricao_pt`, `descricao_en` | `text` nulo | `descricao` |
 | `carta`, `categoria`, `subcategoria` | `text` nulo | iguais |
 | `unidade` | `text` `CHECK` (`un`, `kg`) | `unidade` |
-| `escolhas` | `text[]` | `escolhas` |
+| `escolhas` | `text[]` | ⚠️ a `0011` passa-as a variâncias, e a fronteira da #88 deixa de a ler; sai numa migração à parte |
+| `opcoes` | `jsonb`, `[]` por defeito | `opcoes` (#88): tirar, «sem queijo» |
 | `tempo_producao_unidade`, `tempo_producao_valor` | `text`, `numeric`, nulos | `tempoProducao` — `NULL` é «por preencher» |
 | `quantidade_minima`, `multiplo` | `numeric` `> 0` | iguais |
 | `a_venda_online`, `aparece_na_ementa` | `boolean` | iguais |
 | `alergenios` | `text[]` nulo | ⚠️ `NULL` é «por responder», `{}` é «sem alergénios» |
+| `alergenios_revistos` | `boolean` | Migração 0019. Nasce falso, inclusive nos produtos existentes. Só pode ser verdadeiro quando a lista foi respondida. A migração preserva as listas existentes. |
 | `vegan`, `sem_gluten` | `boolean` | iguais |
 | `pede_confirmacao` | `boolean`, `false` por defeito | `pedeConfirmacao` — «Necessita de confirmação da loja», da gerente (`painel-gerente.md`) |
 | `fotos` | `text[]` | os URLs do Vercel Blob (#32) |
 | `sinal_percent` | `integer` nulo, `CHECK` 1–100 | `sinalPercent` |
 | `limite_quantidade`, `limite_modo` | `integer`, `text` (`porDia`, `total`), nulos | `limite` |
 | `arquivado`, `fora_de_venda` | `boolean` | iguais |
+| `dias_sem_encomenda` | `jsonb NOT NULL`, `[]` por defeito, `CHECK produtos_dias_sem_encomenda` (lista) | intervalos inclusivos `{de, ate}` de dias de Lisboa em que este produto não se encomenda (migração `0014`) |
 | `esgotado_no_dia` | `date` nulo | o dia de Lisboa; amanhã já não vale |
 
 **O `id` é o próprio código, e não um número.** O contrato diz que ele nunca
@@ -104,6 +331,15 @@ do `pedeConfirmacaoInicial` (`regras.ts`); é um `UPDATE` escrito à mão a segu
 frente é da gerente. A prova sobre uma base que já tem produtos está em
 `src/db/migracao-pede-confirmacao.test.ts`.
 
+A **0014 — dias sem encomenda** só acrescenta a coluna e o CHECK de lista.
+Nasce vazia: nenhuma data é deduzida nem altera o trabalho da gerente. O código
+anterior não a usa. Ordem: PR de esquema → ramo de segurança `antes-0014` na
+Neon → aplicar no `desenvolvimento`, depois no `production` → PR da função.
+Conferir as contagens antes e depois. **Aplicar antes de publicar o PR de esquema**:
+o ORM seleciona as colunas declaradas, e o build desse PR com base de dados já
+precisa da coluna. O código anterior em produção continua compatível. Não se
+aplicam migrações neste PR.
+
 ### `variantes`
 
 | Coluna | Tipo | Do contrato |
@@ -115,6 +351,7 @@ frente é da gerente. A prova sobre uma base que já tem produtos está em
 | `pessoas` | `integer` nulo | `pessoas` |
 | `preco_cent` | `integer` nulo, `>= 0` | ⚠️ `NULL` é **sob orçamento**, nunca zero |
 | `composicao` | `jsonb` | `composicao`, validada pelo `EsquemaGrupoComposicao` |
+| `ativa` | `boolean`, `true` por defeito | `ativa` (#88): desligada sem se apagar |
 
 Chave primária `(produto_id, id)`: a `unica` repete-se em todos os produtos.
 
@@ -122,6 +359,51 @@ Chave primária `(produto_id, id)`: a `unica` repete-se em todos os produtos.
 pergunta «que kits levam rissóis?» — e o pedido guarda a sua própria cópia em
 texto. Duas tabelas a mais para um dado que se lê inteiro e se escreve inteiro
 eram duas tabelas para manter sem ganho nenhum.
+
+### A personalização (#88, migração `0011`)
+
+As peças de `painel-gerente.md` › Simples e compostos. **O conteúdo é da
+gerente**: o esquema só recusa o que não é conteúdo — um preço negativo, um
+máximo de zero, uma variância sem escolhas, um kit dentro de si próprio.
+
+| Tabela | O que guarda | Chave |
+|---|---|---|
+| `variancias` | `id`, `nome_pt`, `nome_en`, `escolhas` (`jsonb`: `id`, `nome`, `acrescimoCent`, `ativa`) | `id` |
+| `produtos_variancias` | que variâncias tem cada produto, e por que ordem | `(produto_id, variancia_id)` |
+| `extras` | `id`, `nome_pt`, `nome_en`, `preco_cent` `>= 0`, `maximo` `>= 1`, `ativo` | `id` |
+| `produtos_extras` | que extras tem cada produto, e por que ordem | `(produto_id, extra_id)` |
+| `variantes_leva` | o que leva cada grupo de um composto: `simples_id` → `produtos`, `quantidade` nula | `(produto_id, variante_id, posicao)` |
+
+E três colunas: `produtos.opcoes`, `variantes.ativa` e
+`linhas_pedido.personalizacao`.
+
+**As variâncias e os extras não são do produto: ligam-se a ele.** É o «Usar de
+outro produto › ligar»: a mesma variância em dez produtos, e mudar o preço de
+uma escolha muda-o nos dez — e desligar o extra do queijo desliga-o em todos.
+Copiar é criar outra linha. **As opções não se ligam** (são de cada produto), e
+nada aponta para elas: vão em `jsonb` no produto. Pela mesma razão as escolhas
+de uma variância vão em `jsonb` dentro dela.
+
+**O que um grupo leva é tabela, com chave estrangeira para `produtos`**, e não
+`jsonb` como a `composicao`: é por ela que o painel diz «está em 3 kits» antes
+de se arquivar um simples. A chave para `variantes` é **em cascata**, porque as
+variantes de um produto trocam-se inteiras ao gravar (`editarProduto`). Um
+produto entra uma vez por grupo (`variantes_leva_unico`): é por ele que o
+cliente escolhe as variâncias de dentro. ⚠️ Que o `simples_id` seja mesmo
+`simples` (não há kits dentro de kits) **confere-o a fonte ao gravar** — um
+`CHECK` não vê outras tabelas, e um gatilho por isto era pesado demais.
+
+**As `escolhas` de hoje passam a uma variância a 0 €** na própria `0011`: os
+seis artigos da carta com sabores ganham a variância `<produto>-sabor`, com as
+escolhas `s1`, `s2`… pela ordem de lá — os mesmos ids que a fonte dos JSON dá.
+A coluna `escolhas` fica para o código de antes continuar a correr até ao
+deploy da fronteira, e sai depois. A prova está em
+`src/db/migracao-personalizacao.test.ts`.
+
+**A `0011` só acrescenta**: tabelas novas, colunas com valor por defeito ou
+nulas. O código antigo corre sobre ela sem falhar em nada — nem a criar um
+produto, ao contrário da `0008` —, por isso a ordem do deploy é a de sempre
+(› A ordem do deploy) sem janela nenhuma.
 
 ## A casa — uma linha só
 
@@ -159,7 +441,42 @@ própria instrução que o confere (as mesmas nos dois sentidos, com `@>`, e o
 mesmo tamanho), sem ler primeiro e escrever depois. Mexe só nas `categorias`:
 as `cartas` e as `subcategorias` ficam como vieram do impresso. O
 `criarProduto` e o `editarProduto` recusam uma categoria que não esteja na
-ordem — ficava órfã, fora da `/ementa`.
+ordem — ficava órfã, fora da «Da carta» (e, até 12/11, da `/ementa`).
+
+### `opcoes_bolo` — as opções do bolo personalizado (#152, migração `0016`)
+
+Também **uma linha só** (`id smallint`, `CHECK opcoes_bolo_uma_so`), com o
+objeto inteiro do `EsquemaOpcoesBolo` (`tipos.ts`): tamanhos, massas,
+coberturas, recheios, «à volta», toppings, toppings extra e fotos.
+
+| Coluna | Tipo | Do contrato |
+|---|---|---|
+| `opcoes` | `jsonb NOT NULL`, `CHECK opcoes_bolo_objeto` (um objeto) | `OpcoesBolo` |
+| `gravadas_em` | `timestamptz NOT NULL` | quando a gerente gravou por último (o `agora` de quem grava) |
+
+- **Em `jsonb` pela mesma razão dos horários**: a gerente grava-as inteiras
+  (`guardarOpcoesDoBolo`), o configurador e o servidor leem-nas inteiras, e
+  nenhuma consulta pergunta por uma massa. O `EsquemaOpcoesBolo` valida ao
+  gravar e outra vez ao ler; um `jsonb` que não passe é um erro, não um dado.
+  Os pedidos não apontam para aqui: guardam o texto das escolhas, e mudar uma
+  opção nunca muda um pedido feito.
+- **Tabela à parte, e não uma coluna da `casa`**: a `casa` lê-se inteira no
+  calendário, no checkout e em cada cotação, e as opções (~150 KB: 21 massas × 48
+  coberturas…) iam em todas essas leituras sem ninguém as usar.
+- ⚠️ **Nasce vazia, e vazia quer dizer «as de partida»** — as do PDF da casa,
+  em `src/data/bolos-personalizados.json`. A migração não as copia (regra 1 do
+  catálogo do `production`: nada escrito à mão no SQL num valor que a gerente
+  edita). A fonte lê a linha e, sem ela, o JSON; a **primeira gravação** da
+  gerente cria a linha, e daí para a frente o JSON deixa de contar — um deploy
+  que mude o JSON já não mexe no que ela gravou.
+- **Ganha a última gravação**, como nos horários e nos produtos: o painel não
+  avisa se outra pessoa gravou entretanto.
+
+A **0016** só cria a tabela, vazia: não lê nem muda nenhuma das outras, e o
+código anterior não a usa. Ordem: PR de esquema → ramo de segurança
+`antes-0016` na Neon → aplicar no `desenvolvimento`, depois no `production` →
+PR da fonte, que só se publica com a tabela já nas duas bases (o `opcoesDoBolo`
+passa a lê-la).
 
 ## Os pedidos
 
@@ -169,14 +486,30 @@ ordem — ficava órfã, fora da `/ementa`.
 |---|---|---|
 | `id` | `uuid` chave primária | `id` (o `json.ts` já gera um UUID) |
 | `referencia` | `text` único | `DAM-DDMM-XXXX` |
-| `estado` | `text` `CHECK` dos 5 estados | `estado` |
+| `estado` | `text` `CHECK` dos 8 estados (`ESTADOS_PEDIDO`) | `estado` |
 | `criado_em`, `levantamento_em` | `timestamptz` | iguais |
 | `pago_em`, `impresso_em`, `entregue_em`, `cancelado_em`, `reagendado_em` | `timestamptz` nulo | iguais |
+| `talao_cancelamento_em` | `timestamptz` nulo, `CHECK pedidos_talao_cancelamento` | `talaoCancelamentoEm` — quando a impressora confirmou o talão de cancelamento; só num `cancelado` com `impresso_em`. É a fila dele: o aparelho do balcão imprime-o quando abrir, mesmo que o cancelamento tenha sido feito com ele fechado (`0018`, 29/11, `impressao.md`) |
+| `confirmado_em` | `timestamptz` nulo | `confirmadoEm` — quando ficou `confirmado`; fica depois de entregue ou cancelado (migração `0006`) |
+| `expira_em` | `timestamptz` nulo | `expiraEm` — o prazo da casa num `por-confirmar`, 48 h corridas; num `a-aguardar-aceite`, as 24 h do cliente para aceitar, que a proposta grava por cima (`0010`); fica depois |
+| `aceite_em` | `timestamptz` nulo | `aceiteEm` — quando o cliente aceitou a resposta da casa |
+| `proposta_versao` | `integer` `>= 0`, por defeito `0` | `propostaVersao` — sobe a cada resposta com preço ou hora novos; `0` é nunca houve proposta (migração `0009`) |
+| `proposta_em` | `timestamptz` nulo | `propostaEm` — quando a casa fez a última proposta |
+| `levantamento_anterior_em` | `timestamptz` nulo | `levantamentoAnteriorEm` — a hora que o cliente pediu, quando a proposta a mudou |
+| `reagendado_de` | `timestamptz` nulo, `CHECK pedidos_reagendado_de` | `reagendadoDe` — a hora de levantamento antes do último reagendamento (migração `0015`, 28/11); só com `reagendado_em` — ver abaixo |
+| `causa_expiracao` | `text` nulo `CHECK` (`sem-resposta-da-casa`, `sem-pagamento`, `sem-aceite-do-cliente`) | `causaExpiracao` — só num `expirado`, e sempre nele; a terceira desde a `0010` |
 | `cliente_nome`, `cliente_email`, `cliente_telefone` | `text` | `cliente` — o telefone é obrigatório, em E.164 (`CHECK ^\+[1-9][0-9]{6,14}$`), como no `EsquemaCliente` |
 | `cliente_nif`, `conta_id` | `text` nulo | `cliente` |
 | `observacoes` | `text` nulo | `observacoes` |
-| `total_cent`, `pago_online_cent` | `integer` `>= 0` | iguais |
-| `modo_pagamento` | `text` `CHECK` (`total`, `sinal`) | `modoPagamento` |
+| `total_cent`, `pago_online_cent` | `integer` `>= 0` | iguais — o `total_cent` é o que o cliente paga, **já com o desconto** |
+| `desconto_percentagem`, `desconto_cent` | `integer`, `0` por defeito, `CHECK pedidos_desconto` | o desconto da loja que o pedido teve (migração `0013`, 27/11) — ver abaixo |
+| `modo_pagamento` | `text` `CHECK` (`na-loja`, `total`, `sinal`, `transferencia`) | `modoPagamento` — o `total` e o `sinal` são do Stripe, e dormem; a `transferencia` é a das entregas (migração `0017`, 29/11) |
+| `entrega_rua`, `entrega_porta`, `entrega_codigo_postal`, `entrega_localidade` | `text` nulo, `CHECK pedidos_entrega_morada` | `entrega` — a morada de uma entrega ao domicílio; sem ela é um levantamento (`0017`) — ver abaixo |
+| `entrega_distancia_m` | `integer` nulo `>= 0` | a distância em linha reta da porta da loja, medida pelo servidor ao criar; vem sempre com a morada (`0017`) |
+| `entrega_cent` | `integer` nulo, `0` por defeito, `CHECK pedidos_entrega_cent` | `entregaCent` — `0` num levantamento; numa entrega, `NULL` até ao orçamento (`0017`) |
+| `entrega_ate` | `timestamptz` nulo, `CHECK pedidos_entrega_ate` | o fim do intervalo de entrega, quando o orçamento propõe um; o início é o `levantamento_em` (`0017`) |
+| `transferencia_prazo` | `timestamptz` nulo | até quando o cliente tem para transferir; fixa-o o orçamento (`0017`) |
+| `transferencia_recebida_em`, `transferencia_recebida_por` | `timestamptz` nulo, `text` nulo `CHECK` (`funcionario`, `gerente`) | quando alguém da equipa marcou a transferência recebida, e com que papel (`0017`) |
 | `chegou_tarde` | `boolean` | `chegouTarde` |
 | `cancelado_por` | `text` nulo `CHECK` (`cliente`, `gerente`) | `canceladoPor` |
 | `avisos_tratados` | `text[]`, `CHECK` contra os 4 do contrato | `avisosTratados` |
@@ -193,6 +526,60 @@ reembolsos `concluido`, e o `pedidos.md` avisa que um campo derivado guardado é
 campo que um dia não bate certo. A fonte soma-o ao ler; o `Pedido` que o painel
 recebe traz-o na mesma.
 
+**O desconto fica no pedido, com a percentagem** (`0013`, decidido a 27/11: 10 %
+em toda a loja até a casa dizer que acabou). O `total_cent` é o que se paga, e o
+subtotal é `total_cent + desconto_cent`. Guarda-se a percentagem, e não só o valor,
+porque o preço de uma linha sob orçamento só se fixa na resposta da casa: a
+proposta reaplica a percentagem com que o pedido nasceu, mesmo que a loja já
+tenha desligado o desconto. O `pedidos_desconto` obriga o desconto a ser sempre a
+conta da percentagem sobre o subtotal, arredondada ao cêntimo com o meio cêntimo
+para cima — `(subtotal × percentagem + 50) / 100`, em inteiros e em `bigint`, a
+mesma conta de `src/lib/desconto.ts`. Quem muda o total sem refazer o desconto é
+recusado pela base, em vez de gravar um email e um talão com contas que não
+batem. Os pedidos de antes ficam com `0` e `0`.
+
+**Duas horas «de antes», e não são a mesma** (`0015`, 28/11). O
+`levantamento_anterior_em` é a hora que o cliente **pediu**, quando a proposta da
+casa a mudou, e só vai no email da proposta. O `reagendado_de` é a hora **antes do
+último reagendamento** — o «inicialmente previsto» do `reagendado-cliente` e o
+«Antes» do `reagendado-loja` —, e grava-se na mesma instrução que muda o
+`levantamento_em` e o `reagendado_em`, com as linhas da fila. Um pedido pode ter as
+duas. O `pedidos_reagendado_de` só obriga num sentido (quem tem a hora de antes
+foi reagendado): os pedidos reagendados antes da `0015` não a sabem, e ficam
+válidos. ⚠️ **Recusar não tem coluna**: uma recusa é um `cancelado` com
+`cancelado_por = 'gerente'` e sem `confirmado_em` — a casa desistiu de um pedido
+que nunca confirmou —, e o `confirmado_em` fica depois de cancelado.
+
+**A entrega ao domicílio vive no pedido, em colunas** (`0017`, 29/11, #186). Uma
+entrega é um pedido com morada; sem morada é um levantamento. A morada vai em
+colunas, e não num JSON, para a base a conferir (`pedidos_entrega_morada`): vem
+inteira — rua, código postal no formato `4445-397`, localidade e a distância que o
+servidor mediu —, ou não vem; a porta pode faltar (há moradas «s/n»), mas só numa
+entrega. **Uma entrega paga-se por transferência**, e a regra é num sentido só: a
+Andreia já falou em aceitar transferência nos bolos (16/11), e isso não pode obrigar
+a uma morada. ⚠️ **O limite dos 6 km não vive na base**: é uma regra da casa, decide-o
+o servidor ao criar o pedido, e muda sem migração; a base só guarda a distância
+medida, para a gerente a ver.
+
+O **`entrega_cent` distingue «não se sabe» de «não custa nada»** (`pedidos_entrega_cent`):
+num levantamento é sempre `0`, e nunca `NULL` — o `is not distinct from 0` é porque
+um `CHECK` deixa passar o que dá `NULL`, e `NULL = 0` dá `NULL`. Numa entrega é
+`NULL` até ao orçamento, e quem espera o aceite (`a-aguardar-aceite`), o deu
+(`confirmado`) ou já recebeu (`entregue`) tem-no fixado, mesmo que seja `0`. Os
+pedidos de antes da `0017` são levantamentos, e ficam com `0`.
+
+**A transferência não é um estado** (`pedidos.md` › O orçamento e o aceite): uma
+entrega paga continua `confirmado` até `entregue`, e «transferência por receber» é
+um `confirmado` sem `transferencia_recebida_em`. O `pedidos_transferencia` obriga o
+prazo a vir de um orçamento (só com `proposta_versao > 0`, numa transferência) e a
+marca de recebida a dizer quando e com que papel, as duas coisas ou nenhuma, e só
+depois do aceite (`confirmado_em`) — antes disso o cliente ainda não tinha a quem
+transferir. O papel e não a pessoa porque o painel não sabe *que* funcionário foi
+(`painel.md` › Os dois papéis). Uma entrega cancelada já paga guarda a marca: a
+devolução é da gerente. O IBAN e o beneficiário **não têm coluna**: vêm da
+configuração do servidor e nunca deste repositório (`pedidos.md` › O orçamento e o
+aceite).
+
 **O cliente vive no pedido** e não numa tabela `clientes`. É a fotografia do
 momento: quem muda de telefone não muda o pedido de ontem. E a conta de cliente
 nem é nossa — vem do Google; o `conta_id` é só o identificador dela.
@@ -206,14 +593,40 @@ Márcia» escrevendo `marcia`, sem depender de uma extensão do Postgres que o
 PGlite e a Neon podiam ter de forma diferente.
 
 **O que tem de ser verdade em qualquer estado vive em `CHECK`**, e as transições
-não (essas são os `UPDATE … WHERE estado = …`, abaixo). Ter `pago_em` é o mesmo
-que estar `pago`, `entregue` ou `cancelado` — só se cancela um pedido pago, e
-nada volta de pago para trás; um `entregue` tem `entregue_em`; um `cancelado`
+não (essas são os `UPDATE … WHERE estado = …`, abaixo). **Com o Stripe**, ter
+`pago_em` é o mesmo que estar `pago`, `entregue` ou `cancelado` — só se cancela
+um pedido pago, e nada volta de pago para trás. **Na loja** nunca há `pago_em`
+nem `pago_online_cent`: paga-se no toque do `entregue`, e o instante desse toque
+é o `entregue_em` (`pedidos.md` › Impactos na base de dados). Cada estado é do
+seu modo — `pendente` e `pago` só com o Stripe; `por-confirmar`,
+`a-aguardar-aceite` e `confirmado` só fora dele — e um `confirmado` tem
+`confirmado_em`, tal como um `entregue` na loja, que só lá chega vindo de
+confirmado. Um `por-confirmar` tem `expira_em`, depois do `criado_em`; quem tem
+`aceite_em` tem `confirmado_em`; um `a-aguardar-aceite` tem uma proposta, com
+versão e data, e só uma proposta guarda a hora anterior (`pedidos_proposta`); e um `expirado` diz porquê, com a causa do seu
+modo — `sem-pagamento` com o Stripe, `sem-resposta-da-casa` só a quem tinha
+prazo. Um `entregue` tem `entregue_em`; um `cancelado`
 tem quando e por quem, e só ele; o `chegou_tarde` só existe com pagamento; os
 `avisos_tratados` são os quatro do contrato. ⚠️ **Fica de fora
 `pago_online_cent <= total_cent`**: um montante que não bate ainda não tem regra
 (`pagamentos.md` › Em aberto, 8), e um `CHECK` que recusasse um pagamento
 recebido perdia um pedido pago.
+
+### A credencial do aceite — uma assinatura, e não um segredo guardado
+
+O link do email de proposta leva a referência, a versão e uma assinatura das
+duas (HMAC-SHA256 com uma chave do servidor, `PROPOSTA_SEGREDO`). A página do
+aceite refaz a assinatura e compara-a em tempo constante; só então lê o pedido,
+e aceita com `UPDATE … WHERE estado = 'a-aguardar-aceite' AND proposta_versao = $versão`.
+
+- **Sem segredo na base de dados:** quem tiver uma cópia dela não consegue
+  aceitar nada, porque não tem a chave.
+- **Uma resposta revista invalida o link anterior** (`pedidos.md` › Impactos): a
+  versão sobe, e a assinatura antiga já não corresponde a nenhum pedido à
+  espera.
+- **A referência pública não autoriza** o aceite: sem a assinatura, não há aceite.
+- **Mudar a chave invalida todos os links por aceitar.** É o que se faz se ela
+  vazar; os clientes que ainda não aceitaram recebem a proposta outra vez.
 
 ### Os pedidos de teste
 
@@ -246,8 +659,18 @@ de teste — o `LOJA_EM_TESTE` desse momento.
 | `escolhas` | `text[]` | **cópia** |
 | `unidade` | `text` | **cópia** |
 | `quantidade` | `numeric` `> 0` | `quantidade` |
-| `preco_unitario_cent`, `total_cent` | `integer` `>= 0` | o preço **desse dia** |
+| `preco_unitario_cent`, `total_cent` | `integer` nulo, `>= 0` | o preço **desse dia**; `null` os dois numa linha sem preço (migração `0007`) |
 | `notas` | `text` nulo | `notas` |
+| `personalizacao` | `jsonb` nulo | **cópia** do que se escolheu (#88): variâncias, opções, extras, e num composto o grupo e o que levava; `NULL` nas linhas de antes |
+| `preco_da_proposta` | `boolean`, por defeito `false` | o preço foi fixado pela casa numa proposta, e não visto ao pedir; só com preço (migração `0009`) |
+
+**Uma linha sem preço** — o bolo por medida — guarda o preço unitário e o total
+a `null` até a gerente os fixar ao responder (`pedidos.md` › O que o pedido
+guarda). O `CHECK` `linhas_pedido_precos` obriga a saberem-se os dois juntos ou
+nenhum. ⚠️ **Que um pedido `confirmado` não tenha linhas sem preço não o garante
+a base de dados**: é uma regra entre duas tabelas, e um `CHECK` só vê a linha.
+Garante-o o código, que só cria `confirmado` com todos os preços e só confirma
+depois de a gerente os fixar.
 
 Chave primária `(pedido_id, posicao)`. A ligação a `produtos` é segura porque
 nenhum produto se apaga; e ⚠️ **nunca se lê o nome nem o preço através dela** —
@@ -311,11 +734,27 @@ outra razão; o que ficar parado aparece no painel.
 | `destinatario` | `text` |
 | `criado_em`, `ultima_tentativa_em`, `enviado_em` | `timestamptz` (os dois últimos nulos) |
 | `tentativas` | `integer` `>= 0` |
-| `ultimo_erro` | `text` nulo — o que o Resend respondeu, para o painel |
+| `ultimo_erro` | `text` nulo — código controlado da falha, nunca o corpo do Resend |
 
 **Não há chave única «natural»** (pedido, modelo, destinatário): o mesmo email
 pode ter de sair duas vezes — um pedido reagendado duas vezes. O que impede o
-duplicado é a transição só acontecer uma vez (`pedidos.md`).
+duplicado é a transição só acontecer uma vez (`pedidos.md`). E, como na proposta,
+o emissor escreve o email com o pedido como está agora: dos dois reagendamentos só
+saem os emails do último (o do primeiro é mais antigo do que o `reagendado_em`, e
+sai como `saltado: reagendamento-substituido`).
+
+O emissor (#119, etapa 1) usa as colunas existentes, **sem migração**. Lê
+pendentes por `criado_em, id`, exclui `resposta-cliente` enquanto não entrar o
+#139, e reserva com `UPDATE … WHERE enviado_em IS NULL AND tentativas < 5`
+e a espera crescente em `ultima_tentativa_em`. A reserva incrementa tentativas;
+marcar enviado ou registar falha confere também o número e instante da reserva.
+Uma reserva abandonada pode ser retomada após a espera. Um saltado fica com
+`tentativas = 5`, `ultimo_erro = 'saltado: <motivo>'`, `enviado_em NULL`;
+uma falha definitiva aplica-se o mesmo máximo, com código sem esse prefixo.
+A consulta dos falhados inclui erros recuperáveis e tentativas esgotadas,
+identifica `saltado` pelo prefixo e devolve **os mais recentes primeiro**: os
+saltados nunca saem da fila, e com os mais antigos primeiro o limite escondia a
+falha de hoje. É a leitura de Loja › Emails que não saíram (`painel-gerente.md`).
 
 ### Reembolsos ao mesmo tempo
 
@@ -346,6 +785,22 @@ o contador bate sempre com a soma dos reembolsos `pendente` e `concluido`.
   entregam uma vez.
 - **Os 5 minutos do balcão** para desfazer um «entregue» vão na mesma condição
   (`… AND entregue_em >= agora − 5 min`), com o `agora` do contexto.
+- **Os pedidos pagos na loja** (`modo_pagamento = 'na-loja'`) seguem as mesmas
+  ações do painel, com o estado de partida deles: entrega-se um `confirmado`
+  com um toque, sem «dinheiro em falta» a perguntar (paga-se nesse toque);
+  desfazer o «entregue» volta a `confirmado`, e não a `pago`; a gerente cancela
+  um `por-confirmar`, um `a-aguardar-aceite` ou um `confirmado`, sem reembolso,
+  e a vaga liberta-se; e reagenda um `confirmado`. As listas de estados vivem no
+  `regras.ts` (`podeCancelar`, `REAGENDAVEIS`, `estadoAntesDeEntregue`), para as
+  duas fontes decidirem igual. Responder e confirmar são o
+  `responderPedido` (#139), que o balcão também usa para o «sim» tal como está
+  (#125); o aceite é o `aceitarProposta`, pelo link.
+- **Cancelar não ultrapassa a expiração:** um `por-confirmar` só se cancela
+  com `expira_em > agora`, tanto na regra partilhada como no `WHERE`. Se o prazo
+  já passou, devolve `estado-mudou`; a limpeza grava a expiração e liberta a vaga.
+- **Os avisos de dia fechado e possível duplicado** leem os `confirmado` e os
+  `pago`. Nos confirmados, os dez minutos contam de `confirmado_em`; nos pagos,
+  de `pago_em`. O filtro da base de dados acompanha o cálculo partilhado.
 - **Os efeitos vão na mesma instrução**, em passos do mesmo `WITH`
   (`bd-painel-pedidos.ts`): a vaga, o reembolso e a versão. Sem isso, um pedido que
   já não está no estado de partida descontava a vaga na mesma, e o driver HTTP da
@@ -401,7 +856,13 @@ e um reagendar para lá era recusado.
 25 de outubro a hora 01:00 repete-se. A loja não abre a essa hora, mas um
 instante não tem de pensar nisso.
 
-**O que ocupa:** `pendente`, `pago` e `entregue`. `expirado` e `cancelado` não.
+**O que ocupa:** `por-confirmar`, `a-aguardar-aceite`, `confirmado`, `pendente`,
+`pago` e `entregue`. Só `expirado` e `cancelado` libertam a vaga. ⚠️ **Uma entrega
+ao domicílio nunca ocupa vaga** (`pedidos.md` › Entrega ao domicílio, #186): não
+soma ao nascer, e por isso cada desconto — a limpeza, recusar a proposta,
+cancelar, reagendar — salta os pedidos com `entrega_rua`. Sem esse filtro, uma
+entrega cancelada tirava a vaga a um levantamento da mesma hora. O `entregue`
+continua a ocupar porque já gastou a capacidade daquela hora e pode ser desfeito.
 O `ocupacao(desde, ate)` do contrato é um `SELECT` nesta tabela, sem cache, e
 devolve `{ inicio, pedidos: ocupadas }`.
 
@@ -411,9 +872,19 @@ estava.
 
 ## Expirar sem tarefa agendada
 
-Um `pendente` com mais de 31 minutos passa a `expirado` e liberta a vaga. ⚠️ Nunca
-antes: os 31 minutos são o prazo da sessão do Stripe, e até lá o cliente ainda
-pode pagar (`pedidos.md`). Quem o faz, por ordem:
+Dois prazos libertam a vaga sozinhos:
+
+- **um `por-confirmar` a que a casa não respondeu até `expira_em`** (48 horas
+  corridas depois de nascer) passa a `expirado`, com a causa
+  `sem-resposta-da-casa`. `agora >= expira_em` já conta como expirado
+  (`pedidos.md` › Expirar às 48 horas);
+- **um `pendente` do Stripe com mais de 31 minutos** passa a `expirado`, com a
+  causa `sem-pagamento`. O pagamento online dorme e nenhum pedido nasce
+  `pendente`, mas a limpeza continua para os que tenham ficado de antes. ⚠️
+  Nunca antes: os 31 minutos são o prazo da sessão do Stripe, e até lá o
+  cliente ainda pode pagar.
+
+Quem o faz, por ordem:
 
 1. o regresso do cliente que voltou atrás no checkout, e o webhook
    `checkout.session.expired` (`pagamentos.md`, do Gonçalo);
@@ -421,8 +892,12 @@ pode pagar (`pedidos.md`). Quem o faz, por ordem:
    só quando há um cliente no site, ou seja, com a base de dados já acordada.
 
 Não há tarefa agendada a acordar a base de dados para isto (regra 6). A limpeza
-(`limparExpirados`, em `bd-pedidos.ts`) é uma instrução só: muda os pendentes antigos para `expirado` e desconta-os dos
-contadores. A lógica completa é da #41. O pedido expirado pelo id, no ponto 1,
+(`limparExpirados`, em `bd-pedidos.ts`) é uma instrução só: muda os dois para
+`expirado`, com a causa que o estado de partida dá, e desconta-os dos
+contadores, e grava na mesma instrução o email ao cliente (T10 ou T14). Desde
+28/11 corre também na tarefa horária (`prepararTarefaHoraria`), no mesmo lote
+que os lembretes à casa às 24 h e às 40 h — a exceção à regra 6 já aceite para
+essa tarefa (`recuperacao-emails.md`), por ativar. A lógica completa é da #41. O pedido expirado pelo id, no ponto 1,
 usa a mesma instrução (`expirarPedido`).
 
 ⚠️ **Se a limpeza falhar, o calendário e o `criarPedido` continuam.** O erro fica
@@ -431,9 +906,12 @@ não se vende nada duas vezes e só se liberta mais tarde.
 
 ## Limites de pedidos
 
-- **Criar pedido**: 5 pendentes por IP e 3 por email ao mesmo tempo. Conta-se
-  na própria instrução que insere o pedido, com índices parciais
-  (`WHERE estado = 'pendente'`) em `ip` e em `cliente_email`. O `INSERT … SELECT … WHERE`
+- **Criar pedido**: 5 pedidos em curso por IP e 3 por email ao mesmo tempo.
+  Conta-se na própria instrução que insere o pedido, com índices parciais
+  (`WHERE estado in (…)`, o `ESTADOS_EM_CURSO`: os que esperam pela casa ou
+  pelo cliente, os `confirmado` e o `pendente` do Stripe) em `ip` e em
+  `cliente_email`. ⚠️ Os índices já os têm desde a `0006`; a contagem do
+  `criarPedido` passa a contá-los no PR da fonte. O `INSERT … SELECT … WHERE`
   não insere nada fora dos limites, e a instrução seguinte do lote — as linhas —
   falha na chave estrangeira por não haver pedido: o lote cai inteiro, e essa
   falha é o `demasiados-pedidos`. Sem IP, só conta o email.
@@ -507,7 +985,7 @@ Os de `robustez.md` › Consultas, e mais nenhum:
 - `pedidos(estado, levantamento_em)` — as listas do balcão
 - `pedidos(criado_em, id)` — o arquivo e os pedidos da gerente, por cursor
 - `pedidos(cliente_email)` — o histórico e os possíveis duplicados
-- `pedidos(ip)` e `pedidos(cliente_email)` parciais, só `pendente` — os limites
+- `pedidos(ip)` e `pedidos(cliente_email)` parciais, só os em curso (`ESTADOS_EM_CURSO`) — os limites
 - `linhas_pedido(pedido_id)` — é o princípio da chave primária, não precisa de outro
 - `reembolsos(pedido_id)` — a soma do `reembolsadoCent` e a lista do painel
 - `emails_por_enviar(criado_em)` parcial, só os por enviar
