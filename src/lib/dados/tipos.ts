@@ -199,6 +199,7 @@ export const EsquemaProduto = z.object({
   extras: z.array(EsquemaExtra).default([]),
   /** `null` é **por preencher** — a casa ainda não o deu. Não se inventa. */
   tempoProducao: EsquemaTempoProducao.nullable(),
+  tempoProducaoDeExemplo: z.literal(true).optional(),
   diasSemEncomenda: EsquemaDiasSemEncomenda.default([]),
   quantidadeMinima: z.number().positive(),
   /** De quanto em quanto sobe, a partir do mínimo. À dúzia, de 6 em 6. */
@@ -374,9 +375,13 @@ export const FORMATO_FOTO_BOLO = /^bolos\/[a-f0-9-]{36}\.(webp|jpg)$/;
  * O que o cliente montou. ⚠️ **Ids, nunca nomes nem preços** (regra 1): o
  * servidor confere tudo contra as opções da casa (`validarBolo`).
  */
+export const MINIMO_PESSOAS_BOLO = 4;
+
 export const EsquemaEscolhaBolo = z
   .object({
-    tamanhoId: IdOpcao.nullable(),
+    tamanhoId: IdOpcao.nullable().optional(),
+    // A ausência deixa ler cestos antigos; só se pode pedir com o número indicado.
+    pessoas: z.number().int().min(MINIMO_PESSOAS_BOLO).optional(),
     massaId: IdOpcao,
     coberturaId: IdOpcao,
     recheioId: IdOpcao,
@@ -1116,6 +1121,7 @@ export type ResultadoPainel<T> =
  * próprias. Uma variante nova vem sem `id`; uma que já existia traz o seu.
  */
 export const EsquemaEntradaProduto = EsquemaProduto.omit({
+  tempoProducaoDeExemplo: true,
   id: true,
   arquivado: true,
   foraDeVenda: true,

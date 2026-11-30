@@ -6,7 +6,6 @@ import {
   coberturasDaMassa,
   comCobertura,
   linhasDoBolo,
-  precoAPartirDe,
   ROTULOS_PT,
   validarBolo,
 } from "./bolo-personalizado";
@@ -16,7 +15,7 @@ const FOTO_B = "bolos/22222222-2222-4222-8222-222222222222.jpg";
 
 /** Um bolo válido com as opções do PDF: Red Velvet aceita todas as coberturas. */
 const bolo = (mudar: Partial<EntradaBolo> = {}): EntradaBolo => ({
-  tamanhoId: null,
+  pessoas: 4,
   massaId: "red-velvet",
   coberturaId: "butter-cream",
   recheioId: "cream-cheese",
@@ -76,14 +75,12 @@ describe("validarBolo", () => {
     expect(comCobertura(opcoes.recheios, "butter-cream").some((r) => r.id === "cream-cheese")).toBe(false);
   });
 
-  it("sem tamanhos não se escolhe nenhum; com tamanhos, escolhe-se um dos ligados", () => {
-    expect(validarBolo(OPCOES_BOLO, bolo({ tamanhoId: "grande" }))).toBe("tamanho");
-    const comTamanhos: OpcoesBolo = {
-      ...OPCOES_BOLO,
-      tamanhos: [{ id: "1-kg", nome: "1 kg", ativa: true, precoCent: 3000 }],
-    };
-    expect(validarBolo(comTamanhos, bolo())).toBe("tamanho");
-    expect(validarBolo(comTamanhos, bolo({ tamanhoId: "1-kg" }))).toBeNull();
+  it("exige pelo menos quatro pessoas e aceita apenas números inteiros", () => {
+    for (const pessoas of [undefined, 3, 4.5, Infinity]) {
+      expect(validarBolo(OPCOES_BOLO, bolo({ pessoas }))).toBe("pessoas");
+    }
+    expect(validarBolo(OPCOES_BOLO, bolo({ pessoas: 4 }))).toBeNull();
+    expect(validarBolo(OPCOES_BOLO, bolo({ pessoas: 18 }))).toBeNull();
   });
 
   it("a foto para imprimir é opcional com qualquer topping, e obrigatória com o que a imprime", () => {
@@ -120,6 +117,7 @@ describe("validarBolo", () => {
 describe("linhasDoBolo", () => {
   it("escreve o bolo pela ordem do configurador, com os nomes da casa", () => {
     expect(linhasDoBolo(OPCOES_BOLO, bolo(), ROTULOS_PT)).toEqual([
+      "Número de pessoas: 4",
       "Massa: Red Velvet",
       "Cobertura: Butter Cream",
       "Recheio: Cream Cheese",
@@ -142,6 +140,7 @@ describe("o servidor cota o bolo personalizado", () => {
     const r = await criarFonteJson().cotarCesto([linha()]);
     expect(r.ok && r.cotacao.valida).toBe(true);
     expect(r.ok && r.cotacao.semPreco).toBe(1);
+    expect(r.ok && r.cotacao.linhas[0].detalhe).toContain("Número de pessoas: 4");
   });
 
   it("recusa o bolo por medida sem bolo, ou com um bolo que a casa não faz", async () => {
@@ -151,6 +150,14 @@ describe("o servidor cota o bolo personalizado", () => {
       linha({ bolo: bolo({ massaId: "pao-de-lo", coberturaId: "butter-cream" }) }),
     ]);
     expect(errado.ok && errado.cotacao.linhas[0].erro).toBe("bolo-invalido");
+  });
+
+  it("recusa um cesto antigo sem pessoas ou um número abaixo do mínimo", async () => {
+    const fonte = criarFonteJson();
+    const antigo = await fonte.cotarCesto([linha({ bolo: bolo({ pessoas: undefined, tamanhoId: null }) })]);
+    expect(antigo.ok && antigo.cotacao.linhas[0].erro).toBe("bolo-invalido");
+    const abaixo = await fonte.cotarCesto([linha({ bolo: bolo({ pessoas: 3 }) })]);
+    expect(abaixo.ok).toBe(false);
   });
 
   it("recusa um bolo colado a outro produto", async () => {
@@ -184,10 +191,8 @@ describe("os toppings extra (26/11)", () => {
   const comExtras: OpcoesBolo = {
     ...OPCOES_BOLO,
     toppingsExtra: { maximo: 2 },
-    tamanhos: [{ id: "1-kg", nome: "1 kg", ativa: true, precoCent: 3500 }],
     toppings: OPCOES_BOLO.toppings.map((t) => (t.id === "morangos-a-decorar" ? { ...t, precoExtraCent: 250 } : t)),
   };
-  const comTamanho = (mudar: Partial<EntradaBolo> = {}) => bolo({ tamanhoId: "1-kg", ...mudar });
 
   it("estão desligados de partida: o PDF da casa não os oferece", () => {
     expect(OPCOES_BOLO.toppingsExtra.maximo).toBe(0);
@@ -195,37 +200,35 @@ describe("os toppings extra (26/11)", () => {
   });
 
   it("aceitam até ao máximo, sem repetir e sem o topping principal", () => {
-    expect(validarBolo(comExtras, comTamanho({ toppingsExtra: ["pintarolas", "morangos-a-decorar"] }))).toBeNull();
-    expect(validarBolo(comExtras, comTamanho({ toppingsExtra: ["pintarolas", "morangos-a-decorar", "fios-d-ovos"] }))).toBe("toppings-extra");
-    expect(validarBolo(comExtras, comTamanho({ toppingsExtra: ["pintarolas", "pintarolas"] }))).toBe("toppings-extra");
-    expect(validarBolo(comExtras, comTamanho({ toppingsExtra: ["frutos-vermelhos-a-decorar"] }))).toBe("toppings-extra");
+    expect(validarBolo(comExtras, bolo({ toppingsExtra: ["pintarolas", "morangos-a-decorar"] }))).toBeNull();
+    expect(validarBolo(comExtras, bolo({ toppingsExtra: ["pintarolas", "morangos-a-decorar", "fios-d-ovos"] }))).toBe("toppings-extra");
+    expect(validarBolo(comExtras, bolo({ toppingsExtra: ["pintarolas", "pintarolas"] }))).toBe("toppings-extra");
+    expect(validarBolo(comExtras, bolo({ toppingsExtra: ["frutos-vermelhos-a-decorar"] }))).toBe("toppings-extra");
   });
 
   it("só os que a gerente deixa ir a mais: o «Sem Topping» não vai", () => {
-    expect(validarBolo(comExtras, comTamanho({ toppingsExtra: ["sem-topping"] }))).toBe("toppings-extra");
+    expect(validarBolo(comExtras, bolo({ toppingsExtra: ["sem-topping"] }))).toBe("toppings-extra");
   });
 
   it("não aceitam o topping que imprime a foto, nem um que não vai com a cobertura", () => {
-    expect(validarBolo(comExtras, comTamanho({ toppingsExtra: ["foto-em-folha-de-hostia"] }))).toBe("toppings-extra");
+    expect(validarBolo(comExtras, bolo({ toppingsExtra: ["foto-em-folha-de-hostia"] }))).toBe("toppings-extra");
     const soSemCobertura: OpcoesBolo = {
       ...comExtras,
       toppings: comExtras.toppings.map((t) => (t.id === "pintarolas" ? { ...t, coberturas: ["sem-cobertura"] } : t)),
     };
-    expect(validarBolo(soSemCobertura, comTamanho({ toppingsExtra: ["pintarolas"] }))).toBe("toppings-extra");
+    expect(validarBolo(soSemCobertura, bolo({ toppingsExtra: ["pintarolas"] }))).toBe("toppings-extra");
   });
 
-  it("vão escritos numa linha, e somam ao «a partir de» só com um tamanho com preço", () => {
-    const escolha = comTamanho({ toppingsExtra: ["pintarolas", "morangos-a-decorar"] });
+  it("vão escritos numa linha", () => {
+    const escolha = bolo({ toppingsExtra: ["pintarolas", "morangos-a-decorar"] });
     expect(linhasDoBolo(comExtras, escolha, ROTULOS_PT)).toContain("Toppings extra: Pintarolas, Morangos a decorar");
-    expect(precoAPartirDe(comExtras, "1-kg", ["pintarolas", "morangos-a-decorar"])).toBe(3750);
-    expect(precoAPartirDe(comExtras, null, ["morangos-a-decorar"])).toBeNull();
   });
 
   it("o servidor cota o bolo com extras sem preço: a linha continua sob orçamento", async () => {
     const fonte = criarFonteJson();
     await fonte.guardarOpcoesDoBolo(comExtras, { papel: "gerente", agora: new Date() });
     const r = await fonte.cotarCesto([
-      { produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: comTamanho({ toppingsExtra: ["morangos-a-decorar"] }) },
+      { produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: bolo({ toppingsExtra: ["morangos-a-decorar"] }) },
     ]);
     expect(r.ok && r.cotacao.linhas[0]).toMatchObject({ erro: null, precoUnitarioCent: null });
   });
