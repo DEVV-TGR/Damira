@@ -556,9 +556,9 @@ export const ALERGENIOS_POR_DEFEITO = ["Glúten", "Ovos"] as const satisfies rea
  * as juntou.
  */
 export function entradaDoProduto(produto: Produto): EntradaProduto {
-  const { id: _id, arquivado: _a, foraDeVenda: _f, esgotadoNoDia: _e, ...entrada } = produto;
+  const { id: _id, arquivado: _a, foraDeVenda: _f, esgotadoNoDia: _e, tempoProducaoDeExemplo, ...entrada } = produto;
   void [_id, _a, _f, _e];
-  return entrada;
+  return tempoProducaoDeExemplo ? { ...entrada, tempoProducao: null } : entrada;
 }
 
 export type VistaProdutos = "todos" | "por-preencher" | "a-venda" | "fora" | "arquivados";

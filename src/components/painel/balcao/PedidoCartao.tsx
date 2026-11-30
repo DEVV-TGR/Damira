@@ -14,6 +14,7 @@ import { telefoneArrumado } from "@/lib/telefone";
 import { Responder } from "../gestao/Responder";
 import { usePainel } from "../PainelAberto";
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, MENSAGENS, quantidade } from "./comum";
+import { BotaoReimprimir } from "./Impressora";
 
 /**
  * Um pedido, como o balcão o vê (`painel-balcao.md` › O que se vê): referência,
@@ -329,6 +330,12 @@ export function PedidoCartao({
                 {aEnviar ? "A marcar…" : "✓ Entregue"}
               </button>
             )}
+          </div>
+        )}
+        {/* Só com impressora no painel e um talão a dar; senão o `div` fica vazio e escondido. */}
+        {!soLeitura && (
+          <div className="mt-3 empty:hidden">
+            <BotaoReimprimir pedido={pedido} />
           </div>
         )}
         <p role="alert" className="mt-2 text-sm font-semibold text-tijolo empty:hidden">

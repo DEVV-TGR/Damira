@@ -87,19 +87,8 @@ body:has(.cartaz) .barra-vidro {
   isolation: isolate;
 }
 
-.capa__ampliar {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-}
-.cap--capa:has(.capa__ampliar:focus-visible)::after {
-  content: "";
-  position: absolute;
-  inset: 0.25rem;
-  border: 2px solid var(--color-papel);
-  pointer-events: none;
-}
 .capa__foto {
+  z-index: -2;
   object-fit: cover;
   object-position: 65% center;
 }

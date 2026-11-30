@@ -1,5 +1,7 @@
 "use client";
 
+import { MINIMO_PESSOAS_BOLO } from "@/lib/dados/tipos";
+
 import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatarCent } from "@/lib/preco";
@@ -11,7 +13,6 @@ import {
   imprimeFoto,
   linhasDoBolo,
   toppingsExtraPossiveis,
-  precoAPartirDe,
   validarBolo,
   type ErroBolo,
   type RotulosDoBolo,
@@ -25,7 +26,7 @@ import { useCesto } from "./CestoProvider";
  * # O configurador do bolo personalizado
  *
  * O cliente monta o bolo **dentro do que a casa faz** (`bolos-personalizados.md`):
- * tamanho, massa, cobertura, recheio, «à volta» e topping, e junta as fotos. As
+ * número de pessoas, massa, cobertura, recheio, «à volta» e topping, e junta as fotos. As
  * listas encolhem à medida que se escolhe — a massa decide as coberturas, e a
  * cobertura o resto —, com as mesmas funções que o servidor usa para recusar
  * (`src/lib/bolo-personalizado.ts`). O que aqui não aparece, a casa não faz.
@@ -33,8 +34,7 @@ import { useCesto } from "./CestoProvider";
  * ⚠️ **As duas fotos são dois campos** (`bolos-personalizados.md` › As duas fotos):
  * A de referência é opcional. A de imprimir só é obrigatória com o topping que a imprime.
  *
- * ⚠️ **O bolo entra no cesto sem preço** (sob orçamento): o «a partir de» do
- * tamanho é só para mostrar.
+ * O bolo entra no cesto sob orçamento. O número de pessoas segue no pedido.
  */
 
 /** Uma foto já enviada: o caminho que vai no pedido e a pré-visualização local. */
@@ -60,7 +60,7 @@ export function ConfiguradorBolo({
   const contexto = useCesto();
   const campo = useId();
 
-  const [tamanhoId, setTamanhoId] = useState<string | null>(null);
+  const [pessoas, setPessoas] = useState("");
   const [massaId, setMassaId] = useState<string | null>(null);
   const [coberturaId, setCoberturaId] = useState<string | null>(null);
   const [recheioId, setRecheioId] = useState<string | null>(null);
@@ -79,7 +79,7 @@ export function ConfiguradorBolo({
 
   const rotulos: RotulosDoBolo = useMemo(
     () => ({
-      tamanho: tb("passos.tamanho"),
+      pessoas: tb("passos.pessoas"),
       massa: tb("passos.massa"),
       cobertura: tb("passos.cobertura"),
       recheio: tb("passos.recheio"),
@@ -90,13 +90,11 @@ export function ConfiguradorBolo({
     [tb],
   );
 
-  const tamanhos = ativas(opcoes.tamanhos);
   const coberturas = coberturasDaMassa(opcoes, massaId);
   const recheios = comCobertura(opcoes.recheios, coberturaId);
   const aVolta = comCobertura(opcoes.aVolta, coberturaId);
   const toppings = comCobertura(opcoes.toppings, coberturaId);
   const pedeFoto = imprimeFoto(opcoes, toppingId);
-  const aPartirDe = precoAPartirDe(opcoes, tamanhoId, extras);
   const extrasPossiveis = toppingsExtraPossiveis(opcoes, coberturaId, toppingId);
 
   if (!contexto) return null;
@@ -174,7 +172,7 @@ export function ConfiguradorBolo({
     /* Os campos por escolher vão como `""`, que nenhuma opção tem: o
        `validarBolo` diz qual falta, pela ordem do configurador. */
     const bolo: EscolhaBolo = {
-      tamanhoId: tamanhos.length > 0 ? tamanhoId ?? "" : null,
+      pessoas: /^\d+$/.test(pessoas) ? Number(pessoas) : undefined,
       massaId: massaId ?? "",
       coberturaId: coberturaId ?? "",
       recheioId: recheioId ?? "",
@@ -189,6 +187,7 @@ export function ConfiguradorBolo({
     const problema = validarBolo(opcoes, bolo);
     if (problema) {
       setErro(problema);
+      if (problema === "pessoas") document.getElementById(`${campo}-pessoas`)?.focus();
       return;
     }
     /* ⚠️ O bolo entra no `id` da linha: dois bolos diferentes são duas linhas, e
@@ -220,38 +219,28 @@ export function ConfiguradorBolo({
   return (
     <div className="mt-10 rounded-2xl border border-tinta/15 bg-papel-fundo p-6">
       <div className="grid gap-6">
-        {tamanhos.length > 0 && (
-          <fieldset>
-            <legend className={rotuloCampo}>{tb("passos.tamanho")}</legend>
-            <div className={`mt-3 flex flex-wrap gap-2 rounded-2xl ${marcado("tamanho")}`}>
-              {tamanhos.map((tamanho) => (
-                <label
-                  key={tamanho.id}
-                  className={`premivel alvo-toque flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-5 text-sm ${
-                    tamanho.id === tamanhoId ? "border-tijolo bg-tijolo text-papel" : "border-tinta/25 hover:bg-tinta hover:text-papel"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`${campo}-tamanho`}
-                    checked={tamanho.id === tamanhoId}
-                    onChange={() => {
-                      setTamanhoId(tamanho.id);
-                      mudou();
-                    }}
-                    className="sr-only"
-                  />
-                  {tamanho.nome}
-                  {tamanho.precoCent !== null && (
-                    <span className="tabular-nums opacity-80">
-                      {tb("aPartirDe", { preco: formatarCent(tamanho.precoCent, locale) })}
-                    </span>
-                  )}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
+        <div>
+          <label htmlFor={`${campo}-pessoas`} className={rotuloCampo}>{tb("passos.pessoas")}</label>
+          <input
+            id={`${campo}-pessoas`}
+            type="number"
+            inputMode="numeric"
+            min={MINIMO_PESSOAS_BOLO}
+            step={1}
+            required
+            value={pessoas}
+            aria-invalid={erro === "pessoas"}
+            aria-describedby={`${campo}-pessoas-ajuda`}
+            onChange={(ev) => {
+              setPessoas(ev.target.value);
+              mudou();
+            }}
+            className={`${caixa} ${marcado("pessoas")}`}
+          />
+          <p id={`${campo}-pessoas-ajuda`} className="mt-1 text-sm text-tinta-suave">
+            {tb("minimoPessoas", { minimo: MINIMO_PESSOAS_BOLO })}
+          </p>
+        </div>
 
         <Lista
           htmlId={`${campo}-massa`}
@@ -498,11 +487,7 @@ export function ConfiguradorBolo({
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         <p className="titulo-display text-3xl tabular-nums text-tijolo">
-          {aPartirDe === null ? (
-            <span className="text-base normal-case">{t("sobOrcamento")}</span>
-          ) : (
-            <span className="text-xl">{tb("aPartirDe", { preco: formatarCent(aPartirDe, locale) })}</span>
-          )}
+          <span className="text-base normal-case">{t("sobOrcamento")}</span>
         </p>
         <button
           type="button"

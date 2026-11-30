@@ -42,6 +42,7 @@ describe("o cesto refeito no servidor", () => {
         `- 2× Chocolate do Dubai (150g) — ${eur(2150)}`,
         `- 1× Bolo personalizado — Sob orçamento`,
         /* O bolo, escrito pelo servidor com os nomes da casa, antes da mensagem. */
+        `    Número de pessoas: 4`,
         `    Massa: Red Velvet`,
         `    Cobertura: Butter Cream`,
         `    Recheio: Cream Cheese`,

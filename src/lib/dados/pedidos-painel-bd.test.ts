@@ -61,6 +61,7 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9, 5),
   impressoEm: null,
+  talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,
   canceladoPor: null,
@@ -92,6 +93,18 @@ describe("duas ações ao mesmo tempo", () => {
       fonte.marcarEntregue(u("a"), false, { ...BALCAO, agora: lisboa(7, 10, 1) }),
     ]);
     expect(um.ok && outro.ok).toBe(true);
+    expect(await versao()).toBe(antes + 1);
+  });
+
+  it("dois aparelhos a registar o mesmo talão gravam a primeira hora, uma vez", async () => {
+    const { fonte, versao } = await montar([pedido("a")]);
+    const antes = await versao();
+    const [um, outro] = await Promise.all([
+      fonte.marcarImpresso(u("a"), BALCAO),
+      fonte.marcarImpresso(u("a"), { ...BALCAO, agora: lisboa(7, 10, 1) }),
+    ]);
+    expect(um.ok && outro.ok).toBe(true);
+    expect(um.ok && outro.ok && um.valor.impressoEm?.getTime() === outro.valor.impressoEm?.getTime()).toBe(true);
     expect(await versao()).toBe(antes + 1);
   });
 
@@ -332,6 +345,8 @@ describe("um id que não é um uuid vem de um browser a inventar", () => {
     for (const tentativa of [
       fonte.pedidoDoPainel(inventado, GERENTE),
       fonte.marcarEntregue(inventado, false, GERENTE),
+      fonte.marcarImpresso(inventado, GERENTE),
+      fonte.marcarCancelamentoImpresso(inventado, GERENTE),
       fonte.desfazerEntregue(inventado, GERENTE),
       fonte.tratarAviso(inventado, "chegou-tarde", GERENTE),
       fonte.reagendarPedido(inventado, SEXTA.toISOString(), GERENTE),
