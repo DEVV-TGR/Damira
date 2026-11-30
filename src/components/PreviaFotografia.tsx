@@ -24,7 +24,7 @@ type Abertura = {
 };
 
 const AbrirFotografia = createContext<(abertura: Abertura) => void>(() => {});
-const TAMANHOS_PREVIA = "(max-width: 44rem) calc(100vw - 3rem), min(calc(100vw - 10rem), 58rem)";
+const TAMANHOS_PREVIA = "(max-width: 44rem) calc(100vw - 2rem), min(calc(100vw - 10rem), 58rem)";
 
 function FotoAmpliada({
   foto,
@@ -61,7 +61,6 @@ function FotoAmpliada({
   return (
     <div
       className="previa-fotografia__quadro"
-      data-visivel={mostrarMiniatura || estado === "pronta" ? "" : undefined}
       style={miniatura && { "--proporcao-foto": miniatura.proporcao } as CSSProperties}
     >
       {mostrarMiniatura && (
