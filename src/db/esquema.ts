@@ -269,6 +269,8 @@ export const produtos = pgTable(
      * marcado de propósito, e uma lista é a lista.
      */
     alergenios: text("alergenios").array(),
+    /** Os valores pré-preenchidos só se publicam depois da revisão da gerente. */
+    alergeniosRevistos: boolean("alergenios_revistos").notNull().default(false),
     vegan: boolean("vegan").notNull().default(false),
     semGluten: boolean("sem_gluten").notNull().default(false),
     /**
@@ -325,6 +327,7 @@ export const produtos = pgTable(
       sql`${t.tempoProducaoUnidade} in (${umDe(["horas", "dias"])}) and ${t.tempoProducaoValor} >= 0`,
     ),
     check("produtos_minimo_e_multiplo", sql`${t.quantidadeMinima} > 0 and ${t.multiplo} > 0`),
+    check("produtos_alergenios_revistos", sql`not ${t.alergeniosRevistos} or ${t.alergenios} is not null`),
     check("produtos_sinal", sql`${t.sinalPercent} between 1 and 100`),
     check("produtos_limite_par", sql`(${t.limiteQuantidade} is null) = (${t.limiteModo} is null)`),
     check(
