@@ -222,7 +222,7 @@ function Detalhe({
                   {t("vegan")}
                 </span>
               )}
-              {resumo && <p className="mt-5 text-lg text-tinta-suave">{resumo}</p>}
+              {resumo && <p className="mt-5 whitespace-pre-line text-lg text-tinta-suave">{resumo}</p>}
               <NotaDiasSemEncomenda intervalos={produto.diasSemEncomenda} diasAFrente={diasAFrente} locale={locale} />
 
               {/* O que leva em texto, dos kits de antes da #88. Um grupo que já
@@ -262,10 +262,6 @@ function Detalhe({
                   }
                 />
               )}
-
-              {/* O prazo é a informação mais importante desta página, e continua
-                  por confirmar pela casa. Ver a #3. */}
-              <p className="mt-6 text-sm text-tinta-suave">{te("como.prazo")}</p>
             </div>
           </div>
           </ComFotoEscolhida>

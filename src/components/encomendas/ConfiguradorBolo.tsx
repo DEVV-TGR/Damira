@@ -31,7 +31,7 @@ import { useCesto } from "./CestoProvider";
  * (`src/lib/bolo-personalizado.ts`). O que aqui não aparece, a casa não faz.
  *
  * ⚠️ **As duas fotos são dois campos** (`bolos-personalizados.md` › As duas fotos):
- * as de referência, sempre, e a de imprimir só com o topping que a imprime.
+ * A de referência é opcional. A de imprimir só é obrigatória com o topping que a imprime.
  *
  * ⚠️ **O bolo entra no cesto sem preço** (sob orçamento): o «a partir de» do
  * tamanho é só para mostrar.

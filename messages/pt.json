@@ -231,7 +231,6 @@
     "intro": "Festas, bolos por medida e boxes para dias especiais. Tudo isto se pede com antecedência — não é o que está na vitrine.",
     "festas": {
       "titulo": "Kit Festas",
-      "texto": "Três gamas com preço fechado, para vinte, quarenta ou setenta pessoas. Escolha quantos são e compare o que cada uma leva.",
       "quantasPessoas": "Para quantas pessoas?",
       "pessoas": "{n} pessoas",
       "paraPessoas": "para {n} pessoas",
@@ -240,25 +239,22 @@
     },
     "kitsBolo": {
       "titulo": "Bolo e mesa decorada",
-      "texto": "O bolo com o resto da mesa a condizer: bolachas, cupcakes, cakesicles e brigadeiros decorados.",
       "nota": "A deslocação e a montagem não estão incluídas no preço."
     },
     "boxes": {
       "titulo": "Boxes para dias especiais",
-      "texto": "Uma caixa fechada para levar: pequeno-almoço na cama, um lanche de aniversário, ou uma visita a quem está por perto.",
       "vegan": "Vegan"
     },
     "como": {
-      "titulo": "Como encomendar",
-      "texto": "Por telefone ou por correio eletrónico. Diga-nos o que quer, para quantas pessoas e para que dia — respondemos com o orçamento e a confirmação.",
-      "prazo": "A antecedência mínima está por confirmar. Telefone-nos e dizemos-lhe logo se dá para a data que quer.",
-      "telefonar": "Telefonar — {numero}",
-      "email": "Enviar um email",
-      "assunto": "Pedido de encomenda"
+      "titulo": "Encomenda online, levanta em loja.",
+      "pagamento": "Sem pagamento antecipado",
+      "pagamentoTexto": "Paga no momento do levantamento.",
+      "entrega": "Entrega ao domicílio.",
+      "entregaTexto": "Preferes receber em casa? <contacto>Pede-nos uma proposta de entrega.</contacto>",
+      "facilidade": "Simples e rápido.",
+      "facilidadeTexto": "Escolhe os teus favoritos e encomenda sem complicações."
     },
     "formulario": {
-      "titulo": "Encomendar",
-      "texto": "Junte ao pedido o que quiser e, no fim, escolha quando levanta e deixe os seus dados. Ou telefone-nos.",
       "assunto": "Pedido de encomenda — {nome}, {data}",
       "enviar": "Enviar pedido",
       "aEnviar": "A enviar…",
@@ -393,8 +389,6 @@
     },
     "daEmenta": {
       "titulo": "Da carta",
-      "texto": "Setenta artigos da carta que a casa faz por encomenda, para levar em quantidade: salgados e doces à dúzia, bolos vegan ao quilo, e o chocolate nos quatro formatos.",
-      "aviso": "Isto não é o balcão. Cada linha tem uma quantidade mínima e precisa de antecedência — um pastel avulso pede-se na loja, sem marcar nada. Os bolos vendem-se ao peso, e o valor final acerta-se no levantamento.",
       "regraUn": "Mínimo {minimo} unidades, de {passo} em {passo}",
       "regraKg": "Mínimo {minimo} kg, vendido ao peso",
       "cada": "cada"
@@ -458,7 +452,8 @@
       "vazioTexto": "Junte ao pedido o que quiser das encomendas, e volte aqui.",
       "irEncomendas": "Ver as encomendas",
       "rever": "Rever e encomendar",
-      "reverTexto": "Já tem artigos no pedido. Escolhe a hora de levantamento e os seus dados no passo seguinte.",
+      "reverTexto": "Os teus favoritos já estão no carrinho.",
+      "reverConvite": "Vamos lá finalizar a encomenda!",
       "pausa": "A loja está em pausa até {quando}: a cozinha está cheia. Pode encomendar a partir dessa hora.",
       "entrega": {
         "pergunta": "Como quer receber a encomenda?",
@@ -585,7 +580,7 @@
     },
     "medida": {
       "nome": "Bolo personalizado",
-      "resumo": "O bolo feito à sua maneira: escolhe a massa, a cobertura, o recheio e a decoração, junta fotos de inspiração, e a casa diz-lhe o preço."
+      "resumo": "O bolo feito à sua maneira: escolhe a massa, a cobertura, o recheio e a decoração, junta uma foto de inspiração, e a casa diz-lhe o preço."
     },
     "ver": "Ver o produto",
     "desde": "desde",
@@ -624,16 +619,16 @@
       "quantasCoberturas": "Com esta massa, a casa faz {n, plural, one {# cobertura} other {# coberturas}}.",
       "aPartirDe": "a partir de {preco}",
       "fotosReferencia": "Fotos de referência",
-      "fotosReferenciaAjuda": "Até {n, plural, one {# foto} other {# fotos}} para mostrar o aspeto do bolo: os andares, a cobertura, a decoração. Servem de inspiração e não são impressas.",
+      "fotosReferenciaAjuda": "{n, plural, one {Adiciona 1 fotografia que sirva de inspiração para a decoração do bolo.} other {Adiciona até # fotografias que sirvam de inspiração para a decoração do bolo.}}",
       "fotoImprimir": "Foto para imprimir no bolo",
-      "fotoImprimirAjuda": "Se quiser uma foto impressa em cima do bolo, em folha de hóstia, junte-a aqui. Não é a mesma coisa que as fotos de referência.",
+      "fotoImprimirAjuda": "Adiciona aqui a fotografia que pretendes imprimir em folha de hóstia para colocar no bolo.",
       "fotoPequena": "Esta foto é pequena: pode ficar desfocada na impressão. Se tiver uma maior, troque-a.",
       "juntarFoto": "Juntar foto",
       "trocarFoto": "Trocar foto",
       "tirarFoto": "Tirar",
       "aEnviar": "A enviar…",
       "autorizacao": "Confirmo que tenho autorização das pessoas que aparecem nesta foto para a imprimir no bolo.",
-      "notaPreco": "O preço final é da casa: recebe-o por email, e o pedido só fica confirmado quando o aceitar. Paga-se na loja, ao levantar.",
+      "notaPreco": "O preço deste produto será definido mediante orçamento, que receberás por email para aprovação.",
       "erros": {
         "tamanho": "Escolha o tamanho.",
         "massa": "Escolha a massa.",

@@ -26,18 +26,7 @@ import { TituloDaSeccao, TituloParaLeitores } from "./TituloDaSeccao";
  * - **O título da categoria só aparece se disser alguma coisa**: com mais de uma
  *   categoria, ou quando leva a quantidade mínima. Um «Kit Festas» debaixo de
  *   «Kit Festas» era a mesma palavra duas vezes.
- * - **O texto de cada família vem de `messages/*.json`** só para as quatro de
- *   partida. Uma família nova não tem texto — o nome chega; inventar uma frase
- *   para o Natal era pôr o site a falar pela casa.
  */
-
-/* Os textos das famílias de partida, pelo id (`messages/*.json` › `encomendas`). */
-const TEXTOS: Record<string, string> = {
-  festas: "festas.texto",
-  "kits-bolo": "kitsBolo.texto",
-  boxes: "boxes.texto",
-  "da-ementa": "daEmenta.texto",
-};
 
 export function SeccaoFamilia({
   dados,
@@ -51,7 +40,6 @@ export function SeccaoFamilia({
   const t = useTranslations("encomendas");
   const { familia, categorias } = dados;
   const titulo = emLingua(familia.nome, locale);
-  const texto = TEXTOS[familia.id];
   const fundoDoTitulo = fundo === "claro" ? "bg-papel-fundo" : "bg-papel";
   const comTitulos = categorias.length > 1;
 
@@ -70,18 +58,7 @@ export function SeccaoFamilia({
         <TituloDaSeccao titulo={titulo} fundo={fundoDoTitulo} />
 
         <div className="envolvente">
-          {texto && <p className="mt-1 max-w-[52ch] text-tinta-suave">{t(texto)}</p>}
-
-          {/* ⚠️ **O aviso do mínimo vem antes da grelha e não depois** (era da
-              «Da carta», e continua a ser dela). Depois chega tarde: a pessoa
-              já juntou, e o que lê parece letra pequena a desdizer o que fez. */}
-          {familia.id === "da-ementa" && (
-            <p className="mt-5 max-w-[52ch] rounded-xl border border-tijolo/30 bg-tijolo/5 px-5 py-4 text-sm">
-              {t("daEmenta.aviso")}
-            </p>
-          )}
-
-          <div className="mt-12 space-y-8">
+          <div className="mt-8 space-y-8">
             {categorias.map(({ categoria, produtos }) => {
               const ordenados = porOrdemAlfabetica(produtos, locale);
               const regra = regraDaCategoria(ordenados, t);

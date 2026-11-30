@@ -575,15 +575,16 @@ export const porPreencher = (p: Produto) => p.fotos.length === 0 || p.alergenios
  */
 export function filtrarProdutos(
   produtos: readonly Produto[],
-  { procura, vista, familia }: { procura: string; vista: VistaProdutos; familia: Produto["familia"] | "todas" },
+  { procura, vista, categorias }: { procura: string; vista: VistaProdutos; categorias?: readonly string[] },
 ): Produto[] {
   const termo = semAcentos(procura.trim());
+  const categoriasPermitidas = categorias && new Set(categorias);
   return produtos.filter((p) => {
     if (vista === "arquivados" ? !p.arquivado : p.arquivado) return false;
     if (vista === "por-preencher" && !porPreencher(p)) return false;
     if (vista === "a-venda" && !(p.aVendaOnline && !p.foraDeVenda)) return false;
     if (vista === "fora" && p.aVendaOnline && !p.foraDeVenda) return false;
-    if (familia !== "todas" && p.familia !== familia) return false;
+    if (categoriasPermitidas && (p.categoriaId == null || !categoriasPermitidas.has(p.categoriaId))) return false;
     return termo === "" || semAcentos(`${p.nome.pt} ${p.id}`).includes(termo);
   });
 }

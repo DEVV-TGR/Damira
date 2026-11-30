@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { useTranslations } from "next-intl";
-import { casa, telefoneMarcavel } from "@/data/casa";
+import { casa } from "@/data/casa";
 import { familiasDaLoja } from "@/lib/dados";
 import { routing, type Locale } from "@/i18n/routing";
 import { metadataDaPagina } from "@/lib/metadata";
@@ -43,7 +43,7 @@ export default async function PaginaEncomendas({
 
 function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale: Locale }) {
   const t = useTranslations("encomendas");
-  const telefone = telefoneMarcavel();
+  const email = casa.email;
 
   return (
     <>
@@ -114,47 +114,33 @@ function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale
 
       {/* ── Como encomendar ──────────────────────────────────────────── */}
       <section id="pedido" aria-labelledby="como" className="ancora-rente seccao bg-tinta text-papel">
-        <div className="envolvente grid gap-12 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-20">
+        <div className="envolvente grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
-            <h2 id="como" className="titulo-display titulo-beta max-w-[12ch]">
-              {t("formulario.titulo")}
+            <h2 id="como" className="titulo-display titulo-beta max-w-[20ch]">
+              {t("como.titulo")}
             </h2>
-            <p className="mt-5 max-w-[40ch] text-lg leading-relaxed text-papel/85">
-              {t("formulario.texto")}
-            </p>
-
-            {/* ⚠️ O prazo de antecedência ainda não veio da casa. Enquanto não
-                vier, esta linha diz que está por confirmar em vez de inventar um
-                número — alguém a pedir setenta doses para amanhã é o erro que
-                uma página de encomendas não pode cometer. */}
-            <p className="mt-4 max-w-[40ch] text-sm text-papel/65">
-              {t("como.prazo")}
-            </p>
-
-            {/* O telefone fica ao lado do formulário e não escondido depois
-                dele: para metade das encomendas — e para todas as urgentes — é
-                a via boa, e um formulário que finge ser a única forma de falar
-                com uma pastelaria de bairro está a inventar uma empresa que não
-                existe. */}
-            <div className="mt-8 border-t border-papel/20 pt-6">
-              <p className="text-xs font-semibold uppercase tracking-widest text-papel/60">
-                {t("como.titulo")}
-              </p>
-              {telefone && (
-                <a
-                  href={telefone}
-                  className="premivel titulo-display mt-2 block text-2xl"
-                >
-                  {casa.telefone}
-                </a>
-              )}
-              <p className="mt-2 text-sm text-papel/65">{t("como.texto")}</p>
+            <div className="mt-7 space-y-5">
+              <div>
+                <h3 className="font-bold">{t("como.pagamento")}</h3>
+                <p className="mt-1 text-papel/85">{t("como.pagamentoTexto")}</p>
+              </div>
+              <div>
+                <h3 className="font-bold">{t("como.entrega")}</h3>
+                <p className="mt-1 text-papel/85">
+                  {t.rich("como.entregaTexto", {
+                    contacto: (texto) => email
+                      ? <a href={`mailto:${email}`} className="underline underline-offset-4">{texto}</a>
+                      : texto,
+                  })}
+                </p>
+              </div>
+              <div>
+                <h3 className="font-bold">{t("como.facilidade")}</h3>
+                <p className="mt-1 text-papel/85">{t("como.facilidadeTexto")}</p>
+              </div>
             </div>
           </div>
 
-          {/* O formulário que vivia aqui passou a página própria
-              (`/encomendas/pedido`, #37): aqui fica o caminho para lá, quando
-              há o que encomendar, e o telefone ao lado, para quem prefere. */}
           <IrParaCompra />
         </div>
       </section>

@@ -18,7 +18,7 @@ cobertura, topping, «à volta»), junta as fotos (abaixo) e o bolo vai para o
 **cesto como qualquer outro artigo**. Não há formulário à parte.
 
 ⚠️ **Bloqueia o lançamento** (decidido a 15/11). O site não vai para o ar com
-nada a meio: os bolos personalizados, com as 3 fotos de referência e a 1 para
+nada a meio: os bolos personalizados, com a foto de referência e a foto para
 imprimir no bolo, têm de estar prontos antes de abrir — já não ficam escondidos
 da venda à espera de a casa decidir.
 
@@ -32,7 +32,7 @@ talão.
 |---|---|---|
 | Para quê | mostrar o aspeto que o bolo deve ter: os andares, a cobertura e os efeitos dela, a decoração | ir **em cima do bolo**, impressa |
 | Quem a usa | a gerente, para fazer o orçamento; a cozinha, para montar o bolo | a cozinha, que a imprime tal como veio |
-| Quantas | até 3 | 1 |
+| Quantas | 1 por defeito, configurável no painel | 1 |
 | Obrigatória | não: o cliente pode só descrever | não: só se quiser uma foto no bolo |
 | O que costuma ser | uma imagem de outro bolo, tirada da internet | uma pessoa — o aniversariante, muitas vezes uma criança |
 
