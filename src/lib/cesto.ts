@@ -17,9 +17,9 @@ import { formatarCent } from "@/lib/preco";
  *
  * Três regras que isto respeita, e que um carrinho de loja normal não respeitaria:
  *
- * 1. **O total chama-se estimativa e nunca «total».** É a soma dos preços de
- *    tabela do que foi escolhido, e não uma conta a pagar: falta a entrega,
- *    faltam os acertos, e falta o que a casa disser.
+ * 1. **O cesto e o checkout mostram «Total»**, com «valor indicativo» e a nota
+ *    de pesagem apenas quando há produtos ao kg (ajuste da casa de 30/11).
+ *    Os artigos sem preço continuam identificados como sob orçamento.
  * 2. **Um artigo sem preço não vale zero — vale «sob orçamento».** Juntar um
  *    bolo por medida faz a estimativa passar a *a partir de*, porque somar zero
  *    a um bolo era anunciar que ele é grátis.

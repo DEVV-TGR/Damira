@@ -37,7 +37,7 @@ function Compra({ locale }: { locale: Locale }) {
   const entregas = ENTREGAS_ATIVAS && process.env.DATABASE_URL ? { raioKm: RAIO_ENTREGA_M / 1000 } : null;
 
   return (
-    <div className="seccao">
+    <div className="seccao pagina-compra">
       <div className="envolvente">
         <Link
           href="/encomendas"
