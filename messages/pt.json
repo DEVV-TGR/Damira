@@ -226,9 +226,8 @@
     }
   },
   "encomendas": {
-    "olho": "Por encomenda",
     "titulo": "Encomendas",
-    "intro": "Festas, bolos por medida e boxes para dias especiais. Tudo isto se pede com antecedência — não é o que está na vitrine.",
+    "intro": "Da nossa família para a sua",
     "festas": {
       "titulo": "Kit Festas",
       "quantasPessoas": "Para quantas pessoas?",
