@@ -226,9 +226,8 @@
     }
   },
   "encomendas": {
-    "olho": "To order",
     "titulo": "Orders",
-    "intro": "Parties, custom cakes, and boxes for special days. All of it is ordered ahead — it is not what sits on the counter.",
+    "intro": "From our family to yours",
     "festas": {
       "titulo": "Party Kits",
       "quantasPessoas": "How many people?",
@@ -355,7 +354,8 @@
       "estimativa": "Estimate",
       "aPartirDe": "From",
       "semPreco": "Quoted on request",
-      "avisoEstimativa": "This is an estimate at list prices. We'll confirm the amount with you once you send the order.",
+      "valorIndicativo": "(indicative amount)",
+      "avisoPeso": "For products sold by the kg, the final amount will be determined after weighing in the shop.",
       "avisoOrcamento": "Some items have no list price. The final figure comes with our reply.",
       "passos": {
         "leva": "What you want",
@@ -431,22 +431,18 @@
     },
     "compra": {
       "titulo": "Complete your order",
-      "intro": "Choose when you'll collect, leave your details and send. We'll reply to confirm.",
-      "introBd": "Choose when to collect, leave your details and send. You pay at the shop when collecting.",
       "quando": "When you'll collect",
       "dados": "Your details",
       "resumo": "Your order",
       "alterar": "Change the order",
       "precoMudou": "The price has changed: it was {antes}, now {agora}.",
       "sobOrcamento": "Priced on request — we'll tell you the amount.",
-      "semPagamento": "There's no online payment yet: once you send it, we'll confirm the amount and the time with you.",
-      "semPagamentoBd": "You pay at the shop when collecting. If an item needs the shop’s confirmation, your order waits and we let you know.",
+      "semPagamento": "Payment is made in the shop when collecting your order",
+      "semPagamentoBd": "Payment is made in the shop when collecting your order",
       "semHorasBd": "We can’t book a collection time online for this order right now. Call us and we’ll arrange it:",
       "nif": "Tax number (optional)",
-      "nifAjuda": "Only if you need an invoice with your tax number.",
       "observacoes": "Notes (optional)",
       "observacoesDica": "Allergies, the name to write on the cake, the ribbon colour…",
-      "telefoneAjuda": "We only call if something needs sorting out.",
       "vazio": "Your order is empty.",
       "vazioTexto": "Add whatever you like from the orders, then come back here.",
       "irEncomendas": "See the orders",
@@ -458,18 +454,16 @@
       "entrega": {
         "pergunta": "How would you like to get your order?",
         "loja": "I'll collect in store",
-        "lojaAjuda": "Choose the time below and pay when you collect.",
+        "lojaAjuda": "Choose the date and time to collect your order",
         "domicilio": "Home delivery",
-        "domicilioAjuda": "Up to {km} km from the shop, every day from {abre} to {fecha}. We'll email you a quote including the delivery fee.",
+        "domicilioAjuda": "We come to you! Daily deliveries from {abre} to {fecha}, within a {km} km radius, subject to a quote sent by email.",
         "morada": "Delivery address",
         "rua": "Street",
         "porta": "Door number, floor",
-        "portaAjuda": "Optional. For example: 12, 3rd left.",
         "codigoPostal": "Postcode",
         "localidade": "Town",
         "quando": "When would you like it delivered",
-        "pagamento": "You pay by bank transfer after accepting the quote. The delivery fee comes in the quote, and the transfer details follow by email.",
-        "intro": "Choose how you'd like to get your order, leave your details and send."
+        "pagamento": "You pay by bank transfer after accepting the quote. The delivery fee comes in the quote, and the transfer details follow by email."
       }
     }
   },
@@ -634,6 +628,17 @@
     "observacoesDica": "Colour, allergies, pickup time — anything we should know.",
     "juntar": "Add to order",
     "juntado": "Added to order",
+    "quantidade": {
+      "titulo": "Product quantity",
+      "peso": "Quantity in kg",
+      "bolos": "Number of cakes",
+      "mesmoBolo": "Cakes with the same configuration, photos and message. For different cakes, add each configuration separately.",
+      "mesmaConfiguracao": "The selected options and extras apply to this entire quantity.",
+      "regra": "Minimum: {minimo} {unidade} · steps of {passo}",
+      "unidades": "units",
+      "menos": "Decrease quantity",
+      "mais": "Increase quantity"
+    },
     "avisoPreco": "This is the list price, not a bill. Delivery is not included and the final amount comes in our reply.",
     "descricaoGenerica": "{nome}, made to order at Confeitaria e Pão Quente Damira, in Ermesinde.",
     "porQuilo": " /kg",
@@ -797,6 +802,7 @@
     "sem": "No {nome}",
     "extras": "Extras",
     "porUnidade": "For each unit.",
+    "porQuilo": "Per kg.",
     "semCusto": "No charge",
     "cada": "{preco} each",
     "ate": "up to {n}",

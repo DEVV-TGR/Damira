@@ -17,9 +17,9 @@ import { formatarCent } from "@/lib/preco";
  *
  * Três regras que isto respeita, e que um carrinho de loja normal não respeitaria:
  *
- * 1. **O total chama-se estimativa e nunca «total».** É a soma dos preços de
- *    tabela do que foi escolhido, e não uma conta a pagar: falta a entrega,
- *    faltam os acertos, e falta o que a casa disser.
+ * 1. **O cesto e o checkout mostram «Total»**, com «valor indicativo» e a nota
+ *    de pesagem apenas quando há produtos ao kg (ajuste da casa de 30/11).
+ *    Os artigos sem preço continuam identificados como sob orçamento.
  * 2. **Um artigo sem preço não vale zero — vale «sob orçamento».** Juntar um
  *    bolo por medida faz a estimativa passar a *a partir de*, porque somar zero
  *    a um bolo era anunciar que ele é grátis.
@@ -322,7 +322,7 @@ const arredondar = (n: number): number => Math.round(n * 100) / 100;
 export const totalArtigos = (cesto: ItemCesto[]): number => cesto.length;
 
 /** Como a quantidade se lê: «12 un» ou «1,5 kg». */
-export function quantidadeEmTexto(item: ItemCesto, locale: Locale): string {
+export function quantidadeEmTexto(item: Pick<ItemCesto, "quantidade" | "unidade">, locale: Locale): string {
   const numero = new Intl.NumberFormat(locale === "pt" ? "pt-PT" : "en-GB", {
     maximumFractionDigits: 2,
   }).format(item.quantidade);
@@ -464,3 +464,15 @@ export const pessoasSugeridas = (cesto: ItemCesto[]): number | null => {
 /** A quantidade a seguir, sem descer do mínimo nem passar por valores estranhos. */
 export const proximaQuantidade = (item: ItemCesto, delta: number): number =>
   arredondar(item.quantidade + delta * item.passo);
+
+/** Sem quantidade explícita, os cartões mantêm o mínimo / incremento de sempre.
+ * Na página, a quantidade escolhida soma-se inteira à configuração existente. */
+export function juntarAoCesto(cesto: ItemCesto[], item: Omit<ItemCesto, "quantidade">, quantidade?: number): ItemCesto[] {
+  const existente = cesto.find((linha) => linha.id === item.id);
+  const acrescentar = quantidade ?? (existente ? existente.passo : item.minimo);
+  return existente
+    ? cesto.map((linha) => linha.id === item.id
+      ? { ...linha, quantidade: arredondar(linha.quantidade + acrescentar) }
+      : linha)
+    : [...cesto, { ...item, quantidade: acrescentar }];
+}

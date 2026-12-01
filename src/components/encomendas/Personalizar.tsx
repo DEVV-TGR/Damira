@@ -100,6 +100,7 @@ export function Personalizar({
   onMudar,
   locale,
   falta,
+  unidade = "un",
 }: {
   dados: DadosPersonalizacao;
   varianteId: string;
@@ -109,6 +110,7 @@ export function Personalizar({
   locale: Locale;
   /** Tentou juntar sem responder a tudo: as perguntas por responder dizem-no. */
   falta: boolean;
+  unidade?: "un" | "kg";
 }) {
   const t = useTranslations("personalizar");
   const id = useId();
@@ -181,7 +183,7 @@ export function Personalizar({
       {!composto && dados.extras.length > 0 && (
         <fieldset>
           <legend className={legenda}>{t("extras")}</legend>
-          <p className="mt-1 text-sm text-tinta-suave">{t("porUnidade")}</p>
+          <p className="mt-1 text-sm text-tinta-suave">{t(unidade === "kg" ? "porQuilo" : "porUnidade")}</p>
           <ul className="mt-3 grid gap-2">
             {dados.extras.map((e) => {
               const quantos = valor.extras.find((x) => x.id === e.id)?.quantidade ?? 0;

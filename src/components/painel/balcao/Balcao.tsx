@@ -16,6 +16,7 @@ import { BOTAO_SECUNDARIO, MENSAGENS, quantidade } from "./comum";
 import { Esgotados } from "./Esgotados";
 import { ImpressoraDoAparelho, ProvedorImpressora, useMotorDaImpressora } from "./Impressora";
 import { Pausa } from "./Pausa";
+import { GrelhaPedidos } from "./GrelhaPedidos";
 import { PedidoCartao } from "./PedidoCartao";
 
 /**
@@ -303,8 +304,8 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
           {ehGerente ? (
             <Migalhas menus={menus} vista={vista} />
           ) : (
-            <nav aria-label="Vistas" className="-mx-4 mt-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-              <div role="tablist" className="flex min-w-max gap-2">
+            <nav aria-label="Vistas" className="mt-4">
+              <div role="tablist" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                 {separadores.map(({ id, rotulo }) => (
                   <button
                     key={id}
@@ -312,7 +313,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
                     role="tab"
                     aria-selected={vista === id}
                     onClick={() => navegar(id)}
-                    className={`premivel min-h-14 rounded-full px-5 text-sm font-semibold uppercase tracking-widest ${
+                    className={`premivel min-h-14 min-w-0 rounded-full px-2 py-2 text-xs font-semibold uppercase tracking-wide xl:text-sm ${
                       vista === id ? "bg-tinta text-papel" : "border border-tinta/15 bg-papel"
                     }`}
                   >
@@ -328,7 +329,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
             {vista === "hoje" &&
               (ehGerente ? (
                 <Compacta titulo="Levantam hoje" pedidos={balcao.levantamHoje} vazio="Sem pedidos para hoje" atualizadoEm={atualizadoEm}>
-                  <ListaCompacta pedidos={balcao.levantamHoje} onEntregue={aoEntregar} rotuloDia={() => "Hoje"} />
+                  <ListaCompacta pedidos={balcao.levantamHoje} onEntregue={aoEntregar} modo="hoje" />
                 </Compacta>
               ) : (
                 <Lista vazio="Sem pedidos para hoje" atualizadoEm={atualizadoEm}>
@@ -342,7 +343,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
             {vista === "proximos" &&
               (ehGerente ? (
                 <Compacta titulo="Próximos" pedidos={balcao.proximos} vazio="Sem pedidos para os próximos dias" atualizadoEm={atualizadoEm}>
-                  <ListaCompacta pedidos={balcao.proximos} onEntregue={aoEntregar} rotuloDia={(p) => primeiraMaiuscula(diaPorExtenso(p.levantamentoEm))} />
+                  <ListaCompacta pedidos={balcao.proximos} onEntregue={aoEntregar} modo="por-dia" />
                 </Compacta>
               ) : (
                 <Proximos pedidos={balcao.proximos} onEntregue={aoEntregar} atualizadoEm={atualizadoEm} />
@@ -369,8 +370,6 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
     </ProvedorImpressora>
   );
 }
-
-const primeiraMaiuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 const VISTAS_GESTAO: readonly VistaGestao[] = [
   "atencao",
@@ -430,7 +429,7 @@ function Lista({ vazio, atualizadoEm, children }: { vazio: string; atualizadoEm:
       </p>
     );
   }
-  return <div className="grid gap-4 md:grid-cols-2">{children}</div>;
+  return <GrelhaPedidos>{children}</GrelhaPedidos>;
 }
 
 /**
@@ -457,21 +456,21 @@ function PorConfirmar({ balcao, atualizadoEm, gerente }: { balcao: SeparadoresDo
               : a produção teria de começar hoje, ou não se sabe quando.
             </p>
           )}
-          <div className="grid gap-4 md:grid-cols-2">
+          <GrelhaPedidos>
             {balcao.porConfirmar.map(({ pedido, comecaAte }) => (
               <PedidoCartao key={pedido.id} pedido={pedido} comecaAte={comecaAte} resposta={gerente ? "gerente" : "balcao"} />
             ))}
-          </div>
+          </GrelhaPedidos>
         </div>
       )}
       {balcao.aEsperaDoCliente.length > 0 && (
         <div>
           <h2 className="titulo-display mb-3 text-2xl">À espera do cliente</h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <GrelhaPedidos>
             {balcao.aEsperaDoCliente.map((p) => (
               <PedidoCartao key={p.id} pedido={p} resposta={gerente ? "gerente" : "balcao"} />
             ))}
-          </div>
+          </GrelhaPedidos>
         </div>
       )}
     </section>
@@ -537,11 +536,11 @@ function Proximos({
       {[...dias].map(([dia, doDia]) => (
         <section key={dia} aria-label={diaPorExtenso(doDia[0].levantamentoEm)}>
           <h2 className="titulo-display mb-3 text-2xl first-letter:uppercase">{diaPorExtenso(doDia[0].levantamentoEm)}</h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <GrelhaPedidos>
             {doDia.map((p) => (
               <PedidoCartao key={p.id} pedido={p} onEntregue={onEntregue} />
             ))}
-          </div>
+          </GrelhaPedidos>
         </section>
       ))}
     </div>
@@ -619,11 +618,11 @@ function Resultados({ texto, pesquisa }: { texto: string; pesquisa: Pesquisa }) 
       ) : pesquisa.resultados.length === 0 ? (
         <p className="rounded-2xl border border-tinta/15 bg-papel p-8 text-tinta-suave">Nenhum pedido com «{texto.trim()}».</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <GrelhaPedidos>
           {pesquisa.resultados.map((p) => (
             <PedidoCartao key={p.id} pedido={p} onAlterarTransferencia={pesquisa.atualizar} />
           ))}
-        </div>
+        </GrelhaPedidos>
       )}
     </section>
   );

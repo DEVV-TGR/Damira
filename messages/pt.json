@@ -226,9 +226,8 @@
     }
   },
   "encomendas": {
-    "olho": "Por encomenda",
     "titulo": "Encomendas",
-    "intro": "Festas, bolos por medida e boxes para dias especiais. Tudo isto se pede com antecedência — não é o que está na vitrine.",
+    "intro": "Da nossa família para a sua",
     "festas": {
       "titulo": "Kit Festas",
       "quantasPessoas": "Para quantas pessoas?",
@@ -355,7 +354,8 @@
       "estimativa": "Estimativa",
       "aPartirDe": "A partir de",
       "semPreco": "Sob orçamento",
-      "avisoEstimativa": "É uma estimativa pelos preços de tabela. Confirmamos o valor consigo depois de enviar o pedido.",
+      "valorIndicativo": "(valor indicativo)",
+      "avisoPeso": "Para os produtos vendidos ao kg, o valor final será determinado após pesagem em loja.",
       "avisoOrcamento": "Há artigos sem preço de tabela. O valor final vem na nossa resposta.",
       "passos": {
         "leva": "O que leva",
@@ -431,22 +431,18 @@
     },
     "compra": {
       "titulo": "Finalizar o pedido",
-      "intro": "Escolha quando levanta, deixe os seus dados e envie. Respondemos a confirmar.",
-      "introBd": "Escolha quando levanta, deixe os seus dados e envie. Paga na loja, ao levantar.",
       "quando": "Quando levanta",
       "dados": "Os seus dados",
       "resumo": "O seu pedido",
       "alterar": "Alterar o pedido",
       "precoMudou": "O preço mudou: era {antes}, agora {agora}.",
       "sobOrcamento": "Sob orçamento — dizemos-lhe o valor.",
-      "semPagamento": "Ainda não há pagamento online: depois de enviar, confirmamos consigo o valor e a hora.",
-      "semPagamentoBd": "Paga na loja, ao levantar. Se algum artigo precisar da confirmação da casa, o pedido fica à espera e dizemos-lhe.",
+      "semPagamento": "O pagamento é feito em loja, no levantamento",
+      "semPagamentoBd": "O pagamento é feito em loja, no levantamento",
       "semHorasBd": "De momento não conseguimos marcar online a hora de levantamento deste pedido. Telefone-nos e combinamos:",
       "nif": "NIF (opcional)",
-      "nifAjuda": "Só se quiser fatura com contribuinte.",
       "observacoes": "Observações (opcional)",
       "observacoesDica": "Alergias, o nome a escrever no bolo, a cor do laço…",
-      "telefoneAjuda": "Ligamos só se for preciso acertar alguma coisa.",
       "vazio": "O seu pedido está vazio.",
       "vazioTexto": "Junte ao pedido o que quiser das encomendas, e volte aqui.",
       "irEncomendas": "Ver as encomendas",
@@ -458,18 +454,16 @@
       "entrega": {
         "pergunta": "Como quer receber a encomenda?",
         "loja": "Levanto na loja",
-        "lojaAjuda": "Escolha a hora a seguir e pague ao levantar.",
+        "lojaAjuda": "Escolha a data e hora para recolher a encomenda",
         "domicilio": "Entrega ao domicílio",
-        "domicilioAjuda": "Até {km} km da loja, todos os dias das {abre} às {fecha}. Enviamos-lhe um orçamento por email, com a taxa de entrega.",
+        "domicilioAjuda": "Vamos até si! Entregas diárias das {abre} às {fecha}, num raio de {km} km, mediante orçamento enviado por email.",
         "morada": "Morada de entrega",
         "rua": "Rua",
         "porta": "Número de porta, andar",
-        "portaAjuda": "Opcional. Por exemplo: 12, 3.º esq.",
         "codigoPostal": "Código postal",
         "localidade": "Localidade",
         "quando": "Quando quer receber",
-        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email.",
-        "intro": "Escolha como quer receber a encomenda, deixe os seus dados e envie."
+        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email."
       }
     }
   },
@@ -634,6 +628,17 @@
     "observacoesDica": "Cor, alergias, hora de levantamento — o que precisarmos de saber.",
     "juntar": "Juntar ao pedido",
     "juntado": "Juntado ao pedido",
+    "quantidade": {
+      "titulo": "Quantidade de produtos",
+      "peso": "Quantidade em kg",
+      "bolos": "Quantidade de bolos",
+      "mesmoBolo": "Bolos com a mesma configuração, fotografias e mensagem. Para bolos diferentes, junte cada configuração separadamente.",
+      "mesmaConfiguracao": "As opções e os extras escolhidos aplicam-se a toda esta quantidade.",
+      "regra": "Mínimo: {minimo} {unidade} · de {passo} em {passo}",
+      "unidades": "un.",
+      "menos": "Diminuir quantidade",
+      "mais": "Aumentar quantidade"
+    },
     "avisoPreco": "É o preço de tabela, não uma conta a pagar. A entrega não está incluída e o valor final vem na nossa resposta.",
     "descricaoGenerica": "{nome}, por encomenda na Confeitaria e Pão Quente Damira, em Ermesinde.",
     "porQuilo": " /kg",
@@ -797,6 +802,7 @@
     "sem": "Sem {nome}",
     "extras": "A mais",
     "porUnidade": "Por cada unidade.",
+    "porQuilo": "Por cada kg.",
     "semCusto": "Sem custo",
     "cada": "{preco} cada",
     "ate": "até {n}",

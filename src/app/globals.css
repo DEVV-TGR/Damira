@@ -381,6 +381,35 @@ body::after {
   font-size: clamp(2.125rem, 9vw, 7.5rem);
 }
 
+/* A frase acompanha a largura de «Encomendas», sem voltar a aumentar a capa. */
+.cabecalho-encomendas {
+  width: fit-content;
+  max-width: 100%;
+  font-size: clamp(2.125rem, 7.5vw, 6.25rem);
+}
+
+.cabecalho-encomendas h1 {
+  font-size: 1em;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.cabecalho-encomendas p {
+  width: 0;
+  min-width: 100%;
+  margin-top: 0.375rem;
+  font-size: 0.455em;
+  letter-spacing: normal;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+
+.cabecalho-encomendas p:lang(pt) {
+  white-space: nowrap;
+  text-align: justify;
+  text-align-last: justify;
+}
+
 /**
  * Etiqueta de secção: pequena, em caixa alta, precedida de um filete tijolo.
  *
@@ -442,7 +471,8 @@ body::after {
   padding-block-start: clamp(2rem, 4vw, 3.5rem);
 }
 
-.seccao.ficha-produto {
+.seccao.ficha-produto,
+.seccao.pagina-compra {
   padding-block-start: clamp(1.25rem, 3vw, 2rem);
 }
 
