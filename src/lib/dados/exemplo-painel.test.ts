@@ -1,6 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
-import { avisosDosPedidos, diaDeLisboa, organizarBalcao } from "@/lib/painel";
+import { avisosDosPedidos, balcaoPodeConfirmar, diaDeLisboa, organizarBalcao } from "@/lib/painel";
 import { fonteDeExemplo, fonteDoAmbiente, pedidosDoPainelDeExemplo } from "./exemplo";
 import { CONFIGURACAO_JSON } from "./json";
 import { protegerPainel } from "./papeis";
@@ -65,6 +65,19 @@ describe("os pedidos de exemplo do painel", () => {
     const { pedidos } = await doModoDeTeste();
     expect(pedidos.some((p: Pedido) => p.totalCent > p.pagoOnlineCent)).toBe(true);
     expect(pedidos.filter((p) => p.estado === "entregue").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("o balcão consegue experimentar a confirmação sem retirar os exemplos sob orçamento", async () => {
+    const { fonte, pedidos } = await doModoDeTeste();
+    const pedido = pedidos.find(balcaoPodeConfirmar);
+    expect(pedido).toBeDefined();
+    expect(pedidos.some((p) => p.estado === "por-confirmar" && p.linhas.some((l) => l.precoUnitarioCent === null))).toBe(true);
+    const resultado = await protegerPainel(fonte).responderPedido(
+      pedido!.id,
+      { precos: [], levantamentoEm: null },
+      { papel: "funcionario", agora: AGORA },
+    );
+    expect(resultado.ok && resultado.valor).toMatchObject({ estado: "confirmado", confirmadoEm: AGORA });
   });
 
   it("são sempre os mesmos para o mesmo dia", async () => {

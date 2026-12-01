@@ -19,6 +19,14 @@ Quatro separadores, e nada de colunas de estado — a casa recusou-as na reuniã
 | **Produzir hoje** | o que tem de **começar** a ser feito hoje, agrupado por produto e somado | pela hora-limite |
 | **Próximos** | pedidos `confirmado` (ou `pago`) para os dias seguintes | por dia e hora |
 
+A barra de navegação, incluindo Arquivo e Esgotados, cabe numa linha no
+computador; no tablet estreito e no telemóvel distribui-se por filas, sem scroll
+horizontal nem botões cortados.
+
+Os cartões ocupam a primeira coluna livre, sem esticar os mais curtos à altura
+de um pedido com fotografias. A disposição recalcula-se quando o conteúdo ou a
+largura muda; mantém-se a ordem dos pedidos na leitura e no teclado.
+
 ⚠️ **«A fazer» é `confirmado` ou `pago`** (`aFazer`, em `src/lib/painel.ts`). Até
 à #125 o balcão só contava os `pago`, e com o pagamento na loja isso eram
 nenhuns: um pedido gravado pelo site não aparecia em lista nenhuma.
@@ -62,6 +70,10 @@ dinheiro é dela. Propor outra hora ou um preço continua na gestão («Todos os
 pedidos» › Responder). A confirmação é condicional: dois tablets confirmam uma
 vez. O email ao cliente (`confirmado-cliente`) fica na fila na mesma instrução, e
 a ação pede o envio depois de gravar (`enviarDepois()`).
+
+Sem base de dados, o modo de teste inclui também um pedido com todos os preços
+definidos, para experimentar o «Confirmar» do balcão. Os exemplos sob orçamento
+mantêm-se, para testar a resposta da gerente.
 
 Os `a-aguardar-aceite` aparecem por baixo, em «À espera do cliente», com o prazo
 do cliente: o balcão não pode fazer nada por eles, mas quem atende o telefone
