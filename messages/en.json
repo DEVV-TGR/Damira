@@ -715,7 +715,8 @@
     },
     "diasSemEncomendaIntervalo": "from {de} to {ate}",
     "diasSemEncomenda": "Not available for collection {dias}.",
-    "diasSemEncomendaDias": "on {dias}"
+    "diasSemEncomendaDias": "on {dias}",
+    "diasComMinimo": "For collection {dias}, from {quantidade} only."
   },
   "desconto": {
     "faixa": "<parte><destaque>{n}% off</destaque></parte> <parte>every order</parte>",

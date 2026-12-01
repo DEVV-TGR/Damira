@@ -1,6 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
-import { partesDosDiasSemEncomenda } from "./dias-sem-encomenda";
+import { gruposDosDiasSemEncomenda, partesDosDiasSemEncomenda } from "./dias-sem-encomenda";
 
 const agora = new TZDate(2026, 11, 1, 0, 30, "Europe/Lisbon");
 describe("a nota dos dias sem encomenda", () => {
@@ -27,5 +27,17 @@ describe("a nota dos dias sem encomenda", () => {
   });
   it("não devolve conteúdo quando não há datas a mostrar", () => {
     expect(partesDosDiasSemEncomenda([], agora, 30, "pt")).toEqual({ dias: null, intervalos: [] });
+  });
+});
+
+describe("os grupos por mínimo", () => {
+  it("agrupa por mínimo, com o grupo sem mínimo primeiro, e deixa de fora os grupos sem datas à vista", () => {
+    expect(gruposDosDiasSemEncomenda([
+      { de: "2026-12-23", ate: "2026-12-25", minimo: 2 }, { de: "2026-12-30", ate: "2026-12-31", minimo: 2 },
+      { de: "2026-12-02", ate: "2026-12-02" }, { de: "2027-03-01", ate: "2027-03-01", minimo: 5 },
+    ], agora, 30, "pt")).toEqual([
+      { minimo: null, partes: { dias: "2/12", intervalos: [] } },
+      { minimo: 2, partes: { dias: "23, 24, 25, 30 e 31/12", intervalos: [] } },
+    ]);
   });
 });

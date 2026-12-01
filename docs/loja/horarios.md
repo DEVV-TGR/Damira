@@ -85,6 +85,22 @@ recusa a hora, mesmo que venha forjada pelo browser. Vale também no percurso
 sem tempos de produção, cuja hora é a confirmar. O calendário termina em hoje
 + `diasAFrente`, mesmo quando as horas a confirmar começam amanhã.
 
+**Um mínimo opcional por data** (pedido da casa a 01/12/2026: nos dias de
+Natal, o bolo-rei tradicional só a partir de 2 kg e o pão de ló tradicional só
+a partir de 1,5 kg). Com `minimo`, na unidade do produto, a data não bloqueia
+o produto: bloqueia só a **linha** do cesto que fica abaixo dele. Conta por
+linha e não pela soma: duas linhas de 1 kg são dois bolos de 1 kg. Se duas
+datas com mínimo se sobrepõem, vale o maior; se uma delas não tem mínimo, o
+dia fica bloqueado de todo (as rabanadas). No checkout, um dia que só pede
+quantidade aparece tracejado e escolhe-se: abre com «Passar para 2 kg», que
+sobe a linha para o primeiro valor que a cotação aceita (o mínimo do produto
+mais um número inteiro de passos) e volta a abrir o calendário nesse dia. Se
+houver no cesto outro produto bloqueado de todo nesse dia, o dia fica riscado
+e sem botão. O servidor confere a quantidade ao criar o pedido, e o aviso à
+gerente ao mudar o levantamento conta as quantidades do pedido. A nota da
+página do produto escreve «Para levantar a 23, 24 e 25/12, só a partir de
+2 kg.»
+
 **Os kits não herdam** os dias dos simples que levam: só contam os do próprio
 produto da linha, sem diferenças por tamanho ou variante. **Só a gerente** os
 muda, com o papel conferido no servidor. «À venda online», arquivar e fora de

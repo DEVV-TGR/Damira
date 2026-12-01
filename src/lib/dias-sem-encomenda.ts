@@ -38,3 +38,21 @@ export function partesDosDiasSemEncomenda(
     : lista.format(dias.map(curta));
   return { dias: textoCurto || null, intervalos: compridos };
 }
+
+/**
+ * A nota por grupos de mínimo: as datas em que não se encomenda, e, à parte,
+ * as que só aceitam a partir de uma quantidade («só a partir de 2 kg»). O grupo
+ * sem mínimo vem primeiro; um grupo sem datas à vista não aparece.
+ */
+export function gruposDosDiasSemEncomenda(
+  intervalos: readonly DiasSemEncomenda[], agora: Date, diasAFrente: number, locale: Locale,
+): { minimo: number | null; partes: PartesDiasSemEncomenda }[] {
+  const minimos = [...new Set(intervalos.map(d => d.minimo ?? null))]
+    .sort((a, b) => (a === null ? -1 : b === null ? 1 : a - b));
+  return minimos
+    .map(minimo => ({
+      minimo,
+      partes: partesDosDiasSemEncomenda(intervalos.filter(d => (d.minimo ?? null) === minimo), agora, diasAFrente, locale),
+    }))
+    .filter(({ partes }) => partes.dias !== null || partes.intervalos.length > 0);
+}

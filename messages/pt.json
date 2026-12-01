@@ -715,7 +715,8 @@
     },
     "diasSemEncomendaIntervalo": "de {de} a {ate}",
     "diasSemEncomenda": "Não se encomenda para levantar {dias}.",
-    "diasSemEncomendaDias": "a {dias}"
+    "diasSemEncomendaDias": "a {dias}",
+    "diasComMinimo": "Para levantar {dias}, só a partir de {quantidade}."
   },
   "desconto": {
     "faixa": "<parte><destaque>{n}% de desconto</destaque></parte> <parte>em todas as encomendas</parte>",
