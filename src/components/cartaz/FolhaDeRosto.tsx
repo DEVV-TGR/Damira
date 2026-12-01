@@ -7,6 +7,13 @@ import Image from "next/image";
  * (pedido do Gonçalo, 27/11): a troca a cada cinco segundos com a montra saiu,
  * e com ela o `CarrosselCapa`. A fachada e a montra (`capa-fachada.webp`,
  * `capa-montra.webp`) ficam em `public/fotos/` para voltarem depois das festas.
+ *
+ * ⚠️ **O WebP tem 3840 px de propósito** (01/12): gerado do original da Andreia
+ * (4000 px, «Capa Site Ntal 26.jpg») com qualidade 90. A 2000 px, num ecrã
+ * Retina, o browser esticava-a e a foto ficava mole. Subir o `quality` do
+ * `<Image>` para 90 foi medido e não se via, e pesava o dobro (738 kB contra
+ * 307 kB a 3840 px): a nitidez vem do tamanho, não da compressão. Os telemóveis
+ * recebem a versão pequena do `srcset`, por isso só os ecrãs grandes pagam.
  */
 export function FolhaDeRosto() {
   const t = useTranslations("cartaz.capa");
