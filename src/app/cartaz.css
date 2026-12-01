@@ -276,17 +276,6 @@ body:has(.cartaz) .barra-vidro {
     order: -1;
   }
 }
-/* ⚠️ **«Comemorativos» é uma palavra de treze letras e não parte.** No
-   tamanho dos outros títulos (até 4,4rem) não cabe na coluna estreita das duas
-   colunas: transbordava pelo espaço entre elas e encostava à fotografia, sem
-   erro nenhum. O título mede-se pela coluna (`cqi`), e não pelo ecrã:
-   13cqi é o que a palavra mais longa ocupa com folga na Caros. */
-.cap--bolos .cap__caixa {
-  container-type: inline-size;
-}
-.cap--bolos .cap__titulo {
-  font-size: min(clamp(2.2rem, 1.4rem + 3.6vw, 4.4rem), 13cqi);
-}
 .cap__estampa {
   margin: 0;
 }
@@ -295,9 +284,152 @@ body:has(.cartaz) .barra-vidro {
   height: auto;
   border-radius: 2px;
 }
-.cap--bolos .cap__estampa {
-  width: min(80%, 20rem);
-  justify-self: center;
+
+/* ------------------------------------------------- bolos comemorativos --
+   O desenho da Andreia (01/12): fotografias juntas, separadas por um vão
+   fino, com o título num canto e o convite num bloco tijolo.
+
+   No computador, quatro colunas e três filas:
+
+     título    título    alto    canto
+     morangos  morangos  alto    ana
+     framboes. convite   convite ana
+
+   No telemóvel, as mesmas peças em duas colunas e pela mesma ordem de
+   leitura: título, fotografias, convite.
+
+   ⚠️ **A altura das filas sai da largura, e não do conteúdo.** Com filas
+   `auto`, as células só de fotografia não têm altura nenhuma (a imagem é
+   `height: 100%`) e a grelha colapsava. A largura útil lê-se em `cqi` na
+   secção, que é o contentor. A fila do título é `minmax(…, auto)`: cresce se
+   o título precisar.
+
+   ⚠️ **Sem `max-width`, à largura das outras secções** (pedido do Tomás a
+   01/12). Com 72rem, num PC a grelha ficava ao meio com faixas vazias dos
+   lados, quando a vitrine e o Natal vão de margem a margem. As letras crescem
+   com ela (`clamp` até ao ecrã de 1920). */
+.cap--bolos {
+  container-type: inline-size;
+}
+.bolos__grelha {
+  --vao: clamp(0.5rem, 0.6vw, 0.75rem);
+  --largura: 100cqi;
+  --coluna: calc((var(--largura) - var(--vao)) / 2);
+  --fila: calc(var(--coluna) * 0.8);
+  display: grid;
+  gap: var(--vao);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "caixa caixa"
+    "morangos morangos"
+    "alto canto"
+    "alto ana"
+    "framboesas ana"
+    "convite convite";
+  /* O morango é 2000×770: a fila dele segue essa proporção. */
+  grid-template-rows: auto calc(var(--largura) * 0.385) repeat(3, var(--fila)) auto;
+}
+@media (min-width: 48rem) {
+  .bolos__grelha {
+    --coluna: calc((var(--largura) - 3 * var(--vao)) / 4);
+    --fila: calc(var(--coluna) * 0.76);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      "caixa caixa alto canto"
+      "morangos morangos alto ana"
+      "framboesas convite convite ana";
+    /* A última fila também cresce: a 48rem a coluna mede 170 px, e o convite
+       com o botão não cabia em 130 — o botão saía do bloco tijolo. */
+    grid-template-rows: minmax(var(--fila), auto) var(--fila) minmax(var(--fila), auto);
+  }
+}
+
+.bolos__caixa {
+  grid-area: caixa;
+  /* ⚠️ **«Comemorativos» é uma palavra de treze letras e não parte.** O
+     título mede-se pela célula (`cqi`), e não pelo ecrã: 13cqi é o que a
+     palavra mais longa ocupa com folga na Caros. Sem isto, a 48rem
+     transbordava para a fotografia do lado, sem erro nenhum. */
+  container-type: inline-size;
+  padding-bottom: 1.25rem;
+}
+@media (min-width: 48rem) {
+  .bolos__caixa {
+    padding: 0 1rem 1rem 0;
+  }
+}
+.bolos__titulo {
+  margin-top: 0;
+  font-size: min(clamp(2.2rem, 1.4rem + 3.6vw, 5.5rem), 12.5cqi);
+}
+.bolos__texto {
+  max-width: 34ch;
+  margin: 0.9rem 0 0;
+  font-size: clamp(0.95rem, 0.7rem + 0.4vw, 1.2rem);
+  line-height: 1.5;
+  color: var(--sc-ink-soft);
+  text-wrap: pretty;
+}
+
+.bolos__foto {
+  overflow: hidden;
+  background: var(--color-papel);
+}
+.bolos__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bolos__morangos { grid-area: morangos; }
+.bolos__alto { grid-area: alto; }
+.bolos__canto { grid-area: canto; }
+.bolos__ana { grid-area: ana; }
+.bolos__framboesas { grid-area: framboesas; }
+
+/* Sobre tijolo escreve-se a papel, e é a única opção (`AGENTS.md` › Cores):
+   tinta sobre tijolo dá 2,36:1. O papel a 100 % dá 6,87:1. */
+.bolos__convite {
+  grid-area: convite;
+  background: var(--color-tijolo);
+  color: var(--color-papel);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 2.2vw, 2.5rem);
+}
+.bolos__convite-texto {
+  margin: 0;
+  max-width: 26ch;
+  font-family: var(--sc-font-display);
+  font-size: clamp(1.05rem, 0.7rem + 0.8vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+/* O botão branco do desenho: papel com letra tijolo (6,87:1). Por cima, o
+   inverso — contorno e letra a papel sobre o tijolo —, para não sumir.
+   ⚠️ Com o contentor à frente: o `.cap__accao` vem mais abaixo neste ficheiro
+   e, com a mesma especificidade, ganhava (o passar do rato ficava tinta). */
+.bolos__convite .bolos__accao {
+  background: var(--color-papel);
+  border-color: var(--color-papel);
+  color: var(--color-tijolo);
+  font-size: clamp(0.8rem, 0.6rem + 0.3vw, 0.95rem);
+  padding-inline: clamp(1.4rem, 1rem + 0.8vw, 2rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.bolos__convite .bolos__accao:hover,
+.bolos__convite .bolos__accao:focus-visible {
+  background: transparent;
+  border-color: var(--color-papel);
+  color: var(--color-papel);
+}
+.bolos__convite .bolos__accao:focus-visible {
+  outline: 3px solid var(--color-papel);
+  outline-offset: 3px;
 }
 .cap__estampa figcaption {
   font-size: 0.85rem;
