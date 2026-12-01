@@ -469,7 +469,24 @@ levantamento. Uma loja cheia às 10h00 não diz nada sobre levar um bolo a casa 
 depois dos cenários 13 e 14 do `fluxo-do-pedido.md`. Desligada, a ação recusa
 qualquer pedido com o campo `entrega` (`entrega-indisponivel`). Sem base de
 dados recusa sempre — o pedido acabava num email, sem sítio para o orçamento.
-**Não há valor mínimo para entregar** (a Andreia, 30/11).
+**Só se entrega a partir de 20 € em produtos** (decidido a 01/12, a pedido da
+casa; a 30/11 a Andreia tinha dito que não havia mínimo). As regras da conta:
+
+- conta o **subtotal a preço normal, antes do desconto** e sem a taxa de entrega,
+  como o mínimo da loja — 21,60 € de produtos entregam-se, mesmo pagando 19,44 €;
+- com uma linha **por orçar** (só o bolo personalizado, que nunca fica abaixo dos
+  20 €), passa sempre: a parte conhecida não diz quanto o pedido vai custar;
+- quem recusa é a fronteira (`entrega-abaixo-do-minimo`, em `conferirPedido`),
+  **antes de ir ao mapa**, e não grava nada; o mesmo cesto pode levantar-se;
+- o checkout faz a mesma conta (`faltaParaEntregarCent`) com a cotação do
+  servidor e desliga a opção da entrega, a dizer o mínimo (sem «faltam X»: o
+  Tomás, 01/12);
+- o valor é `MINIMO_ENTREGA_CENT`, em `src/lib/entregas.ts`: mudá-lo é um
+  deploy, sem migração. Não é o mínimo da loja (`valorMinimoCent`), que a
+  gerente define e vale para todos os pedidos.
+
+A resposta da gerente não o volta a conferir: quem fixa o preço de um bolo
+personalizado decide também se a entrega se faz.
 
 **O orçamento** (#186, etapa 4, a fronteira, 29/11). A gerente responde a uma
 entrega com o `responderPedido` de sempre e mais `entrega: { custoCent, ate }`:

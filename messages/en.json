@@ -316,7 +316,8 @@
         "entrega-inconclusiva": "We couldn't locate this address. Check the street, number and postcode, or choose to collect in store.",
         "entrega-falha-servico": "We couldn't check the address right now. Try again shortly, or choose to collect in store.",
         "entrega-campo-invalido": "Please check this part of the address.",
-        "entrega-fora-de-horas": "We deliver every day from {abre} to {fecha}. Choose a time within those hours."
+        "entrega-fora-de-horas": "We deliver every day from {abre} to {fecha}. Choose a time within those hours.",
+        "entrega-abaixo-do-minimo": "Delivery is available for orders from {minimo}. Add something else to your basket, or choose to collect in store."
       },
       "sucesso": {
         "titulo": "Request sent.",
@@ -470,6 +471,7 @@
         "lojaAjuda": "Choose the date and time to collect your order",
         "domicilio": "Home delivery",
         "domicilioAjuda": "We come to you! Daily deliveries from {abre} to {fecha}, within a {km} km radius, subject to a quote sent by email.",
+        "domicilioMinimo": "For orders from {minimo}.",
         "morada": "Delivery address",
         "rua": "Street",
         "porta": "Door number, floor",

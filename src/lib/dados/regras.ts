@@ -5,7 +5,7 @@ import { FUSO, validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
-import { naJanelaDeEntrega } from "@/lib/entregas";
+import { faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
 import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
 import type {
   ConfiguracaoDaCasa,
@@ -564,6 +564,12 @@ export async function conferirPedido(
   /* Sobre o subtotal, antes do desconto: o desconto não põe ninguém abaixo do mínimo. */
   if (definicoes.valorMinimoCent !== null && cotacao.semPreco === 0 && cotacao.subtotalCent < definicoes.valorMinimoCent) {
     return { ok: false, erro: "abaixo-do-minimo-da-loja" };
+  }
+  /* O mínimo para entregar (20 €, `MINIMO_ENTREGA_CENT`): pela mesma conta, antes do desconto e
+     só com todos os preços sabidos. Confere-se antes do mapa: a morada não sai para um serviço
+     de fora quando o pedido já não pode ser entregue. */
+  if (dados.entrega && faltaParaEntregarCent(cotacao) > 0) {
+    return { ok: false, erro: "entrega-abaixo-do-minimo" };
   }
 
   /* Sem a cozinha ou sem um tempo de produção, não há calendário — e um pedido

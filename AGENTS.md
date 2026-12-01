@@ -209,8 +209,14 @@ banco e podem cancelar por falta de pagamento quando o prazo acaba.
 
 ⚠️ **Ligadas desde 30/11** (`ENTREGAS_ATIVAS = true`, em
 `src/lib/zona-entrega.ts`), depois dos cenários 13 e 14 de
-`docs/loja/fluxo-do-pedido.md`. Não há valor mínimo para entregar, e a Andreia
-aprovou os textos. O IBAN e o beneficiário são configuração de ambiente
+`docs/loja/fluxo-do-pedido.md`. A Andreia aprovou os textos.
+
+⚠️ **Só se entrega a partir de 20 € em produtos** (decidido a 01/12: a 30/11 não
+havia mínimo). Conta o subtotal a preço normal, antes do desconto de 10 % e sem
+a taxa; com o bolo personalizado (sob orçamento) no cesto, passa sempre. O valor
+vive em `MINIMO_ENTREGA_CENT` (`src/lib/entregas.ts`), quem recusa é o servidor
+(`entrega-abaixo-do-minimo`, antes de ir ao mapa) e o checkout desliga a opção
+com a mesma conta. Não é o mínimo da loja (`valorMinimoCent`, da gerente). O IBAN e o beneficiário são configuração de ambiente
 (`ENTREGA_IBAN`, `ENTREGA_BENEFICIARIO`): sem eles o T07 falha. Os dados
 bancários vão no email T07, depois do aceite, e nunca na página.
 
