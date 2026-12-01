@@ -432,8 +432,6 @@
     },
     "compra": {
       "titulo": "Finalizar o pedido",
-      "intro": "Escolha quando levanta, deixe os seus dados e envie. Respondemos a confirmar.",
-      "introBd": "Escolha quando levanta, deixe os seus dados e envie. Paga na loja, ao levantar.",
       "quando": "Quando levanta",
       "dados": "Os seus dados",
       "resumo": "O seu pedido",
@@ -457,18 +455,16 @@
       "entrega": {
         "pergunta": "Como quer receber a encomenda?",
         "loja": "Levanto na loja",
-        "lojaAjuda": "Escolha a hora a seguir e pague ao levantar.",
+        "lojaAjuda": "Escolha a data e hora para recolher a encomenda",
         "domicilio": "Entrega ao domicílio",
-        "domicilioAjuda": "Até {km} km da loja, todos os dias das {abre} às {fecha}. Enviamos-lhe um orçamento por email, com a taxa de entrega.",
+        "domicilioAjuda": "Vamos até si! Entregas diárias das {abre} às {fecha}, num raio de {km} km, mediante orçamento enviado por email.",
         "morada": "Morada de entrega",
         "rua": "Rua",
         "porta": "Número de porta, andar",
-        "portaAjuda": "Opcional. Por exemplo: 12, 3.º esq.",
         "codigoPostal": "Código postal",
         "localidade": "Localidade",
         "quando": "Quando quer receber",
-        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email.",
-        "intro": "Escolha como quer receber a encomenda, deixe os seus dados e envie."
+        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email."
       }
     }
   },
