@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
+import { quantidadeEmTexto } from "@/lib/cesto";
 import type { Afluencia, DiaSemEncomendaDoCalendario, VagaDoCalendario } from "@/lib/vagas-servidor";
 
 /**
@@ -45,6 +46,9 @@ const PASTILHA: Record<Afluencia, string> = {
   cheia: "bg-tinta/5 border-tinta/10",
 };
 const CIRCULO_NEUTRO = "border-2 border-tinta/25 bg-papel text-tinta";
+/* Um dia que só pede mais quantidade (o bolo-rei no Natal, só a partir de 2 kg):
+   escolhe-se, mas tracejado — não é um dia com horas à espera. */
+const CIRCULO_A_SUBIR = "border-2 border-dashed border-tinta/50 bg-papel text-tinta";
 const PASTILHA_NEUTRA = "bg-papel border-tinta/20";
 const PERIODOS = ["manha", "tarde"] as const;
 type Periodo = (typeof PERIODOS)[number];
@@ -93,7 +97,15 @@ type Props = {
   entrega?: boolean;
   escolhida: string | null;
   aoEscolher: (vaga: VagaDoCalendario | null) => void;
+  /** O «Passar para 2 kg» de um dia com mínimo: quem chama sobe as linhas do cesto. */
+  aoSubir?: (dia: string, linhas: DiaSemEncomendaDoCalendario["aSubir"]) => void;
+  /** O dia a abrir ao montar: depois de subir a quantidade, o mesmo em que se estava. */
+  diaInicial?: string | null;
 };
+
+/* Um dia em que nada está bloqueado de todo, e só falta quantidade a alguma linha. */
+const soQuantidade = (dia: DiaSemEncomendaDoCalendario | undefined) =>
+  !!dia && dia.produtos.length === 0 && dia.aSubir.length > 0;
 
 function mapaDeDias(vagas: VagaDoCalendario[]): Map<string, Dia> {
   const mapa = new Map<string, Dia>();
@@ -115,21 +127,33 @@ export function CalendarioLevantamento({
   entrega = false,
   escolhida: escolhidaVaga,
   aoEscolher,
+  aoSubir,
+  diaInicial = null,
 }: Props) {
   const t = useTranslations("encomendas.calendario");
   const lingua = locale === "pt" ? "pt-PT" : "en-GB";
 
   const dias = useMemo(() => {
     const mapa = mapaDeDias(vagas);
-    for (const dia of diasSemEncomenda) mapa.set(dia.data, { ativo: false, afluencia: null });
+    for (const dia of diasSemEncomenda) mapa.set(dia.data, { ativo: soQuantidade(dia) && !!aoSubir, afluencia: null });
     return mapa;
-  }, [vagas, diasSemEncomenda]);
+  }, [vagas, diasSemEncomenda, aoSubir]);
   const lista = new Intl.ListFormat(lingua, { style: "long", type: "conjunction" });
-  const motivo = (produtos: string[]) => t(produtos.length === 1 ? "produtoBloqueado" : "produtosBloqueados", { produtos: lista.format(produtos) });
+  const quantidade = (linha: DiaSemEncomendaDoCalendario["aSubir"][number]) => quantidadeEmTexto(linha, locale);
+  const motivo = (dia: DiaSemEncomendaDoCalendario) => [
+    ...(dia.produtos.length > 0
+      ? [t(dia.produtos.length === 1 ? "produtoBloqueado" : "produtosBloqueados", { produtos: lista.format(dia.produtos) })]
+      : []),
+    ...dia.aSubir.map(linha => t("soAPartirDe", { produto: linha.produto, quantidade: quantidade(linha) })),
+  ].join(" ");
+  const diaCurto = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
   const vagaEscolhida = vagas.find((v) => v.inicio === escolhidaVaga);
   const diaEscolhido = vagaEscolhida?.data ?? null;
-  const primeiro = [...dias].find(([, d]) => d.ativo)?.[0] ?? null;
-  const [aberto, setAberto] = useState<string | null>(() => diaEscolhido ?? primeiro);
+  /* O primeiro dia com horas: um dia que só pede quantidade não abre sozinho. */
+  const primeiro = [...dias].find(([data, d]) => d.ativo && !soQuantidade(diasSemEncomenda.find(b => b.data === data)))?.[0] ?? null;
+  const [aberto, setAberto] = useState<string | null>(
+    () => diaEscolhido ?? (diaInicial && dias.get(diaInicial)?.ativo ? diaInicial : null) ?? primeiro,
+  );
   const diaAberto = diaEscolhido ?? aberto;
   const [periodo, setPeriodo] = useState<Periodo | null>(() => vagaEscolhida ? periodoDaHora(vagaEscolhida.hora) : null);
 
@@ -216,15 +240,17 @@ export function CalendarioLevantamento({
             }
             const bloqueio = diasSemEncomenda.find(d => d.data === data);
             const marcado = data === (diaEscolhido ?? diaAberto);
-            const cor = bloqueio ? "bg-tinta/10 text-tinta/50 line-through" : dia.afluencia ? CIRCULO[dia.afluencia] : CIRCULO_NEUTRO;
+            const cor = bloqueio && dia.ativo ? CIRCULO_A_SUBIR
+              : bloqueio ? "bg-tinta/10 text-tinta/50 line-through"
+              : dia.afluencia ? CIRCULO[dia.afluencia] : CIRCULO_NEUTRO;
             return (
               <span key={data} className="grid place-items-center">
                 <button
                   type="button"
                   disabled={!dia.ativo}
-                  title={bloqueio ? motivo(bloqueio.produtos) : undefined}
+                  title={bloqueio ? motivo(bloqueio) : undefined}
                   aria-pressed={marcado}
-                  aria-label={`${formato.diaLongo.format(utc(data))}${bloqueio ? ` — ${motivo(bloqueio.produtos)}` : dia.afluencia ? ` — ${rotulo(dia.afluencia)}` : ""}`}
+                  aria-label={`${formato.diaLongo.format(utc(data))}${bloqueio ? ` — ${motivo(bloqueio)}` : dia.afluencia ? ` — ${rotulo(dia.afluencia)}` : ""}`}
                   onClick={() => escolherDia(data)}
                   className={`premivel grid aspect-square w-full max-w-10 place-items-center justify-self-center rounded-full text-sm font-bold tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-4 ${cor} ${
                     marcado ? "ring-2 ring-inset ring-tinta" : ""
@@ -241,6 +267,7 @@ export function CalendarioLevantamento({
   };
 
   const vagasDoDia = diaAberto ? vagas.filter((v) => v.data === diaAberto) : [];
+  const aSubirNoDia = diaAberto ? diasSemEncomenda.find((d) => d.data === diaAberto) : undefined;
   const vagasDoPeriodo = vagasDoDia.filter((v) => periodoDaHora(v.hora) === periodo);
 
   return (
@@ -290,7 +317,7 @@ export function CalendarioLevantamento({
       {diasSemEncomenda.length > 0 && (
         <ul className="grid gap-2 border-t border-tinta/10 pt-4 text-sm text-tinta-suave">
           {diasSemEncomenda.map(d => (
-            <li key={d.data}><strong className="font-semibold text-tinta">{d.data.slice(8, 10)}/{d.data.slice(5, 7)}</strong> — {motivo(d.produtos)}</li>
+            <li key={d.data}><strong className="font-semibold text-tinta">{diaCurto(d.data)}</strong> — {motivo(d)}</li>
           ))}
         </ul>
       )}
@@ -298,6 +325,28 @@ export function CalendarioLevantamento({
       {diaAberto && (
         <div className="grid gap-3 border-t border-tinta/10 pt-4">
           <p className="text-sm font-semibold first-letter:uppercase">{formato.diaLongo.format(utc(diaAberto))}</p>
+          {soQuantidade(aSubirNoDia) && aoSubir ? (
+            /* Um botão por linha: cada uma sobe para o seu mínimo, e o calendário
+               volta a este dia com as horas, ou com a linha que ainda falta. */
+            <div className="grid justify-items-start gap-3" aria-live="polite">
+              {aSubirNoDia!.aSubir.map((linha) => (
+                <div key={linha.linha} className="grid justify-items-start gap-2">
+                  <p className="text-sm">
+                    {t("precisaMinimo", { dia: diaCurto(diaAberto), produto: linha.produto, quantidade: quantidade(linha) })}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => aoSubir(diaAberto, [linha])}
+                    className="premivel min-h-11 rounded-lg border-2 border-tinta bg-tinta px-4 text-sm font-semibold text-papel"
+                  >
+                    {t("passarPara", { quantidade: quantidade(linha) })}
+                  </button>
+                </div>
+              ))}
+              <p className="text-sm text-tinta-suave">{t("ouOutroDia")}</p>
+            </div>
+          ) : (
+          <>
           <div role="group" aria-label={t("periodo")} className="grid grid-cols-2 gap-2">
             {PERIODOS.map((opcao) => (
               <button
@@ -339,6 +388,8 @@ export function CalendarioLevantamento({
                 );
               })}
             </div>
+          )}
+          </>
           )}
         </div>
       )}

@@ -440,6 +440,10 @@
       "escolhaAConfirmar": "Escolha o dia e a hora em que gostaria de levantar — confirmamos consigo.",
       "produtoBloqueado": "{produtos} não se encomenda para este dia.",
       "produtosBloqueados": "{produtos} não se encomendam para este dia.",
+      "precisaMinimo": "Para levantar a {dia}, {produto} tem de ter pelo menos {quantidade}.",
+      "passarPara": "Passar para {quantidade}",
+      "ouOutroDia": "Ou escolha outro dia.",
+      "soAPartirDe": "{produto}: só a partir de {quantidade} para este dia.",
       "escolhaEntrega": "Escolha o dia e a hora em que gostaria de receber — confirmamos no orçamento.",
       "escolhidoEntrega": "Entrega pretendida: {quando}. Confirmamos no orçamento."
     },
