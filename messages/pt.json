@@ -316,7 +316,8 @@
         "entrega-inconclusiva": "Não conseguimos situar esta morada. Confirme a rua, o número e o código postal, ou escolha levantar na loja.",
         "entrega-falha-servico": "Não conseguimos confirmar a morada agora. Tente daqui a pouco, ou escolha levantar na loja.",
         "entrega-campo-invalido": "Confirme este campo da morada.",
-        "entrega-fora-de-horas": "Entregamos todos os dias das {abre} às {fecha}. Escolha uma hora dentro desse horário."
+        "entrega-fora-de-horas": "Entregamos todos os dias das {abre} às {fecha}. Escolha uma hora dentro desse horário.",
+        "entrega-abaixo-do-minimo": "As entregas são para pedidos a partir de {minimo}. Junte mais alguma coisa ao cesto, ou escolha levantar na loja."
       },
       "sucesso": {
         "titulo": "Pedido enviado.",
@@ -470,6 +471,8 @@
         "lojaAjuda": "Escolha a data e hora para recolher a encomenda",
         "domicilio": "Entrega ao domicílio",
         "domicilioAjuda": "Vamos até si! Entregas diárias das {abre} às {fecha}, num raio de {km} km, mediante orçamento enviado por email.",
+        "domicilioMinimo": "Para pedidos a partir de {minimo}.",
+        "domicilioFalta": "Para pedidos a partir de {minimo}: faltam {falta}.",
         "morada": "Morada de entrega",
         "rua": "Rua",
         "porta": "Número de porta, andar",

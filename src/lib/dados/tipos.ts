@@ -879,7 +879,8 @@ export type AvisoTratavel = (typeof AVISOS_TRATAVEIS)[number];
  * - `entrega-*`: a morada de uma entrega (`pedidos.md` › Entrega ao domicílio).
  *   `entrega-fora`, `entrega-inconclusiva` e `entrega-falha-servico` são os
  *   veredictos da zona (`src/lib/zona-entrega.ts`); `entrega-indisponivel` é não
- *   haver entregas — desligadas, ou sem base de dados onde as guardar. Em todos,
+ *   haver entregas — desligadas, ou sem base de dados onde as guardar;
+ *   `entrega-abaixo-do-minimo` é um cesto com menos de 20 € de produtos. Em todos,
  *   nada se grava, e o levantamento continua disponível.
  *
  * Não há erro para um artigo sem preço: desde o pagamento na loja, o pedido
@@ -900,7 +901,9 @@ export type ErroCriarPedido =
   | "entrega-inconclusiva"
   | "entrega-falha-servico"
   /** A hora pedida de uma entrega fora do horário das entregas (`HORARIO_ENTREGA`, em `src/lib/entregas.ts`). */
-  | "entrega-fora-de-horas";
+  | "entrega-fora-de-horas"
+  /** Uma entrega com menos de 20 € de produtos (`MINIMO_ENTREGA_CENT`, em `src/lib/entregas.ts`). */
+  | "entrega-abaixo-do-minimo";
 
 export type ResultadoCriarPedido =
   | { ok: true; pedido: Pedido }

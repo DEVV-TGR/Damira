@@ -20,7 +20,7 @@ import { useHistorico } from "./ProvedorHistorico";
 import { chaveDaCompra, concluirCompra } from "@/lib/chave-compra";
 import { apagarTentativa, guardarTentativa, lerTentativa, podeEsvaziarCesto, type TentativaCompra } from "@/lib/tentativa-compra";
 import { DetalhesDoBolo } from "./DetalhesDoBolo";
-import { CAMPOS_MORADA, LIMITES_MORADA, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
+import { CAMPOS_MORADA, LIMITES_MORADA, MINIMO_ENTREGA_CENT, faltaParaEntregarCent, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
 
 /**
  * # A página de compra
@@ -199,7 +199,13 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   /* ⚠️ O campo `entrega` só vai no envio quando a pessoa escolheu a entrega: a ação recusa
      qualquer pedido que o traga, seja com que valor for, para uma entrega nunca cair num
      levantamento. Por isso é um campo escondido e não o valor de um botão de rádio. */
-  const entrega = entregas !== null && valor("entrega") === "sim";
+  /* O mínimo para entregar (20 €, 01/12): a conta do servidor (`faltaParaEntregarCent`), com a
+     cotação dele. Enquanto a cotação não chega não se desliga nada — o servidor confere ao
+     criar o pedido. Abaixo do mínimo a entrega sai, mesmo que já estivesse escolhida (tiraram
+     coisas do cesto): a opção fica à vista, desligada, a dizer quanto falta, e volta sozinha se
+     o cesto voltar a chegar lá. */
+  const faltaParaEntregar = cotacao?.ok ? faltaParaEntregarCent(cotacao.cotacao) : 0;
+  const entrega = entregas !== null && valor("entrega") === "sim" && faltaParaEntregar === 0;
   /* As horas de uma entrega são as do calendário que cabem no horário das entregas, todas
      livres e sem cores: uma entrega não ocupa vaga de levantamento, e uma loja cheia às
      10h00 não diz nada sobre levar um bolo a casa às 10h00 (`pedidos.md` › Entrega). O
@@ -406,16 +412,19 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
             <div role="radiogroup" aria-labelledby={`${id}-modo`} className="grid gap-3 sm:grid-cols-2">
               {(["loja", "domicilio"] as const).map((modo) => {
                 const marcado = modo === "domicilio" ? entrega : !entrega;
+                const desligado = modo === "domicilio" && faltaParaEntregar > 0;
+                const minimo = formatarCent(MINIMO_ENTREGA_CENT, locale);
                 return (
                   <label
                     key={modo}
-                    className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border p-4 ${marcado ? "border-tinta" : "border-tinta/15"}`}
+                    className={`flex min-h-14 items-start gap-3 rounded-2xl border p-4 ${desligado ? "cursor-not-allowed border-dashed border-tinta/25" : "cursor-pointer"} ${marcado ? "border-tinta" : desligado ? "" : "border-tinta/15"}`}
                   >
                     <input
                       type="radio"
                       name={`${id}-modo`}
                       value={modo}
                       checked={marcado}
+                      disabled={desligado}
                       onChange={() => setCampos((antes) => ({ ...antes, entrega: modo === "domicilio" ? "sim" : "" }))}
                       aria-describedby={`${id}-${modo}-ajuda`}
                       className="mt-0.5 size-5 shrink-0 accent-tijolo"
@@ -426,12 +435,25 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                         {modo === "domicilio"
                           ? t("entrega.domicilioAjuda", { km: entregas.raioKm, ...horarioEntregaEmTexto(locale) }).replace(/h00/g, "h")
                           : t("entrega.lojaAjuda")}
+                        {/* Sem opacidade: tira contraste e não aparece em tabela nenhuma (armadilha 5).
+                            O «desligado» diz-se pela borda tracejada e pelo texto, não pela cor. */}
+                        {modo === "domicilio" && (
+                          <span className={`mt-1 block ${desligado ? "font-semibold text-tijolo" : ""}`}>
+                            {desligado
+                              ? t("entrega.domicilioFalta", { minimo, falta: formatarCent(faltaParaEntregar, locale) })
+                              : t("entrega.domicilioMinimo", { minimo })}
+                          </span>
+                        )}
                       </span>
                     </span>
                   </label>
                 );
               })}
             </div>
+            {/* Um erro da entrega com a entrega já desligada (o cesto desceu do mínimo entre a
+                cotação e o envio) não tem morada ao pé de que aparecer: fica aqui. Só nesse caso:
+                quem escolheu «Levanto na loja» depois de uma morada fora da zona já não o vê. */}
+            {!entrega && faltaParaEntregar > 0 && erros.entrega && <Erro>{erros.entrega}</Erro>}
             {entrega && (
               <fieldset className="grid gap-5 sm:grid-cols-2">
                 <legend className="mb-4 text-sm font-semibold">{t("entrega.morada")}</legend>

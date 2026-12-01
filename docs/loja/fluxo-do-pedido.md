@@ -569,8 +569,9 @@ reagendar. O T07 lê IBAN e beneficiário de `ENTREGA_IBAN` e
 `ENTREGA_BENEFICIARIO`.
 
 **Ligadas a 30/11**, depois dos cenários 13 e 14 em local contra a base de
-desenvolvimento. A Andreia respondeu que não há mínimo para entregar e aprovou
-os textos de entrega preparados pela equipa.
+desenvolvimento. A Andreia aprovou os textos de entrega preparados pela equipa.
+Respondeu também que não havia mínimo para entregar; **a 01/12 passou a haver**:
+20 € em produtos (`pedidos.md` › Entrega ao domicílio).
 
 ### 9. Alterar produtos de um confirmado (T17) — decide o Gonçalo (Em aberto 6)
 

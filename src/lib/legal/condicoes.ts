@@ -60,6 +60,7 @@ export const CONDICOES: Seccao[] = [
     id: "entrega",
     titulo: "3. Entrega ao domicílio",
     blocos: [
+      "A entrega ao domicílio está disponível para encomendas a partir de 20 € em produtos, a preço normal, sem contar o custo da entrega.",
       "A entrega ao domicílio está sujeita à disponibilidade da Damira e a orçamento. Se a entrega for possível, enviamos um orçamento com o custo da entrega, a data e a hora ou intervalo horário proposto, o montante a pagar, o IBAN e o prazo para pagamento por transferência bancária.",
       "A encomenda fica confirmada quando aceitar o orçamento. Se o pagamento não for recebido no prazo indicado, a Damira pode cancelar a encomenda e informar o cliente.",
       "Quando a entrega inclui produtos vendidos ao quilo, a Damira combina diretamente com o cliente, antes da aceitação do orçamento, como será apurado e pago o valor final.",

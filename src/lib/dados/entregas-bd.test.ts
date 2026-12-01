@@ -9,6 +9,7 @@ import { PORTA_DA_LOJA, type Geocodificar, type Ponto } from "@/lib/zona-entrega
 import { montarFonteBd } from "./bd";
 import type { LeituraDoPedido } from "./bd-pedidos";
 import { comExemplo } from "./exemplo";
+import { BOLO_DE_TESTE } from "./fontes-de-teste";
 import { criarFonteJson } from "./json";
 import { PRAZO_DA_RESPOSTA_MS, PRAZO_DA_TRANSFERENCIA_MS, PRAZO_DO_ACEITE_MS } from "./regras";
 import type { EntradaPedido } from "./tipos";
@@ -185,6 +186,47 @@ describe("criar uma entrega", () => {
     /* As 19h00 contam. */
     expect((await fonte.criarPedido(entrada({ levantamentoEm: as(19, 0) }), contexto(mapa))).ok).toBe(true);
     expect(await db.select().from(pedidos)).toHaveLength(2);
+  });
+
+  describe("o mínimo de 20 € para entregar (01/12)", () => {
+    /* 12 brigadeiros são 14,40 €; 18 são 21,60 €, que com o desconto de 10 % se pagam a 19,44 €. */
+    const brigadeiros = (quantidade: number) => [{ produtoId: "brigadeiro", varianteId: "unica", quantidade }];
+    const QUARTA_SEGUINTE_7H30 = new TZDate(2026, 9, 14, 7, 30, "Europe/Lisbon").toISOString();
+
+    it("recusa uma entrega abaixo dos 20 €, sem gravar nada e sem ir ao mapa", async () => {
+      const { fonte, db } = await montar();
+      const mapa = mapaA(1000);
+      expect(await fonte.criarPedido(entrada({ linhas: brigadeiros(12) }), contexto(mapa))).toEqual({
+        ok: false,
+        erro: "entrega-abaixo-do-minimo",
+      });
+      expect(mapa).not.toHaveBeenCalled();
+      expect(await db.select().from(pedidos)).toHaveLength(0);
+      expect(await db.select().from(emailsPorEnviar)).toHaveLength(0);
+    });
+
+    it("o mesmo cesto continua a poder levantar-se na loja", async () => {
+      const { fonte } = await montar();
+      expect((await fonte.criarPedido(entrada({ linhas: brigadeiros(12), entrega: null }), contexto())).ok).toBe(true);
+    });
+
+    it("conta o preço normal, antes do desconto: 21,60 € entregam-se, mesmo pagando 19,44 €", async () => {
+      const { fonte } = await montar();
+      const resultado = await fonte.criarPedido(entrada({ linhas: brigadeiros(18) }), contexto(mapaA(1000)));
+      expect(resultado.ok && resultado.pedido).toMatchObject({ totalCent: 1944, descontoCent: 216 });
+    });
+
+    it("com o bolo personalizado no cesto passa: o preço é sob orçamento", async () => {
+      const { fonte } = await montar();
+      const resultado = await fonte.criarPedido(
+        entrada({
+          levantamentoEm: QUARTA_SEGUINTE_7H30,
+          linhas: [{ produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE }],
+        }),
+        contexto(mapaA(1000)),
+      );
+      expect(resultado.ok ? "ok" : resultado.erro).toBe("ok");
+    });
   });
 
   it("um cesto recusado não chega a ir ao mapa", async () => {
