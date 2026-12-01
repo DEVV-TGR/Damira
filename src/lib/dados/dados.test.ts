@@ -7,7 +7,7 @@ import encomendasJson from "@/data/encomendas.json";
 import { fonteDeExemplo, fonteDoAmbiente } from "./exemplo";
 import { fonteDaLoja, NA_BASE_DE_DADOS, BOLO_DE_TESTE } from "./fontes-de-teste";
 import { CATALOGO_JSON, CONFIGURACAO_JSON, criarFonteJson } from "./json";
-import { FORMATO_REFERENCIA, type EntradaPedido, type FonteDeDados } from "./tipos";
+import { EsquemaDiasSemEncomenda, FORMATO_REFERENCIA, type EntradaPedido, type FonteDeDados } from "./tipos";
 
 /* Segunda, 5 de outubro de 2026, às 10h00 de Lisboa. Os kits de festa de
    exemplo levam 2 dias de cozinha (terça e quarta): o primeiro levantamento é
@@ -506,6 +506,14 @@ describe.skipIf(NA_BASE_DE_DADOS)("os pedidos de exemplo do modo de teste", () =
       porDia.set(dia, (porDia.get(dia) ?? 0) + o.pedidos);
     }
     expect(Math.max(...porDia.values()) - Math.min(...porDia.values())).toBeGreaterThan(20);
+  });
+});
+
+describe("o esquema dos dias sem encomenda", () => {
+  it("aceita um mínimo positivo e recusa zero ou negativo", () => {
+    expect(EsquemaDiasSemEncomenda.safeParse([{ de: "2026-12-23", ate: "2026-12-25", minimo: 1.5 }]).success).toBe(true);
+    expect(EsquemaDiasSemEncomenda.safeParse([{ de: "2026-12-23", ate: "2026-12-25", minimo: 0 }]).success).toBe(false);
+    expect(EsquemaDiasSemEncomenda.safeParse([{ de: "2026-12-23", ate: "2026-12-25", minimo: -1 }]).success).toBe(false);
   });
 });
 
