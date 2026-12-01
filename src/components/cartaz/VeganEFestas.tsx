@@ -17,9 +17,14 @@ import { Link } from "@/i18n/navigation";
  *
  * «Opções **100%** vegan» e «Festas **&** eventos»: em cada um, uma palavra por
  * cima e, por baixo, um sinal gigante em contorno seguido da última palavra. O
- * sinal enche-se de papel, de baixo para cima, quando passa no ecrã
- * (`animation-timeline: view()`, em `cartaz.css`). Sem suporte, ou com
- * movimento reduzido, aparece cheio. ⚠️ Não voltar a pôr ali um contador de 0
+ * sinal enche-se de papel, de baixo para cima, quando passa no ecrã: o motor
+ * escreve o progresso de cada cartaz em `--sc-p`, e o `cartaz.css` lê-o. Sem
+ * JavaScript, ou com movimento reduzido, aparece cheio.
+ *
+ * ⚠️ **Não passar isto para `animation-timeline: view()`.** Foi a primeira
+ * versão (01/12) e no Chromium andava, mas o Safari só o tem a partir do 26 e
+ * o Firefox não o liga: no site no ar, num Mac com o Safari 18, os sinais
+ * apareciam cheios e o selo parado. O motor corre em todos. ⚠️ Não voltar a pôr ali um contador de 0
  * a 100: a meio do percurso afirmava «37% vegan», um valor que a casa não deu.
  *
  * ⚠️ **Vegan primeiro, festas depois**: é a ordem do comentário da Damira de
@@ -44,13 +49,12 @@ export function VeganEFestas() {
   };
 
   return (
-    <section
-      id="cap-vegan-festas"
-      className="cap-dupla"
-      data-capitulo
-      data-sc-act="flow"
-    >
-      <div className="dupla__cartaz cap--raro" role="group" aria-labelledby="raro">
+    <section id="cap-vegan-festas" className="cap-dupla" data-capitulo>
+      {/* ⚠️ **Cada cartaz é um acto do motor**, e não a secção. O motor
+          escreve o `--sc-p` de cada um, medido pela passagem dele no ecrã: no
+          telemóvel, empilhados, o «&» enche quando chega a ele e não ao mesmo
+          tempo que o «100%». */}
+      <div className="dupla__cartaz cap--raro" role="group" aria-labelledby="raro" data-sc-act="flow">
         {/* O `aria-label` dá a frase inteira: o sinal desenhado está duas
             vezes (contorno e enchimento), e um leitor de ecrã ouvia-o duas. */}
         <h2 id="raro" className="dupla__titulo" aria-label={vegan("titulo")}>
@@ -74,7 +78,7 @@ export function VeganEFestas() {
         <Selo texto={t("selo")} />
       </div>
 
-      <div className="dupla__cartaz cap--festa" role="group" aria-labelledby="catering">
+      <div className="dupla__cartaz cap--festa" role="group" aria-labelledby="catering" data-sc-act="flow">
         <h2 id="catering" className="dupla__titulo" aria-label={festas("titulo")}>
           {festas.rich("tituloAnimado", { ...partes, e: () => sinal("&") })}
         </h2>

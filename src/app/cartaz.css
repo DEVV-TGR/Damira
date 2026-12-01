@@ -438,26 +438,22 @@ body:has(.cartaz) .barra-vidro {
   position: absolute;
   inset: 0;
   color: var(--color-papel);
-  clip-path: inset(0 -0.15em -0.1em -0.15em);
+  clip-path: inset(calc((1 - var(--enche)) * 100%) -0.15em -0.1em -0.15em);
 }
-@keyframes dupla-encher {
-  from {
-    clip-path: inset(100% -0.15em -0.1em -0.15em);
-  }
-  to {
-    clip-path: inset(0 -0.15em -0.1em -0.15em);
-  }
+/* ⚠️ **O progresso é o do motor (`--sc-p`), e não `animation-timeline`.** O
+   `view()` não existe no Safari anterior ao 26 nem no Firefox, e lá os sinais
+   ficavam cheios e o selo parado (visto no site no ar a 01/12). O motor
+   escreve o `--sc-p` em cada cartaz: 0 quando ele espreita por baixo, 1 quando
+   sai por cima. O sinal está a cerca de um quinto da altura do cartaz, e
+   entre 0,14 e 0,41 é quando sobe do fundo do ecrã até pouco acima do meio —
+   medido no PC (cartaz de 555 px num ecrã de 900) e no telemóvel (380 em
+   844). Sem JavaScript o `--sc-p` não existe e o sinal sai cheio. */
+.dupla__cartaz {
+  --enche: clamp(0, (var(--sc-p, 1) - 0.14) / 0.27, 1);
 }
-/* Enche-se enquanto sobe do fundo do ecrã até um pouco acima do meio. Cada
-   sinal mede a sua própria passagem (`view()`), por isso no telemóvel o «&»
-   enche quando chega a ele e não ao mesmo tempo que o «100%». */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .dupla__sinal-cheio {
-      animation: dupla-encher linear both;
-      animation-timeline: view();
-      animation-range: entry 60% cover 55%;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .dupla__cartaz {
+    --enche: 1;
   }
 }
 
@@ -568,21 +564,14 @@ body:has(.cartaz) .barra-vidro {
   mask-image: url(/marca/ondas.svg);
   -webkit-mask-image: url(/marca/ondas.svg);
 }
-@keyframes dupla-rodar {
-  from {
-    rotate: -50deg;
-  }
-  to {
-    rotate: 130deg;
-  }
+/* Roda meia volta enquanto o cartaz verde atravessa o ecrã, pelo mesmo
+   `--sc-p` (o selo vive nele). Sem JavaScript fica direito. */
+.dupla__selo-anel {
+  rotate: calc(-50deg + var(--sc-p, 0.28) * 180deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .dupla__selo-anel {
-      animation: dupla-rodar linear both;
-      animation-timeline: view();
-      animation-range: cover;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .dupla__selo-anel {
+    rotate: 0deg;
   }
 }
 /* Com o chão já em `verde-forte`, o corpo e a ligação são papel liso: 4,67:1,
