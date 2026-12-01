@@ -34,9 +34,9 @@ import { DetalhesDoBolo } from "./DetalhesDoBolo";
  * preso lá dentro e o fundo inerte vêm do browser, e não de código nosso.
  * «Continuar» leva ao pedido.
  *
- * ## A estimativa nunca se chama total
+ * ## O total e os valores ainda por apurar
  *
- * Ver `cesto.ts`. Com artigos sem preço de tabela, o número passa a **a partir
+ * Ao quilo, o total é indicativo até à pesagem. Com artigos sem preço de tabela, o número passa a **a partir
  * de** — somar zero a um bolo por medida era anunciar que ele é grátis.
  */
 export function Cesto({ locale }: { locale: Locale }) {
@@ -78,6 +78,7 @@ export function Cesto({ locale }: { locale: Locale }) {
   const continuar = "premivel flex min-h-12 flex-1 items-center justify-center rounded-full bg-tijolo px-6 text-sm font-semibold uppercase tracking-widest text-papel sm:flex-none";
   const { somaCent, semPreco } = estimativa(cesto);
   const artigos = totalArtigos(cesto);
+  const temProdutosAoKg = cesto.some((item) => item.unidade === "kg");
   /* Só com artigos sob orçamento (um bolo personalizado sozinho), «0,00 €» lia-se
      como de graça. */
   /* O desconto da loja, em estimativa: o cesto ainda não tem a cotação do servidor, e faz a mesma
@@ -106,7 +107,7 @@ export function Cesto({ locale }: { locale: Locale }) {
             onClick={() => definirCestoAbertoEm(caminho)}
             aria-haspopup="dialog"
             aria-label={`${t("verPedido")} · ${t("unidades", { n: artigos })} · ${
-              semPreco > 0 ? t("aPartirDe") : t("estimativa")
+              semPreco > 0 ? t("aPartirDe") : t("total")
             } ${valor}`}
             /* O mesmo sítio, a mesma altura (48 px) e a mesma cor do «Encomendas»:
                é o mesmo botão a mudar de função, e um círculo maior do que ele
@@ -232,12 +233,14 @@ export function Cesto({ locale }: { locale: Locale }) {
               </div>
             )}
             <p className="flex items-baseline justify-between gap-4 font-semibold">
-              <span>{somaCent === 0 && semPreco > 0 ? t("total") : semPreco > 0 ? t("aPartirDe") : t("estimativa")}</span>
+              <span>
+                {semPreco > 0 && somaCent > 0 ? t("aPartirDe") : t("total")}
+                {temProdutosAoKg && <span className="block text-sm font-normal text-tinta-suave">{t("valorIndicativo")}</span>}
+              </span>
               <span className="titulo-display text-2xl tabular-nums text-tijolo">{valor}</span>
             </p>
-            <p className="mt-2 text-sm text-tinta-suave">
-              {semPreco > 0 ? t("avisoOrcamento") : t("avisoEstimativa")}
-            </p>
+            {semPreco > 0 && <p className="mt-2 text-sm text-tinta-suave">{t("avisoOrcamento")}</p>}
+            {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{t("avisoPeso")}</p>}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <button

@@ -142,6 +142,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   const cesto = contexto?.cesto ?? SEM_CESTO;
   const pronto = contexto?.pronto ?? false;
   const comCesto = pronto && cesto.length > 0;
+  const temProdutosAoKg = cesto.some((item) => item.unidade === "kg");
   const linhas = useMemo(() => JSON.stringify(linhasDoCesto(cesto)), [cesto]);
 
   const { vagas, cotacao, falhaConsulta } = useConsultaCompra(linhas, comCesto, revisaoVagas);
@@ -380,14 +381,17 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
           </p>
         )}
         <p className="mt-2 flex items-baseline justify-between gap-4 border-t border-tinta/15 pt-4 font-semibold">
-          <span>{totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("estimativa")}</span>
+          <span>
+            {totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("total")}
+            {temProdutosAoKg && <span className="block text-sm font-normal text-tinta-suave">{tc("valorIndicativo")}</span>}
+          </span>
           <span className="titulo-display text-2xl tabular-nums text-tijolo" aria-live="polite">
             {/* Só com artigos sob orçamento, «0,00 €» lia-se como um bolo de graça. */}
             {totalCent === null ? "…" : totalCent === 0 && semPreco > 0 ? tc("semPreco") : formatarCent(totalCent, locale)}
           </span>
         </p>
-        {/* Com BD o pedido nasce confirmado (ou à espera da casa) e paga-se na
-            loja; o «confirmamos consigo o valor e a hora» só vale para o email. */}
+        {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{tc("avisoPeso")}</p>}
+        {/* As entregas mantêm o pagamento por transferência; os levantamentos pagam-se na loja. */}
         <p className="mt-2 text-sm text-tinta-suave">{t(entrega ? "entrega.pagamento" : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
         {erros.cesto && <Erro>{erros.cesto}</Erro>}
       </aside>
@@ -557,7 +561,6 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
               pais={valor("pais", "PT")}
               numero={valor("telefone")}
               erro={erros.telefone}
-              ajuda={t("telefoneAjuda")}
               aoMudarPais={(pais) => setCampos((antes) => ({ ...antes, pais }))}
               aoMudarNumero={(telefone) => setCampos((antes) => ({ ...antes, telefone }))}
             />
@@ -566,7 +569,6 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
               nome="nif"
               rotulo={t("nif")}
               erro={erros.nif}
-              ajuda={t("nifAjuda")}
               inputMode="numeric"
               valor={valor("nif")}
               aoMudar={mudar("nif")}

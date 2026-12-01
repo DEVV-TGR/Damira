@@ -442,7 +442,8 @@ body::after {
   padding-block-start: clamp(2rem, 4vw, 3.5rem);
 }
 
-.seccao.ficha-produto {
+.seccao.ficha-produto,
+.seccao.pagina-compra {
   padding-block-start: clamp(1.25rem, 3vw, 2rem);
 }
 
