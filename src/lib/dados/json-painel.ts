@@ -569,7 +569,7 @@ export function criarPainelJson(
       if (!datas.ok) return datas;
       const planeado = planearResposta(
         pedido,
-        { precos: lido.data.precos, levantamentoEm: datas.levantamentoEm, entrega: datas.entrega },
+        { ...lido.data, levantamentoEm: datas.levantamentoEm, entrega: datas.entrega },
         papel,
         agora,
       );
