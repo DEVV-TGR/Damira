@@ -81,7 +81,10 @@ body:has(.cartaz) .barra-vidro {
   --sc-ink: var(--color-papel);
   --sc-ink-soft: var(--color-papel);
   color: var(--sc-ink);
-  min-height: 88svh;
+  /* A fotografia acaba onde acaba o primeiro ecrã: o ecrã menos o cabeçalho
+     colado. Com 88 % e o cabeçalho por cima, um monitor de 1080 mostrava uma
+     tira da secção seguinte por baixo da foto (01/12). */
+  min-height: calc(100vh - var(--altura-cabecalho));
   display: flex;
   align-items: center;
   isolation: isolate;
@@ -973,7 +976,14 @@ body:has(.cartaz) .barra-vidro {
    palcos; isto é para o que é nosso. */
 @supports (height: 100svh) {
   .cap--capa {
-    min-height: 88svh;
+    min-height: calc(100svh - var(--altura-cabecalho));
+  }
+  /* No telemóvel fica como estava: a faixa do desconto pode ir em duas linhas
+     e a variável não sabe disso. */
+  @media (max-width: 48rem) {
+    .cap--capa {
+      min-height: 88svh;
+    }
   }
   .cap--silencio {
     min-height: 52svh;
