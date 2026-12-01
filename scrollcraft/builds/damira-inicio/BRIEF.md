@@ -13,7 +13,9 @@
 > 1024 px, com o selo da casa (as ondas do **m** e «Confeitaria · Pão Quente ·
 > desde 1996») cosido na junção. Os títulos rimam, «Opções **100%** vegan» e
 > «Festas **&** eventos», e os dois sinais gigantes enchem-se de papel ao
-> passar no ecrã. O vegan deixou de ser um palco preso de 2,2 ecrãs.
+> passar no ecrã, pelo `--sc-p` do motor (cada cartaz é um acto `flow`; o
+> `animation-timeline: view()` não corre no Safari anterior ao 26). O vegan
+> deixou de ser um palco preso de 2,2 ecrãs.
 
 Entrevistado a 2 de setembro de 2026. **Não é auto-escrito**: as oito respostas
 abaixo são escolhas do cliente, não deduções minhas.
