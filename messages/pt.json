@@ -168,7 +168,11 @@
     "catering": {
       "titulo": "Festas e eventos",
       "texto": "O nosso catering, personalizado e ajustado a todos os orçamentos, é criado à tua medida.",
-      "ligacao": "Conhece as nossas opções"
+      "ligacao": "Conhece as nossas opções",
+      "tituloAnimado": "<antes>Festas</antes> <e></e> <depois>eventos</depois>"
+    },
+    "dupla": {
+      "selo": "Confeitaria · Pão Quente · desde 1996 · "
     }
   },
   "casa": {

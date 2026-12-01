@@ -92,7 +92,7 @@
     },
     "raro": {
       "titulo": "100% vegan options",
-      "tituloAnimado": "<cem></cem> <depois>vegan options</depois>",
+      "tituloAnimado": "<antes>Options</antes> <cem></cem> <depois>vegan</depois>",
       "texto": "Cakes and savouries, all 100% vegan.",
       "exemplo": "Yes, even a custard tart or a ham and cheese roll.",
       "ligacao": "See the vegan menu"
@@ -168,7 +168,11 @@
     "catering": {
       "titulo": "Parties and events",
       "texto": "We tailor our catering to your event and your budget.",
-      "ligacao": "Explore our options"
+      "ligacao": "Explore our options",
+      "tituloAnimado": "<antes>Parties</antes> <e></e> <depois>events</depois>"
+    },
+    "dupla": {
+      "selo": "Confeitaria · Pão Quente · since 1996 · "
     }
   },
   "casa": {
