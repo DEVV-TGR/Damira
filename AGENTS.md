@@ -474,7 +474,7 @@ As imagens da página inicial vêm da Damira. A remessa «Conteúdo Site», de
 decoração de um bolo e o álbum da vitrine. **No Natal, a capa é só um boneco de
 gengibre** (`capa-natal.webp`, 27/11), sem a troca com a montra; a fachada e a
 montra ficam em `public/fotos/` para voltarem depois das festas. A assinatura «Site feito *com um toque doce* pela
-**DevPlus**» aparece no rodapé. A fotografia da capa é estática, sem ampliação ao clicar. As seis fotografias de Natal abrem uma secção
+**DevPlus**» aparece no rodapé. A fotografia da capa é estática, sem ampliação ao clicar. A secção «Bolos comemorativos» segue o desenho da Andreia de 01/12: uma grelha de cinco fotografias (incluindo a Ana com um bolo), o título num canto e o convite num bloco tijolo com «Pedir orçamento», que leva ao bolo personalizado (`Bolos.tsx`, fotos `public/fotos/bolos-*.webp`). As seis fotografias de Natal abrem uma secção
 própria, logo depois da capa. A galeria da casa abre com seis fotografias
 (#80) e o botão «Ver mais» mostra as restantes. Cada fotografia abre individualmente, na
 proporção original e ajustada ao ecrã, sem moldura nem contorno.
