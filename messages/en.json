@@ -163,7 +163,16 @@
     },
     "bolos": {
       "titulo": "Celebration cakes",
-      "texto": "Your cake, from classic to custom — <ligacao>ask for a quote here</ligacao>."
+      "texto": "From classic to custom, for birthdays, christenings and everything worth celebrating.",
+      "convite": "Choose the sponge, the filling and the coating. We’ll do the rest.",
+      "accao": "Ask for a quote",
+      "legendas": {
+        "morangos": "Strawberries being brushed with glaze on a cake.",
+        "redVelvet": "Two-layer red velvet cake with cream and red berries.",
+        "brigadeiros": "Red velvet cake with white icing and brigadeiros, with a slice cut.",
+        "ana": "Ana in the Damira kitchen, with a two-tier hand-decorated cake.",
+        "framboesas": "White cake topped with raspberries."
+      }
     },
     "catering": {
       "titulo": "Parties and events",

@@ -163,7 +163,16 @@
     },
     "bolos": {
       "titulo": "Bolos comemorativos",
-      "texto": "O teu bolo, do clássico ao personalizado — <ligacao>pede o orçamento aqui</ligacao>."
+      "texto": "Do clássico ao personalizado, para aniversários, batizados e tudo o que se celebra.",
+      "convite": "Escolhe a massa, o recheio e a cobertura. Nós fazemos o resto.",
+      "accao": "Pedir orçamento",
+      "legendas": {
+        "morangos": "Morangos a serem pincelados com calda num bolo.",
+        "redVelvet": "Bolo red velvet de duas camadas com creme e frutos vermelhos.",
+        "brigadeiros": "Bolo red velvet com cobertura branca e brigadeiros, com uma fatia cortada.",
+        "ana": "A Ana na cozinha da Damira, com um bolo de dois andares decorado à mão.",
+        "framboesas": "Bolo branco coberto de framboesas."
+      }
     },
     "catering": {
       "titulo": "Festas e eventos",
