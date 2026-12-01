@@ -7,6 +7,13 @@
 > conteúdo. As duas fotos de capa alternam a cada cinco segundos, as seis
 > fotos de Natal têm galeria própria e os sete Reels abrem no Instagram.
 > A entrevista abaixo regista a versão anterior.
+>
+> Desde 01/12/2026 o Vegan e o Catering são **uma secção só**
+> (`VeganEFestas.tsx`): dois cartazes, verde e tijolo, lado a lado a partir de
+> 1024 px, com o selo da casa (as ondas do **m** e «Confeitaria · Pão Quente ·
+> desde 1996») cosido na junção. Os títulos rimam, «Opções **100%** vegan» e
+> «Festas **&** eventos», e os dois sinais gigantes enchem-se de papel ao
+> passar no ecrã. O vegan deixou de ser um palco preso de 2,2 ecrãs.
 
 Entrevistado a 2 de setembro de 2026. **Não é auto-escrito**: as oito respostas
 abaixo são escolhas do cliente, não deduções minhas.

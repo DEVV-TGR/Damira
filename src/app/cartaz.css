@@ -170,11 +170,6 @@ body:has(.cartaz) .barra-vidro {
      como se fazia antes de haver cinzentos. */
   --sc-ink-soft: var(--color-papel);
   color: var(--sc-ink);
-  /* O motor escreve o `--sc-p` (0 → 1) nesta secção. O «100%» enche entre
-     0,12 e 0,46 — não logo à entrada, que era cedo de mais (27/11): o palco
-     prende-se e só depois o número enche. Sem JavaScript o `--sc-p` não existe
-     e o número sai cheio. */
-  --raro-enche: clamp(0, (var(--sc-p, 1) - 0.12) / 0.34, 1);
 }
 .cap--festa {
   background: var(--color-tijolo);
@@ -481,87 +476,245 @@ body:has(.cartaz) .barra-vidro {
   object-fit: cover;
 }
 
-/* ------------------------------------------------------------ IV · o raro -- */
-.raro__palco {
+/* ------------------------------------------- IV · o vegan e as festas --
+   Dois cartazes que rimam, verde e tijolo, e o selo da casa cosido na junção.
+   Cada metade traz a sua cor pelas classes `.cap--raro` e `.cap--festa`, que
+   continuam a ser as donas do contraste (ver lá em cima): sobre as duas
+   escreve-se a papel, e só a papel.
+
+   ⚠️ Era um palco preso de 2,2 ecrãs com o «100%» a 15rem (2 442 px num ecrã
+   de 830); passou ao tamanho das «Festas e eventos» a pedido do Tomás (01/12).
+   Não voltar a prendê-lo. */
+.cap-dupla {
+  --selo: clamp(5.5rem, 4rem + 4vw, 8.5rem);
+  /* A folga que o texto guarda junto à costura, para o selo nunca lhe tocar. */
+  --folga-selo: calc(var(--selo) / 2 + clamp(1rem, 2vw, 2rem));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+/* ⚠️ **As letras medem-se pelo cartaz, e não pelo ecrã** (`cqi`). Lado a
+   lado, cada cartaz tem metade da largura, e um tamanho tirado do `vw` partia
+   «100% vegan» em duas linhas a 1024 px. */
+.dupla__cartaz {
+  container-type: inline-size;
   display: flex;
-  align-items: center;
-  /* ⚠️ **O mesmo verde que a secção**, e não o da marca. O palco é preso e fica
-     por cima da secção, portanto é a cor **dele** que se vê: pintar só a
-     secção deixou a verificação a medir 3,84:1 outra vez, com o CSS da secção
-     já corrigido e aparentemente certo. Duas camadas, uma cor. */
-  background: var(--color-verde-forte);
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: clamp(3.25rem, 6vw, 5.5rem);
   padding-inline: var(--margem-cartaz);
 }
-.raro__caixa {
-  max-width: 44rem;
+/* Lado a lado só a partir de 64rem: abaixo disso a coluna de texto, com a
+   folga do selo, ficava com 260 px e o botão das festas partia em duas
+   linhas (medido a 768). */
+@media (min-width: 64rem) {
+  .cap-dupla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Os dois cartazes espelham-se na costura: o verde guarda a folga à
+     direita, o tijolo à esquerda. */
+  .dupla__cartaz.cap--raro {
+    padding-inline-end: var(--folga-selo);
+  }
+  .dupla__cartaz.cap--festa {
+    padding-inline-start: var(--folga-selo);
+  }
 }
-/* O título é um cartaz em três linhas: «Opções», o número, «vegan». As
-   palavras ficam no tamanho dos outros títulos; o número é o que pesa. */
-.raro__titulo {
+
+/* ---- o título: uma palavra, e por baixo o sinal gigante com a última ----
+   ⚠️ **As linhas não se encavalitam.** Na primeira versão o «100%» ia na linha
+   de «Opções» com `line-height` de cartaz, e o «p» e o «ç» caíam em cima do
+   «100» (captura de 01/12). Cada parte é agora um bloco com a sua própria
+   altura de linha, e o sinal tem ar por cima medido em `em` dele. */
+.dupla__titulo {
   font-family: var(--sc-font-display);
   font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 0.94;
+  letter-spacing: -0.025em;
   margin: 0;
+  --palavra: clamp(2rem, 9cqi, 3.25rem);
 }
-.raro__linha {
+.dupla__antes {
   display: block;
-  font-size: clamp(2.2rem, 1.4rem + 3.6vw, 4.4rem);
+  font-size: var(--palavra);
+  line-height: 1.1;
 }
-/* ⚠️ **O mínimo do `clamp` foi medido a 320 px**: com a margem do cartaz, o
-   «100%» cabe com folga até 1,5rem + 22vw; acima disso a página ganha rolagem
-   horizontal só no telemóvel mais estreito (armadilha 15). */
-.raro__cem {
-  display: block;
+/* O sinal e a última palavra partilham a linha de base, como num cartaz em que
+   o número é a figura e a palavra é a legenda. */
+.dupla__sinal {
+  display: inline-block;
   position: relative;
-  width: max-content;
-  font-size: clamp(5rem, 1.5rem + 22vw, 15rem);
-  line-height: 0.86;
-  letter-spacing: -0.05em;
-  margin-block: 0.06em 0.1em;
-  /* O «1» traz espaço lateral próprio, e a 15rem lia-se como um recuo em
-     relação a «Opções» e «vegan». Puxa-se para a mesma linha de partida. */
-  margin-inline-start: -0.05em;
+  vertical-align: baseline;
+  font-size: clamp(4rem, 22cqi, 7.5rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  margin: 0.02em 0.12em 0 -0.04em;
 }
-/* O contorno é o chão: está lá antes de o progresso sair do zero, por isso o
-   palco nunca aparece vazio. É decorativo (o `<h2>` tem `aria-label`), e a
-   frase lê-se também nas duas linhas de papel liso à volta dele. */
-.raro__cem-contorno {
+.dupla__depois {
+  font-size: var(--palavra);
+  line-height: 1;
+  white-space: nowrap;
+}
+/* O contorno é o chão: está lá antes de a animação começar, por isso o título
+   nunca aparece com um buraco. */
+.dupla__sinal-contorno {
   color: transparent;
-  -webkit-text-stroke: max(1.5px, 0.012em) var(--color-papel);
+  -webkit-text-stroke: max(1.5px, 0.016em) var(--color-papel);
 }
 /* ⚠️ **O enchimento é um recorte, não uma opacidade.** Papel a meia opacidade
-   sobre este verde cai abaixo de 4,5:1 (armadilha 5); recortado, cada píxel
-   pintado é papel a 100 %. */
-.raro__cem-cheio {
+   sobre o verde cai abaixo de 4,5:1 (armadilha 5); recortado, cada píxel
+   pintado é papel a 100 %. ⚠️ **Os lados do recorte saem da caixa**: com
+   `letter-spacing` negativo o «%» passa a margem dela, e um recorte rente
+   cortava-lhe o círculo da direita. Só o topo é que se move. */
+.dupla__sinal-cheio {
   position: absolute;
   inset: 0;
   color: var(--color-papel);
-  /* ⚠️ **Os lados do recorte saem da caixa.** Com `letter-spacing` negativo o
-     «%» passa a margem da caixa, e um recorte rente cortava-lhe o círculo da
-     direita (a captura de 27/11 mostrou-o). Só o topo é que se move. */
-  clip-path: inset(calc((1 - var(--raro-enche)) * 100%) -0.15em -0.1em -0.15em);
+  clip-path: inset(0 -0.15em -0.1em -0.15em);
 }
-.raro__texto {
-  margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem);
-}
-/* Cada linha entra quando o progresso passa o seu `--raro-a` e leva 0,1 de
-   curso a chegar; depois fica, porque o `--sc-p` pára em 1. Sem JavaScript o
-   `--sc-p` não existe e o texto está lá. */
-.raro__entra {
-  --raro-v: clamp(0, (var(--sc-p, 1) - var(--raro-a, 0)) / 0.1, 1);
-  opacity: var(--raro-v);
-  transform: translate3d(0, calc((1 - var(--raro-v)) * 0.9rem), 0);
-}
-.raro__acao {
-  margin-top: 1.75rem;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cap--raro {
-    --raro-enche: 1;
+@keyframes dupla-encher {
+  from {
+    clip-path: inset(100% -0.15em -0.1em -0.15em);
   }
-  .raro__entra {
-    --raro-v: 1;
+  to {
+    clip-path: inset(0 -0.15em -0.1em -0.15em);
+  }
+}
+/* Enche-se enquanto sobe do fundo do ecrã até um pouco acima do meio. Cada
+   sinal mede a sua própria passagem (`view()`), por isso no telemóvel o «&»
+   enche quando chega a ele e não ao mesmo tempo que o «100%». */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .dupla__sinal-cheio {
+      animation: dupla-encher linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 55%;
+    }
+  }
+}
+
+.dupla__texto {
+  max-width: 38ch;
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  line-height: 1.6;
+  color: var(--color-papel);
+  margin: clamp(1.25rem, 2vw, 1.75rem) 0 0;
+  text-wrap: pretty;
+}
+/* ⚠️ **Os botões alinham-se pelo fundo.** As duas metades têm a mesma altura
+   (é uma linha da grelha), mas textos de tamanhos diferentes; com a acção
+   empurrada para o fim, os dois botões ficam à mesma altura. */
+.dupla__accao {
+  margin: auto 0 0;
+  padding-top: clamp(1.75rem, 3vw, 2.5rem);
+}
+.dupla__botao {
+  gap: 0.6em;
+  white-space: nowrap;
+}
+/* ⚠️ **A 320 px «Conhece as nossas opções →» não cabia numa linha** (300 px
+   para 280 de coluna), e partido em duas o botão perde a forma de pílula.
+   Nos ecrãs mais estreitos aperta-se a folga, o espaçamento e o corpo. */
+@media (max-width: 22.5rem) {
+  .dupla__cartaz .dupla__botao {
+    padding-inline: 1rem;
+    font-size: 0.94rem;
+    letter-spacing: 0.01em;
+  }
+}
+.dupla__seta {
+  display: inline-block;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dupla__botao:hover .dupla__seta,
+.dupla__botao:focus-visible .dupla__seta {
+  transform: translateX(0.25em);
+}
+/* Sobre a cor, o hover do botão claro passava a tinta — e tinta sobre tijolo
+   é a armadilha da paleta. O botão inverte para contorno de papel sobre a
+   própria cor do cartaz, que lê bem nas duas.
+
+   ⚠️ **Os seletores levam `.dupla__cartaz` à frente de propósito.** O
+   `.cap__accao` e o `.cap__accao--claro` vêm mais abaixo neste ficheiro com o
+   mesmo peso, e ganhavam: o hover voltava à tinta sobre tijolo e o aperto dos
+   320 px não pegava. */
+.dupla__cartaz .dupla__botao:hover,
+.dupla__cartaz .dupla__botao:focus-visible {
+  background: transparent;
+  border-color: var(--color-papel);
+  color: var(--color-papel);
+}
+.dupla__botao:focus-visible {
+  outline: 2px solid var(--color-papel);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- o selo --
+   Papel, com o nome da casa à volta a tinta e as ondas do **m** ao meio.
+   Cosido na costura: ao meio da linha vertical no computador, à direita da
+   linha horizontal no telemóvel, onde nenhum texto chega. */
+/* O cartaz verde fica por cima do tijolo, para o selo que vive nele passar a
+   costura sem ser tapado pela metade seguinte. */
+.dupla__cartaz.cap--raro {
+  position: relative;
+  z-index: 1;
+}
+.dupla__selo {
+  position: absolute;
+  width: var(--selo);
+  aspect-ratio: 1;
+  right: var(--margem-cartaz);
+  bottom: 0;
+  translate: 0 50%;
+  border-radius: 50%;
+  background: var(--color-papel);
+  color: var(--color-tinta);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+@media (min-width: 64rem) {
+  .dupla__selo {
+    right: 0;
+    bottom: 50%;
+    translate: 50% 50%;
+  }
+}
+.dupla__selo-anel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dupla__selo-texto {
+  font-family: var(--sc-font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: currentColor;
+}
+.dupla__selo-ondas {
+  width: 30%;
+  aspect-ratio: 120 / 130;
+  mask-image: url(/marca/ondas.svg);
+  -webkit-mask-image: url(/marca/ondas.svg);
+}
+@keyframes dupla-rodar {
+  from {
+    rotate: -50deg;
+  }
+  to {
+    rotate: 130deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .dupla__selo-anel {
+      animation: dupla-rodar linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
   }
 }
 /* Com o chão já em `verde-forte`, o corpo e a ligação são papel liso: 4,67:1,
