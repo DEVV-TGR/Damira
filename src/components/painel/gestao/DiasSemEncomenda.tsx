@@ -71,11 +71,14 @@ export function DiasSemEncomenda({ dias, unidade, aoMudar }: {
                   {dia.minimo === undefined ? "· não se encomenda" : `· só a partir de ${comUnidade(dia.minimo)}`}
                 </span>
                 {dia.ate < hoje && <span className="text-tinta-suave">já passou</span>}
-                <button type="button" className="min-h-12 px-3 underline underline-offset-4"
-                  onClick={() => setEmEdicao({ indice: i, minimo: dia.minimo === undefined ? "" : String(dia.minimo) })}>
-                  Editar
-                </button>
-                <button type="button" onClick={() => { setEmEdicao(null); aoMudar(dias.filter((_, j) => j !== i)); }} className="min-h-12 px-3 underline underline-offset-4">Tirar</button>
+                {/* Os dois juntos: a 320 px, soltos, o «Tirar» caía sozinho noutra linha. */}
+                <span className="flex">
+                  <button type="button" className="min-h-12 px-3 underline underline-offset-4"
+                    onClick={() => setEmEdicao({ indice: i, minimo: dia.minimo === undefined ? "" : String(dia.minimo) })}>
+                    Editar
+                  </button>
+                  <button type="button" onClick={() => { setEmEdicao(null); aoMudar(dias.filter((_, j) => j !== i)); }} className="min-h-12 px-3 underline underline-offset-4">Tirar</button>
+                </span>
               </>
             )}
           </li>
@@ -85,7 +88,7 @@ export function DiasSemEncomenda({ dias, unidade, aoMudar }: {
         <label className="min-w-0 text-sm font-semibold">De<input type="date" value={novo.de} onChange={e => setNovo({ ...novo, de: e.target.value })} className={campo} /></label>
         <label className="min-w-0 text-sm font-semibold">Até <span className="font-normal text-tinta-suave">· opcional</span><input type="date" value={novo.ate} onChange={e => setNovo({ ...novo, ate: e.target.value })} className={campo} /></label>
         <label className="min-w-0 text-sm font-semibold">
-          Mínimo nestes dias <span className="font-normal text-tinta-suave">· opcional, em {sufixo}</span>
+          Mínimo <span className="font-normal text-tinta-suave">· opcional, {sufixo}</span>
           <input type="number" inputMode="decimal" min="0" step="any" placeholder="sem mínimo" value={novo.minimo}
             onChange={e => setNovo({ ...novo, minimo: e.target.value })} className={campo} />
         </label>
