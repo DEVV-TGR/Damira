@@ -161,7 +161,7 @@ export async function horasParaMudar(data: string, pedidoId: string, proposta = 
   const pedido = await pedidoDoPainel(pedidoId, ctx);
   if (!pedido.ok) return { horas: [], produtosBloqueados: [] };
   const { entrega, levantamentoEm, linhas } = pedido.valor;
-  return horasParaPedido(data, linhas.map(l => l.produtoId), dados, ctx.agora,
+  return horasParaPedido(data, linhas.map(l => ({ produtoId: l.produtoId, quantidade: l.quantidade })), dados, ctx.agora,
     entrega ? { inicio: levantamentoEm, ate: proposta ? null : entrega.ate } : undefined);
 }
 

@@ -578,7 +578,7 @@ export async function conferirPedido(
   if (configuracao.cozinha === null || produtos.some((p) => p.tempoProducao === null)) {
     return { ok: false, erro: "indisponivel" };
   }
-  const cesto = artigosParaHorarios(produtos, agora);
+  const cesto = artigosParaHorarios(produtos, agora, true, dados.linhas.map((linha) => linha.quantidade));
   const levantamentoEm = new Date(dados.levantamentoEm);
   const validacao = validarLevantamento(
     cesto,

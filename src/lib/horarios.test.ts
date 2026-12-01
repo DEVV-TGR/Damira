@@ -569,7 +569,7 @@ describe("dias em que um produto não se encomenda", () => {
   });
 
   describe("com um mínimo na data", () => {
-    const comMinimo = (quantidade: number, intervalos = [{ de: "2026-10-07", ate: "2026-10-07", minimo: 2 }]): ArtigoDoCesto =>
+    const comMinimo = (quantidade: number, intervalos: ArtigoDoCesto["diasSemEncomenda"] = [{ de: "2026-10-07", ate: "2026-10-07", minimo: 2 }]): ArtigoDoCesto =>
       ({ ...horas(0), quantidade, diasSemEncomenda: intervalos });
 
     it("bloqueia abaixo do mínimo e liberta a partir dele", () => {

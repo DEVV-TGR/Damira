@@ -526,4 +526,13 @@ describe.skipIf(NA_BASE_DE_DADOS)("criar pedido com dias sem encomenda nos JSON"
     expect(await f.criarPedido(entrada({ linhas: [{ produtoId: "bolo-de-cenoura", varianteId: "unica", quantidade: 12 }] }), CONTEXTO)).toMatchObject({ ok: false, erro: "indisponivel" });
     expect((await f.criarPedido(entrada(), CONTEXTO)).ok).toBe(true);
   });
+  it("num dia com mínimo, recusa a linha abaixo dele e aceita a que chega lá", async () => {
+    const catalogo = CATALOGO_JSON.map(p => p.id === "bolo-de-cenoura"
+      ? { ...p, diasSemEncomenda: [{ de: "2026-10-07", ate: "2026-10-07", minimo: 24 }] }
+      : p);
+    const f = fonteDeExemplo({ catalogo });
+    const bolo = (quantidade: number) => entrada({ linhas: [{ produtoId: "bolo-de-cenoura", varianteId: "unica", quantidade }] });
+    expect(await f.criarPedido(bolo(12), CONTEXTO)).toMatchObject({ ok: false, erro: "indisponivel" });
+    expect((await f.criarPedido(bolo(24), CONTEXTO)).ok).toBe(true);
+  });
 });
