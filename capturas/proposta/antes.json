@@ -1,0 +1,74 @@
+[
+  {
+    "estado": "antes",
+    "tipo": "bolo",
+    "x": 136,
+    "largura": 640,
+    "ecra": 1440,
+    "documento": 1440
+  },
+  {
+    "estado": "antes",
+    "tipo": "bolo",
+    "x": 20,
+    "largura": 350,
+    "ecra": 390,
+    "documento": 390
+  },
+  {
+    "estado": "antes",
+    "tipo": "bolo",
+    "x": 20,
+    "largura": 280,
+    "ecra": 320,
+    "documento": 320
+  },
+  {
+    "estado": "antes",
+    "tipo": "entrega",
+    "x": 136,
+    "largura": 640,
+    "ecra": 1440,
+    "documento": 1440
+  },
+  {
+    "estado": "antes",
+    "tipo": "entrega",
+    "x": 20,
+    "largura": 350,
+    "ecra": 390,
+    "documento": 390
+  },
+  {
+    "estado": "antes",
+    "tipo": "entrega",
+    "x": 20,
+    "largura": 280,
+    "ecra": 320,
+    "documento": 320
+  },
+  {
+    "estado": "antes",
+    "tipo": "aceite",
+    "x": 136,
+    "largura": 640,
+    "ecra": 1440,
+    "documento": 1440
+  },
+  {
+    "estado": "antes",
+    "tipo": "aceite",
+    "x": 20,
+    "largura": 350,
+    "ecra": 390,
+    "documento": 390
+  },
+  {
+    "estado": "antes",
+    "tipo": "aceite",
+    "x": 20,
+    "largura": 280,
+    "ecra": 320,
+    "documento": 320
+  }
+]

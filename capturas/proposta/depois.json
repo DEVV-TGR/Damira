@@ -1,0 +1,74 @@
+[
+  {
+    "estado": "depois",
+    "tipo": "bolo",
+    "x": 232,
+    "largura": 976,
+    "ecra": 1440,
+    "documento": 1440
+  },
+  {
+    "estado": "depois",
+    "tipo": "bolo",
+    "x": 20,
+    "largura": 350,
+    "ecra": 390,
+    "documento": 390
+  },
+  {
+    "estado": "depois",
+    "tipo": "bolo",
+    "x": 20,
+    "largura": 280,
+    "ecra": 320,
+    "documento": 320
+  },
+  {
+    "estado": "depois",
+    "tipo": "entrega",
+    "x": 232,
+    "largura": 976,
+    "ecra": 1440,
+    "documento": 1440
+  },
+  {
+    "estado": "depois",
+    "tipo": "entrega",
+    "x": 20,
+    "largura": 350,
+    "ecra": 390,
+    "documento": 390
+  },
+  {
+    "estado": "depois",
+    "tipo": "entrega",
+    "x": 20,
+    "largura": 280,
+    "ecra": 320,
+    "documento": 320
+  },
+  {
+    "estado": "depois",
+    "tipo": "aceite",
+    "x": 232,
+    "largura": 976,
+    "ecra": 1440,
+    "documento": 1440
+  },
+  {
+    "estado": "depois",
+    "tipo": "aceite",
+    "x": 20,
+    "largura": 350,
+    "ecra": 390,
+    "documento": 390
+  },
+  {
+    "estado": "depois",
+    "tipo": "aceite",
+    "x": 20,
+    "largura": 280,
+    "ecra": 320,
+    "documento": 320
+  }
+]
