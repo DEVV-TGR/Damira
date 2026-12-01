@@ -1280,8 +1280,10 @@ body:has(.cartaz) .barra-vidro {
   }
 }
 
-/* O motor acrescentava altura depois de carregar e deslocava quem já estava
-   nos reels. O carril nativo tem a mesma geometria desde o primeiro desenho. */
+.reels__percurso {
+  --reels-largura-cartao: clamp(11rem, 19vw, 20rem);
+  --reels-intervalo: clamp(0.75rem, 2vw, 1.25rem);
+}
 .reels__abertura {
   padding-inline: var(--margem-cartaz);
   margin-block-end: clamp(1.5rem, 4svh, 2.75rem);
@@ -1301,14 +1303,14 @@ body:has(.cartaz) .barra-vidro {
 .reels__fila {
   display: flex;
   width: max-content;
-  gap: clamp(0.75rem, 2vw, 1.25rem);
+  gap: var(--reels-intervalo);
   margin: 0;
   padding: 0 var(--margem-cartaz) 0.75rem;
   list-style: none;
 }
 .reels__cela {
   flex: 0 0 auto;
-  width: clamp(11rem, 19vw, 20rem);
+  width: var(--reels-largura-cartao);
   max-height: 58svh;
 }
 .reels__instagram--fila {
@@ -1324,9 +1326,12 @@ body:has(.cartaz) .barra-vidro {
   overflow-wrap: anywhere;
   text-align: center;
 }
+.reels__instagram .cap__accao--claro:is(:hover, :focus-visible) {
+  border-color: var(--color-papel);
+}
 @media (max-width: 48rem) {
-  .reels__cela {
-    width: 46vw;
+  .reels__percurso {
+    --reels-largura-cartao: 46vw;
   }
   .reels__instagram--fila {
     display: none;
@@ -1335,6 +1340,52 @@ body:has(.cartaz) .barra-vidro {
     display: flex;
     justify-content: center;
     margin-block-start: 1rem;
+  }
+}
+
+/* A pista existe desde o primeiro desenho. O JavaScript só desloca a fila,
+   sem medir para mudar a altura nem intercetar o gesto vertical. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .cap--reels {
+    container-type: inline-size;
+    padding-block: 0;
+  }
+  .reels__percurso {
+    --reels-largura-seguir: 0px;
+    --reels-adicional: 0px;
+    --reels-excesso: max(0px, calc(
+      var(--reels-total) * (var(--reels-largura-cartao) + var(--reels-intervalo))
+      - var(--reels-intervalo) + 2 * var(--margem-cartaz) + var(--reels-adicional) - 100cqw
+    ));
+  }
+  .reels__percurso::after {
+    content: "";
+    display: block;
+    block-size: calc(1.65 * var(--reels-excesso));
+  }
+  .reels__palco {
+    position: sticky;
+    top: var(--altura-cabecalho);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100svh - var(--altura-cabecalho));
+    padding-block: clamp(1rem, 3svh, 2.5rem);
+  }
+  .reels__cela {
+    max-height: min(58svh, max(10rem, calc(100svh - var(--altura-cabecalho) - 13rem)));
+  }
+  .reels__carril {
+    overflow: hidden;
+  }
+  @media (width > 48rem) {
+    .reels__percurso:has(.reels__instagram--fila) {
+      --reels-largura-seguir: 19rem;
+      --reels-adicional: calc(var(--reels-largura-seguir) + var(--reels-intervalo));
+    }
+    .reels__instagram--fila {
+      width: var(--reels-largura-seguir);
+    }
   }
 }
 

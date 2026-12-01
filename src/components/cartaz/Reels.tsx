@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { redes } from "@/data/redes";
 import { marca } from "@/data/marca";
+import { PercursoReels } from "./PercursoReels";
 
 export function Reels() {
   const t = useTranslations("cartaz.reels");
@@ -19,10 +20,7 @@ export function Reels() {
       data-capitulo
       aria-labelledby="reels"
     >
-      <div className="reels__abertura">
-        <h2 id="reels" className="cap__titulo">{t("titulo")}</h2>
-      </div>
-      <div className="reels__carril" role="group" aria-labelledby="reels" tabIndex={0}>
+      <PercursoReels titulo={t("titulo")} total={redes.reels.length} seguir={seguir}>
         <ul className="reels__fila">
           {redes.reels.map((reel) => (
             <li key={reel.id} className="reels__cela">
@@ -49,8 +47,7 @@ export function Reels() {
           ))}
           {seguir && <li className="reels__instagram reels__instagram--fila">{seguir}</li>}
         </ul>
-      </div>
-      {seguir && <div className="reels__instagram reels__instagram--rodape">{seguir}</div>}
+      </PercursoReels>
     </section>
   );
 }

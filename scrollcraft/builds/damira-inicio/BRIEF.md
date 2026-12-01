@@ -1,10 +1,11 @@
 # BRIEF — Damira, a nova página inicial
 
-> Os reels têm rolagem horizontal nativa. Ao carregar tarde, o motor fixava
-> a secção, alterava-lhe a altura e deslocava quem já estava a ler. O título
-> fica fora do carril. No computador, «Seguir» vem depois do último cartão,
-> na mesma fila; no telemóvel fica abaixo do carril. A página segue na vertical
-> até ao rodapé.
+> Nos reels, a secção preenche o ecrã e a rolagem vertical percorre os cartões
+> na horizontal até soltar o palco. A pista e a posição fixa vêm do CSS desde
+> o primeiro desenho; o JavaScript só sincroniza a posição do carril. Isso
+> evita o salto quando o motor de animação anterior só carregava mais tarde.
+> Com movimento reduzido ou JavaScript desligado, o carril é manual. No
+> computador, «Seguir» vem no fim da fila; no telemóvel fica por baixo.
 >
 > O vapor lateral e os marcadores de capítulo foram removidos a pedido em 25/11/2026. As descrições abaixo registam a versão anterior.
 >
