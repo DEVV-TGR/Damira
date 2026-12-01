@@ -11,32 +11,38 @@ export function PercursoReels({ titulo, total, seguir, children }: {
   const percurso = useRef<HTMLDivElement>(null);
   const palco = useRef<HTMLDivElement>(null);
   const carril = useRef<HTMLDivElement>(null);
+  const cartoes = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
     const pista = percurso.current;
     const quadro = palco.current;
     const fila = carril.current;
-    if (!pista || !quadro || !fila) return;
+    const lista = cartoes.current;
+    if (!pista || !quadro || !fila || !lista) return;
 
     const movimento = matchMedia("(prefers-reduced-motion: no-preference) and (scripting: enabled)");
     let quadroPedido = 0;
+    let focoPedido = 0;
+    let deslocamento = 0;
 
     function medir() {
-      if (!movimento.matches || !pista || !quadro || !fila) return;
+      if (!movimento.matches || !pista || !quadro || !fila || !lista) return;
       const zona = pista.getBoundingClientRect();
       const curso = zona.height - quadro.getBoundingClientRect().height;
-      const largura = fila.scrollWidth - fila.clientWidth;
-      if (curso <= 0 || largura <= 0) return;
-      const inicio = zona.top - Number.parseFloat(getComputedStyle(quadro).top);
+      const largura = lista.getBoundingClientRect().width - fila.clientWidth;
+      const topo = Number.parseFloat(getComputedStyle(quadro).top);
+      if (curso <= 0 || largura <= 0 || !Number.isFinite(topo)) return;
+      const inicio = zona.top - topo;
       const avanco = Math.max(0, Math.min(1, -inicio / curso));
       return { curso, largura, inicio, posicao: avanco * largura };
     }
 
     function desenhar() {
       quadroPedido = 0;
-      const medidas = medir();
-      if (medidas && fila && Math.abs(fila.scrollLeft - medidas.posicao) > 0.5) {
-        fila.scrollLeft = medidas.posicao;
+      const posicao = medir()?.posicao ?? 0;
+      if (lista && posicao !== deslocamento) {
+        deslocamento = posicao;
+        lista.style.setProperty("--reels-deslocamento", `${-posicao}px`);
       }
     }
 
@@ -45,27 +51,31 @@ export function PercursoReels({ titulo, total, seguir, children }: {
     }
 
     function mostrarFoco(evento: FocusEvent) {
-      const medidas = medir();
       const alvo = evento.target;
-      if (!medidas || !fila || !(alvo instanceof HTMLElement) || !alvo.matches(":focus-visible")) return;
+      if (!(alvo instanceof HTMLElement) || !alvo.matches(":focus-visible")) return;
 
-      // O browser pode deslocar a fila ao focar. Alinha a página com o cartão
-      // para a próxima rolagem vertical não o voltar a esconder.
-      const caixa = alvo.getBoundingClientRect();
-      const esquerda = caixa.left - fila.getBoundingClientRect().left + fila.scrollLeft;
-      const direita = esquerda + caixa.width;
-      const minimo = direita - fila.clientWidth;
-      const posicao = Math.max(0, Math.min(medidas.largura,
-        Math.max(minimo, Math.min(esquerda, medidas.posicao))));
-      if (Math.abs(posicao - medidas.posicao) > 1) {
-        window.scrollBy({ top: medidas.inicio + posicao / medidas.largura * medidas.curso, behavior: "instant" });
-      }
-      pedirQuadro();
+      // Espera pelo scroll nativo do foco antes de alinhar a página com o link.
+      cancelAnimationFrame(focoPedido);
+      focoPedido = requestAnimationFrame(() => {
+        const medidas = medir();
+        if (!medidas || !fila || document.activeElement !== alvo) return;
+        const caixa = alvo.getBoundingClientRect();
+        const esquerda = caixa.left - fila.getBoundingClientRect().left + deslocamento;
+        const folga = 8;
+        const minimo = esquerda + caixa.width - fila.clientWidth + folga;
+        const posicao = Math.max(0, Math.min(medidas.largura,
+          Math.max(minimo, Math.min(esquerda - folga, medidas.posicao))));
+        if (Math.abs(posicao - medidas.posicao) > 1) {
+          window.scrollBy({ top: medidas.inicio + posicao / medidas.largura * medidas.curso, behavior: "instant" });
+        }
+        pedirQuadro();
+      });
     }
 
     const observador = new ResizeObserver(pedirQuadro);
     observador.observe(pista);
     observador.observe(fila);
+    observador.observe(lista);
     window.addEventListener("scroll", pedirQuadro, { passive: true });
     movimento.addEventListener("change", pedirQuadro);
     fila.addEventListener("focusin", mostrarFoco);
@@ -73,6 +83,7 @@ export function PercursoReels({ titulo, total, seguir, children }: {
 
     return () => {
       cancelAnimationFrame(quadroPedido);
+      cancelAnimationFrame(focoPedido);
       observador.disconnect();
       window.removeEventListener("scroll", pedirQuadro);
       movimento.removeEventListener("change", pedirQuadro);
@@ -87,7 +98,7 @@ export function PercursoReels({ titulo, total, seguir, children }: {
           <h2 id="reels" className="cap__titulo">{titulo}</h2>
         </div>
         <div ref={carril} className="reels__carril" role="group" aria-labelledby="reels" tabIndex={0}>
-          {children}
+          <ul ref={cartoes} className="reels__fila">{children}</ul>
         </div>
         {seguir && <div className="reels__instagram reels__instagram--rodape">{seguir}</div>}
       </div>

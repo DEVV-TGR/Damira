@@ -1376,7 +1376,13 @@ body:has(.cartaz) .barra-vidro {
     max-height: min(58svh, max(10rem, calc(100svh - var(--altura-cabecalho) - 13rem)));
   }
   .reels__carril {
-    overflow: hidden;
+    /* No toque só a página rola. Mexer no scrollLeft de outro contentor
+       durante o gesto deixa o browser competir com o movimento dos cartões. */
+    overflow: clip;
+    touch-action: pan-y pinch-zoom;
+  }
+  .reels__fila {
+    transform: translate3d(var(--reels-deslocamento, 0px), 0, 0);
   }
   @media (width > 48rem) {
     .reels__percurso:has(.reels__instagram--fila) {

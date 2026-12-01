@@ -21,32 +21,30 @@ export function Reels() {
       aria-labelledby="reels"
     >
       <PercursoReels titulo={t("titulo")} total={redes.reels.length} seguir={seguir}>
-        <ul className="reels__fila">
-          {redes.reels.map((reel) => (
-            <li key={reel.id} className="reels__cela">
-              <a
-                href={reel.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={reel.capa ? "reels__com-capa" : undefined}
-              >
-                {reel.capa && (
-                  <Image
-                    src={reel.capa}
-                    alt=""
-                    fill
-                    sizes="(max-width: 48rem) 46vw, (max-width: 58rem) 11rem, (max-width: 105rem) 19vw, 20rem"
-                    className="reels__capa"
-                  />
-                )}
-                <span className="reels__play" aria-hidden="true">▶</span>
-                <span className="reels__titulo">{t(`videos.${reel.id}`)}</span>
-                <span className="reels__rotulo">{t("verNoInstagram")}</span>
-              </a>
-            </li>
-          ))}
-          {seguir && <li className="reels__instagram reels__instagram--fila">{seguir}</li>}
-        </ul>
+        {redes.reels.map((reel) => (
+          <li key={reel.id} className="reels__cela">
+            <a
+              href={reel.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={reel.capa ? "reels__com-capa" : undefined}
+            >
+              {reel.capa && (
+                <Image
+                  src={reel.capa}
+                  alt=""
+                  fill
+                  sizes="(max-width: 48rem) 46vw, (max-width: 58rem) 11rem, (max-width: 105rem) 19vw, 20rem"
+                  className="reels__capa"
+                />
+              )}
+              <span className="reels__play" aria-hidden="true">▶</span>
+              <span className="reels__titulo">{t(`videos.${reel.id}`)}</span>
+              <span className="reels__rotulo">{t("verNoInstagram")}</span>
+            </a>
+          </li>
+        ))}
+        {seguir && <li className="reels__instagram reels__instagram--fila">{seguir}</li>}
       </PercursoReels>
     </section>
   );

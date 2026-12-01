@@ -2,8 +2,8 @@
 
 > Nos reels, a secção preenche o ecrã e a rolagem vertical percorre os cartões
 > na horizontal até soltar o palco. A pista e a posição fixa vêm do CSS desde
-> o primeiro desenho; o JavaScript só sincroniza a posição do carril. Isso
-> evita o salto quando o motor de animação anterior só carregava mais tarde.
+> o primeiro desenho. O JavaScript desloca os cartões com uma transformação;
+> durante o gesto há um único contentor de rolagem, o da página.
 > Com movimento reduzido ou JavaScript desligado, o carril é manual. No
 > computador, «Seguir» vem no fim da fila; no telemóvel fica por baixo.
 >
