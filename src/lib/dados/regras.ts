@@ -689,6 +689,7 @@ export const propostaEmAberto = (pedido: Pick<Pedido, "estado" | "propostaVersao
 
 /** O plano da resposta: o que muda no pedido, já validado, igual para as duas fontes. */
 export type PlanoResposta = {
+  observacoesDaLoja: string | null;
   tipo: "confirmar" | "propor";
   linhas: Pedido["linhas"];
   /** Já com o desconto, recalculado com a percentagem com que o pedido nasceu. */
@@ -714,10 +715,19 @@ export type PlanoResposta = {
  */
 export function planearResposta(
   pedido: Pedido,
-  entrada: { precos: { posicao: number; precoUnitarioCent: number }[]; levantamentoEm: Date | null },
+  entrada: {
+    precos: { posicao: number; precoUnitarioCent: number }[];
+    levantamentoEm: Date | null;
+    observacoesDaLoja?: string | null;
+  },
   papel: "funcionario" | "gerente",
   agora: Date,
 ): { ok: true; plano: PlanoResposta } | { ok: false; erro: "dados-invalidos" | "sem-permissao"; campos?: string[] } {
+  if (entrada.observacoesDaLoja !== undefined && papel !== "gerente") return { ok: false, erro: "sem-permissao" };
+  const observacoesDaLoja = entrada.observacoesDaLoja === undefined
+    ? pedido.observacoesDaLoja ?? null
+    : entrada.observacoesDaLoja?.trim() || null;
+  const mudouObservacoes = observacoesDaLoja !== (pedido.observacoesDaLoja ?? null);
   const posicoes = entrada.precos.map((p) => p.posicao);
   if (new Set(posicoes).size !== posicoes.length) return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
 
@@ -739,7 +749,9 @@ export function planearResposta(
 
   const novaHora =
     entrada.levantamentoEm !== null && entrada.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime();
-  const propoe = entrada.precos.length > 0 || novaHora;
+  /* Rever só a mensagem de uma proposta também invalida o link antigo. Numa confirmação
+     inicial, uma nota informativa não altera o preço nem a hora que o cliente já aceitou. */
+  const propoe = entrada.precos.length > 0 || novaHora || (pedido.estado === "a-aguardar-aceite" && mudouObservacoes);
   /* Um «sim» só confirma o que ainda esperava pela casa; responder outra vez a uma proposta sem
      mudar nada não é uma resposta. */
   if (!propoe && pedido.estado !== "por-confirmar") return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
@@ -758,6 +770,7 @@ export function planearResposta(
   return {
     ok: true,
     plano: {
+      observacoesDaLoja,
       tipo: propoe ? "propor" : "confirmar",
       linhas,
       /* A percentagem é a do pedido, e não a de agora: fixar o preço de um bolo
@@ -793,10 +806,11 @@ function horaAnterior(pedido: Pedido, nova: Date | null): Date | null {
 /** O pedido depois da resposta, como as duas fontes o gravam. */
 export const pedidoRespondido = (pedido: Pedido, plano: PlanoResposta, agora: Date): Pedido =>
   plano.tipo === "confirmar"
-    ? { ...pedido, estado: "confirmado", confirmadoEm: agora }
+    ? { ...pedido, observacoesDaLoja: plano.observacoesDaLoja, estado: "confirmado", confirmadoEm: agora }
     : {
         ...pedido,
         estado: "a-aguardar-aceite",
+        observacoesDaLoja: plano.observacoesDaLoja,
         linhas: plano.linhas,
         totalCent: plano.totalCent,
         descontoCent: plano.descontoCent,

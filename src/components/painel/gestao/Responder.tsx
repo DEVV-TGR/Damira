@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { horasParaMudar, linkDaProposta, responder } from "@/app/painel/acoes-gestao";
 import type { Pedido } from "@/lib/dados/tipos";
 import { aplicarDesconto } from "@/lib/desconto";
@@ -25,6 +25,8 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   const router = useRouter();
   const [aEnviar, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
+  const idObservacoes = useId();
+  const [observacoes, setObservacoes] = useState(pedido.observacoesDaLoja ?? "");
   /* Os preços em texto, por posição: o que a gerente escreve, como o lê («45» ou «45,50»). */
   const [precos, setPrecos] = useState<Record<number, string>>(() =>
     Object.fromEntries(
@@ -86,7 +88,9 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
      valor do botão é o que o cliente paga. */
   const totalNovo = aplicarDesconto(subtotalNovo, pedido.descontoPercentagem).totalCent;
   const novaHora = mudarHora && hora !== null ? hora : null;
-  const propoe = fixados.length > 0 || novaHora !== null;
+  const observacoesDaLoja = observacoes.trim() || null;
+  const mudouObservacoes = observacoesDaLoja !== (pedido.observacoesDaLoja ?? null);
+  const propoe = fixados.length > 0 || novaHora !== null || (aguarda && mudouObservacoes);
 
   const enviar = () =>
     iniciar(async () => {
@@ -94,9 +98,12 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
       const resultado = await responder(pedido.id, {
         precos: fixados.map(({ posicao, cent }) => ({ posicao, precoUnitarioCent: cent! })),
         levantamentoEm: novaHora,
+        ...(mudouObservacoes ? { observacoesDaLoja } : {}),
       });
       if (!resultado.ok) {
-        setErro(MENSAGENS[resultado.erro]);
+        setErro(resultado.erro === "indisponivel" && mudouObservacoes
+          ? "O envio com observações ainda não está disponível. O texto fica aqui para tentar mais tarde."
+          : MENSAGENS[resultado.erro]);
         if (resultado.erro === "estado-mudou") router.refresh();
         return;
       }
@@ -113,7 +120,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
     : propoe
       ? `${aguarda ? "Rever a proposta" : "Enviar a proposta"} · ${formatarCent(totalNovo, "pt")}${pedido.descontoPercentagem > 0 ? ` (com ${pedido.descontoPercentagem}% de desconto)` : ""}`
       : aguarda
-        ? "Mude o preço ou a hora para rever"
+        ? "Altere a proposta para a reenviar"
         : "Confirmar o pedido";
 
   if (expirou) {
@@ -211,6 +218,28 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
             </button>
           </div>
         )}
+      </div>
+
+      <div className="mt-5">
+        <label htmlFor={idObservacoes} className="block text-sm font-semibold">
+          Observações para o cliente <span className="font-normal text-tinta-suave">(opcional)</span>
+        </label>
+        <p id={`${idObservacoes}-ajuda`} className="mt-1 text-sm text-tinta-suave">
+          Seguem no email da proposta ou da confirmação.
+        </p>
+        <textarea
+          id={idObservacoes}
+          aria-describedby={`${idObservacoes}-ajuda ${idObservacoes}-contagem`}
+          value={observacoes}
+          onChange={(e) => setObservacoes(e.target.value)}
+          maxLength={1000}
+          rows={4}
+          disabled={aEnviar}
+          className="mt-2 block w-full resize-y rounded-xl border border-tinta/20 bg-papel px-3 py-3 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo disabled:opacity-60"
+        />
+        <p id={`${idObservacoes}-contagem`} className="mt-1 text-right text-xs tabular-nums text-tinta-suave">
+          {observacoes.length}/1000 caracteres
+        </p>
       </div>
 
       {faltam.length > 0 && (
