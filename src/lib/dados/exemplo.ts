@@ -356,10 +356,11 @@ type Pedir = {
   pagoMinutosDepoisDe?: number;
   notas?: string;
   /**
-   * Pago na loja e à espera da casa, com um bolo por medida ainda sem preço: é o que deixa
-   * experimentar, sem base de dados, a resposta da gerente e a página do aceite (#119).
+   * Pago na loja e à espera da casa: permite experimentar a confirmação do balcão.
    */
   porConfirmar?: true;
+  /** A última linha fica sem preço para experimentar também o orçamento da gerente. */
+  sobOrcamento?: true;
 };
 
 /**
@@ -445,7 +446,8 @@ export function pedidosDoPainelDeExemplo(
     { dia: daquiA4, hora: "10:00", produtos: [{ produto: box }], cliente: 11 },
     { dia: ontem, hora: "12:30", produtos: [{ produto: festa }], cliente: 12, estado: "entregue" },
     { dia: anteontem, hora: "09:00", produtos: [{ produto: carta }], cliente: 13, estado: "entregue" },
-    { dia: depois, hora: "15:30", produtos: [{ produto: carta }, { produto: bolo }], cliente: 14, porConfirmar: true },
+    { dia: depois, hora: "15:30", produtos: [{ produto: carta }, { produto: bolo }], cliente: 14, porConfirmar: true, sobOrcamento: true },
+    { dia: depois, hora: "14:00", produtos: [{ produto: carta }], cliente: 6, porConfirmar: true },
   ];
 
   const referencias = new Set<string>();
@@ -464,7 +466,7 @@ export function pedidosDoPainelDeExemplo(
 
     const linhas: Pedido["linhas"] = p.produtos.map(({ produto, quantidade }, i) =>
       /* No que espera pela casa, a última linha é o bolo por medida: ainda sem preço. */
-      p.porConfirmar && i === p.produtos.length - 1
+      p.sobOrcamento && i === p.produtos.length - 1
         ? { ...linhaDoPedido(produto, 1), nome: "Bolo por medida", variante: null, precoUnitarioCent: null, totalCent: null }
         : linhaDoPedido(produto, quantidade),
     );
