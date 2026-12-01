@@ -21,6 +21,14 @@ nada a meio: os bolos personalizados, com a foto de referência e a foto para
 imprimir no bolo, têm de estar prontos antes de abrir — já não ficam escondidos
 da venda à espera de a casa decidir.
 
+## Quantidade na página do bolo (01/12/2026)
+
+O seletor de quantidade fica no fim do configurador, junto a «Juntar ao pedido».
+A quantidade conta **bolos iguais**, com a mesma configuração, fotografias e
+mensagem; bolos diferentes juntam-se separadamente. Entra toda a quantidade
+escolhida no cesto, somada à mesma configuração se já lá existir. O preço
+continua **sob orçamento**, definido pela loja para o pedido.
+
 ## As duas fotos — não são a mesma coisa
 
 O cliente pode juntar dois tipos de fotografia, e o site trata-os como **dois

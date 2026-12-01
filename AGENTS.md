@@ -457,6 +457,17 @@ carta vegan é vegan —, que continua a ser verdade no JSON. O que **não** mud
 deduzi-lo ("não tem carne, logo é vegan") era pôr o site a garantir uma coisa
 que a casa não garantiu.
 
+### Quantidade na página do produto (01/12/2026)
+
+O seletor «− quantidade +» fica junto a «Juntar ao pedido», depois das escolhas
+e observações. Começa no mínimo do produto e segue o seu incremento; ao quilo
+mostra `kg`. O valor mostrado acompanha a quantidade, antes do desconto do cesto.
+A quantidade escolhida soma-se inteira à mesma configuração no cesto. Nos
+cartões, mantém-se o comportamento anterior: entra o mínimo e depois um incremento.
+Opções e extras aplicam-se a cada unidade (ou kg), à quantidade toda. No bolo
+personalizado conta bolos com a mesma configuração, fotos e mensagem; o preço
+continua sob orçamento (`bolos-personalizados.md`).
+
 ## Fotografia
 
 As imagens da página inicial vêm da Damira. A remessa «Conteúdo Site», de
