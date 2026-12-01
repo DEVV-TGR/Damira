@@ -313,7 +313,7 @@ já não tem volta.
 | `sinal_percent` | `integer` nulo, `CHECK` 1–100 | `sinalPercent` |
 | `limite_quantidade`, `limite_modo` | `integer`, `text` (`porDia`, `total`), nulos | `limite` |
 | `arquivado`, `fora_de_venda` | `boolean` | iguais |
-| `dias_sem_encomenda` | `jsonb NOT NULL`, `[]` por defeito, `CHECK produtos_dias_sem_encomenda` (lista) | intervalos inclusivos `{de, ate}` de dias de Lisboa em que este produto não se encomenda (migração `0014`) |
+| `dias_sem_encomenda` | `jsonb NOT NULL`, `[]` por defeito, `CHECK produtos_dias_sem_encomenda` (lista) | intervalos inclusivos `{de, ate, minimo?}` de dias de Lisboa em que este produto não se encomenda (migração `0014`); com `minimo`, encomenda-se a partir dele, por linha (01/12/2026, sem migração: o `CHECK` só exige a lista) |
 | `esgotado_no_dia` | `date` nulo | o dia de Lisboa; amanhã já não vale |
 
 **O `id` é o próprio código, e não um número.** O contrato diz que ele nunca

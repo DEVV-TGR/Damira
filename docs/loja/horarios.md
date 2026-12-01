@@ -92,7 +92,9 @@ o produto: bloqueia só a **linha** do cesto que fica abaixo dele. Conta por
 linha e não pela soma: duas linhas de 1 kg são dois bolos de 1 kg. Se duas
 datas com mínimo se sobrepõem, vale o maior; se uma delas não tem mínimo, o
 dia fica bloqueado de todo (as rabanadas). No checkout, um dia que só pede
-quantidade aparece tracejado e escolhe-se: abre com «Passar para 2 kg», que
+quantidade, e que depois de subida tem uma hora livre, aparece tracejado e
+escolhe-se (um dia fechado, cheio ou antes de o cesto estar pronto não se
+oferece): abre com «Passar para 2 kg», que
 sobe a linha para o primeiro valor que a cotação aceita (o mínimo do produto
 mais um número inteiro de passos) e volta a abrir o calendário nesse dia. Se
 houver no cesto outro produto bloqueado de todo nesse dia, o dia fica riscado

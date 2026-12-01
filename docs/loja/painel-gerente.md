@@ -373,18 +373,23 @@ vem ligado. As quebras de linha das descrições aparecem na ficha do produto.
 ### Dias em que não se encomenda
 
 No editor, junto de «À venda online»: intervalos «De» e «Até» (vazio = o mesmo
-dia), «Juntar» e «Tirar». Os passados dizem «já passou». Só mudam ao gravar;
-o servidor valida até 50 intervalos, datas reais e ordenadas, sem repetidos.
+dia), um «Mínimo nestes dias» opcional, na unidade do produto, e «Juntar»,
+«Editar» (muda o mínimo de uma data já posta) e «Tirar». Os passados dizem «já
+passou». Só mudam ao gravar; o servidor valida até 50 intervalos, datas reais e
+ordenadas, sem repetidos, e um mínimo positivo. Um mínimo vazio ou inválido
+grava a data sem mínimo, e a linha diz «não se encomenda».
 O campo continua nos produtos arquivados ou fora de venda. É **do produto**:
 um kit não herda os dias dos simples que leva, como nos tempos e esgotados.
 
-O produto continua no site com uma nota; os dias bloqueados ficam indisponíveis
-no calendário da compra, com os nomes. Os pedidos já existentes **não mudam**,
+O produto continua no site com uma nota; os dias sem mínimo ficam indisponíveis
+no calendário da compra, com os nomes. Num dia com mínimo (o bolo-rei no
+Natal, só a partir de 2 kg), só a linha abaixo dele bloqueia, e o checkout
+oferece «Passar para 2 kg» (`horarios.md`). Os pedidos já existentes **não mudam**,
 e este campo **não cria avisos em «Precisa de atenção»**.
 
 Ao mudar o levantamento ou responder com outra hora, a gerente vê «Este dia está
 bloqueado para: … Pode marcar na mesma.». A leitura é do servidor, pelos produtos
-do pedido, e **não impede gravar**: a gerente conhece a cozinha. Mantêm-se as
+e quantidades do pedido (uma linha acima do mínimo do dia não entra no aviso), e **não impede gravar**: a gerente conhece a cozinha. Mantêm-se as
 horas da loja, sem tempos de produção, e a verificação do papel no servidor.
 
 ### ⚠️ Apagar é arquivar

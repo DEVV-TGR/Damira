@@ -157,20 +157,30 @@ async function vagasDaCotacao(cotacao: ResultadoCotacao, fonte: Fonte, agora: Da
   return {
     ok: true,
     aConfirmar: c.aConfirmar,
-    diasSemEncomenda: diasSemEncomendaNoCalendario(c.cesto, c.desde, c.config).map(d => {
+    diasSemEncomenda: diasSemEncomendaNoCalendario(c.cesto, c.desde, c.config).flatMap(d => {
       const soQuantidade = new Map(d.minimos.map(m => [m.artigo, m.minimo]));
       const deTodo = d.artigos.filter(i => !soQuantidade.has(i));
-      return {
-        data: d.data,
-        produtos: [...new Set(deTodo.map(i => nomeDe(c.produtos[i], locale)))],
-        aSubir: d.minimos.map(({ artigo, minimo }) => ({
-          linha: artigo,
-          produtoId: c.produtos[artigo].id,
-          produto: nomeDe(c.produtos[artigo], locale),
-          quantidade: quantidadeParaOMinimo(c.produtos[artigo], minimo),
-          unidade: c.produtos[artigo].unidade,
-        })),
-      };
+      const aSubir = d.minimos.map(({ artigo, minimo }) => ({
+        linha: artigo,
+        produtoId: c.produtos[artigo].id,
+        produto: nomeDe(c.produtos[artigo], locale),
+        quantidade: quantidadeParaOMinimo(c.produtos[artigo], minimo),
+        unidade: c.produtos[artigo].unidade,
+      }));
+      /* ⚠️ Só se oferece subir para um dia que, subido, tem uma hora livre. Um
+         dia com a loja fechada, antes de o cesto estar pronto ou cheio pedia à
+         pessoa que pagasse mais um quilo para nada — e o calendário abria
+         noutro dia sem dizer porquê. Esse dia sai da lista: fica como os outros
+         dias sem horas. */
+      if (deTodo.length === 0) {
+        const subido = c.cesto.map((artigo, i) => {
+          const linha = aSubir.find(l => l.linha === i);
+          return linha ? { ...artigo, quantidade: linha.quantidade } : artigo;
+        });
+        const comHora = vagas(subido, c.desde, c.config, ocupadas).some(v => v.data === d.data && v.livre);
+        if (!comHora) return [];
+      }
+      return [{ data: d.data, produtos: [...new Set(deTodo.map(i => nomeDe(c.produtos[i], locale)))], aSubir }];
     }),
     vagas: vagas(c.cesto, c.desde, c.config, ocupadas).map((vaga) => ({
       /* ⚠️ Em UTC, com `Z`. O `toISOString()` de um `TZDate` escreve `+01:00`

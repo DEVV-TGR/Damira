@@ -228,6 +228,23 @@ describe("um dia com mínimo (o bolo-rei no Natal)", () => {
     expect(resultado.vagas.some(v => v.data === "2026-10-07")).toBe(false);
   });
 
+  it("não oferece subir para um dia que, mesmo subido, não tem horas livres (loja fechada)", async () => {
+    const fonte = criarFonteJson({ catalogo, configuracao: { ...CONFIGURACAO_JSON, diasFechados: [{ data: "2026-10-07", fecha: "loja" }] } });
+    const resultado = await vagasDoCesto([bolo(1)], fonte, AGORA);
+    if (!resultado.ok) throw new Error("devia haver horas");
+    expect(resultado.diasSemEncomenda).toEqual([]);
+  });
+
+  it("não oferece subir para um dia antes de o cesto estar pronto", async () => {
+    /* O kit precisa de dois dias: a terça, 06/10, não se alcança com ou sem bolo. */
+    const naTerca = CATALOGO_JSON.map(p => p.id === "bolo-de-cenoura"
+      ? { ...p, unidade: "kg" as const, quantidadeMinima: 1, multiplo: 0.5, diasSemEncomenda: [{ de: "2026-10-06", ate: "2026-10-06", minimo: 2 }] }
+      : p);
+    const resultado = await vagasDoCesto([...KIT, bolo(1)], fonteDeExemplo({ catalogo: naTerca }), AGORA);
+    if (!resultado.ok) throw new Error("devia haver horas");
+    expect(resultado.diasSemEncomenda).toEqual([]);
+  });
+
   it("com 2 kg, o dia tem vagas e não vem na lista", async () => {
     const resultado = await vagasDoCesto([bolo(2)], fonteDeExemplo({ catalogo }), AGORA);
     if (!resultado.ok) throw new Error("devia haver horas");
