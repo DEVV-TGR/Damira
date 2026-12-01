@@ -226,9 +226,8 @@
     }
   },
   "encomendas": {
-    "olho": "To order",
     "titulo": "Orders",
-    "intro": "Parties, custom cakes, and boxes for special days. All of it is ordered ahead — it is not what sits on the counter.",
+    "intro": "From our family to yours",
     "festas": {
       "titulo": "Party Kits",
       "quantasPessoas": "How many people?",

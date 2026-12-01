@@ -7,7 +7,6 @@ import { routing, type Locale } from "@/i18n/routing";
 import { metadataDaPagina } from "@/lib/metadata";
 import { emLingua, type FamiliaComProdutos } from "@/lib/vista";
 import { IrParaCompra } from "@/components/encomendas/IrParaCompra";
-import { ListaHistorico } from "@/components/encomendas/ListaHistorico";
 import { PesquisaProdutos } from "@/components/encomendas/PesquisaProdutos";
 import { SeccaoFamilia } from "@/components/encomendas/SeccaoFamilia";
 import { SeccoesMinimizaveis } from "@/components/encomendas/SeccoesMinimizaveis";
@@ -56,21 +55,18 @@ function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale
             WebkitMaskImage: "url(/marca/simbolo.svg)",
           }}
         />
-        <div className="envolvente relative py-[clamp(3.5rem,8vw,6rem)]">
-          <p className="titulo-display text-xs uppercase tracking-[0.3em]">
-            {t("olho")}
-          </p>
-          <h1 className="titulo-display titulo-capa mt-4 uppercase">
-            {t("titulo")}
-          </h1>
-          <p className="mt-4 max-w-[46ch] text-lg">{t("intro")}</p>
+        <div className="envolvente relative py-[clamp(1.5rem,3vw,2.5rem)]">
+          <div className="cabecalho-encomendas">
+            <h1 className="titulo-display uppercase">{t("titulo")}</h1>
+            <p className="titulo-display">{t("intro")}</p>
+          </div>
 
           {/* ⚠️ **O índice está dentro do herói e não numa barra colada.**
               A página tem cinco secções e mede vários ecrãs; sem isto, quem vem
               buscar uma box tem de percorrer os kits de festa todos. Uma barra
               fixa era mais uma coisa a tapar conteúdo no telemóvel — aqui vê-se
               uma vez, no princípio, que é quando se decide para onde ir. */}
-          <nav aria-label={t("indice.titulo")} className="mt-8">
+          <nav aria-label={t("indice.titulo")} className="mt-5">
             <ul className="flex flex-wrap gap-2">
               {/* As famílias com produtos, com o nome e a ordem do painel. */}
               {seccoes.map(({ familia }) => (
@@ -87,13 +83,6 @@ function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale
           </nav>
         </div>
       </div>
-
-      {/* ── Os pedidos que já fez ─────────────────────────────────────── */}
-      {/* ⚠️ Antes dos produtos e não no fim: quem já encomendou aqui vem
-          repetir, e obrigá-lo a percorrer o catálogo para chegar ao que já sabe
-          que quer é fazê-lo trabalhar por nada. Não renderiza nada para quem
-          chega pela primeira vez. */}
-      <ListaHistorico locale={locale} comoSeccao />
 
       {/* A pesquisa fica logo antes dos produtos e não no herói: o que ela
           encontra aparece por baixo dela, e não três ecrãs abaixo. */}
