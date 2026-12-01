@@ -187,7 +187,7 @@ export default async function PaginaProposta({ params }: { params: Promise<Param
   return (
     <div className="seccao">
       <div className="envolvente">
-        <div className="max-w-[40rem]">
+        <div className="mx-auto max-w-[40rem]">
           <h1 className="titulo-display titulo-beta">{t("titulo")}</h1>
           <p className="mt-3 text-lg text-tinta-suave">{t("intro")}</p>
 
@@ -242,7 +242,7 @@ function Aviso({ titulo, texto, children }: { titulo: string; texto: string; chi
   return (
     <div className="seccao">
       <div className="envolvente">
-        <div className="max-w-[40rem] rounded-2xl border border-tinta/15 p-8">
+        <div className="mx-auto max-w-[40rem] rounded-2xl border border-tinta/15 p-8">
           <h1 className="titulo-display titulo-gama">{titulo}</h1>
           <p className="mt-3 text-tinta-suave">{texto}</p>
           {children}
