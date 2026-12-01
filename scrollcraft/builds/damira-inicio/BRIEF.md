@@ -1,5 +1,11 @@
 # BRIEF — Damira, a nova página inicial
 
+> Os reels têm rolagem horizontal nativa. Ao carregar tarde, o motor fixava
+> a secção, alterava-lhe a altura e deslocava quem já estava a ler. O título
+> fica fora do carril. No computador, «Seguir» vem depois do último cartão,
+> na mesma fila; no telemóvel fica abaixo do carril. A página segue na vertical
+> até ao rodapé.
+>
 > O vapor lateral e os marcadores de capítulo foram removidos a pedido em 25/11/2026. As descrições abaixo registam a versão anterior.
 >
 > A ordem em vigor segue o comentário da Damira de 25/11/2026: Capa → Natal →

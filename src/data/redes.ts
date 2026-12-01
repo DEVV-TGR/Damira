@@ -6,6 +6,7 @@ import { erroDeFicheiro } from "./erros";
 const Reel = z.object({
   id: z.string().min(1),
   url: z.url({ protocol: /^https$/, hostname: /^www\.instagram\.com$/ }),
+  capa: z.string().regex(/^\/reels\/[a-z-]+\.webp$/).optional(),
 });
 
 const resultado = z.object({ reels: z.array(Reel) }).safeParse(dados);

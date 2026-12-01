@@ -10,7 +10,7 @@ import type { Locale } from "@/i18n/routing";
 import { SeletorQuantidade } from "./SeletorQuantidade";
 import { useCesto } from "./CestoProvider";
 import { useMostrarFoto } from "./GaleriaProduto";
-import { acrescimoCent, completo, LevaDoGrupo, Personalizar, soDoGrupo, textoDe } from "./Personalizar";
+import { acrescimoCent, completo, LevaDoGrupo, perguntas, Personalizar, soDoGrupo, textoDe } from "./Personalizar";
 
 /**
  * Escolher, personalizar e juntar ao pedido — o fim de uma página de produto.
@@ -97,6 +97,10 @@ export function ComprarProduto({
 
   const variante = variantes[indice] ?? null;
   const varianteId = variante?.id ?? "unica";
+  const comTamanhosOuConteudo = variantes.length > 1 ||
+    (composto && (personalizavel.dentro[varianteId]?.length ?? 0) > 0);
+  const comPersonalizacao = perguntas(personalizavel, varianteId, composto, locale).length > 0 ||
+    (!composto && (personalizavel.opcoes.length > 0 || personalizavel.extras.length > 0));
   const rotuloDe = (v: OpcaoVariante) => v.rotulo ?? (v.pessoas !== null ? t("paraPessoas", { n: v.pessoas }) : v.id);
   const base = variante ? variante.precoCent : precoCent;
   /* Só para mostrar: quem cobra é o servidor (`cotarLinhas`). */
@@ -189,20 +193,22 @@ export function ComprarProduto({
 
       {composto && <LevaDoGrupo dados={personalizavel} varianteId={varianteId} locale={locale} />}
 
-      <div className={variantes.length > 1 || composto ? "mt-6" : ""}>
-        <Personalizar
-          dados={personalizavel}
-          varianteId={varianteId}
-          composto={composto}
-          valor={escolhido}
-          onMudar={mudarEscolhido}
-          locale={locale}
-          falta={falta}
-          unidade={regra.unidade}
-        />
-      </div>
+      {comPersonalizacao && (
+        <div className={comTamanhosOuConteudo ? "mt-6" : undefined}>
+          <Personalizar
+            dados={personalizavel}
+            varianteId={varianteId}
+            composto={composto}
+            valor={escolhido}
+            onMudar={mudarEscolhido}
+            locale={locale}
+            falta={falta}
+            unidade={regra.unidade}
+          />
+        </div>
+      )}
 
-      <div className="mt-6 grid gap-4">
+      <div className={`grid gap-4${comTamanhosOuConteudo || comPersonalizacao ? " mt-6" : ""}`}>
         {comMensagem && (
           <div>
             <label
