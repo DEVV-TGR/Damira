@@ -424,7 +424,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                       <span className="font-semibold">{t(`entrega.${modo}`)}</span>
                       <span id={`${id}-${modo}-ajuda`} className="text-sm text-tinta-suave">
                         {modo === "domicilio"
-                          ? t("entrega.domicilioAjuda", { km: entregas.raioKm, ...horarioEntregaEmTexto(locale) })
+                          ? t("entrega.domicilioAjuda", { km: entregas.raioKm, ...horarioEntregaEmTexto(locale) }).replace(/h00/g, "h")
                           : t("entrega.lojaAjuda")}
                       </span>
                     </span>
@@ -445,7 +445,6 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                         nome={campo}
                         rotulo={t(`entrega.${nome}`)}
                         erro={erros[campo]}
-                        ajuda={nome === "porta" ? t("entrega.portaAjuda") : undefined}
                         obrigatorio={nome !== "porta"}
                         autoComplete={`shipping ${autoComplete}`}
                         maxLength={LIMITES_MORADA[nome]}
