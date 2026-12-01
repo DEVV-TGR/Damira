@@ -3,8 +3,7 @@ import { Motor } from "@/components/cartaz/Motor";
 import { FolhaDeRosto } from "@/components/cartaz/FolhaDeRosto";
 import { Natal, Vitrine } from "@/components/cartaz/Vitrine";
 import { Bolos } from "@/components/cartaz/Bolos";
-import { Raro } from "@/components/cartaz/Raro";
-import { Catering } from "@/components/cartaz/Catering";
+import { VeganEFestas } from "@/components/cartaz/VeganEFestas";
 import { Reels } from "@/components/cartaz/Reels";
 import { routing } from "@/i18n/routing";
 import { familiasDaLoja } from "@/lib/dados";
@@ -48,8 +47,7 @@ export default async function PaginaInicial({
       <FolhaDeRosto />
       <Natal idDaFamilia={natal} />
       <Bolos />
-      <Raro />
-      <Catering />
+      <VeganEFestas />
       <Vitrine />
       <Reels />
     </div>
