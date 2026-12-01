@@ -19,7 +19,9 @@ de produtos, e pedidos em todo o resto. **Todos os produtos ficam por ordem alfa
 `/encomendas` — um produto novo entra logo no sítio dele. As famílias e as
 categorias seguem a ordem que a gerente escolhe (Famílias e categorias). **Levantam hoje** e **Próximos**
 aparecem à gerente em lista compacta (hora, referência, cliente, estado,
-total); «Ver pedido» abre o mesmo cartão do balcão, com o «Entregue». O balcão
+total). Em **Próximos**, cada dia de Lisboa tem um cabeçalho com a data e o
+número de pedidos desse dia. A contagem total aparece no topo. «Ver pedido»
+abre o mesmo cartão do balcão, com o «Entregue». O balcão
 continua com cartões grandes e separadores (`painel-balcao.md`).
 
 O catálogo é lista à esquerda e ficha à direita a partir de 1024 px; abaixo, a

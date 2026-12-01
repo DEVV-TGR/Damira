@@ -328,7 +328,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
             {vista === "hoje" &&
               (ehGerente ? (
                 <Compacta titulo="Levantam hoje" pedidos={balcao.levantamHoje} vazio="Sem pedidos para hoje" atualizadoEm={atualizadoEm}>
-                  <ListaCompacta pedidos={balcao.levantamHoje} onEntregue={aoEntregar} rotuloDia={() => "Hoje"} />
+                  <ListaCompacta pedidos={balcao.levantamHoje} onEntregue={aoEntregar} modo="hoje" />
                 </Compacta>
               ) : (
                 <Lista vazio="Sem pedidos para hoje" atualizadoEm={atualizadoEm}>
@@ -342,7 +342,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
             {vista === "proximos" &&
               (ehGerente ? (
                 <Compacta titulo="Próximos" pedidos={balcao.proximos} vazio="Sem pedidos para os próximos dias" atualizadoEm={atualizadoEm}>
-                  <ListaCompacta pedidos={balcao.proximos} onEntregue={aoEntregar} rotuloDia={(p) => primeiraMaiuscula(diaPorExtenso(p.levantamentoEm))} />
+                  <ListaCompacta pedidos={balcao.proximos} onEntregue={aoEntregar} modo="por-dia" />
                 </Compacta>
               ) : (
                 <Proximos pedidos={balcao.proximos} onEntregue={aoEntregar} atualizadoEm={atualizadoEm} />
@@ -369,8 +369,6 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
     </ProvedorImpressora>
   );
 }
-
-const primeiraMaiuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 const VISTAS_GESTAO: readonly VistaGestao[] = [
   "atencao",
