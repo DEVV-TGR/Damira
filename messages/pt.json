@@ -472,7 +472,6 @@
         "domicilio": "Entrega ao domicílio",
         "domicilioAjuda": "Vamos até si! Entregas diárias das {abre} às {fecha}, num raio de {km} km, mediante orçamento enviado por email.",
         "domicilioMinimo": "Para pedidos a partir de {minimo}.",
-        "domicilioFalta": "Para pedidos a partir de {minimo}: faltam {falta}.",
         "morada": "Morada de entrega",
         "rua": "Rua",
         "porta": "Número de porta, andar",

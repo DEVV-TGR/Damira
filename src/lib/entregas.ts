@@ -51,7 +51,7 @@ export const MINIMO_ENTREGA_CENT = 2_000;
  * quanto o pedido vai custar. Quem decide é a gerente, ao orçamentar.
  *
  * Quem recusa é o servidor (`conferirPedido`); o checkout usa a mesma conta para desligar a
- * opção antes de a pessoa escrever a morada.
+ * opção antes de a pessoa escrever a morada (e diz só o mínimo, não quanto falta).
  */
 export const faltaParaEntregarCent = ({ subtotalCent, semPreco }: { subtotalCent: number; semPreco: number }): number =>
   semPreco > 0 ? 0 : Math.max(0, MINIMO_ENTREGA_CENT - subtotalCent);

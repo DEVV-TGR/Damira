@@ -202,7 +202,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   /* O mínimo para entregar (20 €, 01/12): a conta do servidor (`faltaParaEntregarCent`), com a
      cotação dele. Enquanto a cotação não chega não se desliga nada — o servidor confere ao
      criar o pedido. Abaixo do mínimo a entrega sai, mesmo que já estivesse escolhida (tiraram
-     coisas do cesto): a opção fica à vista, desligada, a dizer quanto falta, e volta sozinha se
+     coisas do cesto): a opção fica à vista, desligada, a dizer o mínimo, e volta sozinha se
      o cesto voltar a chegar lá. */
   const faltaParaEntregar = cotacao?.ok ? faltaParaEntregarCent(cotacao.cotacao) : 0;
   const entrega = entregas !== null && valor("entrega") === "sim" && faltaParaEntregar === 0;
@@ -439,9 +439,8 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                             O «desligado» diz-se pela borda tracejada e pelo texto, não pela cor. */}
                         {modo === "domicilio" && (
                           <span className={`mt-1 block ${desligado ? "font-semibold text-tijolo" : ""}`}>
-                            {desligado
-                              ? t("entrega.domicilioFalta", { minimo, falta: formatarCent(faltaParaEntregar, locale) })
-                              : t("entrega.domicilioMinimo", { minimo })}
+                            {/* Só o mínimo, sem «faltam X» (o Tomás, 01/12): o cesto ao lado já diz o total. */}
+                            {t("entrega.domicilioMinimo", { minimo })}
                           </span>
                         )}
                       </span>

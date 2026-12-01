@@ -479,7 +479,8 @@ casa; a 30/11 a Andreia tinha dito que não havia mínimo). As regras da conta:
 - quem recusa é a fronteira (`entrega-abaixo-do-minimo`, em `conferirPedido`),
   **antes de ir ao mapa**, e não grava nada; o mesmo cesto pode levantar-se;
 - o checkout faz a mesma conta (`faltaParaEntregarCent`) com a cotação do
-  servidor e desliga a opção da entrega, a dizer quanto falta;
+  servidor e desliga a opção da entrega, a dizer o mínimo (sem «faltam X»: o
+  Tomás, 01/12);
 - o valor é `MINIMO_ENTREGA_CENT`, em `src/lib/entregas.ts`: mudá-lo é um
   deploy, sem migração. Não é o mínimo da loja (`valorMinimoCent`), que a
   gerente define e vale para todos os pedidos.

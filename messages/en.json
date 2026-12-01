@@ -472,7 +472,6 @@
         "domicilio": "Home delivery",
         "domicilioAjuda": "We come to you! Daily deliveries from {abre} to {fecha}, within a {km} km radius, subject to a quote sent by email.",
         "domicilioMinimo": "For orders from {minimo}.",
-        "domicilioFalta": "For orders from {minimo}: {falta} to go.",
         "morada": "Delivery address",
         "rua": "Street",
         "porta": "Door number, floor",

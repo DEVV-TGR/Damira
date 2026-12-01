@@ -30,7 +30,7 @@ describe("faltaParaEntregarCent (o mínimo de 20 € para entregar, 01/12)", () 
     expect(faltaParaEntregarCent({ subtotalCent: 5_000, semPreco: 0 })).toBe(0);
   });
 
-  it("diz quanto falta, para o checkout o escrever", () => {
+  it("conta os cêntimos que faltam", () => {
     expect(faltaParaEntregarCent({ subtotalCent: 1_440, semPreco: 0 })).toBe(560);
   });
 
