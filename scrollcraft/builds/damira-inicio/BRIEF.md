@@ -2,8 +2,10 @@
 
 > Nos reels, a secção preenche o ecrã e a rolagem vertical percorre os cartões
 > na horizontal até soltar o palco. A pista e a posição fixa vêm do CSS desde
-> o primeiro desenho. O JavaScript desloca os cartões com uma transformação;
-> durante o gesto há um único contentor de rolagem, o da página.
+> o primeiro desenho. Com suporte a `ViewTimeline`, o browser conduz a
+> transformação pela rolagem nativa; o JavaScript só monta e mede ao redimensionar.
+> Sem essa API mantém-se a alternativa por eventos. Durante o gesto há um
+> único contentor de rolagem, o da página. Ver `docs/ROLAGEM-NATIVA.md`.
 > Com movimento reduzido ou JavaScript desligado, o carril é manual. No
 > computador, «Seguir» vem no fim da fila; no telemóvel fica por baixo.
 >
