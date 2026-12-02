@@ -141,6 +141,13 @@
       "when": 1796030095796,
       "tag": "0019_alergenios_revistos",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796237780708,
+      "tag": "0020_contas",
+      "breakpoints": true
     }
   ]
 }

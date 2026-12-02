@@ -47,6 +47,13 @@ export type Fornecedor = "google" | "facebook";
  * isto a `false`, rever as regras 2 e 3 de «A conta de cliente» no `AGENTS.md`
  * e fazer deploy. Com as chaves postas, entra-se com o Google ou o Facebook;
  * sem elas, volta a demonstração — que **não** pode estar no ar.
+ *
+ * ⚠️ **Desde a migração `0020` (02/12) não se liga só com isto.** O
+ * `pedidos.conta_id` aponta para a tabela `contas`, e hoje a sessão leva o id do
+ * Google: com a conta ligada antes de a entrada gravar a conta e pôr o id dela na
+ * sessão, **todo o pedido de quem entrou era recusado pela base de dados**. A
+ * conta volta no PR que faz as duas coisas (`base-de-dados.md` › As contas de
+ * cliente).
  */
 export const CONTA_SUSPENSA = true;
 
