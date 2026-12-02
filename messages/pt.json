@@ -440,6 +440,11 @@
       "escolhaAConfirmar": "Escolha o dia e a hora em que gostaria de levantar — confirmamos consigo.",
       "produtoBloqueado": "{produtos} não se encomenda para este dia.",
       "produtosBloqueados": "{produtos} não se encomendam para este dia.",
+      "precisaMinimo": "Para levantar a {dia}, {produto} tem de ter pelo menos {quantidade}.",
+      "passarPara": "Passar para {quantidade}",
+      "ouOutroDia": "Ou escolha outro dia.",
+      "outroDiaOuTirar": "{n, plural, one {Escolha outro dia, ou tire-o do pedido.} other {Escolha outro dia, ou tire-os do pedido.}}",
+      "soAPartirDe": "{produto}: só a partir de {quantidade} para este dia.",
       "escolhaEntrega": "Escolha o dia e a hora em que gostaria de receber — confirmamos no orçamento.",
       "escolhidoEntrega": "Entrega pretendida: {quando}. Confirmamos no orçamento."
     },
@@ -711,7 +716,8 @@
     },
     "diasSemEncomendaIntervalo": "de {de} a {ate}",
     "diasSemEncomenda": "Não se encomenda para levantar {dias}.",
-    "diasSemEncomendaDias": "a {dias}"
+    "diasSemEncomendaDias": "a {dias}",
+    "diasComMinimo": "Para levantar {dias}, só a partir de {quantidade}."
   },
   "desconto": {
     "faixa": "<parte><destaque>{n}% de desconto</destaque></parte> <parte>em todas as encomendas</parte>",

@@ -240,7 +240,7 @@ function Detalhe({
                   <dd>{t(`tempoProducao.${produto.tempoProducao.unidade}`, { tempo: produto.tempoProducao.valor })}</dd>
                 </dl>
               )}
-              <NotaDiasSemEncomenda intervalos={produto.diasSemEncomenda} diasAFrente={diasAFrente} locale={locale} />
+              <NotaDiasSemEncomenda intervalos={produto.diasSemEncomenda} diasAFrente={diasAFrente} unidade={produto.unidade} locale={locale} />
 
               {/* O que leva em texto, dos kits de antes da #88. Um grupo que já
                   passou a produtos mostra-os ao escolher (`LevaDoGrupo`). */}

@@ -729,7 +729,7 @@ export function EditorProduto({
               />
             </div>
 
-            <DiasSemEncomenda dias={e.diasSemEncomenda ?? []} aoMudar={diasSemEncomenda => mudar({ diasSemEncomenda })} />
+            <DiasSemEncomenda dias={e.diasSemEncomenda ?? []} unidade={e.unidade} aoMudar={diasSemEncomenda => mudar({ diasSemEncomenda })} />
 
             {produto && (
               <div className={`${bloco} flex flex-wrap items-center gap-3`}>

@@ -12,7 +12,7 @@ import { CampoTelefone } from "./CampoTelefone";
 import { linhasDoCesto, quantidadeEmTexto, totalDaLinha, type ItemCesto } from "@/lib/cesto";
 import { itensGuardados } from "@/lib/historico";
 import { formatarCent } from "@/lib/preco";
-import type { ConsultaCompra, VagaDoCalendario } from "@/lib/vagas-servidor";
+import type { ConsultaCompra, DiaSemEncomendaDoCalendario, VagaDoCalendario } from "@/lib/vagas-servidor";
 import { mostrarEnvioDoPedido } from "@/components/espera/PassagemPublica";
 import { CalendarioLevantamento } from "./CalendarioLevantamento";
 import { useCesto } from "./CestoProvider";
@@ -99,6 +99,9 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   const [aRecuperar, setARecuperar] = useState(false);
   const [tentativaLida, setTentativaLida] = useState(false);
   const [revisaoVagas, setRevisaoVagas] = useState(0);
+  /* O dia em que se carregou em «Passar para 2 kg»: a consulta refaz-se com a
+     quantidade nova, o calendário volta a montar, e deve abrir neste dia. */
+  const [diaPretendido, setDiaPretendido] = useState<string | null>(null);
   const [resultado, agir, aPendente] = useActionState(async (anterior: Resultado, dados: FormData): Promise<Resultado> => {
     try {
       const resposta = await enviarCompra(anterior, dados);
@@ -146,6 +149,18 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   const linhas = useMemo(() => JSON.stringify(linhasDoCesto(cesto)), [cesto]);
 
   const { vagas, cotacao, falhaConsulta } = useConsultaCompra(linhas, comCesto, revisaoVagas);
+
+  /* As linhas vêm pelo índice do cesto que se consultou. Se o cesto mudou entretanto
+     e a posição já não é do mesmo produto, não se sobe nada: consulta-se outra vez. */
+  const subirParaOMinimo = (dia: string, aSubir: DiaSemEncomendaDoCalendario["aSubir"]) => {
+    if (!contexto) return;
+    if (aSubir.some((l) => cesto[l.linha]?.produtoId !== l.produtoId)) {
+      setRevisaoVagas((antes) => antes + 1);
+      return;
+    }
+    for (const l of aSubir) contexto.definirQuantidade(cesto[l.linha].id, l.quantidade);
+    setDiaPretendido(dia);
+  };
   /* ⚠️ **Com BD, uma hora «pretendida» não se pode gravar.** Sem a cozinha ou sem
      o tempo de um produto, o calendário oferece as horas da loja a confirmar,
      mas o `criarPedido` recusa-as (`indisponivel`): a pessoa escolhia, enviava e
@@ -533,6 +548,8 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                 entrega={entrega}
                 escolhida={escolhidaValida?.inicio ?? null}
                 aoEscolher={setEscolhida}
+                aoSubir={subirParaOMinimo}
+                diaInicial={diaPretendido}
                 locale={locale}
                 telefone={telefone}
                 comTitulo={false}

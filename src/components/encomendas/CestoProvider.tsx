@@ -20,6 +20,11 @@ type Contexto = {
   /** Substitui o cesto inteiro. É o que o botão de repetir um pedido usa. */
   repor: (itens: ItemCesto[]) => void;
   mudarQuantidade: (id: string, delta: number) => void;
+  /**
+   * Põe uma linha numa quantidade exata. É o «Passar para 2 kg» do calendário,
+   * num dia com mínimo; o valor já vem do servidor alinhado ao passo do produto.
+   */
+  definirQuantidade: (id: string, quantidade: number) => void;
   remover: (id: string) => void;
   esvaziar: () => void;
 };
@@ -101,6 +106,12 @@ export function CestoProvider({ children }: { children: React.ReactNode }) {
     [setCesto],
   );
 
+  const definirQuantidade = useCallback(
+    (id: string, quantidade: number) =>
+      setCesto((actual) => actual.map((i) => (i.id === id && quantidade >= i.minimo ? { ...i, quantidade } : i))),
+    [setCesto],
+  );
+
   const remover = useCallback(
     (id: string) => setCesto((actual) => actual.filter((i) => i.id !== id)),
     [setCesto],
@@ -109,8 +120,8 @@ export function CestoProvider({ children }: { children: React.ReactNode }) {
   const esvaziar = useCallback(() => setCesto([]), [setCesto]);
 
   const valor = useMemo(
-    () => ({ cesto, pronto, cestoAbertoEm, definirCestoAbertoEm, juntar, repor, mudarQuantidade, remover, esvaziar }),
-    [cesto, pronto, cestoAbertoEm, juntar, repor, mudarQuantidade, remover, esvaziar],
+    () => ({ cesto, pronto, cestoAbertoEm, definirCestoAbertoEm, juntar, repor, mudarQuantidade, definirQuantidade, remover, esvaziar }),
+    [cesto, pronto, cestoAbertoEm, juntar, repor, mudarQuantidade, definirQuantidade, remover, esvaziar],
   );
 
   return (

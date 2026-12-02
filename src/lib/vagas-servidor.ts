@@ -59,7 +59,28 @@ export function afluenciaDe(
   return "muita";
 }
 
-export type DiaSemEncomendaDoCalendario = { data: string; produtos: string[] };
+/**
+ * Um dia que o cesto não pode escolher. `produtos`: os que não se encomendam
+ * nesse dia, de todo. `aSubir`: as linhas que só precisam de mais quantidade,
+ * com o valor a que sobem — o checkout oferece-se para as subir. `linha` é o
+ * índice da linha no cesto enviado (`linhasDoCesto` mantém a ordem).
+ */
+export type DiaSemEncomendaDoCalendario = {
+  data: string;
+  produtos: string[];
+  aSubir: { linha: number; produtoId: string; produto: string; quantidade: number; unidade: "kg" | "un" }[];
+};
+
+/**
+ * A quantidade a que uma linha sobe para chegar a `minimo`: o primeiro valor
+ * que a cotação aceita (o mínimo do produto mais um número inteiro de passos).
+ * Subir para 1,5 kg um bolo que anda de quilo em quilo era trocar um dia
+ * bloqueado por uma linha recusada.
+ */
+export function quantidadeParaOMinimo(produto: Pick<Produto, "quantidadeMinima" | "multiplo">, minimo: number): number {
+  const passos = Math.max(0, Math.ceil((minimo - produto.quantidadeMinima) / produto.multiplo - 1e-9));
+  return Math.round((produto.quantidadeMinima + passos * produto.multiplo) * 1000) / 1000;
+}
 
 export type ResultadoVagas =
   /**
@@ -105,7 +126,7 @@ async function contexto(cotado: ResultadoCotacao, fonte: Fonte, agora: Date): Pr
   // O motor conta a partir de amanhã no percurso a confirmar: «esgotado hoje» já acabou.
   return {
     produtos,
-    cesto: artigosParaHorarios(produtos, agora, comTempos).map(artigo => ({ ...artigo, esgotadoHoje: comTempos && artigo.esgotadoHoje })),
+    cesto: artigosParaHorarios(produtos, agora, comTempos, cotado.cotacao.linhas.map(linha => linha.quantidade)).map(artigo => ({ ...artigo, esgotadoHoje: comTempos && artigo.esgotadoHoje })),
     config: { ...casa, cozinha: comTempos ? casa.cozinha! : casa.loja, diasAFrente: comTempos ? casa.diasAFrente : Math.max(0, casa.diasAFrente - 1) },
     casa,
     desde: comTempos ? agora : startOfDay(addDays(agora, 1, LISBOA), LISBOA),
@@ -136,9 +157,31 @@ async function vagasDaCotacao(cotacao: ResultadoCotacao, fonte: Fonte, agora: Da
   return {
     ok: true,
     aConfirmar: c.aConfirmar,
-    diasSemEncomenda: diasSemEncomendaNoCalendario(c.cesto, c.desde, c.config).map(d => ({
-      data: d.data, produtos: [...new Set(d.artigos.map(i => nomeDe(c.produtos[i], locale)))],
-    })),
+    diasSemEncomenda: diasSemEncomendaNoCalendario(c.cesto, c.desde, c.config).flatMap(d => {
+      const soQuantidade = new Map(d.minimos.map(m => [m.artigo, m.minimo]));
+      const deTodo = d.artigos.filter(i => !soQuantidade.has(i));
+      const aSubir = d.minimos.map(({ artigo, minimo }) => ({
+        linha: artigo,
+        produtoId: c.produtos[artigo].id,
+        produto: nomeDe(c.produtos[artigo], locale),
+        quantidade: quantidadeParaOMinimo(c.produtos[artigo], minimo),
+        unidade: c.produtos[artigo].unidade,
+      }));
+      /* ⚠️ Só se oferece subir para um dia que, subido, tem uma hora livre. Um
+         dia com a loja fechada, antes de o cesto estar pronto ou cheio pedia à
+         pessoa que pagasse mais um quilo para nada — e o calendário abria
+         noutro dia sem dizer porquê. Esse dia sai da lista: fica como os outros
+         dias sem horas. */
+      if (deTodo.length === 0) {
+        const subido = c.cesto.map((artigo, i) => {
+          const linha = aSubir.find(l => l.linha === i);
+          return linha ? { ...artigo, quantidade: linha.quantidade } : artigo;
+        });
+        const comHora = vagas(subido, c.desde, c.config, ocupadas).some(v => v.data === d.data && v.livre);
+        if (!comHora) return [];
+      }
+      return [{ data: d.data, produtos: [...new Set(deTodo.map(i => nomeDe(c.produtos[i], locale)))], aSubir }];
+    }),
     vagas: vagas(c.cesto, c.desde, c.config, ocupadas).map((vaga) => ({
       /* ⚠️ Em UTC, com `Z`. O `toISOString()` de um `TZDate` escreve `+01:00`
          — o mesmo instante, outro texto —, e este valor vai ao browser e volta
@@ -189,7 +232,7 @@ export type HorasParaPedido = {
 /** Aviso, sem veto: a gerente conhece a cozinha e pode combinar este dia. */
 export async function horasParaPedido(
   data: string,
-  produtosIds: readonly string[],
+  linhas: readonly { produtoId: string; quantidade: number }[],
   fonte: Pick<FonteDeDados, "configuracaoDaCasa" | "ocupacao" | "listarProdutos">,
   agora: Date,
   entrega?: { inicio: Date; ate: Date | null },
@@ -200,11 +243,18 @@ export async function horasParaPedido(
     return naJanelaDeEntrega(novo, fimDaEntregaReagendada(entrega.inicio, novo, entrega.ate));
   }) : horasDaCasa;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { horas, produtosBloqueados: [] };
-  const ids = new Set(produtosIds);
-  const produtos = (await fonte.listarProdutos({ incluirArquivados: true })).filter(p => ids.has(p.id));
+  /* Por linha, com a quantidade: um dia com mínimo só avisa da linha que fica abaixo dele. */
+  const catalogo = new Map((await fonte.listarProdutos({ incluirArquivados: true })).map(p => [p.id, p]));
+  const doPedido = linhas.flatMap(l => {
+    const produto = catalogo.get(l.produtoId);
+    return produto ? [{ produto, quantidade: l.quantidade }] : [];
+  });
+  const produtos = doPedido.map(l => l.produto);
   const [ano, mes, dia] = data.split("-").map(Number);
   const nesseDia = new TZDate(ano, mes - 1, dia, "Europe/Lisbon");
-  const bloqueios = diasSemEncomendaNoCalendario(artigosParaHorarios(produtos, agora, false), nesseDia, { diasAFrente: 0 });
+  const bloqueios = diasSemEncomendaNoCalendario(
+    artigosParaHorarios(produtos, agora, false, doPedido.map(l => l.quantidade)), nesseDia, { diasAFrente: 0 },
+  );
   return { horas, produtosBloqueados: [...new Set((bloqueios[0]?.artigos ?? []).map(i => produtos[i].nome.pt))] };
 }
 

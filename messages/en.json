@@ -440,6 +440,11 @@
       "escolhaAConfirmar": "Choose the day and time you'd like to collect — we'll confirm it with you.",
       "produtoBloqueado": "{produtos} is not available for collection on this day.",
       "produtosBloqueados": "{produtos} are not available for collection on this day.",
+      "precisaMinimo": "To collect on {dia}, {produto} needs at least {quantidade}.",
+      "passarPara": "Change to {quantidade}",
+      "ouOutroDia": "Or choose another day.",
+      "outroDiaOuTirar": "{n, plural, one {Choose another day, or remove it from your order.} other {Choose another day, or remove them from your order.}}",
+      "soAPartirDe": "{produto}: from {quantidade} on this day.",
       "escolhaEntrega": "Choose the day and time you'd like it delivered — we'll confirm in the quote.",
       "escolhidoEntrega": "Requested delivery: {quando}. We'll confirm in the quote."
     },
@@ -711,7 +716,8 @@
     },
     "diasSemEncomendaIntervalo": "from {de} to {ate}",
     "diasSemEncomenda": "Not available for collection {dias}.",
-    "diasSemEncomendaDias": "on {dias}"
+    "diasSemEncomendaDias": "on {dias}",
+    "diasComMinimo": "For collection {dias}, from {quantidade} only."
   },
   "desconto": {
     "faixa": "<parte><destaque>{n}% off</destaque></parte> <parte>every order</parte>",

@@ -40,7 +40,9 @@ const Texto = z.object({ pt: z.string().min(1), en: z.string().min(1).nullable()
 
 /** `iso.date` recusa também dias impossíveis, como 30 de fevereiro. */
 export const EsquemaDiasSemEncomenda = z.array(
-  z.object({ de: z.iso.date(), ate: z.iso.date() }).strict().refine(
+  /* O `minimo` é opcional e na unidade do produto: sem ele, nesses dias não se
+     encomenda; com ele, só a partir dessa quantidade. */
+  z.object({ de: z.iso.date(), ate: z.iso.date(), minimo: z.number().positive().max(1000).optional() }).strict().refine(
     ({ de, ate }) => de <= ate, { message: "O fim tem de ser igual ou posterior ao início.", path: ["ate"] },
   ),
 ).max(50).refine(
