@@ -55,7 +55,7 @@ export function EmailsFalhados({
   return (
     <div className="space-y-8">
       <p className="max-w-prose text-sm text-tinta-suave">
-        «Saiu» quer dizer que o serviço de email o aceitou, não que chegou à caixa de entrada: um cliente que diz que
+        “Saiu” quer dizer que o serviço de email o aceitou, não que chegou à caixa de entrada: um cliente que diz que
         não recebeu nada pode tê-lo no spam.
       </p>
 

@@ -40,7 +40,7 @@ export function ExemploLoja({ realce }: { realce: NivelDaLoja }) {
       <figcaption className="mt-2 text-xs text-tinta-suave">
         {
           {
-            familia: "A família é o título grande, e um link no topo da página e no menu «Catálogo».",
+            familia: "A família é o título grande, e um link no topo da página e no menu “Catálogo”.",
             categoria: "A categoria é o título pequeno que fica colado no topo enquanto se desce, com a família à frente.",
             seccao: "A secção é um título dentro da categoria. Sem secção, o produto aparece logo por baixo da categoria.",
             cartao: "O cartão de cada produto: o que mostra, e o que acontece ao tocar-lhe.",

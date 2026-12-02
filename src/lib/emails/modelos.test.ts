@@ -40,8 +40,8 @@ describe.each(MODELOS_EMAIL)("%s", (modelo) => {
     const teste = escreverEmail(modelo, dados, CASA_EXEMPLO, locale);
     expect(teste.assunto).toBe(`[TESTE] ${normal.assunto}`);
     expect(teste.texto).toBe(`${locale === "pt" || modelo.endsWith("-loja")
-      ? "⚠️ MODO DE TESTE — este email é um teste, não corresponde a um pedido real."
-      : "⚠️ TEST MODE — this email is a test and does not correspond to a real order."}\n\n${normal.texto}`);
+      ? "⚠️ MODO DE TESTE - este email é um teste, não corresponde a um pedido real."
+      : "⚠️ TEST MODE - this email is a test and does not correspond to a real order."}\n\n${normal.texto}`);
   });
 
   it("omite indicativo quando não há artigos ao quilo", () => {
@@ -64,7 +64,7 @@ it.each(["criado-confirmado-cliente", "confirmado-cliente", "aceite-cliente", "r
 it.each(LINGUAS)("uma linha sem preço não se transforma em zero em %s", (locale) => {
   const dados = exemploEmail("criado-por-confirmar-cliente");
   const { texto } = escreverEmail("criado-por-confirmar-cliente", dados, CASA_EXEMPLO, locale);
-  expect(texto).toContain(locale === "pt" ? "Bolo por medida — Sob orçamento" : "Bolo por medida — To be quoted");
+  expect(texto).toContain(locale === "pt" ? "Bolo por medida - Sob orçamento" : "Bolo por medida - To be quoted");
   expect(texto).toContain(locale === "pt" ? "Total: A confirmar" : "Total: To be confirmed");
   expect(texto).not.toMatch(/0,00\s*€|€0\.00/);
 });
@@ -123,11 +123,11 @@ it("não recalcula totais, inclui escolhas e omite localidade ausente", () => {
 it("distingue os dois estados do pedido novo para a loja", () => {
   const dados = exemploEmail("criado-loja");
   expect(escreverEmail("criado-loja", dados, CASA_EXEMPLO, "pt").assunto)
-    .toBe("Pedido DAM-0212-K7Q2 — POR CONFIRMAR até sex 4/12 18:12 · Maria Exemplo");
+    .toBe("Pedido DAM-0212-K7Q2 - POR CONFIRMAR até sex 4/12 18:12 · Maria Exemplo");
   Object.assign(dados, exemploEmail("criado-loja", "confirmado"));
   dados.expiraEm = undefined;
   const { assunto, texto } = escreverEmail("criado-loja", dados, CASA_EXEMPLO, "pt");
-  expect(assunto).toBe("Pedido DAM-0212-K7Q2 — CONFIRMADO · Maria Exemplo · dom 6/12 10:30");
+  expect(assunto).toBe("Pedido DAM-0212-K7Q2 - CONFIRMADO · Maria Exemplo · dom 6/12 10:30");
   expect(texto).not.toMatch(/Responder até|pretendida/);
   expect(texto).toContain("Confirmado: o talão sai no balcão.");
 });
@@ -296,7 +296,7 @@ describe("o desconto da loja nos emails (27/11)", () => {
     expect(html.match(/class="linha-desconto"/g)).toHaveLength(2);
   });
 
-  it("a loja vê o desconto por cima do «Na loja, ao levantar», no texto e no HTML", () => {
+  it("a loja vê o desconto por cima do “Na loja, ao levantar”, no texto e no HTML", () => {
     const { texto, html } = escreverEmail("criado-loja", comDesconto("criado-loja"), CASA_EXEMPLO, "pt");
     expect(texto).toContain(`Subtotal: ${formatarCent(4960, "pt")}`);
     expect(texto).toContain(`Desconto (10%): −${formatarCent(496, "pt")}`);

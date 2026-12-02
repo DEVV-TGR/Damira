@@ -63,7 +63,7 @@ describe("o que o token deixa enviar", () => {
   });
 
   it.each(["outra-pasta/nata.webp", "produtos/../segredo.webp", "produtos/nata.exe", "produtos/nata.html", "produtos/.webp", ""])(
-    "recusa o caminho «%s»",
+    "recusa o caminho “%s”",
     async (caminho) => {
       const { status, corpo } = await enviar(pedidoDeToken(caminho));
       expect(status).toBe(400);

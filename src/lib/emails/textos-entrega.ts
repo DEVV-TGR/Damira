@@ -46,16 +46,16 @@ To change or cancel your order, please contact us on {telefoneCasa}.
 // A loja recebe sempre português: o mesmo texto serve as duas línguas do cliente.
 const LOJA = {
   "criado-loja": {
-    assunto: "Pedido {referencia} — {estadoAssunto} · ENTREGA · {nomeCompleto}",
-    corpo: `PEDIDO {referencia} — {estado} · ENTREGA AO DOMICÍLIO
+    assunto: "Pedido {referencia} - {estadoAssunto} · ENTREGA · {nomeCompleto}",
+    corpo: `PEDIDO {referencia} - {estado} · ENTREGA AO DOMICÍLIO
 Entrou pelo site: {criado} (hora de Lisboa){avisoPrazo}
 
 ENTREGA AO DOMICÍLIO
-{levantamento} (hora de Lisboa) — pretendida
+{levantamento} (hora de Lisboa) - pretendida
 Morada: {moradaEntrega}
 {distanciaEntrega}
 
-Dentro da zona de entrega. Responde-se no painel, em «Por confirmar», com um orçamento: a taxa de entrega e a hora (ou um intervalo). O cliente aceita no link do email e paga por transferência.
+Dentro da zona de entrega. Responde-se no painel, em “Por confirmar”, com um orçamento: a taxa de entrega e a hora (ou um intervalo). O cliente aceita no link do email e paga por transferência.
 
 CLIENTE
 Nome:      {nomeCompleto}
@@ -73,11 +73,11 @@ PAGAMENTO
 {pagamentoEntregaLoja}{blocoIndicativo}`,
   },
   "aceite-loja": {
-    assunto: "Pedido {referencia} — ACEITE pelo cliente · ENTREGA · {nomeCompleto} · {dataCurta}",
-    corpo: `PEDIDO {referencia} — ACEITE PELO CLIENTE · ENTREGA AO DOMICÍLIO
+    assunto: "Pedido {referencia} - ACEITE pelo cliente · ENTREGA · {nomeCompleto} · {dataCurta}",
+    corpo: `PEDIDO {referencia} - ACEITE PELO CLIENTE · ENTREGA AO DOMICÍLIO
 Aceite: {aceite} (hora de Lisboa)
 
-O cliente aceitou o orçamento e recebeu por email os dados para a transferência. O pedido está confirmado e o talão sai no balcão, mas ainda não está pago: quando o dinheiro chegar, marca-se «Transferência recebida» no painel.
+O cliente aceitou o orçamento e recebeu por email os dados para a transferência. O pedido está confirmado e o talão sai no balcão, mas ainda não está pago: quando o dinheiro chegar, marca-se “Transferência recebida” no painel.
 Prazo da transferência: {prazoTransferencia} (hora de Lisboa)
 
 ENTREGA AO DOMICÍLIO
@@ -96,8 +96,8 @@ O QUE LEVA
 {total}`,
   },
   "reagendado-loja": {
-    assunto: "Pedido {referencia} — ENTREGA REAGENDADA para {dataCurta} · {nomeCompleto}",
-    corpo: `PEDIDO {referencia} — ENTREGA REAGENDADA
+    assunto: "Pedido {referencia} - ENTREGA REAGENDADA para {dataCurta} · {nomeCompleto}",
+    corpo: `PEDIDO {referencia} - ENTREGA REAGENDADA
 Antes: {anterior}
 Agora: {levantamento}
 Combinado com o cliente. Registado pela gerente: {reagendado}.
@@ -120,8 +120,8 @@ O QUE LEVA
 {total}`,
   },
   "lembrete-loja": {
-    assunto: "⏰ Pedido {referencia} (entrega) ainda sem resposta — expira {expiraCurta}",
-    corpo: `PEDIDO {referencia} — ENTREGA AO DOMICÍLIO, AINDA POR CONFIRMAR
+    assunto: "⏰ Pedido {referencia} (entrega) ainda sem resposta - expira {expiraCurta}",
+    corpo: `PEDIDO {referencia} - ENTREGA AO DOMICÍLIO, AINDA POR CONFIRMAR
 Entrou: {criado}
 Expira: {expira} (hora de Lisboa)
 
@@ -134,7 +134,7 @@ Cliente: {nomeCompleto} · {telefoneCliente}
 O QUE LEVA
 {linhasLembrete}
 
-Responde-se no painel, em «Por confirmar», com a taxa de entrega.`,
+Responde-se no painel, em “Por confirmar”, com a taxa de entrega.`,
   },
 } satisfies Record<Extract<ModeloEntrega, `${string}-loja`>, TextoModelo>;
 

@@ -48,7 +48,7 @@ describe("por preencher", () => {
     expect(contas).toEqual({ semFoto: 2, semAlergenios: 1, semTempo: 1, produtos: ["sem-nada", "so-sem-foto"] });
   });
 
-  it("«sem alergénios» respondido não conta como por preencher, e os arquivados não contam", () => {
+  it("“sem alergénios” respondido não conta como por preencher, e os arquivados não contam", () => {
     const contas = contarPorPreencher([
       produto({ id: "respondido", alergenios: [] }),
       produto({ id: "arquivado", alergenios: null, arquivado: true }),
@@ -86,7 +86,7 @@ describe("fim da pausa", () => {
     expect(fimDaPausa("1h", agora, casa)?.getTime()).toBe(lisboa(10, 5, 11).getTime());
   });
 
-  it("«até amanhã» acaba à abertura do próximo dia em que a loja abre", () => {
+  it("“até amanhã” acaba à abertura do próximo dia em que a loja abre", () => {
     /* Sábado, 10 de outubro, às 20h00, com o domingo fechado: segunda às 7h00. */
     const semDomingo = { loja: { ...TODOS_OS_DIAS, domingo: [] }, diasFechados: [] };
     expect(fimDaPausa("ate-amanha", lisboa(10, 10, 20), semDomingo)?.getTime()).toBe(lisboa(10, 12, 7).getTime());
@@ -184,7 +184,7 @@ describe("os separadores do balcão", () => {
   /* Quarta, 7 de outubro, às 10h00. */
   const QUARTA = lisboa(10, 7, 10);
 
-  it("«levantam hoje» e «produzir hoje» não são a mesma lista", () => {
+  it("“levantam hoje” e “produzir hoje” não são a mesma lista", () => {
     const balcao = organizarBalcao(
       [
         pedido("kit1", { levantamentoEm: lisboa(10, 8, 15) }), // kit de 2 dias para quinta: começa hoje
@@ -210,7 +210,7 @@ describe("os separadores do balcão", () => {
     expect(balcao.semInicio).toEqual([]);
   });
 
-  it("um bolo de dois dias aparece em «produzir» na véspera e em «levantam» no dia", () => {
+  it("um bolo de dois dias aparece em “produzir” na véspera e em “levantam” no dia", () => {
     const kit = pedido("kit1", { levantamentoEm: lisboa(10, 8, 15) });
     const naQuinta = organizarBalcao([kit], TEMPOS, CASA, lisboa(10, 8, 9));
     expect(naQuinta.levantamHoje.map((p) => p.id)).toEqual(["kit1"]);
@@ -233,7 +233,7 @@ describe("os separadores do balcão", () => {
     expect(balcao.produzirHoje).toEqual([]);
   });
 
-  it("sem tempo ou sem cozinha não se sabe quando começar — e isso diz-se, não se cala", () => {
+  it("sem tempo ou sem cozinha não se sabe quando começar - e isso diz-se, não se cala", () => {
     const semTempo = pedido("semt", { linhas: [linha("por-preencher")] });
     expect(organizarBalcao([semTempo], TEMPOS, CASA, QUARTA).semInicio).toEqual(["DAM-0710-SEMT"]);
     const semCozinha = organizarBalcao([pedido("kit1")], TEMPOS, { ...CASA, cozinha: null }, QUARTA);
@@ -241,7 +241,7 @@ describe("os separadores do balcão", () => {
     expect(semCozinha.produzirHoje).toEqual([]);
   });
 
-  it("«hoje» é o dia de Lisboa: à meia-noite e meia de verão, já é o dia seguinte", () => {
+  it("“hoje” é o dia de Lisboa: à meia-noite e meia de verão, já é o dia seguinte", () => {
     const madrugada = new Date("2026-07-15T23:30:00Z");
     const deDia16 = pedido("dia16", { levantamentoEm: new TZDate(2026, 6, 16, 10, 0, "Europe/Lisbon") });
     expect(organizarBalcao([deDia16], TEMPOS, CASA, madrugada).levantamHoje.map((p) => p.id)).toEqual(["dia16"]);
@@ -268,7 +268,7 @@ describe("os pedidos pagos na loja, ao balcão (#125)", () => {
     expect(balcao.produzirHoje.map((l) => l.produtoId)).toEqual(["kit", "bolo"]);
   });
 
-  it("um por confirmar não vai para a cozinha: fica em «Por confirmar», com quando teria de começar", () => {
+  it("um por confirmar não vai para a cozinha: fica em “Por confirmar”, com quando teria de começar", () => {
     const espera = naLoja("espe", { estado: "por-confirmar", confirmadoEm: null, levantamentoEm: lisboa(10, 8, 15), expiraEm: lisboa(10, 8, 9) });
     const balcao = organizarBalcao([espera], TEMPOS, CASA, QUARTA);
     expect(balcao.levantamHoje).toEqual([]);
@@ -450,7 +450,7 @@ describe("o que o balcão mostra", () => {
     expect(diaPorExtenso(new Date("2026-07-15T23:30:00Z"))).toBe("quinta-feira, 16 de julho");
   });
 
-  it("na primeira leitura não há novidades — abrir o painel não é receber os pedidos todos", () => {
+  it("na primeira leitura não há novidades - abrir o painel não é receber os pedidos todos", () => {
     expect(novidades(null, [pedido("aaaa")])).toEqual({ novos: [], porConfirmar: [], cancelados: [] });
   });
 

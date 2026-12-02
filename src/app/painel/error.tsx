@@ -11,7 +11,7 @@ export default function ErroPainel({ reset }: { error: Error & { digest?: string
       <p className="text-xs font-semibold uppercase tracking-widest text-tijolo">Painel</p>
       <h1 className="titulo-display mt-2 text-4xl">Algo correu mal</h1>
       <p className="mt-4 text-tinta-suave">
-        O painel não conseguiu mostrar esta página. Os pedidos continuam guardados — tente outra vez, ou
+        O painel não conseguiu mostrar esta página. Os pedidos continuam guardados - tente outra vez, ou
         recarregue.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">

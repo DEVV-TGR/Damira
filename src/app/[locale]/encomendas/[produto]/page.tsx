@@ -488,7 +488,7 @@ function Grupo({
             <td key={e.pessoas} className="py-2 pl-1.5 text-right tabular-nums text-tinta-suave sm:pl-3">
               {(() => {
                 const quantidade = e[grupo].find((l) => l.nome.pt === nome)?.quantidade;
-                return quantidade ? emLingua(quantidade, locale) : "—";
+                return quantidade ? emLingua(quantidade, locale) : "-";
               })()}
             </td>
           ))}

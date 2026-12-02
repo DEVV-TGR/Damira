@@ -58,7 +58,7 @@ export async function generateMetadata({
        justamente a parte que identifica a casa. O nome completo fica onde é
        identificação a sério — na descrição, nos dados estruturados e no
        copyright. */
-    title: { default: t("titulo"), template: `%s — ${marca("nomeCurto")}` },
+    title: { default: t("titulo"), template: `%s - ${marca("nomeCurto")}` },
     description: t("descricao"),
     /**
      * ⚠️ **A homepage não tinha `openGraph` nenhum**, e é o URL que mais se

@@ -56,7 +56,7 @@ describe("a escolha", () => {
     expect(sessao.ligada).toBe(true);
   });
 
-  it("com base de dados, a verdadeira — mesmo com o modo de teste ligado", async () => {
+  it("com base de dados, a verdadeira - mesmo com o modo de teste ligado", async () => {
     const { sessao } = await entrada({ ...COM_BASE, LOJA_EM_TESTE: "1" });
     expect(sessao.provisoria).toBe(false);
     expect(await sessao.entrarComPin(PIN, CTX)).toEqual({ ok: true, papel: "funcionario" });
@@ -79,25 +79,25 @@ describe("a verdadeira, com o que o ambiente lhe dá", () => {
     expect((await sessao.entrarComCodigo("ana@example.com", enviados[0].codigo, true, CTX)).ok).toBe(true);
   });
 
-  it("sem remetente, o de testes do Resend — que só entrega a quem criou a conta", async () => {
+  it("sem remetente, o de testes do Resend - que só entrega a quem criou a conta", async () => {
     const { sessao, enviados } = await entrada({ ...COM_BASE, EMAILS_GERENTE: "ana@example.com", RESEND_API_KEY: "re_teste" });
     await sessao.pedirCodigo("ana@example.com", CTX);
     expect(enviados[0].remetente).toBe("onboarding@resend.dev");
   });
 
-  it("sem a chave do Resend, a entrada da gerente não está disponível — e a do PIN funciona", async () => {
+  it("sem a chave do Resend, a entrada da gerente não está disponível - e a do PIN funciona", async () => {
     const { sessao } = await entrada({ ...COM_BASE, EMAILS_GERENTE: "ana@example.com" });
     expect(await sessao.pedirCodigo("ana@example.com", CTX)).toEqual({ ok: false, erro: "indisponivel" });
     expect((await sessao.entrarComPin(PIN, CTX)).ok).toBe(true);
   });
 
-  it("sem EMAILS_GERENTE, ninguém é gerente — nem o email da equipa que a provisória usa", async () => {
+  it("sem EMAILS_GERENTE, ninguém é gerente - nem o email da equipa que a provisória usa", async () => {
     const { sessao, enviados } = await entrada({ ...COM_BASE, RESEND_API_KEY: "re_teste" });
     expect(await sessao.pedirCodigo("developerplusteam@gmail.com", CTX)).toEqual({ ok: true });
     expect(enviados).toHaveLength(0);
   });
 
-  it("no ar, os cookies são «secure»; em local não, que o http://localhost não os aceitava", async () => {
+  it("no ar, os cookies são “secure”; em local não, que o http://localhost não os aceitava", async () => {
     const noAr = await entrada({ ...COM_BASE, NODE_ENV: "production" });
     await noAr.sessao.entrarComPin(PIN, CTX);
     expect(noAr.b.guardados.get("painel_equipa")?.opcoes.secure).toBe(true);
@@ -131,7 +131,7 @@ describe("o envio pelo Resend", () => {
     expect(String(pedidos[0].corpo.text)).toContain("10 minutos");
   });
 
-  it("se o Resend recusar, rebenta — e a mensagem não leva o email de ninguém", async () => {
+  it("se o Resend recusar, rebenta - e a mensagem não leva o email de ninguém", async () => {
     vi.stubGlobal("fetch", async () => new Response('{"to":"ana@example.com"}', { status: 422 }));
     const envio = enviadorDoResend("re_teste", "painel@damira.pt")("ana@example.com", "482913");
     await expect(envio).rejects.toThrow("422");

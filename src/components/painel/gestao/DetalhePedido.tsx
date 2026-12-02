@@ -154,7 +154,7 @@ export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
             </div>
             {pedido.estado === "entregue" && (
               <button type="button" onClick={desfazerJa} disabled={aEnviar} className={BOTAO_SECUNDARIO}>
-                Desfazer «entregue»
+                Desfazer “entregue”
               </button>
             )}
             {(pedido.estado === "por-confirmar" || pedido.estado === "a-aguardar-aceite") && (

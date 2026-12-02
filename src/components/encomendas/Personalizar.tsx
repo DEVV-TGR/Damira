@@ -30,7 +30,7 @@ export function perguntas(dados: DadosPersonalizacao, varianteId: string, compos
   return (dados.dentro[varianteId] ?? []).flatMap((l) =>
     l.variancias.map((variancia) => ({
       produtoId: l.produtoId,
-      titulo: `${emLingua(l.nome, locale)} — ${emLingua(variancia.nome, locale)}`,
+      titulo: `${emLingua(l.nome, locale)} - ${emLingua(variancia.nome, locale)}`,
       variancia,
     })),
   );

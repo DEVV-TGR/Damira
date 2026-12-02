@@ -91,7 +91,7 @@ export function CartaoProduto({
         </p>
         <Link
           href={caminhoDoProduto(produto.id)}
-          aria-label={`${t("ver")} — ${nome}`}
+          aria-label={`${t("ver")} - ${nome}`}
           className="mt-1.5 inline-block text-xs font-semibold uppercase tracking-widest text-tijolo underline underline-offset-4 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-tijolo"
         >
           {t("ver")}

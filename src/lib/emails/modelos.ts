@@ -98,11 +98,11 @@ export function escreverEmail(
     if (linha.totalCent === null) return { nome: inicio, valor: paraLoja ? TEXTOS_LOJA.semPreco : blocos.semPreco };
     const total = dinheiro(linha.totalCent);
     if (linha.aoQuilo && unitario !== null) return { nome: `${inicio} (${unitario}/kg)`, valor: total };
-    if (paraLoja && comUnitario && unitario !== null && !linha.fixadoAgora) return { nome: `${inicio} — ${unitario}`, valor: total };
+    if (paraLoja && comUnitario && unitario !== null && !linha.fixadoAgora) return { nome: `${inicio} - ${unitario}`, valor: total };
     return { nome: inicio, valor: total };
   });
   const linhas = (paraLoja: boolean, comUnitario: boolean) => partesLinhas(paraLoja, comUnitario)
-    .map((linha) => `${linha.nome} — ${linha.valor}`).join("\n");
+    .map((linha) => `${linha.nome} - ${linha.valor}`).join("\n");
   /* ⚠️ Numa entrega com orçamento, o total é o que o cliente transfere: não é «indicativo», nem leva
      a nota de que se acerta pelo peso. Com produtos ao quilo, a casa combina o valor final com o
      cliente antes do aceite (`pedidos.md` › O orçamento e o aceite), e o orçamento já o traz. O

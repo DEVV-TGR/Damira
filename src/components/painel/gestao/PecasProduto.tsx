@@ -92,11 +92,11 @@ export function pecasDoForm(
 ): { ok: true; pecas: Pick<EntradaProduto, "variancias" | "opcoes" | "extras"> } | { ok: false; texto: string; em: "variancias" | "opcoes" | "extras" } {
   for (const v of form.variancias) {
     if (!v.nome.trim()) return { ok: false, texto: "Há uma variância sem nome.", em: "variancias" };
-    if (v.escolhas.length === 0) return { ok: false, texto: `«${v.nome}» não tem escolhas.`, em: "variancias" };
+    if (v.escolhas.length === 0) return { ok: false, texto: `“${v.nome}” não tem escolhas.`, em: "variancias" };
     for (const e of v.escolhas) {
-      if (!e.nome.trim()) return { ok: false, texto: `Há uma escolha sem nome em «${v.nome}».`, em: "variancias" };
+      if (!e.nome.trim()) return { ok: false, texto: `Há uma escolha sem nome em “${v.nome}”.`, em: "variancias" };
       if (paraCent(e.acrescimo || "0") === null) {
-        return { ok: false, texto: `Confira o preço de «${e.nome}»: em euros, como 0 ou 0,50.`, em: "variancias" };
+        return { ok: false, texto: `Confira o preço de “${e.nome}”: em euros, como 0 ou 0,50.`, em: "variancias" };
       }
     }
   }
@@ -106,11 +106,11 @@ export function pecasDoForm(
   for (const x of form.extras) {
     if (!x.nome.trim()) return { ok: false, texto: "Há um extra sem nome.", em: "extras" };
     if (paraCent(x.preco || "0") === null) {
-      return { ok: false, texto: `Confira o preço de «${x.nome}»: em euros, como 0 ou 0,40.`, em: "extras" };
+      return { ok: false, texto: `Confira o preço de “${x.nome}”: em euros, como 0 ou 0,40.`, em: "extras" };
     }
     const maximo = Number(x.maximo);
     if (!Number.isInteger(maximo) || maximo < 1 || maximo > 99) {
-      return { ok: false, texto: `O máximo de «${x.nome}» tem de ser um número de 1 a 99.`, em: "extras" };
+      return { ok: false, texto: `O máximo de “${x.nome}” tem de ser um número de 1 a 99.`, em: "extras" };
     }
   }
   return {
@@ -262,7 +262,7 @@ function UsarDeOutro({
         htmlFor={`${ids}-usar`}
         ajuda={
           <>
-            <strong>Ligar:</strong> fica a mesma peça nos dois produtos — mudar o preço num muda no outro. <strong>Copiar:</strong> fica uma
+            <strong>Ligar:</strong> fica a mesma peça nos dois produtos - mudar o preço num muda no outro. <strong>Copiar:</strong> fica uma
             cópia, independente.
           </>
         }
@@ -271,7 +271,7 @@ function UsarDeOutro({
       </Rotulo>
       <div className="flex flex-wrap gap-2">
         <select id={`${ids}-usar`} value={escolhida} onChange={(ev) => setEscolhida(ev.target.value)} className={`${campo} sm:max-w-sm`}>
-          <option value="">—</option>
+          <option value="">-</option>
           {opcoes.map((o) => (
             <option key={o.id} value={o.id}>
               {o.texto}
@@ -338,7 +338,7 @@ export function ListaVariancias({
       <h4 className="flex items-center gap-1.5 font-semibold">
         Variâncias · {valor.length}
         <Ajuda titulo="Variâncias">
-          Trocar uma coisa por outra, sem tirar nem pôr: «Salsicha — alemã / americana», «Sabor», «Cor». O cliente escolhe uma de cada.
+          Trocar uma coisa por outra, sem tirar nem pôr: “Salsicha - alemã / americana”, “Sabor”, “Cor”. O cliente escolhe uma de cada.
           Cada escolha soma 0 € ou mais ao preço.
         </Ajuda>
       </h4>
@@ -413,7 +413,7 @@ export function ListaVariancias({
                             onChange={(ev) => mudarEscolha({ foto: ev.target.value || null })}
                             className={campo}
                           >
-                            <option value="">— nenhuma —</option>
+                            <option value="">- nenhuma -</option>
                             {fotos.map((f, n) => (
                               <option key={f} value={f}>
                                 Fotografia {n + 1}
@@ -462,7 +462,7 @@ export function ListaVariancias({
       <UsarDeOutro
         ids={`${ids}-va`}
         rotulo="Usar uma variância de outro produto"
-        opcoes={disponiveis.map((d) => ({ id: d.peca.id, texto: `${d.peca.nome.pt} — de ${d.produto}` }))}
+        opcoes={disponiveis.map((d) => ({ id: d.peca.id, texto: `${d.peca.nome.pt} - de ${d.produto}` }))}
         onLigar={(id) => onMudar([...valor, varianciaParaForm(daLista(id), true)])}
         onCopiar={(id) => onMudar([...valor, varianciaParaForm(daLista(id), false)])}
       />
@@ -479,7 +479,7 @@ export function ListaOpcoes({ ids, valor, onMudar }: { ids: string; valor: Opcao
       <h4 className="flex items-center gap-1.5 font-semibold">
         Opções · {valor.length}
         <Ajuda titulo="Opções">
-          O que o cliente pode <strong>tirar</strong>: fiambre, cebola. Escreva só o que se tira — o site e o talão escrevem «SEM» à frente.
+          O que o cliente pode <strong>tirar</strong>: fiambre, cebola. Escreva só o que se tira - o site e o talão escrevem “SEM” à frente.
           Tirar não desconta no preço.
         </Ajuda>
       </h4>
@@ -614,7 +614,7 @@ export function ListaExtras({
       <UsarDeOutro
         ids={`${ids}-ex`}
         rotulo="Usar um extra de outro produto"
-        opcoes={disponiveis.map((d) => ({ id: d.peca.id, texto: `${d.peca.nome.pt} (${porExtenso(d.peca.precoCent)}) — de ${d.produto}` }))}
+        opcoes={disponiveis.map((d) => ({ id: d.peca.id, texto: `${d.peca.nome.pt} (${porExtenso(d.peca.precoCent)}) - de ${d.produto}` }))}
         onLigar={(id) => onMudar([...valor, extraParaForm(daLista(id), true)])}
         onCopiar={(id) => onMudar([...valor, extraParaForm(daLista(id), false)])}
       />
@@ -665,7 +665,7 @@ export function LevaDoGrupo({
                       id={`${ids}-q${i}`}
                       inputMode="decimal"
                       value={l.quantidade}
-                      placeholder="—"
+                      placeholder="-"
                       onChange={(ev) => mudarUm(i, { quantidade: ev.target.value.replace(/[^\d,.]/g, "") })}
                       className={`${campo} text-right tabular-nums`}
                     />
@@ -719,7 +719,7 @@ export function LevaDoGrupo({
         </button>
       </div>
       {simples.length === 0 && (
-        <p className="mt-2 text-sm text-tinta-suave">Ainda não há produtos simples. Crie-os primeiro — podem ficar fora de venda, só para kits.</p>
+        <p className="mt-2 text-sm text-tinta-suave">Ainda não há produtos simples. Crie-os primeiro - podem ficar fora de venda, só para kits.</p>
       )}
     </div>
   );

@@ -143,7 +143,7 @@ export function PedidoCartao({
         }`}
       >
         <span className={`titulo-display text-3xl tabular-nums ${cancelado ? "line-through" : ""}`}>
-          {horaDeLisboa(pedido.levantamentoEm)}{entrega?.ate && `–${horaDeLisboa(entrega.ate)}`}
+          {horaDeLisboa(pedido.levantamentoEm)}{entrega?.ate && `-${horaDeLisboa(entrega.ate)}`}
         </span>
         <span className="select-all font-semibold tracking-wider">{pedido.referencia}</span>
       </header>

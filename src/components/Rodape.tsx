@@ -15,7 +15,7 @@ const URL_LIVRO_RECLAMACOES = "https://www.livroreclamacoes.pt/Inicio/";
 
 // Em 25/11 confirmou-se que este horário se aplica só ao rodapé. Os contactos
 // são os do PDF de design e não configuram o envio das encomendas.
-const HORARIO_RODAPE = "07:00–21:00";
+const HORARIO_RODAPE = "07:00-21:00";
 const EMAILS_RODAPE = ["geral@damira.pt", "encomendas@damira.pt"];
 
 /** O rodapé encosta à secção anterior para o fundo do body não abrir uma faixa. */

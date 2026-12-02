@@ -11,7 +11,7 @@ import "../globals.css";
  * píxel é para os pedidos.
  */
 export const metadata: Metadata = {
-  title: "Painel — Damira",
+  title: "Painel - Damira",
   /* Fora dos motores de busca, e também no `robots.txt`. */
   robots: { index: false, follow: false },
 };

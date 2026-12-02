@@ -355,7 +355,7 @@ describe("os limites de criar pedidos", () => {
     expect(await db.select().from(pedidos)).toHaveLength(3);
   });
 
-  it("cinco em curso do mesmo IP, e o sexto é recusado — sem IP, não conta", async () => {
+  it("cinco em curso do mesmo IP, e o sexto é recusado - sem IP, não conta", async () => {
     const { fonte } = await montar({ limitePorVaga: null });
     const de = (i: number) => entrada({ cliente: { nome: "Outro", email: `c${i}@example.com`, telefone: "+351912345678" } });
     for (let i = 0; i < 5; i++) await criado(await fonte.criarPedido(de(i), CONTEXTO));

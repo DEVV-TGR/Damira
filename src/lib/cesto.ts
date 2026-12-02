@@ -382,7 +382,7 @@ export function cestoEmTexto(
       item.precoCent === null
         ? rotulos.semPreco
         : formatarCent(totalDaLinha(item.precoCent, item.quantidade), locale);
-    const linha = `- ${quantidadeEmTexto(item, locale)} ${nome} — ${preco}`;
+    const linha = `- ${quantidadeEmTexto(item, locale)} ${nome} - ${preco}`;
     /* ⚠️ **As notas vão indentadas por baixo do artigo a que pertencem**, e não
        todas juntas no fim. Num pedido com três bolos, três mensagens em bloco no
        fim do email obrigam quem lê a adivinhar qual é de qual. */

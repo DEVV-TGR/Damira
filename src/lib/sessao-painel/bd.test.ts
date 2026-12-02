@@ -79,7 +79,7 @@ describe("como liga", () => {
     expect(await sessao.entrarComPin(PIN, CTX)).toEqual({ ok: false, erro: "indisponivel" });
   });
 
-  it("sem serviço de email, a da gerente também não — e o código nunca vai para o ecrã", async () => {
+  it("sem serviço de email, a da gerente também não - e o código nunca vai para o ecrã", async () => {
     const { sessao } = await criar({ semEmail: true });
     expect(await sessao.pedirCodigo("ana@example.com", CTX)).toEqual({ ok: false, erro: "indisponivel" });
   });
@@ -116,7 +116,7 @@ describe("a equipa, com o PIN", () => {
 });
 
 describe("as tentativas do PIN", () => {
-  it("5 erros bloqueiam esse IP — nem o PIN certo entra —, e outro IP não", async () => {
+  it("5 erros bloqueiam esse IP - nem o PIN certo entra -, e outro IP não", async () => {
     const { sessao } = await criar();
     for (let i = 0; i < 5; i++) expect((await sessao.entrarComPin("000000", CTX)).ok).toBe(false);
     expect(await sessao.entrarComPin(PIN, CTX)).toEqual({ ok: false, erro: "bloqueado" });
@@ -179,7 +179,7 @@ describe("as sessões vivem na base de dados", () => {
     expect((await sessao.sessaoAtual(AGORA))?.papel).toBe("funcionario");
   });
 
-  it("uma sessão apagada na base de dados termina no dispositivo: é o «revogar o tablet»", async () => {
+  it("uma sessão apagada na base de dados termina no dispositivo: é o “revogar o tablet”", async () => {
     const { sessao, db } = await criar();
     await sessao.entrarComPin(PIN, CTX);
     await db.delete(sessoesPainel).where(eq(sessoesPainel.papel, "funcionario"));
@@ -201,7 +201,7 @@ describe("as sessões vivem na base de dados", () => {
 });
 
 describe("a gerente, com o código por email", () => {
-  it("o código chega por email e abre a gestão, sem contar maiúsculas — e a resposta nunca o traz", async () => {
+  it("o código chega por email e abre a gestão, sem contar maiúsculas - e a resposta nunca o traz", async () => {
     const { sessao, emails } = await criar();
     expect(await sessao.pedirCodigo("ANA@example.com", CTX)).toEqual({ ok: true });
     const codigo = ultimoCodigo(emails, "ana@example.com");
@@ -263,7 +263,7 @@ describe("a gerente, com o código por email", () => {
     });
   });
 
-  it("pedir códigos tem limite por email — e acima dele a resposta continua igual", async () => {
+  it("pedir códigos tem limite por email - e acima dele a resposta continua igual", async () => {
     const { sessao, emails } = await criar();
     const respostas = [];
     for (let i = 0; i < 7; i++) respostas.push(await sessao.pedirCodigo("ana@example.com", CTX));
@@ -271,7 +271,7 @@ describe("a gerente, com o código por email", () => {
     expect(emails).toHaveLength(5);
   });
 
-  it("sem «lembrar», o cookie acaba com o browser, e a sessão com o dia", async () => {
+  it("sem “lembrar”, o cookie acaba com o browser, e a sessão com o dia", async () => {
     const { sessao, b, emails } = await criar();
     await sessao.pedirCodigo("ana@example.com", CTX);
     await sessao.entrarComCodigo("ana@example.com", ultimoCodigo(emails, "ana@example.com")!, false, CTX);
@@ -297,7 +297,7 @@ describe("sair", () => {
     expect((await sessao.sessaoAtual(AGORA))?.papel).toBe("funcionario");
   });
 
-  it("«esquecer este dispositivo» tira as duas", async () => {
+  it("“esquecer este dispositivo” tira as duas", async () => {
     const { sessao } = await comAsDuas();
     await sessao.sair("dispositivo");
     expect(await sessao.sessaoAtual(AGORA)).toBeNull();
@@ -403,7 +403,7 @@ describe("a equipa, na gestão: ver e terminar sessões, mudar o PIN", () => {
     }
   });
 
-  it("um browser que não se reconhece aparece como «Aparelho desconhecido»", async () => {
+  it("um browser que não se reconhece aparece como “Aparelho desconhecido”", async () => {
     const { sessao } = await criar({ userAgent: null });
     await sessao.entrarComPin(PIN, CTX);
     expect((await sessao.listarSessoes(AGORA))[0].dispositivo).toBe("Aparelho desconhecido");

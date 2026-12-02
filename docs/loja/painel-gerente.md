@@ -53,7 +53,8 @@ alguma coisa lá, é onde o painel abre, e o menu «Loja» leva um ponto:
 - reembolsos que falharam e disputas abertas (ver `pagamentos.md`);
 - pagamentos que o webhook não entregou e a verificação periódica apanhou;
 - pedidos marcados para um dia que entretanto foi fechado (ver `horarios.md`);
-- produtos por preencher (ver abaixo).
+- produtos por preencher (ver abaixo). O aviso inteiro abre Produtos › Por
+  preencher (pedido da Andreia, 02/12).
 
 **Cada aviso traz as suas decisões** — um aviso que só se lê não resolve nada
 (pedido do cliente a 04/10). O que ela decide tira-o da lista, e o facto fica

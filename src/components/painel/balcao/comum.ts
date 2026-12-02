@@ -3,7 +3,7 @@ import type { ErroPainel, Pedido } from "@/lib/dados/tipos";
 /** O que cada erro do painel quer dizer, para quem está ao balcão. */
 export const MENSAGENS: Record<ErroPainel, string> = {
   "sem-permissao": "Sem permissão. Volte a entrar no painel.",
-  "dados-invalidos": "Não foi possível — confira e tente outra vez.",
+  "dados-invalidos": "Não foi possível - confira e tente outra vez.",
   "nao-existe": "Este pedido já não existe.",
   "estado-mudou": "Este pedido mudou entretanto. A lista foi atualizada.",
   "falta-cobrar": "Falta confirmar que o dinheiro em falta foi cobrado.",

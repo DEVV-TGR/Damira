@@ -96,9 +96,9 @@ export function Avisos({
           >
             <p className="font-semibold">
               {cancelado
-                ? `CANCELADO ${pedido.referencia} — levantamento ${diaPorExtenso(pedido.levantamentoEm)} ${hora}`
+                ? `CANCELADO ${pedido.referencia} - levantamento ${diaPorExtenso(pedido.levantamentoEm)} ${hora}`
                 : aviso.tipo === "por-confirmar"
-                  ? `Por confirmar ${pedido.referencia} — ${diaPorExtenso(pedido.levantamentoEm)} ${hora}`
+                  ? `Por confirmar ${pedido.referencia} - ${diaPorExtenso(pedido.levantamentoEm)} ${hora}`
                   : [`Novo pedido ${pedido.referencia} · ${hora}`, textoDoTalao(pedido)].filter(Boolean).join(" · ")}
             </p>
             <p className="mt-1 text-xs uppercase tracking-widest text-papel/80">Toque para fechar</p>

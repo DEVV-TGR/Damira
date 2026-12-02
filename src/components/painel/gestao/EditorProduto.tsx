@@ -99,7 +99,7 @@ const CAMPOS: Record<string, { nome: string; em: Separador }> = {
   extras: { nome: "os extras", em: "extras" },
   tempoProducao: { nome: "o tempo de produção", em: "encomenda" },
   quantidadeMinima: { nome: "a quantidade mínima", em: "encomenda" },
-  multiplo: { nome: "o «de quanto em quanto»", em: "encomenda" },
+  multiplo: { nome: "o “de quanto em quanto”", em: "encomenda" },
   alergenios: { nome: "os alergénios", em: "alergenios" },
   sinalPercent: { nome: "o sinal", em: "encomenda" },
   limite: { nome: "o limite de quantidade", em: "encomenda" },
@@ -286,14 +286,14 @@ export function EditorProduto({
       /* Os preços escrevem-se em euros e guardam-se em cêntimos inteiros (regra 2). */
       const lidas = variantes.map((v) => ({ v, cent: v.sobOrcamento ? null : paraCent(v.preco) }));
       if (lidas.some(({ v, cent }) => !v.sobOrcamento && cent === null)) {
-        return falhar("Confira os preços: em euros, como 12 ou 12,50 — ou marque «sob orçamento».", ["precos"]);
+        return falhar("Confira os preços: em euros, como 12 ou 12,50 - ou marque “sob orçamento”.", ["precos"]);
       }
       if (lidas.every(({ v }) => !v.ativa)) {
         return falhar(`Deixe pelo menos ${composto ? "um grupo disponível" : "um tamanho disponível"}.`, ["precos"]);
       }
       const leva = variantes.map((v) => v.leva.map((l) => ({ produtoId: l.produtoId, quantidade: quantidadeDoForm(l.quantidade) })));
       if (composto && leva.flat().some((l) => l.quantidade === "invalida")) {
-        return falhar("Confira as quantidades dos grupos: um número, ou vazio para «sem quantidade».", ["precos"]);
+        return falhar("Confira as quantidades dos grupos: um número, ou vazio para “sem quantidade”.", ["precos"]);
       }
       /* O composto não leva variâncias, opções nem extras: o que ficou no rascunho
          de quando era simples não se grava. */
@@ -312,7 +312,7 @@ export function EditorProduto({
       const lidasPecas = composto ? null : pecasDoForm(semFotosTiradas);
       if (lidasPecas && !lidasPecas.ok) return falhar(lidasPecas.texto, [lidasPecas.em]);
       if (modoAlergenios === "lista" && (e.alergenios ?? []).length === 0) {
-        return falhar("Marque pelo menos um alergénio, ou escolha «sem alergénios».", ["alergenios"]);
+        return falhar("Marque pelo menos um alergénio, ou escolha “sem alergénios”.", ["alergenios"]);
       }
       if (e.aVendaOnline && e.alergenios === null) {
         return falhar("Para pôr à venda online, responda primeiro aos alergénios.", ["alergenios"]);
@@ -340,7 +340,7 @@ export function EditorProduto({
           : falhar(MENSAGENS[resultado.erro], []);
       }
       router.refresh();
-      onFechar(`«${resultado.valor.nome.pt}» guardado. O site já mostra a alteração.`, resultado.valor);
+      onFechar(`“${resultado.valor.nome.pt}” guardado. O site já mostra a alteração.`, resultado.valor);
     });
 
   const alternarArquivo = () =>
@@ -350,7 +350,7 @@ export function EditorProduto({
       if (!resultado.ok) return falhar(MENSAGENS[resultado.erro], []);
       router.refresh();
       onFechar(
-        produto.arquivado ? `«${produto.nome.pt}» voltou ao site.` : `«${produto.nome.pt}» arquivado: saiu do site.`,
+        produto.arquivado ? `“${produto.nome.pt}” voltou ao site.` : `“${produto.nome.pt}” arquivado: saiu do site.`,
         resultado.valor,
       );
     });
@@ -481,7 +481,7 @@ export function EditorProduto({
                   htmlFor={`${ids}-cartao`}
                   ajuda={
                     <>
-                      O que o cartão e a página do produto fazem. <strong>Artigo da carta:</strong> tem o botão «+» e
+                      O que o cartão e a página do produto fazem. <strong>Artigo da carta:</strong> tem o botão “+” e
                       encomenda-se com um mínimo (ex.: à dúzia). <strong>Kit de festa:</strong> pergunta para quantas
                       pessoas. <strong>Os nossos Bolos:</strong> abre o configurador do bolo personalizado. Não decide onde aparece: isso é a
                       Categoria.
@@ -525,8 +525,8 @@ export function EditorProduto({
               <legend className="flex items-center gap-1.5 text-sm font-semibold">
                 Tipo de produto
                 <Ajuda titulo="Tipo de produto">
-                  <strong>Simples:</strong> um produto só — um cachorro, um bolo ao quilo —, com tamanhos, variâncias, opções e extras.{" "}
-                  <strong>Composto:</strong> é feito de produtos simples — um kit, uma box —, e o cliente escolhe um grupo.
+                  <strong>Simples:</strong> um produto só - um cachorro, um bolo ao quilo -, com tamanhos, variâncias, opções e extras.{" "}
+                  <strong>Composto:</strong> é feito de produtos simples - um kit, uma box -, e o cliente escolhe um grupo.
                 </Ajuda>
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -567,8 +567,8 @@ export function EditorProduto({
                   htmlFor={`${ids}-onde`}
                   ajuda={
                     <>
-                      A família e a categoria onde o produto aparece nas encomendas. Criam-se e ordenam-se em «Famílias e
-                      categorias».
+                      A família e a categoria onde o produto aparece nas encomendas. Criam-se e ordenam-se em “Famílias e
+                      categorias”.
                       <ExemploLoja realce="categoria" />
                     </>
                   }
@@ -603,7 +603,7 @@ export function EditorProduto({
                   opcional
                   ajuda={
                     <>
-                      Um título dentro da categoria, para a dividir (ex.: em «Doces», «Da casa» e «Vegan»). Só aparecem as
+                      Um título dentro da categoria, para a dividir (ex.: em “Doces”, “Da casa” e “Vegan”). Só aparecem as
                       secções da categoria escolhida.
                       <ExemploLoja realce="seccao" />
                     </>
@@ -676,7 +676,7 @@ export function EditorProduto({
                       onChange={(ev) => mudar({ subcategoria: ev.target.value || null })}
                       className={campo}
                     >
-                      <option value="">—</option>
+                      <option value="">-</option>
                       {ordem.subcategorias.map((c) => (
                         <option key={c}>{c}</option>
                       ))}
@@ -797,12 +797,12 @@ export function EditorProduto({
                 {composto ? "Grupos" : "Tamanhos"} · {variantes.length}
                 {composto ? (
                   <Ajuda titulo="Grupos">
-                    O cliente escolhe um grupo: «20 pessoas» e «40 pessoas», ou «Kit bolo-rei» e «Kit pão de ló». Cada grupo tem o seu preço e
+                    O cliente escolhe um grupo: “20 pessoas” e “40 pessoas”, ou “Kit bolo-rei” e “Kit pão de ló”. Cada grupo tem o seu preço e
                     leva os produtos simples que quiser. Um kit de um tamanho só tem um grupo.
                   </Ajuda>
                 ) : (
                   <Ajuda titulo="Tamanhos">
-                    Cada tamanho tem o seu preço: «390 g» e «470 g», «Caixa de 6» e «de 12». Sem tamanhos, deixe um só, sem nome. Sabores e cores
+                    Cada tamanho tem o seu preço: “390 g” e “470 g”, “Caixa de 6” e “de 12”. Sem tamanhos, deixe um só, sem nome. Sabores e cores
                     não são tamanhos: vão em Variâncias.
                   </Ajuda>
                 )}
@@ -842,7 +842,7 @@ export function EditorProduto({
                           inputMode="decimal"
                           value={v.preco}
                           disabled={v.sobOrcamento}
-                          placeholder={v.sobOrcamento ? "—" : "0,00"}
+                          placeholder={v.sobOrcamento ? "-" : "0,00"}
                           onChange={(ev) => mudarVariante(i, { preco: ev.target.value })}
                           className={`${campo} text-right tabular-nums sm:w-32`}
                         />
@@ -928,8 +928,8 @@ export function EditorProduto({
               </button>
               {produto && (
                 <p className="mt-2 text-xs text-tinta-suave">
-                  Remover {composto ? "um grupo" : "um tamanho"} que alguém tem no cesto mostra-lhe «já não existe». Para o tirar só por uns
-                  tempos, desligue «Disponível».
+                  Remover {composto ? "um grupo" : "um tamanho"} que alguém tem no cesto mostra-lhe “já não existe”. Para o tirar só por uns
+                  tempos, desligue “Disponível”.
                 </p>
               )}
             </div>
@@ -1060,7 +1060,7 @@ export function EditorProduto({
                 onMudar={(v) => mudar({ limite: v ? { quantidade: 10, modo: "porDia" } : null })}
                 titulo="Limitar quantidade"
                 nota="Por dia: o que a cozinha faz. No total: stock que não se repõe."
-                ajuda="Quando o limite se esgota, o site deixa de aceitar pedidos deste produto — por esse dia, ou de vez."
+                ajuda="Quando o limite se esgota, o site deixa de aceitar pedidos deste produto - por esse dia, ou de vez."
               />
               {e.limite && (
                 <>
@@ -1100,7 +1100,7 @@ export function EditorProduto({
                 onMudar={(v) => mudar({ pedeConfirmacao: v })}
                 titulo="Necessita de confirmação da loja"
                 nota="Mesmo com preço, o pedido espera pela resposta da casa."
-                ajuda="O pedido fica «por confirmar» até alguém da casa o aceitar no painel. Sem resposta em 48 horas, expira."
+                ajuda="O pedido fica “por confirmar” até alguém da casa o aceitar no painel. Sem resposta em 48 horas, expira."
               />
             </div>
 
@@ -1143,7 +1143,7 @@ export function EditorProduto({
               <legend className="flex items-center gap-1.5 font-semibold">
                 Alergénios
                 <Ajuda titulo="Alergénios">
-                  «Por responder» não é «sem alergénios»: um alérgico lê «sem» como garantia. Sem resposta, o produto não vai à venda
+                  “Por responder” não é “sem alergénios”: um alérgico lê “sem” como garantia. Sem resposta, o produto não vai à venda
                   online.
                 </Ajuda>
               </legend>
@@ -1239,7 +1239,7 @@ export function EditorProduto({
           <div>
             <h4 className="mb-3 flex items-center gap-1.5 font-semibold">
               Fotografias · {e.fotos.length}
-              <Ajuda titulo="Fotografias">A primeira é a principal: é a que o site mostra. «Pôr como principal» troca-a.</Ajuda>
+              <Ajuda titulo="Fotografias">A primeira é a principal: é a que o site mostra. “Pôr como principal” troca-a.</Ajuda>
             </h4>
             <FotosProduto fotos={e.fotos} onMudar={(fotos) => mudar({ fotos })} onOcupado={setAEnviarFoto} />
           </div>
