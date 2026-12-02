@@ -97,7 +97,11 @@ export function Gestao({
           pedidos={dados.pedidosDosAvisos}
           porPreencher={dados.porPreencher}
           onAbrir={setAberto}
-          onVerPorPreencher={() => onIrPara("por-preencher")}
+          onVerPorPreencher={() => {
+            onIrPara("por-preencher");
+            /* O aviso fica no fundo da lista; sem isto, a vista nova abria a meio. */
+            window.scrollTo({ top: 0 });
+          }}
         />
       );
     case "todos-pedidos":
