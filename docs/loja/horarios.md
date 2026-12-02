@@ -80,7 +80,10 @@ com uma nota dos intervalos ainda em curso ou a começar na janela do calendári
 A nota filtra-se no browser em Lisboa porque as páginas são estáticas.
 
 Tal como «esgotado hoje», qualquer produto bloqueado tira o dia ao **cesto
-inteiro**: o calendário mostra o motivo com o nome do produto, e o servidor
+inteiro**: o dia aparece riscado e, ao tocar nele, o calendário mostra o
+motivo com o nome do produto no sítio das horas («Escolha outro dia, ou
+tire-o do pedido.»). Não há lista dos dias por baixo do calendário (decidido a
+02/12: cinco linhas iguais para cinco datas). O servidor
 recusa a hora, mesmo que venha forjada pelo browser. Vale também no percurso
 sem tempos de produção, cuja hora é a confirmar. O calendário termina em hoje
 + `diasAFrente`, mesmo quando as horas a confirmar começam amanhã.

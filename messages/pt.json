@@ -443,6 +443,7 @@
       "precisaMinimo": "Para levantar a {dia}, {produto} tem de ter pelo menos {quantidade}.",
       "passarPara": "Passar para {quantidade}",
       "ouOutroDia": "Ou escolha outro dia.",
+      "outroDiaOuTirar": "{n, plural, one {Escolha outro dia, ou tire-o do pedido.} other {Escolha outro dia, ou tire-os do pedido.}}",
       "soAPartirDe": "{produto}: só a partir de {quantidade} para este dia.",
       "escolhaEntrega": "Escolha o dia e a hora em que gostaria de receber — confirmamos no orçamento.",
       "escolhidoEntrega": "Entrega pretendida: {quando}. Confirmamos no orçamento."

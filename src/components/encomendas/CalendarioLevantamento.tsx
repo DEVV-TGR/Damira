@@ -245,10 +245,12 @@ export function CalendarioLevantamento({
               : dia.afluencia ? CIRCULO[dia.afluencia] : CIRCULO_NEUTRO;
             return (
               <span key={data} className="grid place-items-center">
+                {/* Um dia bloqueado também se toca: o motivo aparece por baixo, no
+                    sítio das horas. Desligado, só o dizia um `title`, que não
+                    aparece num botão desligado nem existe no telemóvel. */}
                 <button
                   type="button"
-                  disabled={!dia.ativo}
-                  title={bloqueio ? motivo(bloqueio) : undefined}
+                  disabled={!dia.ativo && !bloqueio}
                   aria-pressed={marcado}
                   aria-label={`${formato.diaLongo.format(utc(data))}${bloqueio ? ` — ${motivo(bloqueio)}` : dia.afluencia ? ` — ${rotulo(dia.afluencia)}` : ""}`}
                   onClick={() => escolherDia(data)}
@@ -267,6 +269,8 @@ export function CalendarioLevantamento({
   };
 
   const vagasDoDia = diaAberto ? vagas.filter((v) => v.data === diaAberto) : [];
+  /* O bloqueio do dia aberto: só pede quantidade (o botão de subir) ou está
+     bloqueado de todo (o porquê). */
   const aSubirNoDia = diaAberto ? diasSemEncomenda.find((d) => d.data === diaAberto) : undefined;
   const vagasDoPeriodo = vagasDoDia.filter((v) => periodoDaHora(v.hora) === periodo);
 
@@ -314,14 +318,6 @@ export function CalendarioLevantamento({
         </div>
       </div>
 
-      {diasSemEncomenda.length > 0 && (
-        <ul className="grid gap-2 border-t border-tinta/10 pt-4 text-sm text-tinta-suave">
-          {diasSemEncomenda.map(d => (
-            <li key={d.data}><strong className="font-semibold text-tinta">{diaCurto(d.data)}</strong> — {motivo(d)}</li>
-          ))}
-        </ul>
-      )}
-
       {diaAberto && (
         <div className="grid gap-3 border-t border-tinta/10 pt-4">
           <p className="text-sm font-semibold first-letter:uppercase">{formato.diaLongo.format(utc(diaAberto))}</p>
@@ -344,6 +340,12 @@ export function CalendarioLevantamento({
                 </div>
               ))}
               <p className="text-sm text-tinta-suave">{t("ouOutroDia")}</p>
+            </div>
+          ) : aSubirNoDia ? (
+            /* Um dia bloqueado de todo (as rabanadas no Natal): só o porquê, e a saída. */
+            <div className="grid gap-1 text-sm" aria-live="polite">
+              <p>{motivo(aSubirNoDia)}</p>
+              <p className="text-tinta-suave">{t("outroDiaOuTirar", { n: aSubirNoDia.produtos.length || aSubirNoDia.aSubir.length })}</p>
             </div>
           ) : (
           <>

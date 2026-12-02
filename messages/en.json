@@ -443,6 +443,7 @@
       "precisaMinimo": "To collect on {dia}, {produto} needs at least {quantidade}.",
       "passarPara": "Change to {quantidade}",
       "ouOutroDia": "Or choose another day.",
+      "outroDiaOuTirar": "{n, plural, one {Choose another day, or remove it from your order.} other {Choose another day, or remove them from your order.}}",
       "soAPartirDe": "{produto}: from {quantidade} on this day.",
       "escolhaEntrega": "Choose the day and time you'd like it delivered — we'll confirm in the quote.",
       "escolhidoEntrega": "Requested delivery: {quando}. We'll confirm in the quote."
