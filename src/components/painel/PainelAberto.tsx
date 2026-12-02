@@ -72,7 +72,8 @@ export function PainelAberto({ papel, versaoInicial, site, pedidoId, children }:
         </div>
       )}
       <Cabecalho papel={papel} pedidoId={pedidoId} atualizadoEm={atualizadoEm} ligado={ligado} />
-      <main className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">{children}</main>
+      {/* A mesma largura do site (`.envolvente`, 78 rem): a 64 rem o editor de produto cortava os separadores e apertava os campos. */}
+      <main className="envolvente w-full pb-16">{children}</main>
       {!somAtivo && <AtivarSom onAtivar={ativarSom} />}
     </Contexto.Provider>
   );
@@ -262,7 +263,7 @@ function Cabecalho({ papel, atualizadoEm, ligado, pedidoId }: { papel: Papel; at
 
   return (
     <header className="bg-tinta text-papel">
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-6">
+      <div className="envolvente flex w-full flex-wrap items-center gap-x-4 gap-y-3 py-4">
         <div className="mr-auto">
           <p className="titulo-display text-2xl">
             Damira <span className="text-papel/70">· {papel === "gerente" ? "Gerente" : "Balcão"}</span>
