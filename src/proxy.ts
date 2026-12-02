@@ -26,7 +26,6 @@ export const config = {
   // (desde #78 não se adivinha pelo browser — ver `routing.ts`). ⚠️ O painel
   // fica de fora: é só em português e vive fora de `[locale]` — sem isto,
   // `/painel` ia parar a `/pt/painel`, que não existe. O `/catarina` (só em
-  // minúsculas) também: é uma rota que conta o clique e redireciona, fora de
-  // `[locale]` (`src/app/catarina/route.ts`).
-  matcher: ["/((?!api|painel|catarina$|_next|_vercel|.*\\..*).*)"],
+  // minúsculas) e o `/nfc` contam a abertura e redirecionam fora de `[locale]`.
+  matcher: ["/((?!api|painel|catarina$|nfc$|_next|_vercel|.*\\..*).*)"],
 };
