@@ -14,7 +14,7 @@ import {
   variantesVisiveis,
 } from "@/lib/vista";
 import type { Locale } from "@/i18n/routing";
-import { FotoProduto, galeriaDoProduto } from "./FotoProduto";
+import { FotoProduto } from "./FotoProduto";
 import { BotaoJuntar } from "./BotaoJuntar";
 import { Link } from "@/i18n/navigation";
 
@@ -78,9 +78,9 @@ export function CartaoArtigo({
      botão (`focus-within`), para quem chega pelo teclado. */
   return (
     <li className="relative flex flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo" data-procura={textoDeProcura(artigo)}>
-      <FotoProduto foto={fotoDe(artigo)} alt={nome} proporcao="3 / 2" cartao galeria={galeriaDoProduto(artigo.fotos, nome)} />
-      {/* A ligação cobre o cartão. A ampliação da fotografia e os botões
-          ficam acima dela para responder ao clique separadamente. */}
+      <FotoProduto foto={fotoDe(artigo)} alt={nome} proporcao="3 / 2" cartao />
+      {/* A ligação cobre o cartão, a fotografia incluída (leva ao produto, não
+          amplia). Só os botões ficam acima dela, com o clique deles. */}
       <h4 className="mt-2.5 text-sm font-semibold leading-snug">
         <Link
           href={caminhoDoProduto(artigo.id)}
