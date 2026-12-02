@@ -6,8 +6,10 @@ import type { Locale } from "@/i18n/routing";
 import { PainelConta } from "@/components/conta/PainelConta";
 import { MODO_CONTA } from "@/lib/conta";
 import { contasCliente } from "@/lib/contas";
+import { produtoPorId } from "@/lib/dados";
 import type { Pedido } from "@/lib/dados/tipos";
 import { caminhoDaProposta } from "@/lib/proposta";
+import { fotoDe } from "@/lib/vista";
 
 /**
  * # A conta: o estado e o histórico das encomendas
@@ -53,7 +55,27 @@ export default async function PaginaConta({ params }: { params: Promise<{ locale
   if (!conta) return <ConviteEntrar locale={locale} />;
 
   const pedidos = await contasCliente.pedidos(conta, 50);
-  return <PainelConta conta={conta} pedidos={pedidos} linkDaProposta={linkDaProposta} locale={locale as Locale} />;
+  return (
+    <PainelConta
+      conta={conta}
+      pedidos={pedidos}
+      fotoDoProduto={await fotosDosProdutos(pedidos)}
+      linkDaProposta={linkDaProposta}
+      locale={locale as Locale}
+    />
+  );
+}
+
+/**
+ * A primeira fotografia de cada produto das encomendas, para as miniaturas. É a
+ * fotografia de **hoje** do produto, e não a do dia do pedido: o pedido guarda o
+ * nome e o preço desse dia, mas não guarda fotografias. Um produto que saiu do
+ * catálogo fica sem miniatura, com a inicial no lugar.
+ */
+async function fotosDosProdutos(pedidos: Pedido[]): Promise<Record<string, string | null>> {
+  const ids = [...new Set(pedidos.flatMap((pedido) => pedido.linhas.map((linha) => linha.produtoId)))];
+  const produtos = await Promise.all(ids.map((id) => produtoPorId(id).catch(() => null)));
+  return Object.fromEntries(ids.map((id, i) => [id, produtos[i] ? fotoDe(produtos[i]) : null]));
 }
 
 /**

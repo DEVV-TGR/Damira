@@ -611,7 +611,11 @@
           "rotulo": "Awaiting payment",
           "texto": "The order is waiting for payment."
         }
-      }
+      },
+      "abrir": "Show the order",
+      "fechar": "Close the order",
+      "desconto": "Discount ({n}%)",
+      "custoEntrega": "Home delivery"
     },
     "campanhas": {
       "titulo": "News from Damira",

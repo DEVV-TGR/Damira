@@ -611,7 +611,11 @@
           "rotulo": "À espera do pagamento",
           "texto": "O pedido está à espera do pagamento."
         }
-      }
+      },
+      "abrir": "Ver a encomenda",
+      "fechar": "Fechar a encomenda",
+      "desconto": "Desconto ({n} %)",
+      "custoEntrega": "Entrega ao domicílio"
     },
     "campanhas": {
       "titulo": "Novidades da Damira",
