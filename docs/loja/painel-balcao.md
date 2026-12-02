@@ -176,6 +176,9 @@ novos, não cancela os pagos.
 
 Para quando a cozinha está cheia: **30 min**, **1 h** ou **até amanhã**.
 
+- **Pausar pede confirmação** (pedido da Andreia, 02/12): o botão escolhe o
+  tempo, e só «Pausar», na faixa que aparece, a liga. Retomar não pede.
+
 - Com a loja em pausa não se criam pedidos. O site diz a que horas volta.
 - O balcão mostra no topo «Loja em pausa até 11:30 · Retomar agora».
 - Um pagamento que já estava a decorrer quando a pausa começou entra na mesma
