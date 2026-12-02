@@ -1,140 +1,192 @@
-"use client";
-
-import { useTranslations } from "next-intl";
+import { tz } from "@date-fns/tz";
+import { format } from "date-fns";
+import { enGB, pt } from "date-fns/locale";
+import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ListaHistorico } from "@/components/encomendas/ListaHistorico";
 import type { Locale } from "@/i18n/routing";
-import { useConta } from "./ProvedorConta";
+import { emCurso, estadoDoCliente, type EstadoDoCliente } from "@/lib/contas/estado";
+import type { Conta } from "@/lib/contas/tipos";
+import type { Pedido } from "@/lib/dados/tipos";
+import { totalAPagarCent } from "@/lib/entregas";
+import { FUSO } from "@/lib/horarios";
+import { formatarCent } from "@/lib/preco";
+import { BotaoSair } from "./BotaoSair";
+import { CaixaCampanhas } from "./CaixaCampanhas";
 
 /**
- * O que a conta mostra — e o que ela **não** mostra.
+ * # A conta: o estado e o histórico das encomendas
  *
- * ## ⚠️ Não há histórico de encomendas, e diz-se com todas as letras
+ * Desenhada no servidor, com a sessão verificada (ver `conta/page.tsx`): mostra
+ * pedidos, e esses só se dão a quem o servidor confirmou que entrou.
  *
- * É a pergunta que toda a gente faz nesta página, e a resposta honesta é que
- * não há: as encomendas saem daqui por email e **não ficam guardadas em lado
- * nenhum nosso** (ver `autenticacao.ts` — não há base de dados). Uma página de
- * conta silenciosa sobre isso deixa a pessoa a procurar um separador que não
- * existe, e a concluir que o site está avariado.
+ * ⚠️ **O estado é o do painel, dito em palavras do cliente** (`estadoDoCliente`).
+ * Quem o muda é o balcão e a gerente; a conta só lê. Os pedidos em curso vêm
+ * primeiro, os acabados por baixo.
  *
- * Escrever a limitação é também o que impede que ela se esqueça: no dia em que a
- * casa quiser histórico, é este parágrafo que sai.
- *
- * ## Para que serve, então
- *
- * Para não voltar a escrever o nome e o email a cada pedido, e para o cesto não
- * se misturar com o de outra pessoa no mesmo telemóvel. É pouco, e é verdade.
+ * ⚠️ **Aparecem os pedidos com o email da conta, feitos com ou sem sessão**, e
+ * diz-se isso por cima da lista: quem encomendou com outro email não encontra
+ * lá esse pedido, e tem de perceber porquê em vez de concluir que se perdeu.
  */
-export function PainelConta({ locale }: { locale: Locale }) {
-  const t = useTranslations("conta");
-  const { utilizador, aCarregar, sair, modo } = useConta();
-
-  if (aCarregar) return <Caixa>{<p className="text-tinta-suave">{t("aCarregar")}</p>}</Caixa>;
-
-  /* ⚠️ **Sem sessão, isto não é um erro — é um convite.** Quem chega a `/conta`
-     sem ter entrado escreveu o endereço ou guardou o link; um 404 aqui era
-     castigar alguém por ter feito exactamente o que devia. */
-  if (!utilizador) {
-    return (
-      <Caixa>
-        <h1 className="titulo-display titulo-beta">{t("entrarTitulo")}</h1>
-        <p className="mt-4 text-tinta-suave">{t("naoEntrou")}</p>
-        <Link
-          href="/entrar"
-          className="premivel mt-8 inline-flex min-h-12 items-center rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel"
-        >
-          {t("entrar")}
-        </Link>
-      </Caixa>
-    );
-  }
+export async function PainelConta({
+  conta,
+  pedidos,
+  linkDaProposta,
+  locale,
+}: {
+  conta: Conta;
+  pedidos: Pedido[];
+  /** O link assinado da proposta de um pedido, ou `null` se não se conseguir assinar. */
+  linkDaProposta: (pedido: Pedido) => string | null;
+  locale: Locale;
+}) {
+  const t = await getTranslations({ locale, namespace: "conta" });
+  const primeiro = conta.nome?.trim().split(/\s+/)[0] ?? "";
+  const comEstado = pedidos.map((pedido) => ({ pedido, estado: estadoDoCliente(pedido) }));
+  const aDecorrer = comEstado.filter(({ estado }) => emCurso(estado));
+  const acabados = comEstado.filter(({ estado }) => !emCurso(estado));
 
   return (
-    <Caixa>
-      <p className="titulo-display text-xs uppercase tracking-[0.3em] text-tijolo">
-        {t("olho")}
-      </p>
-      <h1 className="titulo-display titulo-beta mt-4">
-        {t("ola", { nome: utilizador.nome?.split(/\s+/)[0] ?? "" })}
-      </h1>
+    <div className="seccao">
+      {/* ⚠️ A largura vive num `<div>` por dentro da `.envolvente`, nunca ao lado
+          dela (armadilha 14 do AGENTS.md). */}
+      <div className="envolvente">
+        <div className="max-w-[40rem]">
+          <p className="titulo-display text-xs uppercase tracking-[0.3em] text-tijolo">{t("olho")}</p>
+          <h1 className="titulo-display titulo-beta mt-4">{primeiro ? t("ola", { nome: primeiro }) : t("aMinhaConta")}</h1>
+          <p className="mt-3 break-all text-tinta-suave">{conta.email}</p>
 
-      <dl className="mt-10 divide-y divide-tinta/12 border-y border-tinta/12">
-        <div className="flex flex-wrap justify-between gap-2 py-4">
-          <dt className="text-xs font-semibold uppercase tracking-widest text-tinta-suave">
-            {t("nome")}
-          </dt>
-          <dd>{utilizador.nome ?? "—"}</dd>
+          <div className="mt-8">
+            <CaixaCampanhas aceite={conta.marketingAceiteEm !== null} respondeu={conta.respondeuCampanhas} locale={locale} />
+          </div>
+
+          <section aria-labelledby="encomendas-titulo" className="mt-12">
+            <h2 id="encomendas-titulo" className="titulo-display text-2xl">
+              {t("pedidos.titulo")}
+            </h2>
+            <p className="mt-2 text-sm text-tinta-suave">{t("pedidos.ressalva", { email: conta.email })}</p>
+
+            {pedidos.length === 0 ? (
+              <p className="mt-8 text-tinta-suave">{t("pedidos.vazio")}</p>
+            ) : (
+              <>
+                {aDecorrer.length > 0 && (
+                  <Grupo titulo={t("pedidos.aDecorrer")}>
+                    {aDecorrer.map(({ pedido, estado }) => (
+                      <CartaoPedido key={pedido.id} pedido={pedido} estado={estado} link={linkDaProposta(pedido)} locale={locale} />
+                    ))}
+                  </Grupo>
+                )}
+                {acabados.length > 0 && (
+                  <Grupo titulo={t("pedidos.anteriores")}>
+                    {acabados.map(({ pedido, estado }) => (
+                      <CartaoPedido key={pedido.id} pedido={pedido} estado={estado} link={null} locale={locale} />
+                    ))}
+                  </Grupo>
+                )}
+              </>
+            )}
+          </section>
+
+          <div className="mt-12 flex flex-wrap gap-3">
+            <Link
+              href="/encomendas"
+              className="premivel alvo-toque inline-flex min-h-12 items-center rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel"
+            >
+              {t("encomendar")}
+            </Link>
+            <BotaoSair />
+          </div>
         </div>
-        <div className="flex flex-wrap justify-between gap-2 py-4">
-          <dt className="text-xs font-semibold uppercase tracking-widest text-tinta-suave">
-            {t("email")}
-          </dt>
-          <dd className="break-all">{utilizador.email ?? "—"}</dd>
-        </div>
-      </dl>
-
-      <p className="mt-6 text-sm text-tinta-suave">{t("paraQueServe")}</p>
-
-      {/* ⚠️ **A demonstração diz-se também aqui e não só na entrada.** Quem
-          chega a esta página por um link já não passou pelo aviso da entrada, e
-          o que vê é um perfil com o seu nome — que parece uma conta a sério. */}
-      {modo === "demonstracao" && (
-        <p className="mt-3 text-sm text-tinta-suave">{t("demonstracao.naConta")}</p>
-      )}
-
-      {/* ⚠️ **Aqui esteve um aviso a dizer que não havia histórico nenhum.**
-          Passou a haver — o do browser — e o aviso saiu. O que **não** saiu foi
-          a ressalva: continua dentro da `ListaHistorico`, por cima da lista,
-          porque isto são os pedidos feitos neste browser e não os pedidos que a
-          casa tem. Quando a lista está vazia, a `ListaHistorico` não renderiza
-          nada e fica o convite abaixo. */}
-      <div className="mt-10">
-        <ListaHistorico locale={locale} mostrarVazio />
       </div>
-
-      <div className="mt-10 flex flex-wrap gap-3">
-        <Link
-          href="/encomendas"
-          className="premivel alvo-toque inline-flex min-h-12 items-center rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel"
-        >
-          {t("encomendar")}
-        </Link>
-        <button
-          type="button"
-          /* Nos fornecedores, o `sair` do contexto leva à página inicial: ficar
-             em `/conta` depois de sair mostrava o ecrã de «entre na sua conta»
-             no sítio onde a pessoa acabou de sair, o que se lê como se a saída
-             não tivesse funcionado. Em demonstração fica-se aqui, e o ecrã que
-             aparece é o convite a entrar — que é a leitura certa, porque não
-             houve redirecção nenhuma. */
-          onClick={sair}
-          className="premivel alvo-toque inline-flex min-h-12 items-center rounded-full border-2 border-tinta px-7 text-sm font-semibold uppercase tracking-widest hover:bg-tinta hover:text-papel"
-        >
-          {t("sair")}
-        </button>
-      </div>
-    </Caixa>
+    </div>
   );
 }
 
-/**
- * A moldura dos três estados desta página.
- *
- * ⚠️ **A largura não se aperta na própria `.envolvente`.** Um `max-w-[34rem]`
- * escrito ao lado dela resolve para 1248 px e não para 544: perde para a classe
- * de `@layer components`, em silêncio e sem erro nenhum — é a armadilha nº 6 do
- * AGENTS.md, desta vez do lado da largura. A medida vive no `<div>` de dentro.
- *
- * E vive aqui, num sítio só, porque a página tem três saídas (a carregar, sem
- * sessão, com sessão) e três cópias da mesma moldura são duas que ficam para
- * trás na primeira alteração.
- */
-function Caixa({ children }: { children: React.ReactNode }) {
+function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <div className="seccao">
-      <div className="envolvente">
-        <div className="max-w-[34rem]">{children}</div>
-      </div>
+    <div className="mt-8">
+      <h3 className="text-xs font-semibold uppercase tracking-widest text-tinta-suave">{titulo}</h3>
+      <ul className="mt-3 grid gap-4">{children}</ul>
     </div>
+  );
+}
+
+/* Cada estado com a sua cor, sempre com a palavra escrita ao lado. ⚠️ Sem o verde
+   da folha: esse é do vegan (AGENTS.md › Cores e contraste). */
+const COR_DO_ESTADO: Record<EstadoDoCliente, string> = {
+  "em-analise": "bg-tinta/8 text-tinta",
+  proposta: "bg-tijolo text-papel",
+  "aguarda-transferencia": "bg-tijolo text-papel",
+  confirmado: "bg-tinta text-papel",
+  entregue: "bg-tinta/8 text-tinta",
+  expirado: "bg-tinta/8 text-tinta-suave",
+  recusado: "bg-tinta/8 text-tinta-suave",
+  cancelado: "bg-tinta/8 text-tinta-suave",
+  "por-pagar": "bg-tinta/8 text-tinta",
+};
+
+async function CartaoPedido({
+  pedido,
+  estado,
+  link,
+  locale,
+}: {
+  pedido: Pedido;
+  estado: EstadoDoCliente;
+  link: string | null;
+  locale: Locale;
+}) {
+  const t = await getTranslations({ locale, namespace: "conta.pedidos" });
+  const opcoes = { in: tz(FUSO), locale: locale === "pt" ? pt : enGB };
+  const dia = (instante: Date) => format(instante, locale === "pt" ? "d 'de' MMMM 'de' yyyy" : "d MMMM yyyy", opcoes);
+  const diaEHora = (instante: Date) =>
+    format(instante, locale === "pt" ? "EEEE, d 'de' MMMM, 'às' HH'h'mm" : "EEEE d MMMM, 'at' HH:mm", opcoes);
+  const total = totalAPagarCent(pedido);
+  const aoQuilo = pedido.linhas.some((linha) => linha.unidade === "kg");
+
+  return (
+    <li className="rounded-2xl border border-tinta/15 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold tracking-wide">{pedido.referencia}</p>
+          <p className="text-sm text-tinta-suave">{t("feitoEm", { quando: dia(pedido.criadoEm) })}</p>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-widest ${COR_DO_ESTADO[estado]}`}>
+          {t(`estados.${estado}.rotulo`)}
+        </span>
+      </div>
+
+      <p className="mt-3 text-sm">{t(`estados.${estado}.texto`)}</p>
+
+      <p className="mt-3 text-sm">
+        {pedido.entrega ? t("entrega", { quando: diaEHora(pedido.levantamentoEm) }) : t("levantamento", { quando: diaEHora(pedido.levantamentoEm) })}
+      </p>
+
+      <ul className="mt-3 grid gap-1 border-t border-tinta/10 pt-3 text-sm">
+        {pedido.linhas.map((linha, i) => (
+          <li key={`${linha.produtoId}-${i}`}>
+            {linha.unidade === "kg" ? `${linha.quantidade.toLocaleString(locale)} kg` : `${linha.quantidade} ×`} {linha.nome}
+            {linha.variante ? ` (${linha.variante})` : ""}
+          </li>
+        ))}
+      </ul>
+
+      <p className="mt-3 flex justify-between gap-3 border-t border-tinta/10 pt-3 font-semibold">
+        <span>
+          {t("total")}
+          {aoQuilo && <span className="font-normal text-tinta-suave"> ({t("indicativo")})</span>}
+        </span>
+        <span>{total === null ? t("porOrcamentar") : formatarCent(total, locale)}</span>
+      </p>
+
+      {estado === "proposta" && link && (
+        <a
+          href={`/${locale}${link}`}
+          className="premivel alvo-toque mt-4 inline-flex min-h-12 items-center rounded-full bg-tijolo px-6 text-sm font-semibold text-papel"
+        >
+          {t("verProposta")}
+        </a>
+      )}
+    </li>
   );
 }

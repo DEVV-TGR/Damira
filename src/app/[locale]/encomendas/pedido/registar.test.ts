@@ -14,7 +14,7 @@ const dependencias = vi.hoisted(() => ({
   avisar: vi.fn(),
   enviarDepois: vi.fn(),
   sessao: null as { user: { id: string } } | null,
-  modoConta: "demonstracao" as string,
+  modoConta: "suspensa" as string,
   entregasAtivas: false,
   geocodificar: vi.fn(),
 }));
@@ -56,7 +56,7 @@ beforeEach(async () => {
   dependencias.avisar.mockReset();
   dependencias.enviarDepois.mockReset();
   dependencias.sessao = null;
-  dependencias.modoConta = "demonstracao";
+  dependencias.modoConta = "suspensa";
   dependencias.entregasAtivas = false;
   /* A porta da loja: 0 m, dentro do raio. */
   dependencias.geocodificar.mockReset().mockResolvedValue({

@@ -119,9 +119,9 @@ export default async function LayoutIdioma({
     <html lang={locale} className={`${caros.variable} site-publico`}>
       <body>
         {/* ⚠️ **O provedor da conta envolve tudo, mas só monta o `next-auth`
-            quando há chaves.** Sem elas o modo é `demonstracao`, a conta vive no
-            browser e não se faz pedido nenhum ao `/api/auth/session` — nem um,
-            em nenhuma página. Ver `conta.ts` e `ProvedorConta`. */}
+            quando a conta está ligada.** Suspensa, não se faz pedido nenhum ao
+            `/api/auth/session`, em nenhuma página. Ver `conta.ts` e
+            `ProvedorConta`. */}
         <NextIntlClientProvider>
         <ProvedorConta modo={MODO_CONTA}>
         {/* ⚠️ **O cesto e o histórico subiram da página das encomendas para

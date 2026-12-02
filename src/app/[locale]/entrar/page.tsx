@@ -64,7 +64,7 @@ function Entrar() {
           <p className="mt-4 text-tinta-suave">{t("entrarTexto")}</p>
 
           <div className="mt-10">
-            <Entrada modo={MODO_CONTA} fornecedores={FORNECEDORES} />
+            <Entrada fornecedores={FORNECEDORES} />
           </div>
 
           {/* ⚠️ **A saída sem conta fica à vista e não em letra pequena.**
@@ -81,14 +81,9 @@ function Entrar() {
             </Link>
           </p>
 
-          {/* ⚠️ **Só no modo dos fornecedores.** Este parágrafo diz o que
-              recebemos do Google e do Facebook; em demonstração não se recebe
-              nada de ninguém, e deixá-lo aqui era descrever um tratamento de
-              dados que não acontece — que é tão errado como esconder um que
-              acontecesse. */}
-          {MODO_CONTA === "fornecedores" && (
-            <p className="mt-6 text-sm text-tinta-suave">{t("privacidade")}</p>
-          )}
+          {/* O que recebemos do Google e o que fazemos com isso, no sítio onde
+              se decide entrar, e não só na política de privacidade. */}
+          <p className="mt-6 text-sm text-tinta-suave">{t("privacidade")}</p>
         </div>
       </div>
     </div>

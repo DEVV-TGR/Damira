@@ -540,8 +540,8 @@
   "conta": {
     "olho": "Your account",
     "entrar": "Sign in",
-    "entrarTitulo": "Sign in and skip the typing",
-    "entrarTexto": "An account does two small things: your order arrives with your name and email already filled in, and what you pick stays yours on a shared phone. You do not need one to order.",
+    "entrarTitulo": "Sign in and follow your orders",
+    "entrarTexto": "With an account you can see the status of each order and every order you have placed, on your phone or your computer. You do not need one to order.",
     "entrarCom": {
       "google": "Continue with Google",
       "facebook": "Continue with Facebook"
@@ -549,22 +549,81 @@
     "aEntrar": "Opening…",
     "semConta": "Rather not sign in?",
     "semContaLigacao": "Order anyway",
-    "privacidade": "From Google or Facebook we receive only your name, your email and your photo. We ask for nothing else, we post nothing on your behalf, and we pass it to no one.",
+    "privacidade": "From Google we receive only your name and your email. We keep your account to show you your orders. We never post anything on your behalf and we do not share this with anyone.",
     "aMinhaConta": "My account",
     "aCarregar": "Loading…",
-    "naoEntrou": "You have not signed in on this browser yet.",
+    "naoEntrou": "Sign in to see the status and history of your orders.",
     "ola": "Hello, {nome}",
     "nome": "Name",
     "email": "Email",
-    "paraQueServe": "This is what we fill into your order so you do not have to type it every time. You can change it on the form before sending.",
     "encomendar": "Go to orders",
     "sair": "Sign out",
     "preencherDica": "Rather not type this every time?",
     "preencherLigacao": "Sign in to your account",
-    "demonstracao": {
-      "aviso": "In this demo the account works only in this browser: there is no sign-up, no password, and nothing is sent anywhere. It is here to show you how it would look.",
-      "entrar": "Sign in or create account",
-      "naConta": "This is a demo account and it lives only in this browser."
+    "recusada": "We could not sign you in. We only accept an email confirmed by Google.",
+    "pedidos": {
+      "titulo": "Your orders",
+      "ressalva": "These are the orders placed with the email {email}, with or without an account.",
+      "vazio": "There are no orders with this email yet.",
+      "aDecorrer": "In progress",
+      "anteriores": "Earlier",
+      "feitoEm": "Placed on {quando}",
+      "levantamento": "Pickup: {quando}",
+      "entrega": "Delivery: {quando}",
+      "total": "Total",
+      "indicativo": "estimated",
+      "porOrcamentar": "To be quoted",
+      "verProposta": "See the proposal and reply",
+      "estados": {
+        "em-analise": {
+          "rotulo": "Under review",
+          "texto": "The shop is looking at your order. You will get an email once it is confirmed."
+        },
+        "proposta": {
+          "rotulo": "Proposal sent",
+          "texto": "The shop sent you a proposal. Accept or decline it before the deadline."
+        },
+        "aguarda-transferencia": {
+          "rotulo": "Awaiting transfer",
+          "texto": "It is confirmed. The bank transfer is still missing, with the details we emailed you."
+        },
+        "confirmado": {
+          "rotulo": "Confirmed",
+          "texto": "It is all set. See you on the day."
+        },
+        "entregue": {
+          "rotulo": "Delivered",
+          "texto": "Thank you for your order."
+        },
+        "expirado": {
+          "rotulo": "Expired",
+          "texto": "This order did not get a reply in time and will not go ahead."
+        },
+        "recusado": {
+          "rotulo": "Declined",
+          "texto": "The shop could not accept this order."
+        },
+        "cancelado": {
+          "rotulo": "Cancelled",
+          "texto": "This order was cancelled."
+        },
+        "por-pagar": {
+          "rotulo": "Awaiting payment",
+          "texto": "The order is waiting for payment."
+        }
+      }
+    },
+    "campanhas": {
+      "titulo": "News from Damira",
+      "pergunta": "I want to receive news and offers from Damira by email.",
+      "explicacao": "You can stop whenever you like, here or with the link in each email.",
+      "sim": "Yes, please",
+      "nao": "No, thanks",
+      "aceite": "You receive news from Damira by email.",
+      "naoAceite": "You do not receive news by email.",
+      "aceitar": "Start receiving",
+      "retirar": "Stop receiving",
+      "erro": "We could not save this. Please try again."
     }
   },
   "historico": {

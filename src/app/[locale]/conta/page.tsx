@@ -1,53 +1,82 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { MODO_CONTA } from "@/lib/conta";
-import { routing, type Locale } from "@/i18n/routing";
+import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 import { PainelConta } from "@/components/conta/PainelConta";
+import { MODO_CONTA } from "@/lib/conta";
+import { contasCliente } from "@/lib/contas";
+import type { Pedido } from "@/lib/dados/tipos";
+import { caminhoDaProposta } from "@/lib/proposta";
 
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
+/**
+ * # A conta: o estado e o histórico das encomendas
+ *
+ * ⚠️ **Nunca em cache, e lida no servidor** (regra 7 do AGENTS.md): é o estado
+ * de pedidos, e de uma pessoa só. A sessão verifica-se aqui, e os pedidos lêem-se
+ * com o id da conta que ela traz — nunca com um id vindo do browser.
+ *
+ * ⚠️ **Só com conta.** Quem encomenda sem conta acompanha o pedido pelos emails,
+ * como sempre (decidido a 02/12). Quem chega aqui sem ter entrado recebe o
+ * convite, e não um 404.
+ */
+export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
-  /* Suspensa, o título é o do 404 e não «Entrar» (ver o corpo da página). */
-  if (MODO_CONTA === "suspensa") notFound();
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  /* Suspensa, o título é o do 404 e não «A minha conta» (ver o corpo da página). */
+  if (MODO_CONTA === "suspensa" || !contasCliente) notFound();
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "conta" });
-  /* Ver `entrar/page.tsx`: uma página de conta não é para ser encontrada numa
-     pesquisa, e fora do `sitemap.ts` pela mesma razão. */
+  /* Fora dos motores de busca, e fora do `sitemap.ts`: é a página de uma pessoa. */
   return { title: t("aMinhaConta"), robots: { index: false, follow: false } };
 }
 
-/**
- * A conta.
- *
- * ## ⚠️ Página de cliente, e a sessão não se lê aqui
- *
- * O conteúdo depende de quem entrou, e ler isso no servidor obrigava a página a
- * ser dinâmica. Como **não há nada de secreto aqui** — o que se mostra é o nome
- * e o email que o próprio Google já devolveu ao browser desta pessoa — a página
- * é gerada no `build` e o painel preenche-se do lado do cliente.
- *
- * No dia em que houver histórico de encomendas isto muda: aí há dados nossos,
- * aí é preciso lê-los no servidor com a sessão verificada, e aí a página passa a
- * dinâmica. É a fronteira certa, e é agora que ela está escrita.
- */
-export default async function PaginaConta({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  /* ⚠️ Com a conta suspensa, a página não existe (ver `CONTA_SUSPENSA`):
-     um 404 e não um ecrã que já não leva a lado nenhum. */
-  if (MODO_CONTA === "suspensa") notFound();
+/** O link assinado da proposta; sem `PROPOSTA_SEGREDO` não há link, e a página não rebenta. */
+function linkDaProposta(pedido: Pedido): string | null {
+  try {
+    return caminhoDaProposta(pedido.referencia, pedido.propostaVersao);
+  } catch {
+    return null;
+  }
+}
+
+export default async function PaginaConta({ params }: { params: Promise<{ locale: string }> }) {
+  /* ⚠️ Com a conta suspensa, a página não existe (ver `conta.ts`). */
+  if (MODO_CONTA === "suspensa" || !contasCliente) notFound();
 
   const { locale } = await params;
   setRequestLocale(locale);
 
-  return <PainelConta locale={locale as Locale} />;
+  const { auth } = await import("@/lib/autenticacao");
+  const sessao = await auth();
+  const conta = sessao?.user?.id ? await contasCliente.conta(sessao.user.id) : null;
+  if (!conta) return <ConviteEntrar locale={locale} />;
+
+  const pedidos = await contasCliente.pedidos(conta, 50);
+  return <PainelConta conta={conta} pedidos={pedidos} linkDaProposta={linkDaProposta} locale={locale as Locale} />;
+}
+
+/**
+ * ⚠️ **Sem sessão, isto não é um erro: é um convite.** Quem chega a `/conta` sem
+ * ter entrado escreveu o endereço ou guardou o link; um 404 aqui era castigar
+ * alguém por ter feito exactamente o que devia.
+ */
+async function ConviteEntrar({ locale }: { locale: string }) {
+  const t = await getTranslations({ locale, namespace: "conta" });
+  return (
+    <div className="seccao">
+      <div className="envolvente">
+        <div className="max-w-[34rem]">
+          <h1 className="titulo-display titulo-beta">{t("entrarTitulo")}</h1>
+          <p className="mt-4 text-tinta-suave">{t("naoEntrou")}</p>
+          <Link
+            href={{ pathname: "/entrar", query: { voltar: "/conta" } }}
+            className="premivel mt-8 inline-flex min-h-12 items-center rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel"
+          >
+            {t("entrar")}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
 }
