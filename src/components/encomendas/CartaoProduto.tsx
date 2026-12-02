@@ -4,7 +4,7 @@ import type { Produto } from "@/lib/dados/tipos";
 import { formatarCent } from "@/lib/preco";
 import { caminhoDoProduto, fotoDe, nomeDe, precoMinimoCent, textoDeProcura } from "@/lib/vista";
 import type { Locale } from "@/i18n/routing";
-import { FotoProduto, galeriaDoProduto } from "./FotoProduto";
+import { FotoProduto } from "./FotoProduto";
 
 /**
  * Um produto numa grelha.
@@ -67,7 +67,7 @@ export function CartaoProduto({
       className="group relative flex h-full flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo"
       data-procura={textoDeProcura(produto)}
     >
-      <FotoProduto foto={fotoDe(produto)} alt={nome} proporcao="3 / 2" cartao galeria={galeriaDoProduto(produto.fotos, nome)} />
+      <FotoProduto foto={fotoDe(produto)} alt={nome} proporcao="3 / 2" cartao />
 
       <h3 className="mt-2.5 line-clamp-3 text-sm font-semibold leading-snug group-hover:text-tijolo">{nome}</h3>
       {produto.vegan && (

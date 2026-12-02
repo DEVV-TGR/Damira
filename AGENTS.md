@@ -583,10 +583,13 @@ que a fotografia está por chegar.
 
 Nos cartões, o browser escolhe a variante da imagem pela largura da coluna e
 pela densidade do ecrã. Os cartões e a galeria da página do produto usam
-recortes 3:2. Ao clicar numa fotografia, abre-se o enquadramento completo,
-ajustado ao ecrã. As setas percorrem apenas as fotografias desse produto.
-Na página do produto, as miniaturas só trocam a fotografia grande; é a grande
-que abre a ampliada (pedido da Andreia, 01/12).
+recortes 3:2. ⚠️ **No cartão, a fotografia não amplia: leva ao produto**
+(pedido da Andreia, 01/12 — clicavam para abrir o produto e abria-se a foto).
+Na página do produto, clicar na fotografia grande abre o enquadramento
+completo, ajustado ao ecrã, e as setas percorrem apenas as fotografias desse
+produto. As miniaturas só trocam a fotografia grande; é a grande que abre a
+ampliada (pedido da Andreia, 01/12). Se a ampliação fica também na página do
+produto está por confirmar com ela.
 
 **A gerente pode pôr várias por produto**, e a página mostra-as numa galeria
 (`GaleriaProduto`). Cada escolha de uma variância pode ter a sua (o bolo de
@@ -606,7 +609,7 @@ nenhum, a página tem de voltar a existir**: um link esquecido é um 404 no menu
 que se tira e os extras (#88), e que se veem as fotografias todas. O cartão
 (`CartaoArtigo`) continua com nome, preço e o botão compacto, **com a quantidade
 mínima no cabeçalho da categoria**. A ligação do nome estende-se ao cartão,
-com a ampliação da fotografia e o «+» em alvos próprios. ⚠️ **O «+» só junta
+fotografia incluída; só o «+» tem alvo próprio. ⚠️ **O «+» só junta
 logo num artigo sem nada para escolher**; num com variâncias, opções ou extras,
 leva à página — uma janela por cima do cartão foi tentada e desfeita no mesmo
 dia: não cabiam lá as fotografias. Um artigo com variantes (o chocolate do
