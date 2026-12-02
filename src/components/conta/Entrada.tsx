@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { signIn } from "next-auth/react";
 import type { Fornecedor } from "@/lib/conta";
@@ -31,6 +31,9 @@ function paraOndeVoltar(): string {
   return pedido && CAMINHO_SEGURO.test(pedido) ? pedido : "/conta";
 }
 
+/* O endereço não muda enquanto a página está aberta: não há nada a que assinar. */
+const semAssinatura = () => () => {};
+
 export function Entrada({ fornecedores }: { fornecedores: Fornecedor[] }) {
   const t = useTranslations("conta");
   /* Qual deles está a meio, para desligar os botões e mostrar em qual se
@@ -40,10 +43,11 @@ export function Entrada({ fornecedores }: { fornecedores: Fornecedor[] }) {
   /* O `next-auth` volta aqui com `?error=` quando a entrada é recusada — sobretudo
      um email que o Google não confirmou. Lido depois de montar, pela mesma razão
      do `voltar`. */
-  const [recusada, setRecusada] = useState(false);
-  useEffect(() => {
-    setRecusada(new URLSearchParams(window.location.search).has("error"));
-  }, []);
+  const recusada = useSyncExternalStore(
+    semAssinatura,
+    () => new URLSearchParams(window.location.search).has("error"),
+    () => false,
+  );
 
   return (
     <div className="grid gap-3">
