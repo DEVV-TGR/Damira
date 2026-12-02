@@ -1005,12 +1005,17 @@ E `pedidos.conta_id` passa a apontar para `contas.id`.
   novos e não confere os antigos: no `production` não havia nenhum com conta
   (conferido a 02/12, a conta esteve suspensa); no `desenvolvimento` pode haver
   ids antigos do Google. Um `VALIDATE CONSTRAINT` só depois de os tirar de lá.
-- ⚠️ **A conta já não se liga só com o `CONTA_SUSPENSA`.** Hoje a sessão leva o
-  id do Google; com a ligação, o pedido de quem entrou era recusado. O PR que
-  liga a entrada grava a conta ao entrar e põe o id dela na sessão, no mesmo PR.
+- **Entrar grava a conta numa instrução só** (`src/lib/contas/bd.ts`): pela
+  identidade (o `sub` do Google não muda se a pessoa mudar de email), senão pelo
+  email, senão cria-a, com `ON CONFLICT`. Duas entradas ao mesmo tempo dão uma
+  conta só. O id da sessão passa a ser o da conta, e é ele que vai no
+  `pedidos.conta_id` (`autenticacao.ts`).
+- **Hoje só se entra com o Google**, que diz se o email está confirmado. Um email
+  por confirmar é recusado antes de se gravar seja o que for.
 
-Prova-se em `src/db/esquema-contas.test.ts`. A migração só cria: não escreve nem
-muda nenhum valor que já exista.
+As tabelas provam-se em `src/db/esquema-contas.test.ts`, a fonte em
+`src/lib/contas/bd.test.ts`. A migração só cria: não escreve nem muda nenhum
+valor que já exista.
 
 ## O Stripe
 

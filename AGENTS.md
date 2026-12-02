@@ -282,8 +282,8 @@ que as torna falsas:
 
 - **«O modelo de dados — quatro ficheiros»** — no PR que passa o catálogo para a
   base de dados.
-- **«A conta de cliente», regras 2 e 3** — no PR que volta a ligar a conta
-  (`CONTA_SUSPENSA = false`) e no que passa o histórico para o servidor.
+- ~~«A conta de cliente», regras 2 e 3~~ — reescritas no PR que passou o
+  histórico para o servidor (02/12).
 - ~~«Os artigos da carta não têm página»~~ — reescrita no PR da #88 que lhes
   deu página (decidido a 26/11).
 - ~~O `vegan: true` só na carta vegan e os mínimos por categoria em
@@ -628,29 +628,24 @@ gerente gravou (tabela `opcoes_bolo`, #152) ou, até lá, o
 
 ## A conta de cliente, e as três regras que a seguram
 
-Entrar com o Google ou o Facebook existe desde setembro de 2026 (`next-auth` v5,
-em `src/lib/autenticacao.ts`).
+Entrar com o Google existe desde setembro de 2026 (`next-auth` v5, em
+`src/lib/autenticacao.ts`). Esteve suspensa desde a abertura (29/11/2026).
 
-⚠️ **Desde 29/11/2026 a conta está suspensa** (`CONTA_SUSPENSA`, em
-`src/lib/conta.ts`): a loja abre sem o botão «Entrar», sem `/entrar` e sem
-`/conta`, e sem fornecedores na rota `/api/auth`, mesmo com as chaves postas. O
-código fica todo. Saiu porque a demonstração não pode ir para o ar (regra 2), o
-código por email (#120) não chegou a tempo e o Google e o Facebook pedem a
-política de privacidade, que está com a advogada (#52). A lista dos pedidos
-feitos neste browser continua na `/encomendas` (regra 3). Volta a ligar-se no PR
-que fechar a #120 ou que puser as chaves, e esse PR reescreve este parágrafo e a
-regra 2. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
-Facebook e um código por email: a suspensão tem de lhe ser dita.
+⚠️ **Desde 02/12/2026 a conta é a página do estado e do histórico das
+encomendas, e a lista de quem aceita campanhas por email** (decidido pelo
+Gonçalo). Só quem tem conta vê essa página; quem encomenda sem conta segue o
+pedido pelos emails, como sempre. Ao entrar, grava-se a conta
+(`src/lib/contas/`, migração `0020`, `base-de-dados.md` › As contas de cliente),
+e o id da sessão passa a ser o da conta: é ele que vai no `pedidos.conta_id`.
 
-⚠️ **A conta volta com histórico e campanhas** (decidido pelo Gonçalo a
-02/12): só quem tem conta vê a página com o estado e o histórico dos pedidos, e
-a conta guarda quem aceita receber campanhas por email. As tabelas vêm na
-migração `0020` (`base-de-dados.md` › As contas de cliente), e com ela o
-`pedidos.conta_id` passa a apontar para `contas`. ⚠️ **Por isso a conta já não
-se liga só com o `CONTA_SUSPENSA`**: com a sessão a levar o id do Google, todo o
-pedido de quem entrou era recusado. Liga-se no PR que grava a conta ao entrar.
-**Criar conta não é aceitar campanhas**: a caixa vem por marcar, e cada
-mudança fica registada com o texto que a pessoa viu (RGPD e Lei 41/2004).
+⚠️ **Liga-se com quatro variáveis, e com nenhuma a menos** (`conta.ts`):
+`CONTA_CLIENTE=1` (o interruptor), `DATABASE_URL`, `AUTH_SECRET` e as chaves do
+Google. ⚠️ **O interruptor só se liga depois de a política de privacidade falar
+da conta e das campanhas** (#52): hoje diz que não há conta, e o Google pede o
+link dela. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
+Facebook e um código por email: **o Facebook e o código ficam para depois**. O
+Facebook não diz se o email vem confirmado, e só se entra com um email
+confirmado (regra 3).
 
 Três decisões que se desfazem sem querer:
 
@@ -658,26 +653,26 @@ Três decisões que se desfazem sem querer:
    linha: obrigar alguém a registar-se para pedir um bolo de anos numa
    pastelaria de bairro é pôr um balcão à frente da porta. Se algum caminho
    passar a exigir sessão, está errado.
-2. ⚠️ **Sem chaves, a conta não desliga: passa a demonstração.** Isto mudou em
-   setembro de 2026 e é a decisão que mais surpreende quem chega. Antes,
-   `CONTA_ATIVA` era `false` sem chaves e a conta não existia — o que quer dizer
-   que **na única instalação que estava no ar a funcionalidade não existia**, nem
-   para o cliente que a devia avaliar. Hoje o `MODO_CONTA` é `demonstracao`:
-   escreve-se nome e email e fica no `localStorage`.
-   **O que a impede de ser uma mentira é o aviso**, na entrada e na conta. Não se
-   apaga. E é um **bloqueador de lançamento**: ou entram chaves, ou a conta sai
-   — e saiu, suspensa, na abertura (ver acima).
-   O `SessionProvider` continua a não ser montado nesse modo, e continua a valer
+2. ⚠️ **Sem o que a conta precisa, a conta não existe: não há demonstração.**
+   Até 02/12, sem chaves, a conta corria em demonstração no `localStorage`. Saiu:
+   uma conta que mostra histórico não o pode inventar no browser. Falte uma das
+   quatro variáveis, a conta fica suspensa, sem botão, com `/entrar` e `/conta`
+   a dar 404. O `SessionProvider` não é montado nesse modo, e continua a valer
    **nunca importar o `autenticacao.ts` num componente de cliente** — o
    `conta.ts` existe para ser o lado seguro dessa fronteira.
-3. ⚠️ **O histórico é do browser e não da casa, e a lista diz isso por cima de
-   si própria.** Os pedidos feitos com `DATABASE_URL` ficam na base de dados,
-   mas esta lista ainda lê o armazenamento do browser; a sessão continua num
-   JWT. Quem pediu no telemóvel não vê esse pedido no
-   computador. **Essa ressalva não se apaga** enquanto o histórico não for do
-   servidor — um histórico que parece completo e não é vale menos do que nenhum,
-   porque quem não encontra lá o pedido conclui que ele se perdeu. Ver
-   `historico.ts` e `ListaHistorico.tsx`.
+3. ⚠️ **O histórico é do servidor, e só com o email confirmado.** A página da
+   conta lê os pedidos no servidor, com a sessão verificada e nunca em cache
+   (regra 7): os que têm o `conta_id` dela e os feitos sem sessão com o mesmo
+   email. Por isso **só se entra com um email que o Google confirma**
+   (`email_verified`): com um email por confirmar, qualquer pessoa via os
+   pedidos de outra. E a página diz por cima da lista que mostra os pedidos
+   desse email, para quem encomendou com outro perceber porque não o vê. A
+   lista antiga do browser (`historico.ts`, `ListaHistorico.tsx`) já não
+   aparece na conta.
+
+⚠️ **Criar conta não é aceitar campanhas** (RGPD e Lei 41/2004): a pergunta
+vem logo na conta, com o «não» ao mesmo peso do «sim», e cada resposta fica
+registada com o texto que a pessoa viu, escrito pelo servidor.
 
 E uma peça que não é da conta mas nasceu com ela: **a referência do pedido**
 (`DAM-0309-4F7K`) é gerada **no servidor**, vai no assunto do email e volta no
