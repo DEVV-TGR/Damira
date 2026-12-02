@@ -10,7 +10,8 @@
   },
   "nav": {
     "inicio": "Início",
-    "encomendas": "Encomendas",
+    "encomendas": "Catálogo",
+    "abrirSeccoes": "Ver as secções do catálogo",
     "todosProdutos": "Ver todos os produtos",
     "voltarAtras": "Voltar atrás",
     "saltarParaConteudo": "Saltar para o conteúdo",
@@ -134,7 +135,7 @@
         }
       },
       "nota": "Tudo isto pede antecedência. O orçamento fecha-se por telefone ou pelo formulário.",
-      "ligacao": "Ver as encomendas"
+      "ligacao": "Ver o catálogo"
     },
     "encomendar": {
       "numeral": "IX",
@@ -239,7 +240,7 @@
     }
   },
   "encomendas": {
-    "titulo": "Encomendas",
+    "titulo": "Catálogo",
     "intro": "Da nossa família para a sua",
     "festas": {
       "titulo": "Kit Festas",
@@ -463,8 +464,8 @@
       "observacoes": "Observações (opcional)",
       "observacoesDica": "Alergias, o nome a escrever no bolo, a cor do laço…",
       "vazio": "O seu pedido está vazio.",
-      "vazioTexto": "Junte ao pedido o que quiser das encomendas, e volte aqui.",
-      "irEncomendas": "Ver as encomendas",
+      "vazioTexto": "Junte ao pedido o que quiser do catálogo, e volte aqui.",
+      "irEncomendas": "Ver o catálogo",
       "rever": "Rever e encomendar",
       "reverTexto": "Os teus favoritos já estão no carrinho.",
       "reverConvite": "Vamos lá finalizar a encomenda!",
@@ -491,7 +492,7 @@
     "titulo": "Um bolo à sua maneira",
     "texto": "A massa, o recheio, a cobertura, o que leva em cima e o que lhe fica à volta. São {classica} escolhas na linha clássica e {vegan} na vegan.",
     "soVegan": "Só na linha vegan",
-    "semPrecos": "O preço de um bolo por medida depende do peso, do recheio e da decoração — dizemo-lo por telefone, com o pedido à frente. Os bolos de catálogo, esses, têm preço nas encomendas.",
+    "semPrecos": "O preço de um bolo por medida depende do peso, do recheio e da decoração — dizemo-lo por telefone, com o pedido à frente. Os outros bolos, esses, têm preço no catálogo.",
     "grupos": {
       "massas": "Massas",
       "recheios": "Recheios",
@@ -507,7 +508,7 @@
       "descricao": "Confeitaria, padaria e cozinha em Ermesinde. Pão quente e vitrine cheia todos os dias, das 7h30 às 20h. Doces e salgados vegan, kits de festa e bolos por encomenda."
     },
     "encomendas": {
-      "titulo": "Encomendas e festas",
+      "titulo": "Catálogo de encomendas",
       "descricao": "Kits de festa para 20, 40 ou 70 pessoas, bolos decorados por medida e boxes para dias especiais, na Confeitaria e Pão Quente Damira, em Ermesinde."
     },
     "privacidade": {
@@ -600,7 +601,7 @@
       "horas": "{tempo, plural, one {# hora} other {# horas}}",
       "dias": "{tempo, plural, one {# dia} other {# dias}}"
     },
-    "voltar": "← Todas as encomendas",
+    "voltar": "← Voltar ao catálogo",
     "familias": {
       "festa": "Kit de festa",
       "bolo": "Kit de bolo",

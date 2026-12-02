@@ -97,20 +97,20 @@ function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale
       ))}
 
       {/* ── Como encomendar ──────────────────────────────────────────── */}
-      <section id="pedido" aria-labelledby="como" className="ancora-rente seccao bg-tinta text-papel">
-        <div className="envolvente grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
+      <section id="pedido" aria-labelledby="como" className="ancora-rente seccao seccao--curta bg-tinta text-papel">
+        <div className="envolvente grid items-start gap-7 lg:grid-cols-2 lg:gap-16">
           <div>
             <h2 id="como" className="titulo-display titulo-beta max-w-[20ch]">
               {t("como.titulo")}
             </h2>
-            <div className="mt-7 space-y-5">
+            <div className="mt-5 space-y-3 sm:mt-6 sm:space-y-4">
               <div>
                 <h3 className="font-bold">{t("como.pagamento")}</h3>
-                <p className="mt-1 text-papel/85">{t("como.pagamentoTexto")}</p>
+                <p className="mt-0.5 text-papel/85">{t("como.pagamentoTexto")}</p>
               </div>
               <div>
                 <h3 className="font-bold">{t("como.entrega")}</h3>
-                <p className="mt-1 text-papel/85">
+                <p className="mt-0.5 text-papel/85">
                   {t.rich("como.entregaTexto", {
                     contacto: (texto) => email
                       ? <a href={`mailto:${email}`} className="underline underline-offset-4">{texto}</a>
@@ -120,7 +120,7 @@ function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale
               </div>
               <div>
                 <h3 className="font-bold">{t("como.facilidade")}</h3>
-                <p className="mt-1 text-papel/85">{t("como.facilidadeTexto")}</p>
+                <p className="mt-0.5 text-papel/85">{t("como.facilidadeTexto")}</p>
               </div>
             </div>
           </div>

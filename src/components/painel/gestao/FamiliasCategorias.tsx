@@ -257,7 +257,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
         <li className="flex items-center gap-1.5">
           Família
           <Ajuda titulo="Família">
-            O nível de cima: um título grande na página, e um link no topo e no menu «Encomendas». Ex.: Kit Festas, Da
+            O nível de cima: um título grande na página, e um link no topo e no menu «Catálogo». Ex.: Kit Festas, Da
             carta, Natal.
             <ExemploLoja realce="familia" />
           </Ajuda>
