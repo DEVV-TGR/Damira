@@ -233,7 +233,7 @@ describe("os separadores do balcão", () => {
     expect(balcao.produzirHoje).toEqual([]);
   });
 
-  it("sem tempo ou sem cozinha não se sabe quando começar — e isso diz-se, não se cala", () => {
+  it("sem tempo ou sem cozinha não se sabe quando começar - e isso diz-se, não se cala", () => {
     const semTempo = pedido("semt", { linhas: [linha("por-preencher")] });
     expect(organizarBalcao([semTempo], TEMPOS, CASA, QUARTA).semInicio).toEqual(["DAM-0710-SEMT"]);
     const semCozinha = organizarBalcao([pedido("kit1")], TEMPOS, { ...CASA, cozinha: null }, QUARTA);
@@ -450,7 +450,7 @@ describe("o que o balcão mostra", () => {
     expect(diaPorExtenso(new Date("2026-07-15T23:30:00Z"))).toBe("quinta-feira, 16 de julho");
   });
 
-  it("na primeira leitura não há novidades — abrir o painel não é receber os pedidos todos", () => {
+  it("na primeira leitura não há novidades - abrir o painel não é receber os pedidos todos", () => {
     expect(novidades(null, [pedido("aaaa")])).toEqual({ novos: [], porConfirmar: [], cancelados: [] });
   });
 

@@ -63,13 +63,13 @@ export function PainelConta({ locale }: { locale: Locale }) {
           <dt className="text-xs font-semibold uppercase tracking-widest text-tinta-suave">
             {t("nome")}
           </dt>
-          <dd>{utilizador.nome ?? "—"}</dd>
+          <dd>{utilizador.nome ?? "-"}</dd>
         </div>
         <div className="flex flex-wrap justify-between gap-2 py-4">
           <dt className="text-xs font-semibold uppercase tracking-widest text-tinta-suave">
             {t("email")}
           </dt>
-          <dd className="break-all">{utilizador.email ?? "—"}</dd>
+          <dd className="break-all">{utilizador.email ?? "-"}</dd>
         </div>
       </dl>
 

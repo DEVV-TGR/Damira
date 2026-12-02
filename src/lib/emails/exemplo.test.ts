@@ -14,7 +14,7 @@ it.each(exemplosEmail())("escreve $modelo · $locale · $variante com aviso de t
   const dados = { ...exemploEmail(modelo, variante), modoDeTeste: true };
   const email = escreverEmail(modelo, dados, CASA_EXEMPLO, locale);
   expect(email.assunto).toMatch(/^\[TESTE\] /);
-  expect(email.texto).toMatch(/^⚠️ (MODO DE TESTE|TEST MODE) — /);
+  expect(email.texto).toMatch(/^⚠️ (MODO DE TESTE|TEST MODE) - /);
 });
 
 describe("argumentos do envio de teste", () => {

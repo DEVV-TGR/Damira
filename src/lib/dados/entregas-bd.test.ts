@@ -136,7 +136,7 @@ describe("criar uma entrega", () => {
     expect(await db.select({ ocupadas: vagas.ocupadas }).from(vagas)).toEqual([{ ocupadas: 1 }]);
   });
 
-  it("a mesma chave devolve a entrega gravada, sem voltar ao mapa — mesmo com ele em baixo", async () => {
+  it("a mesma chave devolve a entrega gravada, sem voltar ao mapa - mesmo com ele em baixo", async () => {
     const { fonte, db } = await montar();
     const primeira = entrada();
     const mapa = mapaA(3000);
@@ -171,7 +171,7 @@ describe("criar uma entrega", () => {
     expect(await db.select().from(pedidos)).toHaveLength(0);
   });
 
-  it("só dentro do horário das entregas (7h00–19h00): às 19h30 levanta-se, mas não se entrega", async () => {
+  it("só dentro do horário das entregas (7h00-19h00): às 19h30 levanta-se, mas não se entrega", async () => {
     const { fonte, db } = await montar();
     const as = (hora: number, minutos: number) => new TZDate(2026, 9, 7, hora, minutos, "Europe/Lisbon").toISOString();
     const mapa = mapaA(1000);

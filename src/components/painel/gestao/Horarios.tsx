@@ -266,7 +266,7 @@ function Semanal({
                   onChange={(e) => mudarDia(dia, semana[dia].map((q, j) => (j === i ? { ...q, abre: e.target.value } : q)))}
                   className={`${campo} w-[5.75rem] px-2 tabular-nums`}
                 />
-                <span aria-hidden>–</span>
+                <span aria-hidden>-</span>
                 <input
                   type="time"
                   aria-label={`${nome}, fecha`}

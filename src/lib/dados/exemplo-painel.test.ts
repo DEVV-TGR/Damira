@@ -105,7 +105,7 @@ describe("os pedidos de exemplo do painel", () => {
     expect(fonteDoAmbiente({}, AGORA).simularPedidoPago).toBeUndefined();
   });
 
-  it("um pedido simulado chega pago, sobe a versão e aparece na lista — com ou sem talão", async () => {
+  it("um pedido simulado chega pago, sobe a versão e aparece na lista - com ou sem talão", async () => {
     const fonte = fonteDoAmbiente({ LOJA_EM_TESTE: "1" }, AGORA);
     const antes = await fonte.versaoPedidos();
     const comTalao = fonte.simularPedidoPago!(AGORA, { talaoFalhou: false });

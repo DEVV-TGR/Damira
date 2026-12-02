@@ -285,7 +285,7 @@ function Resumo({
               {linha.nome}
               {linha.variante ? ` (${linha.variante})` : ""}
             </span>
-            <span className="whitespace-nowrap">{linha.totalCent === null ? "—" : formatarCent(linha.totalCent, lingua)}</span>
+            <span className="whitespace-nowrap">{linha.totalCent === null ? "-" : formatarCent(linha.totalCent, lingua)}</span>
           </li>
         ))}
       </ul>

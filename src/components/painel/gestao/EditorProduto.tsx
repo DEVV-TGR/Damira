@@ -286,7 +286,7 @@ export function EditorProduto({
       /* Os preços escrevem-se em euros e guardam-se em cêntimos inteiros (regra 2). */
       const lidas = variantes.map((v) => ({ v, cent: v.sobOrcamento ? null : paraCent(v.preco) }));
       if (lidas.some(({ v, cent }) => !v.sobOrcamento && cent === null)) {
-        return falhar("Confira os preços: em euros, como 12 ou 12,50 — ou marque “sob orçamento”.", ["precos"]);
+        return falhar("Confira os preços: em euros, como 12 ou 12,50 - ou marque “sob orçamento”.", ["precos"]);
       }
       if (lidas.every(({ v }) => !v.ativa)) {
         return falhar(`Deixe pelo menos ${composto ? "um grupo disponível" : "um tamanho disponível"}.`, ["precos"]);
@@ -525,8 +525,8 @@ export function EditorProduto({
               <legend className="flex items-center gap-1.5 text-sm font-semibold">
                 Tipo de produto
                 <Ajuda titulo="Tipo de produto">
-                  <strong>Simples:</strong> um produto só — um cachorro, um bolo ao quilo —, com tamanhos, variâncias, opções e extras.{" "}
-                  <strong>Composto:</strong> é feito de produtos simples — um kit, uma box —, e o cliente escolhe um grupo.
+                  <strong>Simples:</strong> um produto só - um cachorro, um bolo ao quilo -, com tamanhos, variâncias, opções e extras.{" "}
+                  <strong>Composto:</strong> é feito de produtos simples - um kit, uma box -, e o cliente escolhe um grupo.
                 </Ajuda>
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -676,7 +676,7 @@ export function EditorProduto({
                       onChange={(ev) => mudar({ subcategoria: ev.target.value || null })}
                       className={campo}
                     >
-                      <option value="">—</option>
+                      <option value="">-</option>
                       {ordem.subcategorias.map((c) => (
                         <option key={c}>{c}</option>
                       ))}
@@ -842,7 +842,7 @@ export function EditorProduto({
                           inputMode="decimal"
                           value={v.preco}
                           disabled={v.sobOrcamento}
-                          placeholder={v.sobOrcamento ? "—" : "0,00"}
+                          placeholder={v.sobOrcamento ? "-" : "0,00"}
                           onChange={(ev) => mudarVariante(i, { preco: ev.target.value })}
                           className={`${campo} text-right tabular-nums sm:w-32`}
                         />
@@ -1060,7 +1060,7 @@ export function EditorProduto({
                 onMudar={(v) => mudar({ limite: v ? { quantidade: 10, modo: "porDia" } : null })}
                 titulo="Limitar quantidade"
                 nota="Por dia: o que a cozinha faz. No total: stock que não se repõe."
-                ajuda="Quando o limite se esgota, o site deixa de aceitar pedidos deste produto — por esse dia, ou de vez."
+                ajuda="Quando o limite se esgota, o site deixa de aceitar pedidos deste produto - por esse dia, ou de vez."
               />
               {e.limite && (
                 <>

@@ -99,7 +99,7 @@ const precoDe = async (f: FonteDeDados, produtoId: string, varianteId: string, q
 };
 
 describe("o papel verifica-se no servidor, antes de a fonte ser chamada", () => {
-  it("o balcão não cria, não edita, não arquiva, não mexe em horários nem em definições — e nada muda", async () => {
+  it("o balcão não cria, não edita, não arquiva, não mexe em horários nem em definições - e nada muda", async () => {
     const f = await fonte();
     const antes = await f.produtosDoPainel(BALCAO);
     const premium = (await f.produtoPorId("festa-premium"))!;
@@ -148,7 +148,7 @@ describe("criar e editar produtos", () => {
     expect((await precoDe(f, "bolo-de-bolacha", "unica")).totalCent).toBe(2500);
   });
 
-  it("sem alergénios respondidos não vai à venda online — e “sem alergénios” é uma resposta", async () => {
+  it("sem alergénios respondidos não vai à venda online - e “sem alergénios” é uma resposta", async () => {
     const f = await fonte();
     expect(await f.criarProduto(novoBolo({ alergenios: null }), GERENTE)).toEqual({
       ok: false,
@@ -316,7 +316,7 @@ describe("“Necessita de confirmação da loja” (11/11)", () => {
     }
   });
 
-  it("a gerente liga-a e desliga-a em qualquer produto, e fica gravada — sem mudar o preço", async () => {
+  it("a gerente liga-a e desliga-a em qualquer produto, e fica gravada - sem mudar o preço", async () => {
     const f = await fonte();
     const premium = (await f.produtoPorId("festa-premium"))!;
     const ligado = await f.editarProduto(

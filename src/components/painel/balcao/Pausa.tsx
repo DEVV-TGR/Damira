@@ -38,7 +38,7 @@ export function Pausa({ pausaAte }: { pausaAte: Date | null }) {
   if (emPausa) {
     return (
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-tinta bg-papel px-5 py-3">
-        <p className="mr-auto font-semibold">Loja em pausa até {horaDeLisboa(pausaAte)} — o site não aceita pedidos.</p>
+        <p className="mr-auto font-semibold">Loja em pausa até {horaDeLisboa(pausaAte)} - o site não aceita pedidos.</p>
         <button type="button" onClick={() => mudar(null)} disabled={aEnviar} className={`${BOTAO_SECUNDARIO} bg-tinta text-papel`}>
           Retomar agora
         </button>

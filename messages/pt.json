@@ -20,7 +20,7 @@
   "cartaz": {
     "capa": {
       "fotografia": "Boneco de gengibre",
-      "olho": "Tradição e inovação — ponto de encontro de gerações, há 30 anos.",
+      "olho": "Tradição e inovação - ponto de encontro de gerações, há 30 anos.",
       "lede": "Tudo o que podes encontrar, sem hora marcada",
       "encomendar": "Encomendar",
       "refeicoes": "Pequeno-almoço, brunch, almoço, lanches",
@@ -108,7 +108,7 @@
       "numeral": "VIII",
       "olho": "As encomendas",
       "titulo": "Da dúzia à festa de setenta",
-      "texto": "Kits de festa com preço fechado, bolos por medida, boxes para dois — e setenta artigos da carta que se levam à dúzia ou ao quilo.",
+      "texto": "Kits de festa com preço fechado, bolos por medida, boxes para dois - e setenta artigos da carta que se levam à dúzia ou ao quilo.",
       "pessoas": "{n} pessoas",
       "desde": "desde {preco}",
       "verFamilia": "Ver",
@@ -264,7 +264,7 @@
       "facilidadeTexto": "Escolhe os teus favoritos e encomenda sem complicações."
     },
     "formulario": {
-      "assunto": "Pedido de encomenda — {nome}, {data}",
+      "assunto": "Pedido de encomenda - {nome}, {data}",
       "enviar": "Enviar pedido",
       "aEnviar": "A enviar…",
       "nota": "Não há pagamento nem reserva automática. O pedido só fica confirmado quando lhe respondermos.",
@@ -281,7 +281,7 @@
         "data": "Para que dia",
         "email": "Email",
         "telefone": "Telefone",
-        "umDosDois": "Basta um dos dois — é por aí que respondemos.",
+        "umDosDois": "Basta um dos dois - é por aí que respondemos.",
         "pessoas": "Para quantas pessoas",
         "detalhe": "O que precisa",
         "detalhePlaceholder": "Um bolo de chocolate com frutos vermelhos, para 15 pessoas, com o nome “Matilde” em cima.",
@@ -293,13 +293,13 @@
         "nome-curto": "Escreva o seu nome.",
         "data-invalida": "Escolha uma data.",
         "data-passada": "Essa data já passou.",
-        "sem-contacto": "Deixe um email ou um telefone — sem isso não conseguimos responder.",
+        "sem-contacto": "Deixe um email ou um telefone - sem isso não conseguimos responder.",
         "detalhe-curto": "Diga-nos um pouco mais sobre o que precisa.",
-        "cesto-invalido": "Há no cesto um artigo que mudou ou deixou de existir. Reveja o cesto e volte a enviar — ou telefone-nos.",
+        "cesto-invalido": "Há no cesto um artigo que mudou ou deixou de existir. Reveja o cesto e volte a enviar - ou telefone-nos.",
         "consentimento": "Precisamos desta autorização para lhe poder responder.",
         "vaga-indisponivel": "Essa hora já não está disponível. Escolha outra.",
-        "email-invalido": "Escreva um email válido — é para lá que vai a referência.",
-        "telefone-curto": "Escreva um telefone — ligamos se for preciso acertar alguma coisa.",
+        "email-invalido": "Escreva um email válido - é para lá que vai a referência.",
+        "telefone-curto": "Escreva um telefone - ligamos se for preciso acertar alguma coisa.",
         "nif-invalido": "O NIF tem nove algarismos.",
         "telefone-invalido": "Confira o número: não parece um telefone válido do país escolhido.",
         "loja-em-pausa": "A loja está em pausa até {quando}: a cozinha está cheia. Pode encomendar a partir dessa hora.",
@@ -318,7 +318,7 @@
       },
       "sucesso": {
         "titulo": "Pedido enviado.",
-        "texto": "Respondemos com o orçamento e a confirmação da data. Se for urgente, telefone — é sempre mais rápido."
+        "texto": "Respondemos com o orçamento e a confirmação da data. Se for urgente, telefone - é sempre mais rápido."
       },
       "semServico": {
         "titulo": "Falta um passo.",
@@ -423,7 +423,7 @@
       "falhaConsulta": "Não foi possível consultar as horas de levantamento.",
       "repetirConsulta": "Tentar novamente",
       "aCarregar": "A ver as vagas…",
-      "semVagas": "Sem vagas nos próximos dias — ligue-nos:",
+      "semVagas": "Sem vagas nos próximos dias - ligue-nos:",
       "mesAnterior": "Mês anterior",
       "mesSeguinte": "Mês seguinte",
       "legenda": "O que querem dizer as cores",
@@ -434,7 +434,7 @@
         "cheia": "Cheio"
       },
       "escolhidoAConfirmar": "Hora pretendida: {quando}. Confirmamos consigo.",
-      "escolhaAConfirmar": "Escolha o dia e a hora em que gostaria de levantar — confirmamos consigo.",
+      "escolhaAConfirmar": "Escolha o dia e a hora em que gostaria de levantar - confirmamos consigo.",
       "produtoBloqueado": "{produtos} não se encomenda para este dia.",
       "produtosBloqueados": "{produtos} não se encomendam para este dia.",
       "precisaMinimo": "Para levantar a {dia}, {produto} tem de ter pelo menos {quantidade}.",
@@ -442,7 +442,7 @@
       "ouOutroDia": "Ou escolha outro dia.",
       "outroDiaOuTirar": "{n, plural, one {Escolha outro dia, ou tire-o do pedido.} other {Escolha outro dia, ou tire-os do pedido.}}",
       "soAPartirDe": "{produto}: só a partir de {quantidade} para este dia.",
-      "escolhaEntrega": "Escolha o dia e a hora em que gostaria de receber — confirmamos no orçamento.",
+      "escolhaEntrega": "Escolha o dia e a hora em que gostaria de receber - confirmamos no orçamento.",
       "escolhidoEntrega": "Entrega pretendida: {quando}. Confirmamos no orçamento."
     },
     "compra": {
@@ -452,7 +452,7 @@
       "resumo": "O seu pedido",
       "alterar": "Alterar o pedido",
       "precoMudou": "O preço mudou: era {antes}, agora {agora}.",
-      "sobOrcamento": "Sob orçamento — dizemos-lhe o valor.",
+      "sobOrcamento": "Sob orçamento - dizemos-lhe o valor.",
       "semPagamento": "O pagamento é feito em loja, no levantamento",
       "semPagamentoBd": "O pagamento é feito em loja, no levantamento",
       "semHorasBd": "De momento não conseguimos marcar online a hora de levantamento deste pedido. Telefone-nos e combinamos:",
@@ -488,7 +488,7 @@
     "titulo": "Um bolo à sua maneira",
     "texto": "A massa, o recheio, a cobertura, o que leva em cima e o que lhe fica à volta. São {classica} escolhas na linha clássica e {vegan} na vegan.",
     "soVegan": "Só na linha vegan",
-    "semPrecos": "O preço de um bolo por medida depende do peso, do recheio e da decoração — dizemo-lo por telefone, com o pedido à frente. Os outros bolos, esses, têm preço no catálogo.",
+    "semPrecos": "O preço de um bolo por medida depende do peso, do recheio e da decoração - dizemo-lo por telefone, com o pedido à frente. Os outros bolos, esses, têm preço no catálogo.",
     "grupos": {
       "massas": "Massas",
       "recheios": "Recheios",
@@ -500,7 +500,7 @@
   "metadata": {
     "imagemAlt": "A montra da Confeitaria e Pão Quente Damira, em Ermesinde, com o letreiro e a frase “Histórias com sabor” pintada no vidro.",
     "inicio": {
-      "titulo": "Confeitaria e Pão Quente Damira — Ermesinde, desde 1996",
+      "titulo": "Confeitaria e Pão Quente Damira - Ermesinde, desde 1996",
       "descricao": "Confeitaria, padaria e cozinha em Ermesinde. Pão quente e vitrine cheia todos os dias, das 7h30 às 20h. Doces e salgados vegan, kits de festa e bolos por encomenda."
     },
     "encomendas": {
@@ -566,7 +566,7 @@
   },
   "historico": {
     "titulo": "Os pedidos que já fez",
-    "apenasNesteBrowser": "São os pedidos enviados a partir deste browser, guardados só aqui. O que pediu ao telefone, ou noutro dispositivo, não aparece nesta lista — e limpar os dados do site apaga-a.",
+    "apenasNesteBrowser": "São os pedidos enviados a partir deste browser, guardados só aqui. O que pediu ao telefone, ou noutro dispositivo, não aparece nesta lista - e limpar os dados do site apaga-a.",
     "vazio": "Ainda não fez nenhum pedido daqui",
     "feitoEm": "Feito a {quando}",
     "para": "para {quando}",
@@ -642,7 +642,7 @@
     "mensagem": "Mensagem no bolo",
     "mensagemDica": "Parabéns, Maria!",
     "observacoes": "Observações",
-    "observacoesDica": "Cor, alergias, hora de levantamento — o que precisarmos de saber.",
+    "observacoesDica": "Cor, alergias, hora de levantamento - o que precisarmos de saber.",
     "juntar": "Juntar ao pedido",
     "juntado": "Juntado ao pedido",
     "quantidade": {

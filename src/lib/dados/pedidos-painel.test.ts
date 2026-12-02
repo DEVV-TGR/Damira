@@ -100,7 +100,7 @@ describe("quem vê os pedidos", () => {
     });
   });
 
-  it("um papel que não existe não lê pedidos — têm nomes e telefones", async () => {
+  it("um papel que não existe não lê pedidos - têm nomes e telefones", async () => {
     const f = await fonte([pedido("a")]);
     const intruso = { papel: "cliente" as Papel, agora: AGORA };
     expect(await f.listarPedidos({}, intruso)).toEqual({ ok: false, erro: "sem-permissao" });

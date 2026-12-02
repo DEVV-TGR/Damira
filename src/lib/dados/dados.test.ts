@@ -105,7 +105,7 @@ describe.skipIf(NA_BASE_DE_DADOS)("o catálogo, tal como sai dos JSON", () => {
     }
   });
 
-  it("o bolo inteiro é ao quilo, e o bolo por medida é sob orçamento — não zero", () => {
+  it("o bolo inteiro é ao quilo, e o bolo por medida é sob orçamento - não zero", () => {
     expect(CATALOGO_JSON.find((p) => p.id === "vegan-tarte-de-nata")).toMatchObject({
       unidade: "kg",
       quantidadeMinima: 1,
@@ -443,13 +443,13 @@ describe.skipIf(NA_BASE_DE_DADOS)("o interruptor LOJA_EM_TESTE escolhe a fonte",
     expect((await fonte.produtoPorId("festa-premium"))?.tempoProducao).toBeNull();
   });
 
-  it("ligado, entram os tempos de exemplo, também no ar — e a cozinha continua a da casa", async () => {
+  it("ligado, entram os tempos de exemplo, também no ar - e a cozinha continua a da casa", async () => {
     const fonte = fonteDoAmbiente({ VERCEL_ENV: "production", LOJA_EM_TESTE: "1" });
     expect((await fonte.configuracaoDaCasa()).cozinha).toEqual(CONFIGURACAO_JSON.cozinha);
     expect((await fonte.produtoPorId("festa-premium"))?.tempoProducao).toEqual({ unidade: "dias", valor: 2 });
   });
 
-  it("só o valor 1 liga — “true”, “sim” ou vazio não ligam por engano", async () => {
+  it("só o valor 1 liga - “true”, “sim” ou vazio não ligam por engano", async () => {
     for (const valor of ["true", "sim", "", "0"]) {
       const fonte = fonteDoAmbiente({ VERCEL_ENV: "production", LOJA_EM_TESTE: valor });
       expect((await fonte.produtoPorId("festa-premium"))?.tempoProducao).toBeNull();
@@ -474,7 +474,7 @@ describe.skipIf(NA_BASE_DE_DADOS)("os pedidos de exemplo do modo de teste", () =
     expect(ocupadas.every((o) => o.pedidos >= 1 && o.pedidos <= 4)).toBe(true);
   });
 
-  it("são sempre os mesmos — o calendário não muda a cada visita", async () => {
+  it("são sempre os mesmos - o calendário não muda a cada visita", async () => {
     const uma = await fonteDoAmbiente(ligado).ocupacao(desde, ate);
     const outra = await fonteDoAmbiente(ligado).ocupacao(desde, ate);
     expect(outra).toEqual(uma);

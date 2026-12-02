@@ -237,7 +237,7 @@ const periodosEmMinutos = (
     .map(({ abre, fecha }) => {
       const periodo = { abre: emMinutos(abre, false), fecha: emMinutos(fecha, true) };
       if (periodo.fecha <= periodo.abre) {
-        throw new RangeError(`Intervalo que fecha antes de abrir: ${abre}–${fecha}.`);
+        throw new RangeError(`Intervalo que fecha antes de abrir: ${abre}-${fecha}.`);
       }
       return periodo;
     })

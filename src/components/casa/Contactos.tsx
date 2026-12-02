@@ -67,7 +67,7 @@ export function Contactos() {
                       )}
                       {" · "}
                       {grupo.horario
-                        ? `${grupo.horario.abre}–${grupo.horario.fecha}`
+                        ? `${grupo.horario.abre}-${grupo.horario.fecha}`
                         : t("encerrado")}
                     </li>
                   ))}

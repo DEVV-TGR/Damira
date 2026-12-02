@@ -91,7 +91,7 @@ describe("emails de entrega", () => {
     const dados = exemploEmail("transferencia-recebida-cliente");
     const { texto } = escreverEmail("transferencia-recebida-cliente", dados, CASA_EXEMPLO, "pt");
     expect(texto).toContain("será entregue na data e hora combinadas");
-    expect(texto).toContain(`Pagamento: Confirmado — ${formatarCent(5660, "pt")}`);
+    expect(texto).toContain(`Pagamento: Confirmado - ${formatarCent(5660, "pt")}`);
     delete dados.entrega;
     expect(() => escreverEmail("transferencia-recebida-cliente", dados, CASA_EXEMPLO, "pt")).toThrow("moradaEntrega");
   });

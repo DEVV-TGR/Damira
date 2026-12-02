@@ -178,7 +178,7 @@ describe("a entrega ao domicílio (#186)", () => {
     "entrega-codigoPostal": "4445-397", "entrega-localidade": "Ermesinde",
   };
 
-  it("desligada, recusa o pedido de entrega sem o gravar como levantamento — seja qual for o valor do campo", async () => {
+  it("desligada, recusa o pedido de entrega sem o gravar como levantamento - seja qual for o valor do campo", async () => {
     for (const valor of ["sim", "nao", ""]) {
       expect(await enviar({ ...MORADA, entrega: valor })).toEqual({
         estado: "erro", campos: { entrega: "De momento não é possível pedir entrega ao domicílio." },

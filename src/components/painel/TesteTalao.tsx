@@ -54,7 +54,7 @@ const ERROS: Record<string, string> = {
   SchemaError: "A impressora não percebeu o talão (SchemaError). Copiar o XML abaixo e guardá-lo.",
   "sem-permissao": "A sessão do painel acabou. Voltar a entrar em /painel.",
   "na-vercel": "Pelo portátil só funciona com o site a correr no portátil, não no site publicado.",
-  "ip-invalido": "O IP não é da rede da loja (tem de começar por 192.168., 10. ou 172.16–31.).",
+  "ip-invalido": "O IP não é da rede da loja (tem de começar por 192.168., 10. ou 172.16-31.).",
   "dados-invalidos": "A escolha do talão não é válida. Recarregar a página.",
   "sem-ligacao":
     "Não chegou à impressora. Confirmar o IP, que o portátil está no WiFi da loja, e que a impressora está ligada.",
@@ -208,7 +208,7 @@ export function TesteTalao({ agoraIso }: { agoraIso: string }) {
           <ul className="mt-2 grid gap-2 text-sm">
             {registo.map((t, i) => (
               <li key={i} className={t.ok ? "text-tinta" : "text-tijolo"}>
-                {t.hora} · {NOMES_TESTE[t.teste]} · {NOMES_FUNDO[t.fundo]} · pelo {t.caminho} —{" "}
+                {t.hora} · {NOMES_TESTE[t.teste]} · {NOMES_FUNDO[t.fundo]} · pelo {t.caminho} -{" "}
                 {t.resultado}
               </li>
             ))}

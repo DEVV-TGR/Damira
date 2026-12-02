@@ -34,8 +34,8 @@ describe("emailDaCompraParaLoja", () => {
   it("com tudo certo é “novo” e não “confirmado”, e não promete talão nem painel", () => {
     const email = escrever([KIT]);
     if (!email) throw new Error("devia haver email");
-    expect(email.assunto).toBe("Pedido DAM-1501-K7Q2 — NOVO · Cliente de Teste · qui 15/1 10:30");
-    expect(email.texto).toContain("PEDIDO DAM-1501-K7Q2 — NOVO");
+    expect(email.assunto).toBe("Pedido DAM-1501-K7Q2 - NOVO · Cliente de Teste · qui 15/1 10:30");
+    expect(email.texto).toContain("PEDIDO DAM-1501-K7Q2 - NOVO");
     expect(email.texto).not.toMatch(/talão sai no balcão|CONFIRMADO|Responde-se no painel/);
     expect(email.texto).toContain("Este pedido ainda não fica no painel nem sai talão");
     expect(email.html).toContain("Kit Premium");
@@ -44,15 +44,15 @@ describe("emailDaCompraParaLoja", () => {
   it("sem preço ou com a hora pretendida fica por confirmar, sem prazo de 48 horas", () => {
     for (const email of [escrever([KIT, BOLO]), escrever([KIT], true)]) {
       if (!email) throw new Error("devia haver email");
-      expect(email.assunto).toMatch(/^Pedido DAM-1501-K7Q2 — POR CONFIRMAR · Cliente de Teste · qui 15\/1 10:30$/);
-      expect(email.texto).toContain("— pretendida");
+      expect(email.assunto).toMatch(/^Pedido DAM-1501-K7Q2 - POR CONFIRMAR · Cliente de Teste · qui 15\/1 10:30$/);
+      expect(email.texto).toContain("- pretendida");
       expect(email.texto).not.toContain("Responder até");
     }
   });
 
   it("a mensagem do bolo não se perde: vai no detalhe da linha, numa linha só", () => {
     const email = escrever([KIT, BOLO]);
-    expect(email?.texto).toContain("1 × Bolo por medida (“Parabéns, Ana”) — SEM PREÇO");
+    expect(email?.texto).toContain("1 × Bolo por medida (“Parabéns, Ana”) - SEM PREÇO");
   });
 
   it("sem hora de levantamento não há modelo, e quem chama manda o texto simples", () => {

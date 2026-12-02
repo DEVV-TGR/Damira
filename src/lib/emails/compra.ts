@@ -87,7 +87,7 @@ export function emailDaCompraParaLoja(pedido: {
     nome: casa.nome,
     morada: casa.morada,
     localidade: [casa.codigoPostal, casa.cidade].filter(Boolean).join(" ") || null,
-    telefone: casa.telefone ?? "—",
+    telefone: casa.telefone ?? "-",
   };
   return escreverEmail("criado-loja", dados, daCasa, "pt");
 }

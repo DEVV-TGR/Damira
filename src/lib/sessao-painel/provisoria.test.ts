@@ -139,7 +139,7 @@ describe("a gerente, com o código", () => {
     expect((await sessao.sessaoAtual(AGORA))?.papel).toBe("gerente");
   });
 
-  it("um email sem acesso recebe a mesma resposta — e o código não abre nada", async () => {
+  it("um email sem acesso recebe a mesma resposta - e o código não abre nada", async () => {
     const { sessao } = criar();
     const dentro = await sessao.pedirCodigo("ana@example.com", CTX);
     const fora = await sessao.pedirCodigo("intruso@example.com", CTX);
@@ -213,7 +213,7 @@ describe("sair", () => {
 });
 
 describe("a gestão da equipa, na entrada provisória", () => {
-  it("lista as sessões deste aparelho — e só essas, porque são cookies", async () => {
+  it("lista as sessões deste aparelho - e só essas, porque são cookies", async () => {
     const { sessao } = criar();
     await sessao.entrarComPin("246810", CTX);
     const pedido = await sessao.pedirCodigo("ana@example.com", CTX);

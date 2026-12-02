@@ -328,7 +328,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
                 </span>
               </div>
               <p className="mt-1 pl-8 text-sm text-tinta-suave">
-                {naLoja === 0 ? "Sem produtos — ainda não aparece no site." : `${contar(naLoja)} no site.`}
+                {naLoja === 0 ? "Sem produtos - ainda não aparece no site." : `${contar(naLoja)} no site.`}
                 {!familia.id && " Nova, por gravar."}
               </p>
 
@@ -400,7 +400,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
                               onChange={(e) => passarCategoria(familia, categoria, e.target.value)}
                               className="min-h-9 min-w-0 max-w-full rounded-lg border border-tinta/25 bg-papel px-2"
                             >
-                              <option value="">—</option>
+                              <option value="">-</option>
                               {rascunho
                                 .filter((f) => f.chave !== familia.chave)
                                 .map((f) => (
@@ -694,7 +694,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
         ) : problema ? (
           <p className="font-semibold text-tijolo">{problema}</p>
         ) : (
-          mudou && <p className="text-sm text-tinta-suave">Por gravar — o site ainda mostra o que estava.</p>
+          mudou && <p className="text-sm text-tinta-suave">Por gravar - o site ainda mostra o que estava.</p>
         )}
       </div>
     </section>

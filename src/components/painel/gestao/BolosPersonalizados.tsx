@@ -252,7 +252,7 @@ function Tabela({
               {comCoberturas &&
                 coberturas.map((c) => (
                   <th key={c.id || c.nome} className="px-2 py-2 text-center font-semibold">
-                    {c.nome || "—"}
+                    {c.nome || "-"}
                   </th>
                 ))}
               <th className="px-3 py-2 text-center font-semibold">Ligada</th>

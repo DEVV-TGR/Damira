@@ -153,7 +153,7 @@ emails de criação ficam na fila na mesma transação, e a ação pede o envio
 `mailto` de um pedido já registado.
 
 **Sem base de dados, o pedido acaba num email à casa**, por secções e com todos
-os dados (os opcionais vazios escrevem-se «—»). Desde 25/11 esse email é o
+os dados (os opcionais vazios escrevem-se «-»). Desde 25/11 esse email é o
 **modelo `criado-loja`** (moldura, logótipo, assunto que começa pelo estado —
 `src/lib/emails/compra.ts`) com a marca **`soPorEmail`**: sem ela, o modelo
 diria «responde-se no painel» e «o talão sai no balcão», que só são verdade com
@@ -360,6 +360,14 @@ traduzir mentalmente a cada linha.
 Comentários explicam **porquê**, não o quê. Um `// incrementa o contador` não
 vale o espaço; um `// a lista é uma função e não uma constante porque depende do
 JSON` poupa a próxima pessoa a desfazer a decisão.
+
+⚠️ **Nos textos que alguém lê — site, painel, emails, talão, `messages/*.json`
+— as aspas são “ ” e o traço é o hífen -.** Nunca « » nem travessão — (pedido
+da Andreia, 02/12). Os comentários e a documentação continuam com «» e —, e é
+por isso que um texto novo os apanha por hábito: o
+`src/lib/tipografia.test.ts` lê as strings e o JSX e rebenta. O talão converte
+“ ” em " sozinho (`normalizar`), porque a impressora não tem as curvas. O que a
+gerente escreve no painel (descrições, nomes) é dela e fica como ela o escreveu.
 
 ## O modelo de dados — quatro ficheiros, quatro naturezas
 

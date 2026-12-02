@@ -5,7 +5,7 @@ import { quandoVoltaALoja } from "./pedidos";
 const lisboa = (dia: number, h: number, m = 0) => new TZDate(2026, 9, dia, h, m, "Europe/Lisbon");
 
 describe("até quando a loja está em pausa", () => {
-  it("no mesmo dia, só a hora — de Lisboa", () => {
+  it("no mesmo dia, só a hora - de Lisboa", () => {
     expect(quandoVoltaALoja(lisboa(7, 11, 30), lisboa(7, 10), "pt-PT")).toBe("11:30");
   });
 

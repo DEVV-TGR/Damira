@@ -144,7 +144,7 @@ export function personalizar(
       personalizacao.leva.push({ nome, quantidade: l.quantidade });
       const escolhidas = personalizacao.variancias.filter((v) => v.produto === nome).map((v) => v.escolha);
       texto.push(
-        `${l.quantidade === null ? "" : `${quantidadeEmTexto(l.quantidade)} × `}${nome}${escolhidas.length ? ` — ${escolhidas.join(", ")}` : ""}`,
+        `${l.quantidade === null ? "" : `${quantidadeEmTexto(l.quantidade)} × `}${nome}${escolhidas.length ? ` - ${escolhidas.join(", ")}` : ""}`,
       );
     }
   }

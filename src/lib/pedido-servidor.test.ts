@@ -30,17 +30,17 @@ describe("o cesto refeito no servidor", () => {
     expect(estimativa(resultado.itens)).toEqual({ somaCent: 33500 + 5400 + 2550 + 2150, semPreco: 1 });
   });
 
-  it("escreve o texto do email como o browser escrevia — sem o “(150g) (150g)”", async () => {
+  it("escreve o texto do email como o browser escrevia - sem o “(150g) (150g)”", async () => {
     const resultado = await itensDoServidor(CESTO, fonte, "pt");
     if (!resultado.ok) throw new Error("devia ter refeito o cesto");
     const eur = (cent: number) => formatarCent(cent, "pt");
     expect(cestoEmTexto(resultado.itens, "pt", ROTULOS)).toBe(
       [
-        `- 1× Kit Premium (20 pessoas) — ${eur(33500)}`,
-        `- 18× Bolo de Cenoura — ${eur(5400)}`,
-        `- 1,5 kg Tarte de Nata — ${eur(2550)}`,
-        `- 2× Chocolate do Dubai (150g) — ${eur(2150)}`,
-        `- 1× Bolo personalizado — Sob orçamento`,
+        `- 1× Kit Premium (20 pessoas) - ${eur(33500)}`,
+        `- 18× Bolo de Cenoura - ${eur(5400)}`,
+        `- 1,5 kg Tarte de Nata - ${eur(2550)}`,
+        `- 2× Chocolate do Dubai (150g) - ${eur(2150)}`,
+        `- 1× Bolo personalizado - Sob orçamento`,
         /* O bolo, escrito pelo servidor com os nomes da casa, antes da mensagem. */
         `    Número de pessoas: 4`,
         `    Massa: Red Velvet`,

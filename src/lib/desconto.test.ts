@@ -40,7 +40,7 @@ describe("o desconto da loja", () => {
     expect(aplicarDesconto(33500, 10)).toEqual({ subtotalCent: 33500, descontoPercentagem: 10, descontoCent: 3350, totalCent: 30150 });
   });
 
-  it("recusa dinheiro que não é cêntimos inteiros, e percentagens fora de 0–100", () => {
+  it("recusa dinheiro que não é cêntimos inteiros, e percentagens fora de 0-100", () => {
     expect(() => descontoCent(10.5, 10)).toThrow();
     expect(() => descontoCent(-1, 10)).toThrow();
     expect(() => descontoCent(100, 101)).toThrow();

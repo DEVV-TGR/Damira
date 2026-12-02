@@ -129,7 +129,7 @@ export function pedidoDeExemplo(agora: Date, exemplo: Exemplo): Pedido {
     observacoes:
       exemplo === "bolo"
         ? null
-        : "Vem buscar a avó, que não sobe escadas — levar à porta, por favor. Pão de Ló sem açúcar à parte.",
+        : "Vem buscar a avó, que não sobe escadas - levar à porta, por favor. Pão de Ló sem açúcar à parte.",
     totalCent: desconto.totalCent,
     descontoPercentagem: desconto.descontoPercentagem,
     descontoCent: desconto.descontoCent,

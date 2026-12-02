@@ -56,8 +56,8 @@ Importante: A sua encomenda aguarda confirmação da nossa equipa.
 {rodapePendente}`,
   },
   "criado-loja": {
-    assunto: "Pedido {referencia} — {estadoAssunto} · {nomeCompleto}{levantamentoAssunto}",
-    corpo: `PEDIDO {referencia} — {estado}
+    assunto: "Pedido {referencia} - {estadoAssunto} · {nomeCompleto}{levantamentoAssunto}",
+    corpo: `PEDIDO {referencia} - {estado}
 Entrou pelo site: {criado} (hora de Lisboa){avisoPrazo}
 
 LEVANTAMENTO NA LOJA
@@ -150,8 +150,8 @@ PRODUTOS ENCOMENDADOS
 {rodape}`,
   },
   "aceite-loja": {
-    assunto: "Pedido {referencia} — ACEITE pelo cliente · {nomeCompleto} · {dataCurta}",
-    corpo: `PEDIDO {referencia} — ACEITE PELO CLIENTE
+    assunto: "Pedido {referencia} - ACEITE pelo cliente · {nomeCompleto} · {dataCurta}",
+    corpo: `PEDIDO {referencia} - ACEITE PELO CLIENTE
 Aceite: {aceite} (hora de Lisboa)
 
 O cliente aceitou a resposta da loja. O pedido está confirmado, e o talão sai no balcão.
@@ -193,8 +193,8 @@ As restantes informações da sua encomenda mantêm-se inalteradas.
 {rodape}`,
   },
   "reagendado-loja": {
-    assunto: "Pedido {referencia} — REAGENDADO para {dataCurta} · {nomeCompleto}",
-    corpo: `PEDIDO {referencia} — REAGENDADO
+    assunto: "Pedido {referencia} - REAGENDADO para {dataCurta} · {nomeCompleto}",
+    corpo: `PEDIDO {referencia} - REAGENDADO
 Antes: {anterior}
 Agora: {levantamento}
 Combinado com o cliente. Registado pela gerente: {reagendado}.
@@ -214,8 +214,8 @@ PAGAMENTO
 {pagamentoLoja}{blocoIndicativo}`,
   },
   "lembrete-loja": {
-    assunto: "⏰ Pedido {referencia} ainda sem resposta — expira {expiraCurta}",
-    corpo: `PEDIDO {referencia} — AINDA POR CONFIRMAR
+    assunto: "⏰ Pedido {referencia} ainda sem resposta - expira {expiraCurta}",
+    corpo: `PEDIDO {referencia} - AINDA POR CONFIRMAR
 Entrou: {criado}
 Expira: {expira} (hora de Lisboa)
 
@@ -350,7 +350,7 @@ PRODUTOS ENCOMENDADOS
 
 {fila}
 
-Referência da encomenda: {referencia} — para facilitar o levantamento, basta indicar esta referência à nossa equipa.
+Referência da encomenda: {referencia} - para facilitar o levantamento, basta indicar esta referência à nossa equipa.
 
 Para qualquer questão, entre em contacto connosco através do {telefoneCasa}.
 
@@ -373,7 +373,7 @@ PRODUTOS ENCOMENDADOS
 {linhas}
 
 {total}
-Pagamento: Confirmado — {valor}
+Pagamento: Confirmado - {valor}
 
 {rodapeEntrega}`,
   },
@@ -386,12 +386,12 @@ export const BLOCOS = {
     pagar: "Pagamento: O pagamento é efetuado na loja, no momento do levantamento. Não é necessário qualquer pagamento antecipado.",
     fila: `Levantamento: A sua encomenda estará pronta à hora indicada. Para garantir um atendimento organizado e justo para todos, o levantamento de encomendas segue a fila de atendimento habitual, por ordem de chegada.`,
     indicativo: `Produtos vendidos ao quilo: O valor apresentado é estimado. O total final será calculado com base no peso real dos produtos.`,
-    rodape: `Referência da encomenda: {referencia} — para facilitar o levantamento, basta indicar esta referência à nossa equipa.
+    rodape: `Referência da encomenda: {referencia} - para facilitar o levantamento, basta indicar esta referência à nossa equipa.
 
 Para alterar ou cancelar a sua encomenda, entre em contacto connosco através do {telefoneCasa}.
 
 {assinatura}`,
-    rodapePendente: `Referência da encomenda: {referencia} — guarde esta referência caso necessite de contactar a nossa equipa.
+    rodapePendente: `Referência da encomenda: {referencia} - guarde esta referência caso necessite de contactar a nossa equipa.
 
 Para qualquer questão, entre em contacto connosco através do {telefoneCasa}.
 
@@ -407,7 +407,7 @@ Para qualquer questão, entre em contacto connosco através do {telefoneCasa}.
     sufixoIndicativo: " (Valor indicativo)",
     mudancaHora: "Nova hora de levantamento: {depois} (em vez das {antes})",
     mudancaData: "Nova data de levantamento: {depois} (em vez de {antes})",
-    teste: "⚠️ MODO DE TESTE — este email é um teste, não corresponde a um pedido real.",
+    teste: "⚠️ MODO DE TESTE - este email é um teste, não corresponde a um pedido real.",
   },
   en: {
     saudacao: "Hello {primeiroNome},",
@@ -415,12 +415,12 @@ Para qualquer questão, entre em contacto connosco através do {telefoneCasa}.
     pagar: "Payment: Payment is made in the shop when you collect your order. No advance payment is required.",
     fila: `Collection: Your order will be ready at the time shown. To keep service organised and fair for everyone, order collection follows the shop’s usual queue, in order of arrival.`,
     indicativo: `Products sold by weight: The amount shown is an estimate. The final total will be calculated based on the actual weight of the products.`,
-    rodape: `Order reference: {referencia} — to make collection easier, simply give this reference to our team.
+    rodape: `Order reference: {referencia} - to make collection easier, simply give this reference to our team.
 
 To change or cancel your order, please contact us on {telefoneCasa}.
 
 {assinatura}`,
-    rodapePendente: `Order reference: {referencia} — please keep this reference in case you need to contact our team.
+    rodapePendente: `Order reference: {referencia} - please keep this reference in case you need to contact our team.
 
 If you have any questions, please contact us on {telefoneCasa}.
 
@@ -435,25 +435,25 @@ If you have any questions, please contact us on {telefoneCasa}.
     sufixoIndicativo: " (estimated amount)",
     mudancaHora: "New pick-up time: {depois} (instead of {antes})",
     mudancaData: "New pick-up date: {depois} (instead of {antes})",
-    teste: "⚠️ TEST MODE — this email is a test and does not correspond to a real order.",
+    teste: "⚠️ TEST MODE - this email is a test and does not correspond to a real order.",
   },
 } as const;
 
 export const TEXTOS_LOJA = {
   semPreco: "SEM PREÇO, a fixar pela gerente",
-  naoIndicado: "— (não indicado)",
+  naoIndicado: "- (não indicado)",
   confirmado: "CONFIRMADO",
   porConfirmar: "POR CONFIRMAR",
   porConfirmarAte: "POR CONFIRMAR até {expiraCurta}",
   avisoPrazo: `⚠️ Responder até {expira}. Depois disso o pedido expira, e o cliente é avisado de que a loja não respondeu a tempo.`,
-  pretendida: " — pretendida",
+  pretendida: " - pretendida",
   fimConfirmado: "Confirmado: o talão sai no balcão.",
   fimPorConfirmar: "Responde-se no painel, em “Por confirmar”.",
   // Só para os pedidos que ainda não ficam guardados (`soPorEmail`): nada os confirmou, e não há painel nem talão.
   novo: "NOVO",
   // O site está no ar em modo de teste até ao lançamento, e um cliente pode encomendar a sério:
   // dizer à casa que «não corresponde a um pedido real» fazia-a ignorar um pedido verdadeiro.
-  testeSite: "⚠️ MODO DE TESTE no site — os prazos são de exemplo e não se cobrou nada. O pedido pode ser verdadeiro: confirme com o cliente.",
+  testeSite: "⚠️ MODO DE TESTE no site - os prazos são de exemplo e não se cobrou nada. O pedido pode ser verdadeiro: confirme com o cliente.",
   fimSoPorEmail: "Este pedido ainda não fica no painel nem sai talão: existe só neste email. Responder a este email chega ao cliente.",
   pagamento: "Na loja, ao levantar: {valor}{indicativo}",
   pagamentoIncompleto: "Na loja, ao levantar. Conhecido até agora: {valor}{indicativo} (sem preço: {semPrecos}).",
@@ -708,7 +708,7 @@ PRODUCTS ORDERED
 
 {fila}
 
-Order reference: {referencia} — to make collection easier, simply give this reference to our team.
+Order reference: {referencia} - to make collection easier, simply give this reference to our team.
 
 If you have any questions, please contact us on {telefoneCasa}.
 
@@ -728,7 +728,7 @@ PRODUCTS ORDERED
 {linhas}
 
 {total}
-Payment: Confirmed — {valor}
+Payment: Confirmed - {valor}
 
 {rodapeEntrega}`,
   },

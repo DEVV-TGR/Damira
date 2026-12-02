@@ -129,7 +129,7 @@ export const CONDICOES: Seccao[] = [
     nossa: true,
     blocos: [
       `Para qualquer reclamação, contacte primeiro a Damira pelo 22 973 0939 ou por ${EMAIL_ENCOMENDAS}. Pode também usar o Livro de Reclamações Eletrónico, em www.livroreclamacoes.pt.`,
-      "Em caso de litígio de consumo, pode recorrer a uma entidade de resolução alternativa de litígios. A competente para a zona da loja é o CICAP — Centro de Informação de Consumo e Arbitragem do Porto (www.cicap.pt). A lista completa das entidades está no Portal do Consumidor, em www.consumidor.gov.pt.",
+      "Em caso de litígio de consumo, pode recorrer a uma entidade de resolução alternativa de litígios. A competente para a zona da loja é o CICAP - Centro de Informação de Consumo e Arbitragem do Porto (www.cicap.pt). A lista completa das entidades está no Portal do Consumidor, em www.consumidor.gov.pt.",
     ],
   },
 ];
