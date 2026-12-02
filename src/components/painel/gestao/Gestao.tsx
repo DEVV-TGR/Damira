@@ -72,9 +72,12 @@ export function Gestao({
   vista,
   procura,
   onRascunho,
+  onIrPara,
 }: {
   dados: DadosGestao;
   vista: VistaGestao;
+  /** Muda de vista como o menu de cima (com a mesma pergunta sobre rascunhos). */
+  onIrPara: (vista: VistaGestao) => void;
   /** A pesquisa de cima, quando o menu aberto é o dos produtos. */
   procura: string;
   /** O nome do produto com alterações por guardar, ou `null`. */
@@ -87,7 +90,16 @@ export function Gestao({
 
   switch (vista) {
     case "atencao":
-      return <Atencao avisos={dados.avisos} emEspera={dados.emEspera} pedidos={dados.pedidosDosAvisos} porPreencher={dados.porPreencher} onAbrir={setAberto} />;
+      return (
+        <Atencao
+          avisos={dados.avisos}
+          emEspera={dados.emEspera}
+          pedidos={dados.pedidosDosAvisos}
+          porPreencher={dados.porPreencher}
+          onAbrir={setAberto}
+          onVerPorPreencher={() => onIrPara("por-preencher")}
+        />
+      );
     case "todos-pedidos":
       return <PedidosGestao onAbrir={setAberto} />;
     case "produtos":

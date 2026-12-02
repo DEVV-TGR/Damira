@@ -351,7 +351,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
             {vista === "arquivo" && <Arquivo papel={papel} />}
             {vista === "esgotados" && <Esgotados produtos={produtos} />}
             {gestao && ehVistaGestao(vista) && (
-              <Gestao key={vista} dados={gestao} vista={vista} procura={texto} onRascunho={setRascunho} />
+              <Gestao key={vista} dados={gestao} vista={vista} procura={texto} onRascunho={setRascunho} onIrPara={navegar} />
             )}
           </div>
         </>
