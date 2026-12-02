@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { PainelConta } from "@/components/conta/PainelConta";
+import { BOTAO_PRINCIPAL } from "@/components/conta/botoes";
 import { MODO_CONTA } from "@/lib/conta";
 import { contasCliente } from "@/lib/contas";
 import { produtoPorId } from "@/lib/dados";
@@ -93,7 +94,7 @@ async function ConviteEntrar({ locale }: { locale: string }) {
           <p className="mt-4 text-tinta-suave">{t("naoEntrou")}</p>
           <Link
             href={{ pathname: "/entrar", query: { voltar: "/conta" } }}
-            className="premivel mt-8 inline-flex min-h-12 items-center rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel"
+            className={`${BOTAO_PRINCIPAL} mt-8`}
           >
             {t("entrar")}
           </Link>

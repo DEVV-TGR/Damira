@@ -5,6 +5,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import type { EstadoDoCliente } from "@/lib/contas/estado";
+import { BOTAO_PRINCIPAL } from "./botoes";
 
 /**
  * O que a página da conta já preparou no servidor para cada encomenda: os
@@ -29,22 +30,25 @@ export type EncomendaVista = {
   proposta: string | null;
 };
 
-/* Cada estado com a sua cor, sempre com a palavra escrita ao lado. ⚠️ Sem o verde
-   da folha: esse é do vegan (AGENTS.md › Cores e contraste). */
-const COR_DO_ESTADO: Record<EstadoDoCliente, string> = {
-  "em-analise": "bg-tinta/8 text-tinta",
-  proposta: "bg-tijolo text-papel",
-  "aguarda-transferencia": "bg-tijolo text-papel",
-  confirmado: "bg-tinta text-papel",
-  entregue: "bg-tinta/8 text-tinta",
-  expirado: "bg-tinta/8 text-tinta-suave",
-  recusado: "bg-tinta/8 text-tinta-suave",
-  cancelado: "bg-tinta/8 text-tinta-suave",
-  "por-pagar": "bg-tinta/8 text-tinta",
+/* Todas as etiquetas com o mesmo tamanho e o mesmo fundo claro: o estado
+   distingue-se pelo ponto e pela cor da letra, e a palavra está sempre escrita.
+   Uma etiqueta cheia de cor ao lado de um botão parecia outro botão, e maior
+   (pedido do Gonçalo a 02/12). ⚠️ Sem o verde da folha: esse é do vegan
+   (AGENTS.md › Cores e contraste). */
+const COR_DO_ESTADO: Record<EstadoDoCliente, { ponto: string; letra: string }> = {
+  "em-analise": { ponto: "bg-tinta-suave", letra: "text-tinta" },
+  proposta: { ponto: "bg-tijolo", letra: "text-tijolo" },
+  "aguarda-transferencia": { ponto: "bg-tijolo", letra: "text-tijolo" },
+  confirmado: { ponto: "bg-tinta", letra: "text-tinta" },
+  entregue: { ponto: "bg-tinta/40", letra: "text-tinta-suave" },
+  expirado: { ponto: "bg-tinta/25", letra: "text-tinta-suave" },
+  recusado: { ponto: "bg-tinta/25", letra: "text-tinta-suave" },
+  cancelado: { ponto: "bg-tinta/25", letra: "text-tinta-suave" },
+  "por-pagar": { ponto: "bg-tijolo", letra: "text-tijolo" },
 };
 
 /** Quantas miniaturas cabem no cartão fechado; as outras contam-se em «+N». */
-const MINIATURAS = 3;
+const MINIATURAS = 2;
 
 /**
  * # As encomendas: uma grelha de cartões pequenos que abrem por extenso
@@ -123,8 +127,9 @@ function Cartao({ encomenda, aberta, alternar }: { encomenda: EncomendaVista; ab
         <div className="min-w-0">
           <p className="whitespace-nowrap font-semibold tracking-wide">{encomenda.referencia}</p>
           <span
-            className={`mt-2 inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-widest ${COR_DO_ESTADO[encomenda.estado]}`}
+            className={`mt-1.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-tinta/6 px-2.5 py-1 text-xs font-medium ${COR_DO_ESTADO[encomenda.estado].letra}`}
           >
+            <span aria-hidden className={`size-1.5 rounded-full ${COR_DO_ESTADO[encomenda.estado].ponto}`} />
             {encomenda.rotulo}
           </span>
         </div>
@@ -134,7 +139,7 @@ function Cartao({ encomenda, aberta, alternar }: { encomenda: EncomendaVista; ab
             <Miniatura key={`${foto.nome}-${i}`} foto={foto} />
           ))}
           {resto > 0 && (
-            <span className="flex size-11 items-center justify-center rounded-xl bg-tinta/8 text-xs font-semibold text-tinta-suave">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-tinta/6 text-xs font-semibold text-tinta-suave">
               +{resto}
             </span>
           )}
@@ -161,10 +166,7 @@ function Cartao({ encomenda, aberta, alternar }: { encomenda: EncomendaVista; ab
             <p className="mt-3 text-sm">{encomenda.quando}</p>
             <p className="mt-1 text-sm text-tinta-suave">{encomenda.feitaEm}</p>
             {encomenda.proposta && (
-              <a
-                href={encomenda.proposta}
-                className="premivel alvo-toque mt-5 inline-flex min-h-12 items-center rounded-full bg-tijolo px-6 text-sm font-semibold text-papel"
-              >
+              <a href={encomenda.proposta} className={`${BOTAO_PRINCIPAL} mt-5 w-full sm:w-auto`}>
                 {t("verProposta")}
               </a>
             )}
@@ -201,14 +203,14 @@ function Cartao({ encomenda, aberta, alternar }: { encomenda: EncomendaVista; ab
 function Miniatura({ foto }: { foto: EncomendaVista["fotos"][number] }) {
   if (!foto.src) {
     return (
-      <span className="flex size-11 items-center justify-center rounded-xl border border-tinta/12 bg-papel-fundo text-sm font-semibold text-tinta-suave">
+      <span className="flex size-10 items-center justify-center rounded-lg border border-tinta/12 bg-papel-fundo text-sm font-semibold text-tinta-suave">
         {foto.nome.trim().charAt(0).toUpperCase()}
       </span>
     );
   }
   return (
-    <span className="relative block size-11 overflow-hidden rounded-xl">
-      <Image src={foto.src} alt="" fill sizes="44px" className="object-cover" />
+    <span className="relative block size-10 overflow-hidden rounded-lg">
+      <Image src={foto.src} alt="" fill sizes="40px" className="object-cover" />
     </span>
   );
 }

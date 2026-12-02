@@ -11,6 +11,7 @@ import { totalAPagarCent } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 import { BotaoSair } from "./BotaoSair";
+import { BOTAO_PRINCIPAL } from "./botoes";
 import { CaixaCampanhas } from "./CaixaCampanhas";
 import { ListaEncomendas, type EncomendaVista } from "./ListaEncomendas";
 
@@ -133,11 +134,8 @@ export async function PainelConta({
             )}
           </section>
 
-          <div className="mt-12 flex flex-wrap gap-3">
-            <Link
-              href="/encomendas"
-              className="premivel alvo-toque inline-flex min-h-12 items-center rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel"
-            >
+          <div className="mt-12 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+            <Link href="/encomendas" className={BOTAO_PRINCIPAL}>
               {t("encomendar")}
             </Link>
             <BotaoSair />

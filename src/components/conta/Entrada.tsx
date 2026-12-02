@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { signIn } from "next-auth/react";
 import type { Fornecedor } from "@/lib/conta";
+import { BOTAO_SECUNDARIO } from "./botoes";
 
 /**
  * A entrada: um botão por fornecedor (hoje, só o Google).
@@ -65,7 +66,7 @@ export function Entrada({ fornecedores }: { fornecedores: Fornecedor[] }) {
             setAEntrar(fornecedor);
             void signIn(fornecedor, { callbackUrl: paraOndeVoltar() });
           }}
-          className="premivel alvo-toque flex min-h-14 items-center justify-center gap-3 rounded-full border-2 border-tinta px-6 font-semibold hover:bg-tinta hover:text-papel disabled:opacity-60"
+          className={`${BOTAO_SECUNDARIO} w-full`}
         >
           {aEntrar === fornecedor ? t("aEntrar") : t(`entrarCom.${fornecedor}`)}
         </button>

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { mudarCampanhas } from "@/app/[locale]/conta/acoes";
 import type { Locale } from "@/i18n/routing";
+import { BOTAO_SECUNDARIO } from "./botoes";
 
 /**
  * A pergunta das campanhas por email.
@@ -43,9 +44,6 @@ export function CaixaCampanhas({
       setRespondeu(true);
     });
 
-  const botao =
-    "premivel alvo-toque inline-flex min-h-12 items-center justify-center rounded-full px-6 text-sm font-semibold disabled:opacity-60";
-
   return (
     <section
       aria-labelledby="campanhas-titulo"
@@ -56,14 +54,9 @@ export function CaixaCampanhas({
       </h2>
 
       {respondeu ? (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p>{aceite ? t("aceite") : t("naoAceite")}</p>
-          <button
-            type="button"
-            disabled={aGuardar}
-            onClick={() => responder(!aceite)}
-            className={`${botao} border-2 border-tinta hover:bg-tinta hover:text-papel`}
-          >
+          <button type="button" disabled={aGuardar} onClick={() => responder(!aceite)} className={`${BOTAO_SECUNDARIO} shrink-0`}>
             {aceite ? t("retirar") : t("aceitar")}
           </button>
         </div>
@@ -71,7 +64,9 @@ export function CaixaCampanhas({
         <>
           <p className="mt-3 font-semibold">{t("pergunta")}</p>
           <p className="mt-2 text-sm text-tinta-suave">{t("explicacao")}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
+          {/* Lado a lado e da mesma largura, também no telemóvel: o «sim» e o
+              «não» com o mesmo peso. */}
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-3">
             <button
               type="button"
               disabled={aGuardar}
@@ -79,7 +74,7 @@ export function CaixaCampanhas({
               /* ⚠️ O mesmo desenho do «não»: um «sim» cheio de cor ao lado de um
                  «não» só com contorno empurra a resposta, e o consentimento tem
                  de ser livre (RGPD, art. 4.º, n.º 11). */
-              className={`${botao} border-2 border-tinta hover:bg-tinta hover:text-papel`}
+              className={BOTAO_SECUNDARIO}
             >
               {t("sim")}
             </button>
@@ -87,7 +82,7 @@ export function CaixaCampanhas({
               type="button"
               disabled={aGuardar}
               onClick={() => responder(false)}
-              className={`${botao} border-2 border-tinta hover:bg-tinta hover:text-papel`}
+              className={BOTAO_SECUNDARIO}
             >
               {t("nao")}
             </button>

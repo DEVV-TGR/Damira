@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { BOTAO_SECUNDARIO } from "./botoes";
 import { useConta } from "./ProvedorConta";
 
 /**
@@ -12,11 +13,7 @@ export function BotaoSair() {
   const t = useTranslations("conta");
   const { sair } = useConta();
   return (
-    <button
-      type="button"
-      onClick={sair}
-      className="premivel alvo-toque inline-flex min-h-12 items-center rounded-full border-2 border-tinta px-7 text-sm font-semibold uppercase tracking-widest hover:bg-tinta hover:text-papel"
-    >
+    <button type="button" onClick={sair} className={BOTAO_SECUNDARIO}>
       {t("sair")}
     </button>
   );
