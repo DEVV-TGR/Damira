@@ -76,7 +76,10 @@ export function CaixaCampanhas({
               type="button"
               disabled={aGuardar}
               onClick={() => responder(true)}
-              className={`${botao} border-2 border-tijolo bg-tijolo text-papel`}
+              /* ⚠️ O mesmo desenho do «não»: um «sim» cheio de cor ao lado de um
+                 «não» só com contorno empurra a resposta, e o consentimento tem
+                 de ser livre (RGPD, art. 4.º, n.º 11). */
+              className={`${botao} border-2 border-tinta hover:bg-tinta hover:text-papel`}
             >
               {t("sim")}
             </button>
