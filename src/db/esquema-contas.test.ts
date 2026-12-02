@@ -167,7 +167,7 @@ describe("as contas: cada regra recusa o que é para recusar", () => {
     expect(await recusa(db.insert(pedidos).values({ ...PEDIDO, contaId: "nao-existe" }))).toBe("pedidos_conta_id_contas_id_fk");
   });
 
-  it("conta: não se apaga enquanto tiver pedidos, identidades ou consentimentos", async () => {
+  it("conta: não se apaga com pedidos ligados, sem os desligar primeiro", async () => {
     const conta = await criarConta();
     await db.insert(pedidos).values({ ...PEDIDO, contaId: conta.id });
     expect(await recusa(db.delete(contas).where(eq(contas.id, conta.id)))).toBe("pedidos_conta_id_contas_id_fk");
