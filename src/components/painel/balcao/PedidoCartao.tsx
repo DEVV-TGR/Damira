@@ -222,6 +222,13 @@ export function PedidoCartao({
           </p>
         )}
 
+        {pedido.observacoesDaLoja && (
+          <div className="mt-3 rounded-xl bg-tinta/5 px-3 py-2 text-sm">
+            <strong>Observações da loja para o cliente:</strong>
+            <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{pedido.observacoesDaLoja}</p>
+          </div>
+        )}
+
         {/* Num cancelado, o pagamento risca-se com o resto: um «PAGO» por riscar
             lia-se como um pedido a entregar. O reembolso vê-se na gestão (#49). */}
         <p className={`titulo-display mt-4 text-xl ${falta > 0 ? "text-tijolo" : ""} ${cancelado ? "line-through" : ""}`}>

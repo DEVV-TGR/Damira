@@ -513,6 +513,11 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       if (!podeResponder(pedido, agora)) return { ok: false, erro: "estado-mudou" };
       const lido = EsquemaResposta.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
+      /* Retirar quando o Sobral ligar a coluna e os emails (docs/loja/observacoes-da-loja.md).
+         Até lá, nunca confirmar um envio que perderia a mensagem da gerente. */
+      if (lido.data.observacoesDaLoja !== undefined) {
+        return { ok: false, erro: papel === "gerente" ? "indisponivel" : "sem-permissao" };
+      }
       const recusarHora: ResultadoPainel<Pedido> = { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
       const datas = datasDaResposta(lido.data);
       if (!datas.ok) return datas;

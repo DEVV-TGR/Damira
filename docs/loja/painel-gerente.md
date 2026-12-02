@@ -602,3 +602,17 @@ No detalhe de um pedido `por-confirmar`, o bloco **«Responder ao pedido»**:
 - **À espera do cliente**, o bloco deixa rever a proposta (o link antigo deixa de
   servir) e mostra **o link para o cliente**, com «Copiar», para o mandar por
   mensagem enquanto os emails não saem sozinhos.
+
+
+### Observações ao confirmar ou propor (30/11, integração por concluir)
+
+O bloco «Responder ao pedido» tem «Observações para o cliente (opcional)», com
+até 1000 caracteres e indicação de que segue no email. Serve qualquer produto,
+ao confirmar ou propor; a mensagem enviada aparece no cartão do pedido,
+separada das observações do cliente. Numa proposta pendente, mudar só a nota
+permite rever e reenviar, invalidando o link anterior.
+
+O frontend e a fonte JSON estão preparados; a gravação na BD e os emails ficam
+para o Sobral. Até estarem ligados, a fonte BD recusa envios com o campo sem
+alterar o pedido, e o formulário conserva o texto. Ver divisão e critérios em
+[`observacoes-da-loja.md`](observacoes-da-loja.md).
