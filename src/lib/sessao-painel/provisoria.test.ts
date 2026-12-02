@@ -178,7 +178,7 @@ describe("a gerente, com o código", () => {
     });
   });
 
-  it("sem «lembrar», o cookie acaba com o browser", async () => {
+  it("sem “lembrar”, o cookie acaba com o browser", async () => {
     const { sessao, b } = criar();
     const pedido = await sessao.pedirCodigo("ana@example.com", CTX);
     if (!pedido.ok || !pedido.codigoDeTeste) throw new Error("devia haver código");
@@ -205,7 +205,7 @@ describe("sair", () => {
     expect((await sessao.sessaoAtual(AGORA))?.papel).toBe("funcionario");
   });
 
-  it("«esquecer este dispositivo» tira as duas", async () => {
+  it("“esquecer este dispositivo” tira as duas", async () => {
     const sessao = await comAsDuas();
     await sessao.sair("dispositivo");
     expect(await sessao.sessaoAtual(AGORA)).toBeNull();

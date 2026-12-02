@@ -57,7 +57,7 @@ const LINHAS_DO_BOLO: Pedido["linhas"] = [
     quantidade: 1,
     precoUnitarioCent: 6_500,
     totalCent: 6_500,
-    notas: "Escrever «Parabéns, Tomé!»",
+    notas: "Escrever “Parabéns, Tomé!”",
     precoDaProposta: true,
   },
 ];
@@ -76,7 +76,7 @@ export function pedidoDeExemplo(agora: Date, exemplo: Exemplo): Pedido {
       quantidade: 1,
       precoUnitarioCent: 18_500,
       totalCent: 18_500,
-      notas: "Escrever «Parabéns, Leonor!» no bolo",
+      notas: "Escrever “Parabéns, Leonor!” no bolo",
       ...SEM_PERSONALIZACAO,
     },
     {

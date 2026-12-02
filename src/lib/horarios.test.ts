@@ -377,7 +377,7 @@ describe("vagas", () => {
     expect(meioDia).toMatchObject({ hora: "12:00", ocupadas: 0, livre: true });
   });
 
-  it("«esgotado hoje» tira as vagas de hoje ao cesto inteiro, e só as de hoje", () => {
+  it("“esgotado hoje” tira as vagas de hoje ao cesto inteiro, e só as de hoje", () => {
     const agora = lisboa("2026-10-05 10:00");
     const semEsgotado = vagas([horas(0), horas(0)], agora, BASE);
     const comEsgotado = vagas([horas(0), horas(0, true)], agora, BASE);

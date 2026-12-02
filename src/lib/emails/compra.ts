@@ -62,7 +62,7 @@ export function emailDaCompraParaLoja(pedido: {
         ...(item.detalhes ?? []),
         ...(item.bolo?.fotosReferencia ?? []).map((foto, i) => `Foto de referência ${i + 1}: ${urlDaFotoDoBolo(foto)}`),
         item.bolo?.fotoImprimir ? `FOTO PARA IMPRIMIR NO BOLO: ${urlDaFotoDoBolo(item.bolo.fotoImprimir)}` : null,
-        item.notas ? `«${item.notas.replace(/\s+/g, " ").trim()}»` : null,
+        item.notas ? `“${item.notas.replace(/\s+/g, " ").trim()}”` : null,
       ]
         .filter(Boolean)
         .join(" · ") || null,

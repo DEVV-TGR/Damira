@@ -36,7 +36,7 @@ describe("o talão de um pedido para hoje", () => {
     expect(tudo).toContain("Levantamento: quinta-feira, 8 de outubro, 14:30");
     expect(tudo).toContain("Cliente de Teste");
     expect(tudo).toContain("Tel. +351900000000");
-    expect(tudo).toContain("Nota: Escrever «Parabéns, Leonor!» no bolo");
+    expect(tudo).toContain("Nota: Escrever \"Parabéns, Leonor!\" no bolo");
     expect(tudo).toContain("1,5 kg Bolo vegan de chocolate");
     expect(tudo).toContain("OBSERVAÇÕES");
     expect(tudo).toContain("Documento sem valor fiscal");

@@ -284,7 +284,7 @@
         "umDosDois": "Basta um dos dois — é por aí que respondemos.",
         "pessoas": "Para quantas pessoas",
         "detalhe": "O que precisa",
-        "detalhePlaceholder": "Um bolo de chocolate com frutos vermelhos, para 15 pessoas, com o nome «Matilde» em cima.",
+        "detalhePlaceholder": "Um bolo de chocolate com frutos vermelhos, para 15 pessoas, com o nome “Matilde” em cima.",
         "consentimento": "Autorizo que os meus dados sejam usados para responder a este pedido. Não são usados para mais nada nem partilhados.",
         "armadilha": "Deixe este campo em branco",
         "pais": "País"
@@ -350,7 +350,7 @@
     "cesto": {
       "titulo": "O seu pedido",
       "vazio": "Ainda não juntou nada",
-      "vazioTexto": "Carregue em «juntar ao pedido» nos kits, nos bolos ou nas boxes. Também pode escrever o que quer sem escolher nada.",
+      "vazioTexto": "Carregue em “juntar ao pedido” nos kits, nos bolos ou nas boxes. Também pode escrever o que quer sem escolher nada.",
       "juntar": "Juntar ao pedido",
       "juntado": "No pedido",
       "verPedido": "Ver o pedido",
@@ -395,8 +395,8 @@
       "rotulo": "Procurar produto",
       "exemplo": "Kit, bolo, croissant…",
       "limpar": "Limpar",
-      "resultados": "{n, plural, one {# produto} other {# produtos}} com «{texto}»",
-      "nenhum": "Nenhum produto com «{texto}». Experimente outra palavra, ou telefone-nos."
+      "resultados": "{n, plural, one {# produto} other {# produtos}} com “{texto}”",
+      "nenhum": "Nenhum produto com “{texto}”. Experimente outra palavra, ou telefone-nos."
     },
     "daEmenta": {
       "titulo": "Da carta",
@@ -498,7 +498,7 @@
     }
   },
   "metadata": {
-    "imagemAlt": "A montra da Confeitaria e Pão Quente Damira, em Ermesinde, com o letreiro e a frase «Histórias com sabor» pintada no vidro.",
+    "imagemAlt": "A montra da Confeitaria e Pão Quente Damira, em Ermesinde, com o letreiro e a frase “Histórias com sabor” pintada no vidro.",
     "inicio": {
       "titulo": "Confeitaria e Pão Quente Damira — Ermesinde, desde 1996",
       "descricao": "Confeitaria, padaria e cozinha em Ermesinde. Pão quente e vitrine cheia todos os dias, das 7h30 às 20h. Doces e salgados vegan, kits de festa e bolos por encomenda."

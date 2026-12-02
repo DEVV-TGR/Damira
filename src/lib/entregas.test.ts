@@ -10,7 +10,7 @@ describe("totalAPagarCent", () => {
     expect(totalAPagarCent({ totalCent: 4_050, entrega: { custoCent: 500 } })).toBe(4_550);
   });
 
-  it("uma entrega grátis é zero de taxa, não «não se sabe»", () => {
+  it("uma entrega grátis é zero de taxa, não “não se sabe”", () => {
     expect(totalAPagarCent({ totalCent: 4_050, entrega: { custoCent: 0 } })).toBe(4_050);
   });
 

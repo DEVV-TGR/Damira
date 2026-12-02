@@ -97,7 +97,7 @@ describe("a verdadeira, com o que o ambiente lhe dá", () => {
     expect(enviados).toHaveLength(0);
   });
 
-  it("no ar, os cookies são «secure»; em local não, que o http://localhost não os aceitava", async () => {
+  it("no ar, os cookies são “secure”; em local não, que o http://localhost não os aceitava", async () => {
     const noAr = await entrada({ ...COM_BASE, NODE_ENV: "production" });
     await noAr.sessao.entrarComPin(PIN, CTX);
     expect(noAr.b.guardados.get("painel_equipa")?.opcoes.secure).toBe(true);

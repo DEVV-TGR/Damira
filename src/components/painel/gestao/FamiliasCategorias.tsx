@@ -125,7 +125,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
   const juntarFamilia = () => {
     const nome = novaFamilia.trim();
     if (!nome) return;
-    mudar([...rascunho, { chave: novaChave(), nome, categorias: [] }], `Família «${nome}» juntada no fim.`);
+    mudar([...rascunho, { chave: novaChave(), nome, categorias: [] }], `Família “${nome}” juntada no fim.`);
     setNovaFamilia("");
   };
 
@@ -134,7 +134,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
     if (!nome) return;
     mudar(
       mudarFamilia(familia.chave, (f) => ({ ...f, categorias: [...f.categorias, { chave: novaChave(), nome, seccoes: [] }] })),
-      `Categoria «${nome}» juntada a ${familia.nome}.`,
+      `Categoria “${nome}” juntada a ${familia.nome}.`,
     );
     setNovasCategorias((atuais) => ({ ...atuais, [familia.chave]: "" }));
   };
@@ -154,7 +154,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
     if (!nome) return;
     mudar(
       mudarSeccoes(familia, categoria, (seccoes) => [...seccoes, { chave: novaChave(), nome }]),
-      `Secção «${nome}» juntada a ${categoria.nome}.`,
+      `Secção “${nome}” juntada a ${categoria.nome}.`,
     );
     setNovasSeccoes((atuais) => ({ ...atuais, [categoria.chave]: "" }));
   };
@@ -248,7 +248,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
       </h3>
       <p className="mt-2 max-w-[62ch] text-tinta-suave">
         Como a página das encomendas se arruma, de cima para baixo. A ordem daqui é a do site; os produtos ficam sempre
-        por ordem alfabética. Cada produto escolhe a categoria e a secção no editor («Todos os produtos»).{" "}
+        por ordem alfabética. Cada produto escolhe a categoria e a secção no editor (“Todos os produtos”).{" "}
         <strong>Uma família, categoria ou secção sem produtos não aparece no site.</strong>
       </p>
       {/* As três ajudas com o desenho da loja (27/11): um nome solto não diz onde
@@ -257,7 +257,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
         <li className="flex items-center gap-1.5">
           Família
           <Ajuda titulo="Família">
-            O nível de cima: um título grande na página, e um link no topo e no menu «Catálogo». Ex.: Kit Festas, Da
+            O nível de cima: um título grande na página, e um link no topo e no menu “Catálogo”. Ex.: Kit Festas, Da
             carta, Natal.
             <ExemploLoja realce="familia" />
           </Ajuda>

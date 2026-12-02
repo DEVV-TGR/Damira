@@ -45,7 +45,7 @@ describe("os pedidos de exemplo do painel", () => {
     }
   });
 
-  it("enchem os três separadores do balcão, e o «precisa de atenção»", async () => {
+  it("enchem os três separadores do balcão, e o “precisa de atenção”", async () => {
     const { fonte, pedidos } = await doModoDeTeste();
     const produtos = await protegerPainel(fonte).produtosDoPainel(GERENTE);
     const casa = await fonte.configuracaoDaCasa();

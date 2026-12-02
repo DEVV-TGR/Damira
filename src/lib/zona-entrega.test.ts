@@ -74,7 +74,7 @@ describe("o veredicto sobre o que o geocodificador encontrou", () => {
     expect(zona.tipo === "dentro" && zona.distanciaM).toBeCloseTo(1850, 3);
   });
 
-  it("nada encontrado é inconclusivo, não «fora»", () => {
+  it("nada encontrado é inconclusivo, não “fora”", () => {
     expect(avaliarCandidatos([], MORADA)).toEqual({ tipo: "inconclusiva", motivo: "sem-resultado" });
   });
 
@@ -130,7 +130,7 @@ describe("o veredicto sobre o que o geocodificador encontrou", () => {
 });
 
 describe("a morada que chega do formulário", () => {
-  it("limpa os espaços, e uma porta vazia é «sem porta»", () => {
+  it("limpa os espaços, e uma porta vazia é “sem porta”", () => {
     expect(lerMorada({ rua: "  Rua  de Exemplo ", porta: " ", codigoPostal: "4445-397", localidade: "Ermesinde" })).toEqual({
       ok: true,
       morada: { rua: "Rua de Exemplo", porta: null, codigoPostal: "4445-397", localidade: "Ermesinde" },
@@ -160,7 +160,7 @@ describe("do formulário ao veredicto", () => {
     expect(geocodificar).not.toHaveBeenCalled();
   });
 
-  it("o serviço em baixo é uma falha do serviço, e não «fora da zona»", async () => {
+  it("o serviço em baixo é uma falha do serviço, e não “fora da zona”", async () => {
     const { zona } = await avaliarMorada(certa, async () => ({ ok: false }));
     expect(zona).toEqual({ tipo: "falha-servico" });
   });

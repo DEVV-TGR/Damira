@@ -278,7 +278,7 @@ export function Balcao({ papel, pedidos, balcao, produtos, pausaAte, modoTeste, 
 
       {pendente && rascunho && (
         <div role="alert" className="sticky top-2 z-20 mt-4 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-tijolo bg-papel px-5 py-3 shadow-lg">
-          <p className="mr-auto font-semibold">«{rascunho}» tem alterações por guardar.</p>
+          <p className="mr-auto font-semibold">“{rascunho}” tem alterações por guardar.</p>
           <button type="button" onClick={() => setPendente(null)} className={BOTAO_SECUNDARIO}>
             Continuar a editar
           </button>
@@ -616,7 +616,7 @@ function Resultados({ texto, pesquisa }: { texto: string; pesquisa: Pesquisa }) 
       {pesquisa.resultados === null ? (
         <p className="text-tinta-suave">A procurar…</p>
       ) : pesquisa.resultados.length === 0 ? (
-        <p className="rounded-2xl border border-tinta/15 bg-papel p-8 text-tinta-suave">Nenhum pedido com «{texto.trim()}».</p>
+        <p className="rounded-2xl border border-tinta/15 bg-papel p-8 text-tinta-suave">Nenhum pedido com “{texto.trim()}”.</p>
       ) : (
         <GrelhaPedidos>
           {pesquisa.resultados.map((p) => (

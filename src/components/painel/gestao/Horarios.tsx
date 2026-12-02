@@ -84,7 +84,7 @@ export function Horarios({ casa }: { casa: ConfiguracaoDaCasa }) {
         <div className="rounded-2xl border-2 border-dashed border-tinta/30 p-5">
           <h3 className="titulo-display text-xl">Cozinha</h3>
           <p className="mt-1 text-tinta-suave">
-            Sem horário da cozinha, o calendário oferece as horas da loja como «a confirmar».
+            Sem horário da cozinha, o calendário oferece as horas da loja como “a confirmar”.
           </p>
           <button type="button" onClick={() => setRascunho({ ...rascunho, cozinha: structuredClone(rascunho.loja) })} className={`${BOTAO_SECUNDARIO} mt-3`}>
             Definir, a partir do da loja

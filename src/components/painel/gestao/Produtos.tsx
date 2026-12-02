@@ -158,7 +158,7 @@ export function Produtos({
           role="alert"
           className="sticky top-2 z-20 mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-xl border-2 border-tijolo bg-papel px-4 py-3 shadow-lg sm:mx-6"
         >
-          <p className="mr-auto font-semibold">«{nomeAberto}» tem alterações por guardar.</p>
+          <p className="mr-auto font-semibold">“{nomeAberto}” tem alterações por guardar.</p>
           <button type="button" onClick={() => setTroca(null)} className={BOTAO_SECUNDARIO}>
             Continuar a editar
           </button>
@@ -227,7 +227,7 @@ export function Produtos({
           </div>
           <p className="mt-3 text-sm text-tinta-suave" aria-live="polite">
             {lista.length} {lista.length === 1 ? "produto" : "produtos"}
-            {procura.trim() && ` com «${procura.trim()}»`} · por ordem alfabética
+            {procura.trim() && ` com “${procura.trim()}”`} · por ordem alfabética
           </p>
           <ul className="mt-2 space-y-1 lg:max-h-[70vh] lg:overflow-y-auto lg:pr-1">
             {lista.map((p) => (

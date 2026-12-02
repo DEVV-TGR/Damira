@@ -31,7 +31,7 @@ const escrever = (itens: unknown[], aConfirmar = false) =>
   });
 
 describe("emailDaCompraParaLoja", () => {
-  it("com tudo certo é «novo» e não «confirmado», e não promete talão nem painel", () => {
+  it("com tudo certo é “novo” e não “confirmado”, e não promete talão nem painel", () => {
     const email = escrever([KIT]);
     if (!email) throw new Error("devia haver email");
     expect(email.assunto).toBe("Pedido DAM-1501-K7Q2 — NOVO · Cliente de Teste · qui 15/1 10:30");
@@ -52,7 +52,7 @@ describe("emailDaCompraParaLoja", () => {
 
   it("a mensagem do bolo não se perde: vai no detalhe da linha, numa linha só", () => {
     const email = escrever([KIT, BOLO]);
-    expect(email?.texto).toContain("1 × Bolo por medida («Parabéns, Ana») — SEM PREÇO");
+    expect(email?.texto).toContain("1 × Bolo por medida (“Parabéns, Ana”) — SEM PREÇO");
   });
 
   it("sem hora de levantamento não há modelo, e quem chama manda o texto simples", () => {

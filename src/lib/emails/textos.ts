@@ -227,7 +227,7 @@ Cliente: {nomeCompleto} · {telefoneCliente}
 O QUE LEVA
 {linhasLembrete}
 
-Responde-se no painel, em «Por confirmar».`,
+Responde-se no painel, em “Por confirmar”.`,
   },
   "expirado-cliente": {
     assunto: "Uma atualização sobre o seu pedido {referencia}",
@@ -448,7 +448,7 @@ export const TEXTOS_LOJA = {
   avisoPrazo: `⚠️ Responder até {expira}. Depois disso o pedido expira, e o cliente é avisado de que a loja não respondeu a tempo.`,
   pretendida: " — pretendida",
   fimConfirmado: "Confirmado: o talão sai no balcão.",
-  fimPorConfirmar: "Responde-se no painel, em «Por confirmar».",
+  fimPorConfirmar: "Responde-se no painel, em “Por confirmar”.",
   // Só para os pedidos que ainda não ficam guardados (`soPorEmail`): nada os confirmou, e não há painel nem talão.
   novo: "NOVO",
   // O site está no ar em modo de teste até ao lançamento, e um cliente pode encomendar a sério:

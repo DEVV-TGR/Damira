@@ -30,7 +30,7 @@ describe("o cesto refeito no servidor", () => {
     expect(estimativa(resultado.itens)).toEqual({ somaCent: 33500 + 5400 + 2550 + 2150, semPreco: 1 });
   });
 
-  it("escreve o texto do email como o browser escrevia — sem o «(150g) (150g)»", async () => {
+  it("escreve o texto do email como o browser escrevia — sem o “(150g) (150g)”", async () => {
     const resultado = await itensDoServidor(CESTO, fonte, "pt");
     if (!resultado.ok) throw new Error("devia ter refeito o cesto");
     const eur = (cent: number) => formatarCent(cent, "pt");

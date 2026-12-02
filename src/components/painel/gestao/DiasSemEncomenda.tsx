@@ -100,7 +100,7 @@ export function DiasSemEncomenda({ dias, unidade, aoMudar }: {
         }}>Juntar</button>
       </div>
       <p className="mt-2 text-xs text-tinta-suave">
-        Deixe «Até» vazio para marcar só um dia. Deixe o mínimo vazio para o produto não se encomendar nesses dias. As datas
+        Deixe “Até” vazio para marcar só um dia. Deixe o mínimo vazio para o produto não se encomendar nesses dias. As datas
         só mudam no site ao gravar o produto.
       </p>
     </fieldset>

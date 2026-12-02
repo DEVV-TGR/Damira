@@ -70,7 +70,7 @@ describe("enviarCompra: o email por secções, com os preços do servidor", () =
     expect(assunto).toBe(`Pedido ${registo.referencia} — Cliente de Teste · levantamento 2099-01-15`);
   });
 
-  it("os opcionais vazios escrevem-se «—», e não desaparecem", async () => {
+  it("os opcionais vazios escrevem-se “—”, e não desaparecem", async () => {
     const { corpo } = await corpoDe();
     expect(corpo).toContain("NIF:       — (não indicado)");
     expect(corpo).toMatch(/OBSERVAÇÕES\n— \(não indicado\)/);

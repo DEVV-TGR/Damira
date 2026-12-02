@@ -526,7 +526,7 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
       });
     });
 
-    it("depois de entregue marca-se na mesma, sem o email «será entregue»", async () => {
+    it("depois de entregue marca-se na mesma, sem o email “será entregue”", async () => {
       const { fonte, db, entrega } = await aceite();
       expect(await fonte.marcarEntregue(entrega.id, false, balcao(AGORA))).toMatchObject({ ok: true, valor: { estado: "entregue" } });
       expect(await fonte.marcarTransferenciaRecebida(entrega.id, balcao(AGORA))).toMatchObject({

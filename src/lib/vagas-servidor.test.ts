@@ -93,7 +93,7 @@ describe("as vagas de um cesto", () => {
     expect(misto.ok && `${misto.vagas[0].data} ${misto.vagas[0].hora}`).toBe("2026-10-07 07:30");
   });
 
-  it("o «esgotado hoje» do balcão tira as horas de hoje ao calendário, e a confirmação recusa-as", async () => {
+  it("o “esgotado hoje” do balcão tira as horas de hoje ao calendário, e a confirmação recusa-as", async () => {
     /* Um artigo de uma hora, para haver horas no próprio dia. */
     const catalogo = CATALOGO_JSON.map((p) =>
       p.id === "bolo-de-cenoura" ? { ...p, tempoProducao: { unidade: "horas" as const, valor: 1 } } : p,

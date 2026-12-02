@@ -3,7 +3,7 @@ Pedido DAM-0212-K7Q2 — ACEITE pelo cliente · ENTREGA · Maria Exemplo · dom 
 PEDIDO DAM-0212-K7Q2 — ACEITE PELO CLIENTE · ENTREGA AO DOMICÍLIO
 Aceite: quinta-feira, 3 de dezembro de 2026, às 09h40 (hora de Lisboa)
 
-O cliente aceitou o orçamento e recebeu por email os dados para a transferência. O pedido está confirmado e o talão sai no balcão, mas ainda não está pago: quando o dinheiro chegar, marca-se «Transferência recebida» no painel.
+O cliente aceitou o orçamento e recebeu por email os dados para a transferência. O pedido está confirmado e o talão sai no balcão, mas ainda não está pago: quando o dinheiro chegar, marca-se “Transferência recebida” no painel.
 Prazo da transferência: sexta-feira, 4 de dezembro de 2026, às 09h40 (hora de Lisboa)
 
 ENTREGA AO DOMICÍLIO

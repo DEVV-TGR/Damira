@@ -296,7 +296,7 @@ describe("o desconto da loja nos emails (27/11)", () => {
     expect(html.match(/class="linha-desconto"/g)).toHaveLength(2);
   });
 
-  it("a loja vê o desconto por cima do «Na loja, ao levantar», no texto e no HTML", () => {
+  it("a loja vê o desconto por cima do “Na loja, ao levantar”, no texto e no HTML", () => {
     const { texto, html } = escreverEmail("criado-loja", comDesconto("criado-loja"), CASA_EXEMPLO, "pt");
     expect(texto).toContain(`Subtotal: ${formatarCent(4960, "pt")}`);
     expect(texto).toContain(`Desconto (10%): −${formatarCent(496, "pt")}`);

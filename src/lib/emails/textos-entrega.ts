@@ -55,7 +55,7 @@ ENTREGA AO DOMICÍLIO
 Morada: {moradaEntrega}
 {distanciaEntrega}
 
-Dentro da zona de entrega. Responde-se no painel, em «Por confirmar», com um orçamento: a taxa de entrega e a hora (ou um intervalo). O cliente aceita no link do email e paga por transferência.
+Dentro da zona de entrega. Responde-se no painel, em “Por confirmar”, com um orçamento: a taxa de entrega e a hora (ou um intervalo). O cliente aceita no link do email e paga por transferência.
 
 CLIENTE
 Nome:      {nomeCompleto}
@@ -77,7 +77,7 @@ PAGAMENTO
     corpo: `PEDIDO {referencia} — ACEITE PELO CLIENTE · ENTREGA AO DOMICÍLIO
 Aceite: {aceite} (hora de Lisboa)
 
-O cliente aceitou o orçamento e recebeu por email os dados para a transferência. O pedido está confirmado e o talão sai no balcão, mas ainda não está pago: quando o dinheiro chegar, marca-se «Transferência recebida» no painel.
+O cliente aceitou o orçamento e recebeu por email os dados para a transferência. O pedido está confirmado e o talão sai no balcão, mas ainda não está pago: quando o dinheiro chegar, marca-se “Transferência recebida” no painel.
 Prazo da transferência: {prazoTransferencia} (hora de Lisboa)
 
 ENTREGA AO DOMICÍLIO
@@ -134,7 +134,7 @@ Cliente: {nomeCompleto} · {telefoneCliente}
 O QUE LEVA
 {linhasLembrete}
 
-Responde-se no painel, em «Por confirmar», com a taxa de entrega.`,
+Responde-se no painel, em “Por confirmar”, com a taxa de entrega.`,
   },
 } satisfies Record<Extract<ModeloEntrega, `${string}-loja`>, TextoModelo>;
 

@@ -449,7 +449,7 @@ describe.skipIf(NA_BASE_DE_DADOS)("o interruptor LOJA_EM_TESTE escolhe a fonte",
     expect((await fonte.produtoPorId("festa-premium"))?.tempoProducao).toEqual({ unidade: "dias", valor: 2 });
   });
 
-  it("só o valor 1 liga — «true», «sim» ou vazio não ligam por engano", async () => {
+  it("só o valor 1 liga — “true”, “sim” ou vazio não ligam por engano", async () => {
     for (const valor of ["true", "sim", "", "0"]) {
       const fonte = fonteDoAmbiente({ VERCEL_ENV: "production", LOJA_EM_TESTE: valor });
       expect((await fonte.produtoPorId("festa-premium"))?.tempoProducao).toBeNull();

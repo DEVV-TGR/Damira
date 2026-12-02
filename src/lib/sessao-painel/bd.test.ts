@@ -179,7 +179,7 @@ describe("as sessões vivem na base de dados", () => {
     expect((await sessao.sessaoAtual(AGORA))?.papel).toBe("funcionario");
   });
 
-  it("uma sessão apagada na base de dados termina no dispositivo: é o «revogar o tablet»", async () => {
+  it("uma sessão apagada na base de dados termina no dispositivo: é o “revogar o tablet”", async () => {
     const { sessao, db } = await criar();
     await sessao.entrarComPin(PIN, CTX);
     await db.delete(sessoesPainel).where(eq(sessoesPainel.papel, "funcionario"));
@@ -271,7 +271,7 @@ describe("a gerente, com o código por email", () => {
     expect(emails).toHaveLength(5);
   });
 
-  it("sem «lembrar», o cookie acaba com o browser, e a sessão com o dia", async () => {
+  it("sem “lembrar”, o cookie acaba com o browser, e a sessão com o dia", async () => {
     const { sessao, b, emails } = await criar();
     await sessao.pedirCodigo("ana@example.com", CTX);
     await sessao.entrarComCodigo("ana@example.com", ultimoCodigo(emails, "ana@example.com")!, false, CTX);
@@ -297,7 +297,7 @@ describe("sair", () => {
     expect((await sessao.sessaoAtual(AGORA))?.papel).toBe("funcionario");
   });
 
-  it("«esquecer este dispositivo» tira as duas", async () => {
+  it("“esquecer este dispositivo” tira as duas", async () => {
     const { sessao } = await comAsDuas();
     await sessao.sair("dispositivo");
     expect(await sessao.sessaoAtual(AGORA)).toBeNull();
@@ -403,7 +403,7 @@ describe("a equipa, na gestão: ver e terminar sessões, mudar o PIN", () => {
     }
   });
 
-  it("um browser que não se reconhece aparece como «Aparelho desconhecido»", async () => {
+  it("um browser que não se reconhece aparece como “Aparelho desconhecido”", async () => {
     const { sessao } = await criar({ userAgent: null });
     await sessao.entrarComPin(PIN, CTX);
     expect((await sessao.listarSessoes(AGORA))[0].dispositivo).toBe("Aparelho desconhecido");

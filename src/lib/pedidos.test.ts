@@ -9,7 +9,7 @@ describe("até quando a loja está em pausa", () => {
     expect(quandoVoltaALoja(lisboa(7, 11, 30), lisboa(7, 10), "pt-PT")).toBe("11:30");
   });
 
-  it("noutro dia, o dia por extenso: «até às 07:00» lia-se como hoje", () => {
+  it("noutro dia, o dia por extenso: “até às 07:00” lia-se como hoje", () => {
     expect(quandoVoltaALoja(lisboa(8, 7), lisboa(7, 20), "pt-PT")).toBe("quinta-feira, 8 de outubro, 07:00");
   });
 

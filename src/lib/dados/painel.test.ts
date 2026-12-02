@@ -130,7 +130,7 @@ describe("o papel verifica-se no servidor, antes de a fonte ser chamada", () => 
 });
 
 describe("criar e editar produtos", () => {
-  it("o id sai do nome, sem acentos, e nunca repete; a variante única chama-se «unica»", async () => {
+  it("o id sai do nome, sem acentos, e nunca repete; a variante única chama-se “unica”", async () => {
     const f = await fonte();
     const primeiro = await f.criarProduto(novoBolo(), GERENTE);
     const segundo = await f.criarProduto(novoBolo(), GERENTE);
@@ -148,7 +148,7 @@ describe("criar e editar produtos", () => {
     expect((await precoDe(f, "bolo-de-bolacha", "unica")).totalCent).toBe(2500);
   });
 
-  it("sem alergénios respondidos não vai à venda online — e «sem alergénios» é uma resposta", async () => {
+  it("sem alergénios respondidos não vai à venda online — e “sem alergénios” é uma resposta", async () => {
     const f = await fonte();
     expect(await f.criarProduto(novoBolo({ alergenios: null }), GERENTE)).toEqual({
       ok: false,
@@ -306,7 +306,7 @@ describe("a revisão dos alergénios acompanha as escolhas do produto", () => {
   });
 });
 
-describe("«Necessita de confirmação da loja» (11/11)", () => {
+describe("“Necessita de confirmação da loja” (11/11)", () => {
   it("começa ligada só nos produtos sem preço, e desligada em todos os outros", async () => {
     const f = await fonte();
     const produtos = await f.produtosDoPainel(GERENTE);
@@ -405,7 +405,7 @@ describe("«Necessita de confirmação da loja» (11/11)", () => {
 });
 
 describe("arquivar, tirar de venda", () => {
-  it("um valor que não é sim/não responde «dados inválidos», e não rebenta", async () => {
+  it("um valor que não é sim/não responde “dados inválidos”, e não rebenta", async () => {
     const f = await fonte();
     const resultado = await f.arquivarProduto("festa-premium", "talvez" as unknown as boolean, GERENTE);
     expect(resultado).toMatchObject({ ok: false, erro: "dados-invalidos" });

@@ -76,7 +76,7 @@ describe("emails de entrega", () => {
     expect(email.texto).toContain("Prazo de pagamento: sexta-feira, 4 de dezembro de 2026, às 09h40");
   });
 
-  it("numa entrega com orçamento o total é o da transferência, sem «indicativo»", () => {
+  it("numa entrega com orçamento o total é o da transferência, sem “indicativo”", () => {
     const dados = exemploEmail("aceite-cliente", "entrega");
     dados.linhas[1] = { ...dados.linhas[1], aoQuilo: true, unidade: "kg", quantidade: 2, precoUnitCent: 2250 };
     const { texto, html } = escreverEmail("aceite-cliente", dados, CASA_EXEMPLO, "pt");
@@ -87,7 +87,7 @@ describe("emails de entrega", () => {
       linhas: dados.linhas, faltamPrecos: false }, CASA_EXEMPLO, "pt").texto).toContain("indicativo");
   });
 
-  it("o «pagamento recebido» confirma o valor pago com a taxa, e não existe sem entrega", () => {
+  it("o “pagamento recebido” confirma o valor pago com a taxa, e não existe sem entrega", () => {
     const dados = exemploEmail("transferencia-recebida-cliente");
     const { texto } = escreverEmail("transferencia-recebida-cliente", dados, CASA_EXEMPLO, "pt");
     expect(texto).toContain("será entregue na data e hora combinadas");
@@ -188,7 +188,7 @@ describe("o emissor numa entrega", () => {
     expect(dadosDoEmail(cancelada, aceite, { agora, modoDeTeste: false, conta })).toEqual({ saltar: "transferencia-fechada" });
   });
 
-  it("o «será entregue» não sai de uma entrega que já não está por entregar", () => {
+  it("o “será entregue” não sai de uma entrega que já não está por entregar", () => {
     const entregue = { ...entregaAceite(), estado: "entregue" as const };
     expect(dadosDoEmail(entregue, { ...linhaDeEmail(), modelo: "transferencia-recebida-cliente" }, { agora, modoDeTeste: false }))
       .toEqual({ saltar: "transferencia-fechada" });

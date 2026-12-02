@@ -198,7 +198,7 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const emMinutos = (hora: string, podeSerMeiaNoite: boolean): number => {
   if (podeSerMeiaNoite && hora === "24:00") return 24 * 60;
-  if (!HORA.test(hora)) throw new RangeError(`Hora inválida: «${hora}».`);
+  if (!HORA.test(hora)) throw new RangeError(`Hora inválida: “${hora}”.`);
   const [h, m] = hora.split(":").map(Number);
   return h * 60 + m;
 };
