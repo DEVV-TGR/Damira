@@ -1070,6 +1070,15 @@ details[data-seccao] summary.titulo-fixo-categoria {
   scroll-margin-top: calc(var(--altura-cabecalho) - var(--folga-ancoras));
 }
 
+/* Uma categoria a que se salta (`#vegan`, 02/12): o título da família fica
+   colado por cima dela, por isso desconta-se também esse, como no
+   `summary.titulo-fixo-categoria` acima. */
+.ancora-categoria {
+  scroll-margin-top: calc(
+    var(--altura-cabecalho) + var(--altura-titulo-seccao, 5rem) + 0.75rem - var(--folga-ancoras)
+  );
+}
+
 /**
  * Uma secção fechada perde o ar de secção.
  *

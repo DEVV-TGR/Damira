@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
 import type { Produto } from "@/lib/dados/tipos";
-import { emLingua, GRELHA_CARTOES, porOrdemAlfabetica, porSeccao, regraDe, type FamiliaComProdutos } from "@/lib/vista";
+import { ANCORA_VEGAN, emLingua, GRELHA_CARTOES, porOrdemAlfabetica, porSeccao, regraDe, type FamiliaComProdutos } from "@/lib/vista";
 import { CartaoArtigo } from "./CartaoArtigo";
 import { CartaoProduto } from "./CartaoProduto";
 import { SetaMinimizar } from "./SetaMinimizar";
@@ -19,7 +19,8 @@ import { TituloDaSeccao, TituloParaLeitores } from "./TituloDaSeccao";
  * - **O `id` da família é a âncora**, e as de partida são as de antes
  *   (`#festas`, `#da-ementa`…): o cabeçalho, o rodapé e a página inicial
  *   continuam a saltar para o mesmo sítio. As categorias não têm `id` (a
- *   armadilha 8: duas com o mesmo nome em famílias diferentes).
+ *   armadilha 8: duas com o mesmo nome em famílias diferentes), com uma
+ *   exceção: a âncora fixa `#vegan`, numa categoria só (`categoriaDaAncoraVegan`).
  * - **O cartão é o do produto**: um artigo da carta (`familia: "ementa"`) leva
  *   o `CartaoArtigo`, com o botão compacto; um kit, um bolo ou uma box, o
  *   `CartaoProduto`, que leva à página dele. Os dois cabem na mesma grelha.
@@ -32,10 +33,13 @@ export function SeccaoFamilia({
   dados,
   locale,
   fundo,
+  categoriaVegan,
 }: {
   dados: FamiliaComProdutos;
   locale: Locale;
   fundo: "papel" | "claro";
+  /** A categoria que leva a âncora `#vegan` (`categoriaDaAncoraVegan`), em toda a página. */
+  categoriaVegan: string | null;
 }) {
   const t = useTranslations("encomendas");
   const { familia, categorias } = dados;
@@ -95,9 +99,19 @@ export function SeccaoFamilia({
               ) : (
                 cartoes(ordenados, comTitulos || regra !== null)
               );
-              if (!comTitulos && !regra) return <div key={categoria.id} data-grupo-procura>{grelha}</div>;
+              /* ⚠️ A âncora `#vegan` vive no invólucro e não no `<summary>`,
+                 que é colado (armadilha 22). A `.ancora-categoria` desconta o
+                 título da família, que fica colado por cima. */
+              const ancora =
+                categoria.id === categoriaVegan ? { id: ANCORA_VEGAN, className: "ancora-categoria" } : {};
+              if (!comTitulos && !regra)
+                return (
+                  <div key={categoria.id} data-grupo-procura {...ancora}>
+                    {grelha}
+                  </div>
+                );
               return (
-                <div key={categoria.id} data-grupo-procura>
+                <div key={categoria.id} data-grupo-procura {...ancora}>
                   {/* O `<h3>` vai antes do `<details>`: dentro do `<summary>` saía
                       da lista de títulos (armadilha 23). */}
                   <TituloParaLeitores nivel={3}>

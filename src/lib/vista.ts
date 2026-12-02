@@ -134,6 +134,32 @@ export function familiasComProdutos(arvore: readonly Familia[], produtos: readon
     .filter((f) => f.categorias.length > 0);
 }
 
+/**
+ * A âncora a que salta o «Ver a carta vegan» da página inicial (02/12, pedido
+ * da Andreia: levava a `#da-ementa`, ao princípio da carta toda).
+ *
+ * ⚠️ **É uma âncora só, e não uma por categoria**: a armadilha 8 continua de pé
+ * (duas categorias com o mesmo nome em famílias diferentes), e um `id` fixo não
+ * se repete. Fica na primeira categoria, pela ordem da página, em que **todos**
+ * os produtos são vegan — as categorias são da gerente e o nome não se lê. Se
+ * nenhuma for toda vegan, a primeira que tenha algum. Sem nenhuma, não há
+ * âncora, e o link aterra no topo do catálogo.
+ *
+ * ⚠️ **No ar, a gerente criou uma família «Vegan» com o id `vegan`** (visto a
+ * 02/12): a `<section>` dela já é a âncora, e o menu do cabeçalho já salta
+ * para lá. Aí nenhuma categoria a leva — dois `id="vegan"` na mesma página
+ * e o browser escolhia um sem avisar.
+ */
+export const ANCORA_VEGAN = "vegan";
+
+export function categoriaDaAncoraVegan(seccoes: readonly FamiliaComProdutos[]): string | null {
+  if (seccoes.some((s) => s.familia.id === ANCORA_VEGAN)) return null;
+  const todas = seccoes.flatMap((s) => s.categorias);
+  const toda = todas.find((c) => c.produtos.every((p) => p.vegan));
+  const alguma = todas.find((c) => c.produtos.some((p) => p.vegan));
+  return (toda ?? alguma)?.categoria.id ?? null;
+}
+
 // ——— A ementa, por carta e categoria ———
 
 export const daCarta = (artigos: readonly Produto[], carta: string): Produto[] =>
