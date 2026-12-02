@@ -459,7 +459,8 @@ sítio só, em três níveis — **Família › Categoria › Secção** (decidi
   num kit de festa, o configurador no bolo por medida — e no editor junta-se à
   `origem` num campo só, **«Tipo de cartão»** (Artigo da carta, Kit de festa,
   Kit de bolo, Box, Os nossos Bolos). Um bolo de Natal pode ser um «Kit de bolo»
-  na família «Natal».
+  na família «Natal». **Um produto novo começa em «Artigo da carta»** (pedido
+  da Andreia, 02/12), com a primeira carta e a primeira categoria do impresso.
 - **Alfabética é a portuguesa** (`localeCompare` com `pt`, em
   `src/lib/ordenar.ts`): «Éclair» vem antes de «Tosta», e «Pão» antes de
   «pastel». Ordena-se pelo nome português também na página inglesa.

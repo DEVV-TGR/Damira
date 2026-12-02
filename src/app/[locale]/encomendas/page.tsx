@@ -5,7 +5,7 @@ import { casa } from "@/data/casa";
 import { familiasDaLoja } from "@/lib/dados";
 import { routing, type Locale } from "@/i18n/routing";
 import { metadataDaPagina } from "@/lib/metadata";
-import { emLingua, type FamiliaComProdutos } from "@/lib/vista";
+import { categoriaDaAncoraVegan, emLingua, type FamiliaComProdutos } from "@/lib/vista";
 import { IrParaCompra } from "@/components/encomendas/IrParaCompra";
 import { PesquisaProdutos } from "@/components/encomendas/PesquisaProdutos";
 import { SeccaoFamilia } from "@/components/encomendas/SeccaoFamilia";
@@ -43,6 +43,7 @@ export default async function PaginaEncomendas({
 function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale: Locale }) {
   const t = useTranslations("encomendas");
   const email = casa.email;
+  const categoriaVegan = categoriaDaAncoraVegan(seccoes);
 
   return (
     <>
@@ -93,7 +94,13 @@ function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale
           posição e não pela família: com uma família nova no meio, duas
           seguidas da mesma cor deixavam de se separar. */}
       {seccoes.map((dados, i) => (
-        <SeccaoFamilia key={dados.familia.id} dados={dados} locale={locale} fundo={i % 2 === 1 ? "claro" : "papel"} />
+        <SeccaoFamilia
+          key={dados.familia.id}
+          dados={dados}
+          locale={locale}
+          fundo={i % 2 === 1 ? "claro" : "papel"}
+          categoriaVegan={categoriaVegan}
+        />
       ))}
 
       {/* ── Como encomendar ──────────────────────────────────────────── */}

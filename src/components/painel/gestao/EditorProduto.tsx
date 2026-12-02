@@ -114,14 +114,18 @@ const CARTOES: Record<EntradaProduto["familia"], string> = {
   medida: "Os nossos Bolos",
 };
 
-const NOVO: EntradaProduto = {
-  origem: "encomendas",
-  familia: "bolo",
+/* Um produto novo começa como **artigo da carta** (pedido da Andreia, 02/12): é
+   o que a casa mais acrescenta. Começava em «Kit de bolo». A carta e a
+   categoria do impresso são obrigatórias num artigo da carta, e começam nas
+   primeiras, como quando se troca o «Tipo de cartão» para lá. */
+const novoProduto = (ordem: OrdemEmenta): EntradaProduto => ({
+  origem: "ementa",
+  familia: "ementa",
   tipo: "simples",
   nome: { pt: "", en: null },
   descricao: null,
-  carta: null,
-  categoria: null,
+  carta: ordem.cartas[0] ?? null,
+  categoria: ordem.categorias[0] ?? null,
   subcategoria: null,
   unidade: "un",
   variantes: [{ rotulo: null, pessoas: null, precoCent: null, composicao: [] }],
@@ -142,7 +146,7 @@ const NOVO: EntradaProduto = {
   fotos: [],
   sinalPercent: null,
   limite: null,
-};
+});
 
 type VarianteForm = {
   id?: string;
@@ -160,8 +164,8 @@ type ModoAlergenios = "por-responder" | "nenhum" | "lista";
 
 const varianteVazia = (): VarianteForm => ({ rotulo: "", pessoas: "", preco: "", sobOrcamento: false, composicao: [], ativa: true, leva: [] });
 
-function estadoInicial(produto: Produto | null) {
-  const e = produto ? entradaDoProduto(produto) : NOVO;
+function estadoInicial(produto: Produto | null, ordem: OrdemEmenta) {
+  const e = produto ? entradaDoProduto(produto) : novoProduto(ordem);
   const variantes: VarianteForm[] = e.variantes.map((v) => ({
     id: v.id,
     rotulo: v.rotulo?.pt ?? "",
@@ -201,7 +205,7 @@ export function EditorProduto({
 }) {
   const router = useRouter();
   const { ocupado } = usePainel();
-  const [inicial] = useState(() => estadoInicial(produto));
+  const [inicial] = useState(() => estadoInicial(produto, ordem));
   const [e, setE] = useState<EntradaProduto>(inicial.e);
   const [variantes, setVariantes] = useState<VarianteForm[]>(inicial.variantes);
   const [modoAlergenios, setModoAlergenios] = useState<ModoAlergenios>(inicial.modo);

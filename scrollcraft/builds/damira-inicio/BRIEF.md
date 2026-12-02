@@ -12,7 +12,7 @@
 > A ordem em vigor segue o comentário da Damira de 25/11/2026: Capa → Natal →
 > Bolos → Vegan → Catering → Galeria → Reels. A secção de cookies aguarda
 > conteúdo. As duas fotos de capa alternam a cada cinco segundos, as seis
-> fotos de Natal têm galeria própria e os sete Reels abrem no Instagram.
+> fotos de Natal têm galeria própria e os seis Reels abrem no Instagram.
 > A entrevista abaixo regista a versão anterior.
 >
 > Desde 01/12/2026 o Vegan e o Catering são **uma secção só**

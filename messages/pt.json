@@ -55,11 +55,9 @@
       "verMais": "Ver mais",
       "legendas": {
         "montra": "Bolos e pastéis alinhados na montra.",
-        "boloFrutosVermelhos": "Bolo em camadas decorado com frutos vermelhos.",
         "sortidoLaminado": "Sortido de peças de massa folhada com diferentes coberturas.",
         "bolachas": "Sortido de bolachas, algumas com pepitas de chocolate.",
         "montraInterior": "A montra vista do interior da sala.",
-        "boloCobertura": "Bolo com cobertura clara e pedaços de bolo vermelho.",
         "paoSementes": "Pães pequenos com diferentes coberturas de sementes.",
         "balcaoPao": "Prateleiras de pão junto ao balcão.",
         "sortidoPastelaria": "Sortido de bolos e pastéis pequenos.",
@@ -72,8 +70,7 @@
         "natalBoloCobertura": "Bolo redondo com cobertura branca diante da decoração de Natal.",
         "natalMesa": "Mesa de Natal com bolos e pastelaria.",
         "natalBoloFatia": "Bolo dourado com uma fatia cortada junto à árvore de Natal.",
-        "prateleirasPao": "Prateleiras da padaria com vários tipos de pão.",
-        "decoracaoBolo": "Bolo a ser decorado à mão."
+        "prateleirasPao": "Prateleiras da padaria com vários tipos de pão."
       }
     },
     "reels": {
@@ -83,7 +80,6 @@
       "videos": {
         "natal": "Natal",
         "cookies": "Receita de cookies",
-        "anaEPai": "Ana e o pai",
         "brunch": "Brunch",
         "croissants": "Croissants",
         "ermesinde": "Ermesinde",

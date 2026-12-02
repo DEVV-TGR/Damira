@@ -55,11 +55,9 @@
       "verMais": "See more",
       "legendas": {
         "montra": "Cakes and pastries lined up in the display.",
-        "boloFrutosVermelhos": "Layer cake decorated with berries.",
         "sortidoLaminado": "Assorted puff pastries with different toppings.",
         "bolachas": "Assorted cookies, some with chocolate chips.",
         "montraInterior": "The pastry display seen from the dining room.",
-        "boloCobertura": "Cake with light icing and pieces of red cake.",
         "paoSementes": "Small breads topped with different seeds.",
         "balcaoPao": "Bread shelves by the counter.",
         "sortidoPastelaria": "Assorted small cakes and pastries.",
@@ -72,8 +70,7 @@
         "natalBoloCobertura": "Round cake with white icing in front of Christmas decorations.",
         "natalMesa": "Christmas table with cakes and pastries.",
         "natalBoloFatia": "Golden cake with a slice cut beside the Christmas tree.",
-        "prateleirasPao": "Shelves with different kinds of bread at the bakery.",
-        "decoracaoBolo": "A cake being decorated by hand."
+        "prateleirasPao": "Shelves with different kinds of bread at the bakery."
       }
     },
     "reels": {
@@ -83,7 +80,6 @@
       "videos": {
         "natal": "Christmas",
         "cookies": "Cookie recipe",
-        "anaEPai": "Ana and her dad",
         "brunch": "Brunch",
         "croissants": "Croissants",
         "ermesinde": "Ermesinde",
