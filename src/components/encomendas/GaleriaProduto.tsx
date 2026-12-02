@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { AmpliarFotografia } from "@/components/PreviaFotografia";
 import { createContext, useContext, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FotoProduto, galeriaDoProduto } from "./FotoProduto";
@@ -12,7 +11,10 @@ import { FotoProduto, galeriaDoProduto } from "./FotoProduto";
  * A gerente pode pôr mais do que uma fotografia num produto, e cada escolha de
  * uma variância pode ter a sua (o bolo de morango, o de chocolate). A galeria
  * mostra uma grande e as outras em miniatura; **escolher um sabor que tem
- * fotografia mostra-a**, e tocar numa miniatura seleciona-a e abre a fotografia inteira.
+ * fotografia mostra-a**, e tocar numa miniatura só a põe na fotografia grande.
+ * Quem quer ver a fotografia inteira toca na grande, e é aí que estão as setas
+ * (pedido da Andreia a 01/12: a miniatura que abria por cima da página era um
+ * passo a mais para quem só queria comparar).
  *
  * ⚠️ Só as fotografias que a gerente pôs. Nenhuma se vai buscar a outro produto
  * nem a um banco de imagens (`AGENTS.md` › a regra da fotografia): sem nenhuma,
@@ -52,18 +54,17 @@ export function GaleriaProduto({ fotos, alt }: { fotos: readonly string[]; alt: 
         <ul className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label={t("fotografias")}>
           {fotos.map((foto, i) => (
             <li key={foto} className="shrink-0">
-              <AmpliarFotografia
-                src={foto}
-                alt={`${alt} · ${i + 1}/${fotos.length}`}
-                galeria={galeria}
-                aoAbrir={() => estado?.mostrar(foto)}
-                atual={foto === atual}
-                className={`relative block size-16 overflow-hidden rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo sm:size-20 ${
+              <button
+                type="button"
+                onClick={() => estado?.mostrar(foto)}
+                aria-label={`${alt} · ${i + 1}/${fotos.length}`}
+                aria-pressed={foto === atual}
+                className={`relative block size-16 cursor-pointer overflow-hidden rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo sm:size-20 ${
                   foto === atual ? "border-tijolo" : "border-transparent opacity-80 hover:opacity-100"
                 }`}
               >
                 <Image src={foto} alt="" fill sizes="80px" className="object-cover" />
-              </AmpliarFotografia>
+              </button>
             </li>
           ))}
         </ul>

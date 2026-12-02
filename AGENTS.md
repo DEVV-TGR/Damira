@@ -585,6 +585,8 @@ Nos cartões, o browser escolhe a variante da imagem pela largura da coluna e
 pela densidade do ecrã. Os cartões e a galeria da página do produto usam
 recortes 3:2. Ao clicar numa fotografia, abre-se o enquadramento completo,
 ajustado ao ecrã. As setas percorrem apenas as fotografias desse produto.
+Na página do produto, as miniaturas só trocam a fotografia grande; é a grande
+que abre a ampliada (pedido da Andreia, 01/12).
 
 **A gerente pode pôr várias por produto**, e a página mostra-as numa galeria
 (`GaleriaProduto`). Cada escolha de uma variância pode ter a sua (o bolo de
@@ -691,8 +693,8 @@ instantaneamente — por um nome no canto superior direito.
 ⚠️ **O cesto e o histórico vivem no layout e não na página das encomendas.** A
 conta precisa de os ler, e um provedor montado só em `/encomendas` deixava-a a
 olhar para `null`. Desde outubro de 2026 a interface também está em todas as
-páginas: o cesto é um **botão no canto que se troca com o «Encomendas»** (com o
-cesto vazio, «Encomendas»; com alguma coisa dentro, o carrinho — nunca os
+páginas: o cesto é um **botão no canto que se troca com o «Catálogo»** (com o
+cesto vazio, «Catálogo»; com alguma coisa dentro, o carrinho — nunca os
 dois), e abre um cartão centrado com o que se escolheu. Ver `Cesto.tsx`.
 
 ## As armadilhas que já morderam aqui

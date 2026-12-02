@@ -463,6 +463,14 @@ body::after {
   padding-block: var(--espaco-seccao);
 }
 
+/* Uma secção de remate, sem nada para ler devagar: o «Encomenda online,
+   levanta em loja» do fim do catálogo. Com o espaço de uma secção inteira
+   ocupava meio ecrã do telemóvel para três frases (pedido da Andreia, 01/12).
+   Fica fora de camada, como a `.seccao`: um `py-*` ao lado perdia para ela. */
+.seccao.seccao--curta {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+}
+
 /* ⚠️ **A primeira secção depois da pesquisa sobe** (27/11). O `--espaco-seccao`
    separa duas secções e chega a 8rem num monitor; entre a pesquisa e o primeiro
    título deixava um vazio que parecia a página por carregar. A pesquisa já

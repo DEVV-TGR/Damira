@@ -10,7 +10,8 @@
   },
   "nav": {
     "inicio": "Home",
-    "encomendas": "Orders",
+    "encomendas": "Catalogue",
+    "abrirSeccoes": "See the catalogue sections",
     "todosProdutos": "See all products",
     "voltarAtras": "Go back",
     "saltarParaConteudo": "Skip to content",
@@ -134,7 +135,7 @@
         }
       },
       "nota": "All of this needs notice. The quote is settled by phone or through the form.",
-      "ligacao": "See the orders page"
+      "ligacao": "See the catalogue"
     },
     "encomendar": {
       "numeral": "IX",
@@ -239,7 +240,7 @@
     }
   },
   "encomendas": {
-    "titulo": "Orders",
+    "titulo": "Catalogue",
     "intro": "From our family to yours",
     "festas": {
       "titulo": "Party Kits",
@@ -463,8 +464,8 @@
       "observacoes": "Notes (optional)",
       "observacoesDica": "Allergies, the name to write on the cake, the ribbon colour…",
       "vazio": "Your order is empty.",
-      "vazioTexto": "Add whatever you like from the orders, then come back here.",
-      "irEncomendas": "See the orders",
+      "vazioTexto": "Add whatever you like from the catalogue, then come back here.",
+      "irEncomendas": "See the catalogue",
       "rever": "Review and order",
       "reverTexto": "Your favourites are already in the basket.",
       "reverConvite": "Let's finish your order!",
@@ -491,7 +492,7 @@
     "titulo": "A cake your way",
     "texto": "The sponge, the filling, the topping, what goes on top, and what goes around it. That is {classica} choices on the classic line and {vegan} on the vegan one.",
     "soVegan": "Vegan line only",
-    "semPrecos": "The price of a custom cake depends on weight, filling, and decoration — we quote it by phone, with your request in front of us. Catalogue cakes do have prices, in the orders.",
+    "semPrecos": "The price of a custom cake depends on weight, filling, and decoration — we quote it by phone, with your request in front of us. The other cakes do have prices, in the catalogue.",
     "grupos": {
       "massas": "Sponges",
       "recheios": "Fillings",
@@ -507,7 +508,7 @@
       "descricao": "Bakery, pastry shop, and kitchen in Ermesinde, Portugal. Fresh bread and a full counter every day, 7:30am to 8pm. Vegan pastries and savouries, party kits, and cakes to order."
     },
     "encomendas": {
-      "titulo": "Orders & parties",
+      "titulo": "Order catalogue",
       "descricao": "Party kits for 20, 40, or 70 people, custom decorated cakes, and boxes for special days, at Confeitaria e Pão Quente Damira in Ermesinde."
     },
     "privacidade": {
@@ -600,7 +601,7 @@
       "horas": "{tempo, plural, one {# hour} other {# hours}}",
       "dias": "{tempo, plural, one {# day} other {# days}}"
     },
-    "voltar": "← All orders",
+    "voltar": "← Back to the catalogue",
     "familias": {
       "festa": "Party kit",
       "bolo": "Cake kit",
