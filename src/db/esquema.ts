@@ -1060,7 +1060,8 @@ export const linhasPedido = pgTable(
       .references(() => pedidos.id),
     /** A ordem do cesto. */
     posicao: integer("posicao").notNull(),
-    /* Para o produto há chave estrangeira, porque nenhum produto se apaga. Para
+    /* Para o produto há chave estrangeira: um produto que esteve num pedido
+       nunca se apaga (o «Eliminar» marca-o, `eliminado_em`). Para
        a variante não: a gerente pode tirar um escalão, e o pedido de ontem
        continua a tê-lo. */
     produtoId: text("produto_id")

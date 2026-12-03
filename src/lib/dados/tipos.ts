@@ -237,8 +237,8 @@ export const EsquemaProduto = z.object({
     })
     .nullable(),
   /**
-   * «Apagar é arquivar» (`painel-gerente.md`): sai do site e do checkout, mas
-   * continua a existir, porque os pedidos antigos apontam para ele.
+   * «Arquivar» (`painel-gerente.md`): sai do site e do checkout, e fica no
+   * painel. Só um arquivado se pode eliminar (`eliminarProduto`).
    */
   arquivado: z.boolean(),
   /**
@@ -1115,6 +1115,13 @@ export type ResultadoProposta =
   | { ok: false; erro: "nao-existe" }
   | { ok: false; erro: "estado-mudou"; pedido: Pedido };
 
+/**
+ * O que o `eliminarProduto` fez: `apagado` se saiu da base de dados, e o produto
+ * como estava — o nome para a mensagem, as fotos para apagar do Blob quando
+ * `apagado` (as de um marcado ficam, para o poder trazer de volta à mão).
+ */
+export type ProdutoEliminado = { apagado: boolean; produto: Produto };
+
 /** As escritas devolvem um resultado e nunca rebentam para o browser (`robustez.md`). */
 export type ResultadoPainel<T> =
   | { ok: true; valor: T }
@@ -1352,6 +1359,17 @@ export type FontePainel = {
   criarProduto(entrada: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;
   editarProduto(id: string, entrada: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;
   arquivarProduto(id: string, arquivado: boolean, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;
+  /**
+   * «Eliminar» (ponto 44 do feedback da Andreia, 03/12/2026): tira um produto
+   * **arquivado** de vez, também do painel. Só gerente. Se nada aponta para ele
+   * (nenhum pedido, nenhum kit), apaga-se de verdade — `apagado: true`, e as
+   * fotos dele ficam para quem chama apagar do Blob. Se já esteve num pedido,
+   * fica na base com `eliminado_em` e nenhuma leitura o devolve: um pedido nunca
+   * se perde (`base-de-dados.md` › a `0020`). Recusa (`dados-invalidos`) um que
+   * não esteja arquivado (`campos: ["arquivado"]`) ou que um kit ainda leve
+   * (`campos: ["kits"]`): é no kit que se tira. `nao-existe` num já eliminado.
+   */
+  eliminarProduto(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<ProdutoEliminado>>;
   /** Guarda o dia de Lisboa do `ctx.agora`, ou limpa com `false`. */
   marcarEsgotadoHoje(id: string, esgotado: boolean, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;
   tirarDeVenda(id: string, fora: boolean, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;

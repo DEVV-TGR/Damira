@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { arquivar, gravarProduto } from "@/app/painel/acoes-gestao";
+import { arquivar, eliminar, gravarProduto } from "@/app/painel/acoes-gestao";
 import { DiasSemEncomenda } from "./DiasSemEncomenda";
 import type { EntradaProduto, Familia, OrdemEmenta, Produto } from "@/lib/dados/tipos";
 import { ALERGENIOS_POR_DEFEITO, ALERGENIOS_UE, entradaDoProduto, paraCent } from "@/lib/painel";
@@ -199,7 +199,7 @@ export function EditorProduto({
   /** O catálogo inteiro: para ligar peças de outros produtos e escolher o que um grupo leva. */
   catalogo: readonly Produto[];
   /** Sem argumentos, só fecha. Com o produto como ficou no servidor, para a lista o mostrar já. */
-  onFechar: (mensagem?: string, gravado?: Produto) => void;
+  onFechar: (mensagem?: string, gravado?: Produto, eliminado?: string) => void;
   /** Diz à lista se há alterações por guardar. */
   onSujo: (sujo: boolean) => void;
 }) {
@@ -214,6 +214,7 @@ export function EditorProduto({
   const [erro, setErro] = useState<{ texto: string; em: Separador[] } | null>(null);
   const [aGravar, iniciar] = useTransition();
   const [confirmarArquivo, setConfirmarArquivo] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [aEnviarFoto, setAEnviarFoto] = useState(false);
   const ids = useId();
 
@@ -225,6 +226,11 @@ export function EditorProduto({
   const SEPARADORES = separadoresDe(e.tipo, e.familia);
   const composto = e.tipo === "composto";
   const kitsQueLevam = produto && !composto ? compostosQueLevam(produto.id, catalogo) : [];
+  /* Para eliminar contam também os kits arquivados: podem voltar ao site, e
+     levavam um produto que já não existe. O servidor recusa na mesma. */
+  const kitsQueImpedem = produto
+    ? catalogo.filter((p) => p.id !== produto.id && p.variantes.some((v) => v.leva.some((l) => l.produtoId === produto.id)))
+    : [];
 
   const avisar = useRef(onSujo);
   useEffect(() => {
@@ -352,6 +358,29 @@ export function EditorProduto({
       onFechar(
         produto.arquivado ? `“${produto.nome.pt}” voltou ao site.` : `“${produto.nome.pt}” arquivado: saiu do site.`,
         resultado.valor,
+      );
+    });
+
+  /* «Eliminar» (ponto 44): só num arquivado, com dois toques. */
+  const eliminarDeVez = () =>
+    iniciar(async () => {
+      if (!produto) return;
+      const resultado = await eliminar(produto.id);
+      if (!resultado.ok) {
+        if (resultado.campos?.includes("kits")) return falhar("Está num kit. Para o eliminar, tire-o primeiro do kit.", []);
+        if (resultado.erro === "estado-mudou" || resultado.erro === "nao-existe") {
+          router.refresh();
+          return falhar("Este produto mudou entretanto. Feche a ficha e abra-a outra vez.", []);
+        }
+        return falhar(MENSAGENS[resultado.erro], []);
+      }
+      router.refresh();
+      onFechar(
+        resultado.valor.apagado
+          ? `“${produto.nome.pt}” eliminado de vez.`
+          : `“${produto.nome.pt}” eliminado. Os pedidos antigos continuam a mostrá-lo.`,
+        undefined,
+        produto.id,
       );
     });
 
@@ -745,6 +774,17 @@ export function EditorProduto({
                       Arquivar não o tira de lá: é no kit que se tira.
                     </strong>
                   )}
+                  {produto.arquivado && kitsQueImpedem.length > 0 && (
+                    <strong className="mt-1 block text-tijolo">
+                      Está em {kitsQueImpedem.length === 1 ? "1 kit" : `${kitsQueImpedem.length} kits`} ({kitsQueImpedem.map((k) => k.nome.pt).join(", ")}).
+                      Para o eliminar, tire-o primeiro do kit.
+                    </strong>
+                  )}
+                  {produto.arquivado && confirmarEliminar && (
+                    <strong className="mt-1 block text-tijolo">
+                      Eliminar tira-o também do painel, e não se desfaz. Os pedidos antigos continuam a mostrá-lo.
+                    </strong>
+                  )}
                 </p>
                 {confirmarArquivo || produto.arquivado ? (
                   <button
@@ -760,6 +800,22 @@ export function EditorProduto({
                     Arquivar
                   </button>
                 )}
+                {produto.arquivado &&
+                  kitsQueImpedem.length === 0 &&
+                  (confirmarEliminar ? (
+                    <button
+                      type="button"
+                      disabled={aGravar}
+                      onClick={eliminarDeVez}
+                      className={`${BOTAO} border border-tijolo bg-tijolo text-papel`}
+                    >
+                      Eliminar de vez
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => setConfirmarEliminar(true)} className={BOTAO_SECUNDARIO}>
+                      Eliminar
+                    </button>
+                  ))}
               </div>
             )}
           </>

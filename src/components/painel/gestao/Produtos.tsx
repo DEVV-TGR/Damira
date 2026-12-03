@@ -53,12 +53,17 @@ export function Produtos({
   /* O que a gerente acabou de gravar entra já, com o que o servidor devolveu: a
      lista nova (`router.refresh`) chega um instante depois, e até lá um produto
      arquivado continuava na lista como se nada fosse. Quando ela chega, manda. */
-  const [locais, setLocais] = useState<{ base: Produto[]; porId: Record<string, Produto> }>({ base: doServidor, porId: {} });
-  if (locais.base !== doServidor) setLocais({ base: doServidor, porId: {} });
+  const [locais, setLocais] = useState<{ base: Produto[]; porId: Record<string, Produto>; eliminados: string[] }>({
+    base: doServidor,
+    porId: {},
+    eliminados: [],
+  });
+  if (locais.base !== doServidor) setLocais({ base: doServidor, porId: {}, eliminados: [] });
+  /* Um eliminado sai já da lista, sem esperar pela nova: o servidor já não o manda. */
   const produtos = [
     ...doServidor.map((p) => locais.porId[p.id] ?? p),
     ...Object.values(locais.porId).filter((p) => !doServidor.some((q) => q.id === p.id)),
-  ];
+  ].filter((p) => !locais.eliminados.includes(p.id));
   const contas = contarPorPreencher(produtos);
   const [vista, setVista] = useState<VistaProdutos>(vistaInicial);
   const [familiaId, setFamiliaId] = useState("");
@@ -123,12 +128,13 @@ export function Produtos({
         familias={familias}
         catalogo={produtos}
         onSujo={marcarSujo}
-        onFechar={(mensagem, gravado) => {
+        onFechar={(mensagem, gravado, eliminado) => {
           marcarSujo(false);
           setAEditar(gravado && !gravado.arquivado ? gravado.id : null);
           setVersao((v) => v + 1);
           setAviso(mensagem ?? null);
           if (gravado) setLocais((atual) => ({ ...atual, porId: { ...atual.porId, [gravado.id]: gravado } }));
+          if (eliminado) setLocais((atual) => ({ ...atual, eliminados: [...atual.eliminados, eliminado] }));
         }}
       />
     ) : null;

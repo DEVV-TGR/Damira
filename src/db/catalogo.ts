@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import {
   EsquemaHorarios,
@@ -302,10 +302,15 @@ export function linhasParaProduto(
  * para as duas poderem partir juntas: pela Neon cada consulta é uma ida e
  * volta pela rede.
  */
-export async function lerProdutos(db: BaseDeDados, condicao?: SQL): Promise<Produto[]> {
+export async function lerProdutos(db: BaseDeDados, pedida?: SQL): Promise<Produto[]> {
+  /* ⚠️ Um produto eliminado (ponto 44, migração `0020`) não sai daqui para
+     ninguém: nem para a loja, nem para o painel, nem para o cesto, nem para
+     conferir as peças de um kit. Fica na base só para os pedidos antigos, que
+     guardam a cópia do nome e nunca o leem por aqui. Filtrar aqui, e não em cada
+     chamada, é o que impede uma leitura nova de se esquecer dele. */
+  const condicao = and(isNull(produtos.eliminadoEm), pedida)!;
   const ids = db.select({ id: produtos.id }).from(produtos).where(condicao);
-  const dos = <T extends SQL | undefined>(coluna: Parameters<typeof inArray>[0]) =>
-    (condicao ? inArray(coluna, ids) : undefined) as T;
+  const dos = <T extends SQL | undefined>(coluna: Parameters<typeof inArray>[0]) => inArray(coluna, ids) as T;
   const [linhas, todasVariantes, todasVariancias, todosExtras, todaLeva] = await Promise.all([
     db.select().from(produtos).where(condicao).orderBy(asc(produtos.posicao)),
     db.select().from(variantes).where(dos(variantes.produtoId)).orderBy(asc(variantes.posicao)),

@@ -59,7 +59,10 @@ o código que os testes provam é o mesmo que corre no site.
   sabe ler.
 - **Listas simples em `text[]`**. **Estruturas que só se mostram em `jsonb`**,
   validadas pelo esquema `zod` do contrato ao gravar e ao ler.
-- **Nada se apaga.** Produtos arquivam-se, pedidos nunca saem (`pedidos.md`).
+- **Quase nada se apaga.** Pedidos nunca saem (`pedidos.md`). Produtos
+  arquivam-se; um arquivado que a gerente **elimina** (ponto 44, `0020`) só se
+  apaga de verdade se nada aponta para ele — nenhum pedido, nenhum kit —, e
+  senão fica com `eliminado_em`, escondido de todas as leituras.
   As chaves estrangeiras não levam `ON DELETE CASCADE`.
 
 ## O catálogo
@@ -361,9 +364,28 @@ vez». Nasce `NULL` em todos os produtos: a migração não escreve nada.
 
 Ordem, a mesma da `0014`: PR de esquema → ramo de segurança `antes-0020` na
 Neon → aplicar no `desenvolvimento`, depois no `production` → merge do PR de
-esquema → PR da função. **O PR da função muda as convenções deste ficheiro**
-(«Nada se apaga» e a nota das `linhas_pedido`): passa a apagar-se um produto
-que nunca foi encomendado.
+esquema → PR da função.
+
+**A função** (`eliminarProduto`, em `src/lib/dados/bd.ts`):
+
+- **Quem esconde é o `lerProdutos`** (`src/db/catalogo.ts`), e não cada
+  chamada: junta `eliminado_em IS NULL` a qualquer condição. Loja, painel,
+  cesto, peças de um kit e `sitemap.xml` passam todos por ele.
+- **Recusa** (`dados-invalidos`) um que não esteja arquivado, e um que um kit
+  ainda leve, kits arquivados incluídos (`campos: ["kits"]`): é no kit que se
+  tira. Um kit **eliminado** que o leve não impede: o simples fica marcado.
+- **Apagar de verdade é um lote** que prende a linha (`SELECT … FOR UPDATE`) e
+  repete em cada `delete` a condição «arquivado e por eliminar»: se o produto
+  voltou ao site a meio, nada sai, nem as variantes. Apaga as ligações às
+  variâncias e aos extras (as peças ficam), os contadores de quantidades que
+  sobraram de pedidos de teste apagados, as variantes (o que levam vai em
+  cascata) e o produto. Se um pedido ou um kit passou a apontar para ele a
+  meio, a chave estrangeira recusa e o lote volta atrás (`estado-mudou`).
+- **As fotos** saem do Blob só quando o produto saiu da base, e só as que
+  nenhum outro produto mostra (`eliminar`, em `acoes-gestao.ts`). As de um
+  marcado ficam, para o poder trazer de volta à mão.
+- **O id de um marcado continua ocupado**: um produto novo com o mesmo nome
+  fica `bolo-rei-2`. O de um apagado fica livre.
 
 ### `variantes`
 
@@ -698,7 +720,8 @@ Garante-o o código, que só cria `confirmado` com todos os preços e só confir
 depois de a gerente os fixar.
 
 Chave primária `(pedido_id, posicao)`. A ligação a `produtos` é segura porque
-nenhum produto se apaga; e ⚠️ **nunca se lê o nome nem o preço através dela** —
+um produto que já esteve num pedido nunca se apaga — o «Eliminar» marca-o
+(`eliminado_em`) em vez de o apagar, e a chave estrangeira recusa o resto; e ⚠️ **nunca se lê o nome nem o preço através dela** —
 um pedido antigo diz o que se pagou nesse dia (`pedidos.md`).
 
 ### `reembolsos`
