@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { FUSO, validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
+import { kgDeUnidades, pesoDaUnidade, totalAoPesoCent } from "@/lib/ao-peso";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
 import { entregaGratis, faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
 import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
@@ -222,6 +223,10 @@ function cotarUma(
       fotos: { referencia: [...linha.bolo.fotosReferencia], imprimir: linha.bolo.fotoImprimir },
     };
   }
+  /* Num produto ao kg com peso por unidade (03/12, `ao-peso.ts`), a quantidade
+     são unidades, inteiras, e o mínimo e o múltiplo também. */
+  const pesoG = pesoDaUnidade(produto);
+  if (pesoG !== null && !Number.isInteger(linha.quantidade)) return falha("fora-do-multiplo");
   if (linha.quantidade < produto.quantidadeMinima - EPSILON) return falha("abaixo-do-minimo");
   if (!noMultiplo(linha.quantidade, produto.quantidadeMinima, produto.multiplo)) {
     return falha("fora-do-multiplo");
@@ -234,8 +239,10 @@ function cotarUma(
       ...base,
       precoUnitarioCent: preco,
       /* Ao quilo, 1,5 kg a 1700 cêntimos são 2550: arredonda-se uma vez, no
-         total da linha, e é sempre um inteiro. */
-      totalCent: preco === null ? null : Math.round(preco * linha.quantidade),
+         total da linha, e é sempre um inteiro. Em unidades, o preço continua a
+         ser o do kg, e o total é a estimativa (unidades × peso). */
+      totalCent:
+        preco === null ? null : pesoG !== null ? totalAoPesoCent(preco, linha.quantidade, pesoG) : Math.round(preco * linha.quantidade),
       detalhe: personalizado.texto,
       erro: null,
     },
@@ -626,7 +633,11 @@ export async function conferirPedido(
         escolhas: personalizado.texto,
         personalizacao: personalizado.personalizacao,
         unidade: produto.unidade,
-        quantidade: linha.quantidade,
+        /* Em unidades (`ao-peso.ts`), a linha fica ao kg, com a estimativa, e as
+           unidades ao lado: o dinheiro e o talão leem o kg; a cozinha, as unidades. */
+        ...(pesoDaUnidade(produto) === null
+          ? { quantidade: linha.quantidade }
+          : { quantidade: kgDeUnidades(linha.quantidade, pesoDaUnidade(produto)!), unidades: linha.quantidade }),
         /* `null` numa linha sem preço, até a gerente o fixar. */
         precoUnitarioCent: cotada.precoUnitarioCent,
         totalCent: cotada.totalCent,

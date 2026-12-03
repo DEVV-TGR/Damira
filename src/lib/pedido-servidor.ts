@@ -1,3 +1,4 @@
+import { pesoDaUnidade } from "@/lib/ao-peso";
 import type { Locale } from "@/i18n/routing";
 import type { ItemCesto } from "@/lib/cesto";
 import { EsquemaLinhaCesto, type FonteDeDados } from "@/lib/dados/tipos";
@@ -51,6 +52,7 @@ export async function itensDoServidor(
       pessoas: variante.pessoas,
       quantidade: linha.quantidade,
       unidade: produto.unidade,
+      pesoUnidadeG: pesoDaUnidade(produto),
       minimo: regra?.minimo ?? 1,
       passo: regra?.passo ?? 1,
       notas: lidas.data[i].notas || null,

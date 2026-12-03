@@ -4,6 +4,7 @@
  * Não se fazem contas de dinheiro: o pedido guarda os valores do momento e o servidor dá os totais.
  * As datas usam Lisboa porque é aí que se prepara e levanta o pedido, independentemente do fuso do servidor.
  */
+import { pesoEmTexto } from "@/lib/ao-peso";
 import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 import { enGB, pt } from "date-fns/locale";
@@ -91,7 +92,9 @@ export function escreverEmail(
     linha.detalhe ? `${linha.nome} (${linha.detalhe})` : linha.nome;
   const partesLinhas = (paraLoja: boolean, comUnitario: boolean) => dados.linhas.map((linha) => {
     const nome = nomeLinha(linha);
-    const quantidade = linha.unidade === "kg"
+    const quantidade = linha.unidade === "kg" && linha.unidades
+      ? `${linha.unidades} ${lingua === "pt" ? "un." : "pcs"} (≈ ${pesoEmTexto(linha.quantidade)})`
+      : linha.unidade === "kg"
       ? `${new Intl.NumberFormat(lingua === "pt" ? "pt-PT" : "en-GB", { maximumFractionDigits: 20 }).format(linha.quantidade)} kg`
       : String(linha.quantidade);
     const unitario = linha.precoUnitCent === null ? null : dinheiro(linha.precoUnitCent);

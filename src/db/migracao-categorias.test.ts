@@ -52,7 +52,7 @@ const ORIGEM = await origemDosJson();
  */
 async function inserirComoAntes(cliente: PGlite, tabela: Table, linha: Record<string, unknown>) {
   const colunas = getTableColumns(tabela);
-  const posteriores = new Set(["categoriaId", "seccaoId", "tipo", "opcoes", "ativa", "diasSemEncomenda", "alergeniosRevistos"]);
+  const posteriores = new Set(["categoriaId", "seccaoId", "tipo", "opcoes", "ativa", "diasSemEncomenda", "alergeniosRevistos", "pesoUnidadeG"]);
   const pares = Object.entries(linha).filter(([chave]) => !posteriores.has(chave));
   const nomes = pares.map(([chave]) => `"${colunas[chave].name}"`).join(", ");
   const marcas = pares.map((_, i) => `$${i + 1}`).join(", ");

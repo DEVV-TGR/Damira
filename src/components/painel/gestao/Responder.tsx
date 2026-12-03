@@ -1,5 +1,6 @@
 "use client";
 
+import { quantidadeComVezes } from "@/lib/ao-peso";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { horasParaMudar, linkDaProposta, responder } from "@/app/painel/acoes-gestao";
@@ -173,8 +174,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
         <div className="mt-4 space-y-3">
           {lidos.map(({ linha, posicao, cent }) => (
             <label key={posicao} className="block text-sm font-semibold">
-              {linha.quantidade}
-              {linha.unidade === "kg" ? " kg" : ""} × {linha.nome}
+              {quantidadeComVezes(linha)} {linha.nome}
               <span className="mt-1 flex items-center gap-2 font-normal">
                 <input
                   inputMode="decimal"

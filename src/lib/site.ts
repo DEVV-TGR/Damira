@@ -7,11 +7,17 @@ import { routing } from "@/i18n/routing";
  * transforma os caminhos relativos das imagens de partilha em absolutos), o
  * `sitemap.ts`/`robots.ts` e os dados estruturados da casa.
  *
- * ⚠️ O valor por defeito é um subdomínio de demonstração da Vercel, porque **o
- * domínio final ainda não está decidido**. Quando estiver, define-se
- * `NEXT_PUBLIC_SITE_URL` no painel da Vercel e faz-se *redeploy*.
+ * **É o `www.damira.pt`** (03/12): os links dos emails, o link da proposta que
+ * o painel mostra, o sitemap e as metadata saem daqui. Com `www` porque é o
+ * endereço que serve o site: o `damira.pt` e o `damira-three.vercel.app`
+ * reencaminham para ele, e um link que já é o final não faz o cliente passar
+ * por um reencaminhamento, nem dá ao Google um canónico que não é a página.
+ *
+ * ⚠️ **A `NEXT_PUBLIC_SITE_URL` da Vercel ganha a isto.** Até 03/12 estava lá o
+ * `damira-three.vercel.app`, e era esse que os emails levavam: ou se apaga, ou
+ * fica com o mesmo valor. Mudá-la obriga a um *redeploy*.
  */
-const PREDEFINIDO = "https://damira-demo.vercel.app";
+const PREDEFINIDO = "https://www.damira.pt";
 
 /**
  * ⚠️ **`||` e não `??`, e a diferença é o build inteiro.**

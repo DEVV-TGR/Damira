@@ -371,6 +371,24 @@ vem ligado. As quebras de linha das descrições aparecem na ficha do produto.
    checkout, se o preço mudou, o cliente vê «o preço deste artigo mudou» antes
    de pagar — nunca descobre no extrato.
 
+### Ao quilo, encomendado à unidade (03/12)
+
+Pedido da Andreia: os clientes pedem «10 mini-salgados», e o site só lhes dava
+«0,25 kg» — escreviam as unidades nas notas. Num produto **ao quilo**, o editor
+tem o campo opcional **«Peso de uma unidade (g)»** (separador Encomenda):
+
+- **vazio** — pede-se em kg, como sempre;
+- **preenchido** — o cliente escolhe **unidades**, e vê o peso e o valor
+  aproximados («≈ 250 g × 17,00 €/kg»); paga-se ao peso real, na loja. O
+  **mínimo** e o **«de quanto em quanto»** passam a contar **unidades**
+  (inteiras), e ao preencher ou esvaziar o peso voltam a «1» para a gerente os
+  escrever outra vez.
+
+O pedido guarda as unidades e o peso estimado (`linhas_pedido.unidades`,
+migração `0021`); o balcão, o talão e os emails escrevem «10 un. (≈ 250 g)». O
+preço continua a ser o do kg, e o valor é indicativo como em qualquer produto ao
+quilo. A conta é uma só, no browser e no servidor: `src/lib/ao-peso.ts`.
+
 ### Dias em que não se encomenda
 
 No editor, junto de «À venda online»: intervalos «De» e «Até» (vazio = o mesmo

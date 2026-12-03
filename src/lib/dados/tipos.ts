@@ -186,6 +186,13 @@ export const EsquemaProduto = z.object({
   subcategoria: z.string().nullable(),
   /** ⚠️ Em `kg`, o preço é ao quilo e a quantidade são quilos. */
   unidade: z.enum(["un", "kg"]),
+  /**
+   * O peso aproximado de uma unidade, em gramas, num produto ao kg (03/12,
+   * `src/lib/ao-peso.ts`). Com ele, encomenda-se **em unidades** — e o mínimo e o
+   * múltiplo passam a ser em unidades — e paga-se ao peso real. Sem ele (ou
+   * `null`), encomenda-se em kg.
+   */
+  pesoUnidadeG: z.number().int().min(1).max(100_000).nullable().optional(),
   /** Sempre pelo menos uma: um produto sem variantes tem a `"unica"`. */
   variantes: z.array(EsquemaVariante).min(1),
   /**
@@ -721,7 +728,13 @@ export const EsquemaLinhaPedido = z.object({
   /** `null` nas linhas de antes da #88. */
   personalizacao: EsquemaPersonalizacao.nullable().default(null),
   unidade: z.enum(["un", "kg"]),
+  /** ⚠️ Ao kg, em kg — também com `unidades`, e aí é a estimativa (unidades × peso). */
   quantidade: z.number().positive(),
+  /**
+   * As unidades pedidas de um produto ao kg com peso por unidade (03/12,
+   * `src/lib/ao-peso.ts`): o que a cozinha faz. `null`/ausente em tudo o resto.
+   */
+  unidades: z.number().int().positive().nullable().optional(),
   /**
    * `null` numa linha sem preço (o bolo por medida), até a gerente o fixar ao
    * responder. Nunca se soma como zero: o total do pedido é só a parte conhecida
@@ -1209,6 +1222,14 @@ export const EsquemaEntradaProduto = EsquemaProduto.omit({
     if (produto.familia === "ementa") {
       if (produto.carta === null) ctx.addIssue({ code: "custom", path: ["carta"], message: "em falta" });
       if (produto.categoria === null) ctx.addIssue({ code: "custom", path: ["categoria"], message: "em falta" });
+    }
+    /* À unidade, uma unidade já é a unidade (`produtos_peso_unidade`). Com peso, o
+       mínimo e o múltiplo contam unidades, e não há meia unidade. */
+    if (produto.pesoUnidadeG && produto.unidade !== "kg") {
+      ctx.addIssue({ code: "custom", path: ["pesoUnidadeG"], message: "só ao kg" });
+    }
+    if (produto.pesoUnidadeG && produto.unidade === "kg" && !(Number.isInteger(produto.quantidadeMinima) && Number.isInteger(produto.multiplo))) {
+      ctx.addIssue({ code: "custom", path: ["quantidadeMinima"], message: "em unidades inteiras" });
     }
     if ((produto.origem === "ementa") !== (produto.familia === "ementa")) {
       ctx.addIssue({ code: "custom", path: ["familia"], message: "não bate com a origem" });

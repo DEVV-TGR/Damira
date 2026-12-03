@@ -138,7 +138,7 @@ export function dadosDoEmail(
       nome: l.nome,
       detalhe: [l.variante, ...l.escolhas, l.notas].filter(Boolean).join(" · ") || null,
       quantidade: l.quantidade, unidade: l.unidade, precoUnitCent: l.precoUnitarioCent,
-      totalCent: l.totalCent, aoQuilo: l.unidade === "kg",
+      totalCent: l.totalCent, aoQuilo: l.unidade === "kg", unidades: l.unidades ?? null,
       // O preço que a casa fixou na proposta: a proposta lista-o como mudança, e a loja vê-o sem
       // o unitário, que não foi o que o cliente pediu.
       ...(l.precoDaProposta ? { fixadoAgora: true } : {}),

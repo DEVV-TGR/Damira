@@ -100,6 +100,7 @@ const CAMPOS: Record<string, { nome: string; em: Separador }> = {
   tempoProducao: { nome: "o tempo de produção", em: "encomenda" },
   quantidadeMinima: { nome: "a quantidade mínima", em: "encomenda" },
   multiplo: { nome: "o “de quanto em quanto”", em: "encomenda" },
+  pesoUnidadeG: { nome: "o peso de uma unidade", em: "encomenda" },
   alergenios: { nome: "os alergénios", em: "alergenios" },
   sinalPercent: { nome: "o sinal", em: "encomenda" },
   limite: { nome: "o limite de quantidade", em: "encomenda" },
@@ -207,6 +208,8 @@ export function EditorProduto({
   const { ocupado } = usePainel();
   const [inicial] = useState(() => estadoInicial(produto, ordem));
   const [e, setE] = useState<EntradaProduto>(inicial.e);
+  /* Ao kg com o peso de uma unidade (03/12): o mínimo e o passo contam unidades. */
+  const emUnidades = e.unidade === "kg" && !!e.pesoUnidadeG;
   const [variantes, setVariantes] = useState<VarianteForm[]>(inicial.variantes);
   const [modoAlergenios, setModoAlergenios] = useState<ModoAlergenios>(inicial.modo);
   const [separador, setSeparador] = useState<Separador>("geral");
@@ -762,7 +765,7 @@ export function EditorProduto({
               />
             </div>
 
-            <DiasSemEncomenda dias={e.diasSemEncomenda ?? []} unidade={e.unidade} aoMudar={diasSemEncomenda => mudar({ diasSemEncomenda })} />
+            <DiasSemEncomenda dias={e.diasSemEncomenda ?? []} unidade={emUnidades ? "un" : e.unidade} aoMudar={diasSemEncomenda => mudar({ diasSemEncomenda })} />
 
             {produto && (
               <div className={`${bloco} flex flex-wrap items-center gap-3`}>
@@ -841,7 +844,7 @@ export function EditorProduto({
                       e.unidade === unidade ? "border-tijolo bg-tijolo/5 font-semibold" : "border-tinta/20"
                     }`}
                   >
-                    <input type="radio" checked={e.unidade === unidade} onChange={() => mudar({ unidade })} className="size-4 accent-tijolo" />
+                    <input type="radio" checked={e.unidade === unidade} onChange={() => mudar({ unidade, ...(unidade === "un" ? { pesoUnidadeG: null } : {}) })} className="size-4 accent-tijolo" />
                     {rotulo}
                   </label>
                 ))}
@@ -1031,16 +1034,53 @@ export function EditorProduto({
           <>
             <div>
               <h4 className="font-semibold">Quantidades</h4>
+              {/* Pedido da Andreia (03/12): ao quilo, os clientes pedem unidades.
+                  Com o peso de uma unidade, o site pergunta unidades e paga-se ao peso
+                  (`src/lib/ao-peso.ts`); o mínimo e o «de quanto em quanto» passam a
+                  contar unidades. */}
+              {e.unidade === "kg" && (
+                <div className="mt-3">
+                  <Rotulo
+                    htmlFor={`${ids}-peso-unidade`}
+                    ajuda="Opcional. Com ele, o cliente escolhe quantas unidades quer, vê o peso e o valor aproximados, e paga ao peso real na loja. Vazio, escolhe em kg."
+                  >
+                    Peso de uma unidade (g)
+                  </Rotulo>
+                  <input
+                    id={`${ids}-peso-unidade`}
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="Vazio: pede-se em kg"
+                    value={e.pesoUnidadeG ?? ""}
+                    onChange={(ev) => {
+                      const g = ev.target.value === "" ? null : Math.round(Number(ev.target.value));
+                      /* Ao passar de kg para unidades (ou ao contrário), o mínimo e o
+                         passo mudam de sentido: voltam a «um de cada vez» para a
+                         gerente os escrever outra vez, em vez de 0,5 unidade. */
+                      const mudouDeSentido = (g === null) !== (e.pesoUnidadeG == null);
+                      mudar({ pesoUnidadeG: g, ...(mudouDeSentido ? { quantidadeMinima: 1, multiplo: g === null ? 0.5 : 1 } : {}) });
+                    }}
+                    className={campo}
+                  />
+                  {e.pesoUnidadeG ? (
+                    <p className="mt-1 text-sm text-tinta-suave">
+                      1 kg são cerca de {Math.round(1000 / e.pesoUnidadeG)} unidades. O mínimo e o “de quanto em quanto” contam unidades.
+                    </p>
+                  ) : null}
+                </div>
+              )}
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
                 <div>
                   <Rotulo htmlFor={`${ids}-minimo`} ajuda="O menos que se pode pedir. Com 6, ninguém pede 4.">
-                    Quantidade mínima
+                    Quantidade mínima{emUnidades ? " (unidades)" : e.unidade === "kg" ? " (kg)" : ""}
                   </Rotulo>
                   <input
                     id={`${ids}-minimo`}
                     type="number"
-                    min={e.unidade === "kg" ? 0.5 : 1}
-                    step={e.unidade === "kg" ? 0.5 : 1}
+                    min={e.unidade === "kg" && !emUnidades ? 0.5 : 1}
+                    step={e.unidade === "kg" && !emUnidades ? 0.5 : 1}
                     value={e.quantidadeMinima}
                     onChange={(ev) => mudar({ quantidadeMinima: Number(ev.target.value) })}
                     className={campo}
@@ -1052,7 +1092,7 @@ export function EditorProduto({
                     ajuda={
                       <>
                         De quanto em quanto a quantidade sobe a partir do mínimo. Mínimo 6, de 6 em 6: pede-se 6, 12, 18… Para qualquer
-                        quantidade, use {e.unidade === "kg" ? "0,5" : "1"}.
+                        quantidade, use {e.unidade === "kg" && !emUnidades ? "0,5" : "1"}.
                       </>
                     }
                   >
@@ -1061,8 +1101,8 @@ export function EditorProduto({
                   <input
                     id={`${ids}-multiplo`}
                     type="number"
-                    min={e.unidade === "kg" ? 0.5 : 1}
-                    step={e.unidade === "kg" ? 0.5 : 1}
+                    min={e.unidade === "kg" && !emUnidades ? 0.5 : 1}
+                    step={e.unidade === "kg" && !emUnidades ? 0.5 : 1}
                     value={e.multiplo}
                     onChange={(ev) => mudar({ multiplo: Number(ev.target.value) })}
                     className={campo}
