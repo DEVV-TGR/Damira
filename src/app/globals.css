@@ -340,15 +340,6 @@ body::after {
   letter-spacing: -0.014em;
   line-height: 1.06;
 }
-/* No telemóvel o beta tinha chão nos 32 px: o tamanho de um título de capa
-   (Apple: título grande 34 pt) num título de secção. Desce para os ~26 px,
-   entre o headline small e o medium do Material 3 (24–28). O salto para o
-   gama (24 px) encurta abaixo dos 48 rem; acima, a escala fica como estava. */
-@media (max-width: 47.99rem) {
-  .titulo-beta {
-    font-size: clamp(1.5rem, 1.05rem + 2.6vw, 2rem);
-  }
-}
 
 /**
  * O quarto degrau, que não é da escala: é o `<h1>` de uma página — o herói, a
@@ -1098,18 +1089,6 @@ details[data-seccao] summary.titulo-fixo-categoria {
  */
 .seccao-minimizavel:not(:has(> details[open])) {
   padding-block: clamp(1rem, 3vw, 1.75rem);
-}
-
-/* O título da família colado no topo da `/encomendas`, no telemóvel. A 32 px
-   partia em duas linhas («Sabores de / Natal») e, colado com o da categoria,
-   levava quase um quarto do ecrã enquanto se rola. A 22 px cabe numa linha.
-   As alturas coladas medem-se no browser (`SeccoesMinimizaveis`), por isso os
-   `top` de quem está por baixo acompanham sozinhos. */
-@media (max-width: 47.99rem) {
-  .titulo-fixo .titulo-beta {
-    font-size: 1.375rem;
-    line-height: 1.1;
-  }
 }
 
 /* A ampliação mostra o enquadramento original da fotografia. */
