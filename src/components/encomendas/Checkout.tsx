@@ -363,7 +363,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                     {item.escolha && <span className="text-tinta-suave"> · {item.escolha}</span>}
                   </p>
                   <span className="shrink-0 tabular-nums">
-                    {agora === null ? tc("semPreco") : formatarCent(totalDaLinha(agora, item.quantidade), locale)}
+                    {agora === null ? tc("semPreco") : formatarCent(totalDaLinha(agora, item.quantidade, item.pesoUnidadeG), locale)}
                   </span>
                 </div>
                 <DetalhesDoBolo item={item} />

@@ -175,7 +175,7 @@ export function Cesto({ locale }: { locale: Locale }) {
                   <p className="mt-1 text-sm tabular-nums text-tijolo">
                     {item.precoCent === null
                       ? t("semPreco")
-                      : formatarCent(totalDaLinha(item.precoCent, item.quantidade), locale)}
+                      : formatarCent(totalDaLinha(item.precoCent, item.quantidade, item.pesoUnidadeG), locale)}
                   </p>
                 </div>
 

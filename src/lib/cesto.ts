@@ -1,4 +1,5 @@
 import type { TipoPedido } from "@/lib/pedidos";
+import { kgDeUnidades, pesoDaUnidade, pesoEmTexto, totalAoPesoCent } from "@/lib/ao-peso";
 import { urlDaFotoDoBolo } from "@/lib/bolo-personalizado";
 import { EsquemaEscolhaBolo, type EscolhaBolo } from "@/lib/dados/tipos";
 import type { Locale } from "@/i18n/routing";
@@ -69,6 +70,12 @@ export type ItemCesto = {
    * a acontecer outra vez na interface.
    */
   unidade: "un" | "kg";
+  /**
+   * O peso de uma unidade, em gramas, num produto ao kg que se encomenda à
+   * unidade (03/12, `ao-peso.ts`). Aí a `quantidade`, o `minimo` e o `passo` são
+   * **unidades**, e o valor é a estimativa: unidades × peso × preço do kg.
+   */
+  pesoUnidadeG?: number | null;
   /**
    * Quantidade mínima. Descer abaixo dela tira a linha do cesto.
    *
@@ -260,6 +267,9 @@ export function normalizarCesto(lido: unknown): ItemCesto[] {
       pessoas: typeof item.pessoas === "number" ? item.pessoas : null,
       quantidade,
       unidade: item.unidade === "kg" ? "kg" : "un",
+      ...(item.unidade === "kg" && typeof item.pesoUnidadeG === "number" && Number.isInteger(item.pesoUnidadeG) && item.pesoUnidadeG > 0
+        ? { pesoUnidadeG: item.pesoUnidadeG }
+        : {}),
       minimo,
       passo,
       notas: typeof item.notas === "string" && item.notas.trim() ? item.notas : null,
@@ -321,11 +331,16 @@ const arredondar = (n: number): number => Math.round(n * 100) / 100;
  */
 export const totalArtigos = (cesto: ItemCesto[]): number => cesto.length;
 
-/** Como a quantidade se lê: «12 un» ou «1,5 kg». */
-export function quantidadeEmTexto(item: Pick<ItemCesto, "quantidade" | "unidade">, locale: Locale): string {
+/** Como a quantidade se lê: «12×», «1,5 kg», ou «10 un. (≈ 250 g)» num produto ao kg à unidade. */
+export function quantidadeEmTexto(
+  item: Pick<ItemCesto, "quantidade" | "unidade"> & { pesoUnidadeG?: number | null },
+  locale: Locale,
+): string {
   const numero = new Intl.NumberFormat(locale === "pt" ? "pt-PT" : "en-GB", {
     maximumFractionDigits: 2,
   }).format(item.quantidade);
+  const pesoG = pesoDaUnidade(item);
+  if (pesoG !== null) return `${numero} ${locale === "pt" ? "un." : "pcs"} (≈ ${pesoEmTexto(kgDeUnidades(item.quantidade, pesoG))})`;
   return item.unidade === "kg" ? `${numero} kg` : `${numero}×`;
 }
 
@@ -344,15 +359,16 @@ export function estimativa(cesto: ItemCesto[]): {
   let semPreco = 0;
   for (const item of cesto) {
     if (item.precoCent === null) semPreco += 1;
-    else somaCent += totalDaLinha(item.precoCent, item.quantidade);
+    else somaCent += totalDaLinha(item.precoCent, item.quantidade, item.pesoUnidadeG);
   }
   return { somaCent, semPreco };
 }
 
 /* Ao quilo, 1,5 kg a 1700 cêntimos são 2550: arredonda-se uma vez por linha, e
-   é a mesma conta que o `cotarCesto` faz no servidor. */
-export const totalDaLinha = (precoCent: number, quantidade: number): number =>
-  Math.round(precoCent * quantidade);
+   é a mesma conta que o `cotarCesto` faz no servidor. Com o peso de uma unidade
+   (`ao-peso.ts`), a quantidade são unidades e o preço é o do kg. */
+export const totalDaLinha = (precoCent: number, quantidade: number, pesoUnidadeG?: number | null): number =>
+  pesoUnidadeG ? totalAoPesoCent(precoCent, quantidade, pesoUnidadeG) : Math.round(precoCent * quantidade);
 
 /**
  * O cesto escrito em texto, que é o que vai dentro do email.
@@ -381,7 +397,7 @@ export function cestoEmTexto(
     const preco =
       item.precoCent === null
         ? rotulos.semPreco
-        : formatarCent(totalDaLinha(item.precoCent, item.quantidade), locale);
+        : formatarCent(totalDaLinha(item.precoCent, item.quantidade, item.pesoUnidadeG), locale);
     const linha = `- ${quantidadeEmTexto(item, locale)} ${nome} - ${preco}`;
     /* ⚠️ **As notas vão indentadas por baixo do artigo a que pertencem**, e não
        todas juntas no fim. Num pedido com três bolos, três mensagens em bloco no

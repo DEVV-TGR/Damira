@@ -21,6 +21,8 @@ export type DadosEmailPedido = {
     precoUnitCent: number | null;
     totalCent: number | null;
     aoQuilo: boolean;
+    /** Unidades de um produto ao kg pedido à unidade (`ao-peso.ts`); a `quantidade` fica em kg. */
+    unidades?: number | null;
     fixadoAgora?: boolean;
   }[];
   /** Totais já calculados pelo servidor: nunca se recalcula um pedido antigo. O que se paga, já com o desconto. */

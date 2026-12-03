@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { kgDeUnidades, pesoDaUnidade, pesoEmTexto } from "@/lib/ao-peso";
 import { formatarCent } from "@/lib/preco";
 import { NADA_ESCOLHIDO, REGRA_SIMPLES, idComNotas, idComPersonalizacao, quantidadeEmTexto, totalDaLinha, type Escolhido } from "@/lib/cesto";
 import type { DadosPersonalizacao } from "@/lib/vista";
@@ -66,7 +67,7 @@ export function ComprarProduto({
    * ⚠️ **Os artigos da carta trazem regra própria**: uma dúzia de natas de 6 em
    * 6, um bolo ao quilo de meio em meio. Ver `encomendavel.ts`.
    */
-  regra?: { unidade: "un" | "kg"; minimo: number; passo: number };
+  regra?: { unidade: "un" | "kg"; minimo: number; passo: number; pesoUnidadeG?: number | null };
   /** A frase do mínimo, quando há um que não seja «uma unidade». */
   notaDaRegra?: string;
   /**
@@ -81,6 +82,8 @@ export function ComprarProduto({
   const campo = useId();
 
   const [quantidade, setQuantidade] = useState(regra.minimo);
+  /* Um produto ao kg com o peso de uma unidade encomenda-se em unidades (03/12). */
+  const pesoG = pesoDaUnidade(regra);
   const [indice, setIndice] = useState(0);
   const [escolhido, setEscolhido_] = useState<Escolhido>(NADA_ESCOLHIDO);
   const [falta, setFalta] = useState(false);
@@ -255,17 +258,22 @@ export function ComprarProduto({
 
       <div className="mt-6">
         <p className="titulo-display text-3xl tabular-nums text-tijolo">
-          {precoFinal === null ? <span className="text-base normal-case">{t("sobOrcamento")}</span> : formatarCent(totalDaLinha(precoFinal, quantidade), locale)}
+          {precoFinal === null ? <span className="text-base normal-case">{t("sobOrcamento")}</span> : <>{pesoG !== null && "≈ "}{formatarCent(totalDaLinha(precoFinal, quantidade, pesoG), locale)}</>}
         </p>
         {precoFinal !== null && <p className="mt-1 text-sm tabular-nums text-tinta-suave">
-          {new Intl.NumberFormat(locale === "pt" ? "pt-PT" : "en-GB").format(quantidade)}{regra.unidade === "kg" ? " kg" : ""} × {formatarCent(precoFinal, locale)}{regra.unidade === "kg" ? t("porQuilo") : ` / ${t("cadaCurto")}`}
+          {/* Em unidades (`ao-peso.ts`): o peso aproximado × o preço do kg, que é
+              o que se paga, depois de pesado. */}
+          {pesoG !== null
+            ? `≈ ${pesoEmTexto(kgDeUnidades(quantidade, pesoG))}`
+            : `${new Intl.NumberFormat(locale === "pt" ? "pt-PT" : "en-GB").format(quantidade)}${regra.unidade === "kg" ? " kg" : ""}`} × {formatarCent(precoFinal, locale)}{regra.unidade === "kg" ? t("porQuilo") : ` / ${t("cadaCurto")}`}
         </p>}
+        {pesoG !== null && <p className="mt-1 text-sm text-tinta-suave">{t("aoPeso", { peso: pesoEmTexto(pesoG / 1000) })}</p>}
         {!composto && (personalizavel.opcoes.length > 0 || personalizavel.extras.length > 0) && <p className="mt-3 text-sm text-tinta-suave">{t("quantidade.mesmaConfiguracao")}</p>}
         <div className="mt-5">
-          <SeletorQuantidade ajuda={notaDaRegra} quantidade={quantidade} {...regra} locale={locale} aoMudar={(n) => { setQuantidade(n); setJuntado(false); }}>
+          <SeletorQuantidade ajuda={notaDaRegra} quantidade={quantidade} {...regra} unidade={pesoG !== null ? "un" : regra.unidade} locale={locale} aoMudar={(n) => { setQuantidade(n); setJuntado(false); }}>
             <button type="button" onClick={juntar} className="premivel alvo-toque inline-flex min-h-12 min-w-44 flex-1 items-center justify-center gap-2 rounded-full bg-tijolo px-5 py-3 text-sm font-semibold uppercase tracking-widest text-papel">
               {juntado ? t("juntado") : t("juntar")}
-              {juntado && <span className="rounded-full bg-papel/25 px-2 py-0.5 tabular-nums">{quantidadeEmTexto({ quantidade, unidade: regra.unidade }, locale)}</span>}
+              {juntado && <span className="rounded-full bg-papel/25 px-2 py-0.5 tabular-nums">{quantidadeEmTexto({ quantidade, unidade: regra.unidade, pesoUnidadeG: pesoG }, locale)}</span>}
             </button>
           </SeletorQuantidade>
         </div>

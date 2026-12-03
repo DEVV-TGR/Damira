@@ -1,3 +1,4 @@
+import { quantidadeDaLinha } from "@/lib/ao-peso";
 import type { ErroPainel, Pedido } from "@/lib/dados/tipos";
 
 /** O que cada erro do painel quer dizer, para quem está ao balcão. */
@@ -12,9 +13,9 @@ export const MENSAGENS: Record<ErroPainel, string> = {
   indisponivel: "Ainda não é possível gravar isto aqui. Fale com a DevPlus.",
 };
 
-/** «12×» à unidade, «1,5 kg» ao quilo. */
-export const quantidade = (linha: Pick<Pedido["linhas"][number], "quantidade" | "unidade">): string =>
-  linha.unidade === "kg" ? `${linha.quantidade.toLocaleString("pt-PT")} kg` : `${linha.quantidade}×`;
+/** «12×» à unidade, «1,5 kg» ao quilo, «10 un. (≈ 250 g)» ao kg pedido à unidade. */
+export const quantidade = (linha: Pick<Pedido["linhas"][number], "quantidade" | "unidade" | "unidades">): string =>
+  quantidadeDaLinha(linha).replace(/ ×$/, "×");
 
 export const BOTAO =
   "premivel inline-flex min-h-12 items-center justify-center rounded-full px-5 text-sm font-semibold uppercase tracking-widest disabled:opacity-60";

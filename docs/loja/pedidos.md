@@ -631,6 +631,11 @@ mesmo depois de confirmado. Onde mais o diz, e se regista alguma coisa do peso:
 ⚠️ **O browser manda ids e quantidades, nunca preços.** O total recalcula-se no
 servidor a partir da base de dados, sempre, mesmo que o cesto já mostre um.
 
+⚠️ **Um produto ao kg com peso por unidade pede-se em unidades** (03/12,
+`painel-gerente.md`): o cesto manda unidades, e a linha do pedido fica ao kg,
+com os kg estimados (unidades × peso) e as `unidades` ao lado. O total é a mesma
+estimativa, e paga-se ao peso real (`src/lib/ao-peso.ts`).
+
 ⚠️ **Sem pagamento adiantado, quem não aparece não paga nada.** É o risco que a
 casa aceitou ao escrever «sem sinal nem pagamento antecipado» (§2). O que o
 segura: o telefone é obrigatório, os limites de criar pedidos (`robustez.md` ›

@@ -661,6 +661,7 @@
     "avisoPreco": "This is the list price, not a bill. Delivery is not included and the final amount comes in our reply.",
     "descricaoGenerica": "{nome}, made to order at Confeitaria e Pão Quente Damira, in Ermesinde.",
     "porQuilo": " /kg",
+    "aoPeso": "Sold by the kg: choose how many pieces. Each weighs about {peso}, and the final price is set by the actual weight, in store.",
     "cadaCurto": "ea.",
     "escolher": "Choose",
     "fotografias": "Product photos",
