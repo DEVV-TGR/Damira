@@ -181,10 +181,12 @@ function artigos(c: Composicao, pedido: Pedido, comPrecos: boolean) {
     for (const texto of comPrecos ? emColunas(nome, normalizar(preco), COLUNAS) : partir(nome, COLUNAS)) {
       c.linhaPronta(texto, { negrito: true });
     }
-    if (comPrecos && aoKg) c.escrever(PESAR_AO_KG, { negrito: true, invertido: true });
     for (const escolha of linha.escolhas) c.escrever(`- ${escolha}`, { recuo: 3 });
     if (linha.notas) c.escrever(`Nota: ${linha.notas}`, { recuo: 3 });
     fotosDoBolo(c, linha);
+    /* No fim do artigo, e não logo a seguir ao nome: as escolhas e as notas são
+       da cozinha e leem-se coladas ao artigo; o aviso é do balcão. */
+    if (comPrecos && aoKg) c.escrever(PESAR_AO_KG, { negrito: true, invertido: true });
   }
 }
 

@@ -112,10 +112,20 @@ describe("os produtos ao kg (pedido da Andreia, 03/12)", () => {
     expect(corrido(talao)).not.toContain("25,50 €");
   });
 
-  it("logo a seguir, o aviso da Andreia, invertido e da largura do papel", () => {
+  it("no fim do artigo, o aviso da Andreia, invertido e da largura do papel", () => {
     const i = talao.findIndex((l) => l.texto.includes("1,5 kg Bolo vegan de chocolate"));
     expect(talao[i + 1].texto).toBe(PESAR_AO_KG.padEnd(COLUNAS));
     expect(talao[i + 1].invertido).toBe(true);
+  });
+
+  it("com escolhas, o aviso vem depois delas, sem as separar do artigo", () => {
+    const comEscolha = {
+      ...pedido,
+      linhas: pedido.linhas.map((l) => (l.unidade === "kg" ? { ...l, escolhas: ["Cobertura: Ganache"], notas: "Sem frutos secos" } : l)),
+    };
+    const t = textos(talaoDoPedido(comEscolha, { agora: QUINTA, fundo: "bloco" }));
+    const i = t.findIndex((l) => l.startsWith("1,5 kg Bolo vegan de chocolate"));
+    expect(t.slice(i + 1, i + 4)).toEqual(["- Cobertura: Ganache", "Nota: Sem frutos secos", PESAR_AO_KG]);
   });
 
   it("o total estimado nunca chega ao papel: nem o subtotal, nem o total com o kg", () => {
