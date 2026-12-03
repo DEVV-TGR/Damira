@@ -474,13 +474,15 @@
         "domicilio": "Entrega ao domicílio",
         "domicilioAjuda": "Vamos até si! Entregas diárias das {abre} às {fecha}, num raio de {km} km, mediante orçamento enviado por email.",
         "domicilioMinimo": "Para pedidos a partir de {minimo}.",
+        "domicilioGratis": "Entrega grátis a partir de {valor}.",
         "morada": "Morada de entrega",
         "rua": "Rua",
         "porta": "Número de porta, andar",
         "codigoPostal": "Código postal",
         "localidade": "Localidade",
         "quando": "Quando quer receber",
-        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email."
+        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email.",
+        "pagamentoGratis": "Paga por transferência bancária, depois de aceitar o orçamento. A entrega é grátis, e os dados para transferir seguem por email."
       }
     }
   },
@@ -797,6 +799,8 @@
       "data": "Entrega ao domicílio",
       "morada": "Morada:",
       "taxa": "Taxa de entrega",
+      "gratis": "Grátis",
+      "gratisAPartir": "Grátis (pedido a partir de {valor})",
       "novaHora": "Nova hora de entrega: {depois} (em vez das {antes})",
       "novaData": "Nova data de entrega: {depois} (em vez de {antes})",
       "pagamentoTexto": "Após a aceitação da proposta, receberá por email os dados necessários para efetuar o pagamento por transferência bancária.",

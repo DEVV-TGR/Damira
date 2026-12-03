@@ -20,7 +20,7 @@ import { useHistorico } from "./ProvedorHistorico";
 import { chaveDaCompra, concluirCompra } from "@/lib/chave-compra";
 import { apagarTentativa, guardarTentativa, lerTentativa, podeEsvaziarCesto, type TentativaCompra } from "@/lib/tentativa-compra";
 import { DetalhesDoBolo } from "./DetalhesDoBolo";
-import { CAMPOS_MORADA, LIMITES_MORADA, MINIMO_ENTREGA_CENT, faltaParaEntregarCent, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
+import { CAMPOS_MORADA, ENTREGA_GRATIS_CENT, LIMITES_MORADA, MINIMO_ENTREGA_CENT, entregaGratis, faltaParaEntregarCent, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
 
 /**
  * # A página de compra
@@ -413,7 +413,14 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
         </p>
         {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{tc("avisoPeso")}</p>}
         {/* As entregas mantêm o pagamento por transferência; os levantamentos pagam-se na loja. */}
-        <p className="mt-2 text-sm text-tinta-suave">{t(entrega ? "entrega.pagamento" : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
+        {/* Com 100 € em produtos já à vista, a entrega é grátis, e o servidor garante-o na resposta da
+            gerente (`planearResposta`): diz-se já. Com o bolo personalizado por orçar, o que falta só
+            soma, por isso a parte conhecida também chega. */}
+        <p className="mt-2 text-sm text-tinta-suave">
+          {t(entrega
+            ? cotacao?.ok && entregaGratis(cotacao.cotacao.subtotalCent) ? "entrega.pagamentoGratis" : "entrega.pagamento"
+            : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}
+        </p>
         {erros.cesto && <Erro>{erros.cesto}</Erro>}
       </aside>
 
@@ -457,6 +464,10 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                             {/* Só o mínimo, sem «faltam X» (o Tomás, 01/12): o cesto ao lado já diz o total. */}
                             {t("entrega.domicilioMinimo", { minimo })}
                           </span>
+                        )}
+                        {/* A Andreia: «visível, mas sem a incentivar» (F3). Uma frase, sem «faltam X». */}
+                        {modo === "domicilio" && (
+                          <span className="mt-1 block">{t("entrega.domicilioGratis", { valor: formatarCent(ENTREGA_GRATIS_CENT, locale) })}</span>
                         )}
                       </span>
                     </span>

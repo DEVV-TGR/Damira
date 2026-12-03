@@ -474,13 +474,15 @@
         "domicilio": "Home delivery",
         "domicilioAjuda": "We come to you! Daily deliveries from {abre} to {fecha}, within a {km} km radius, subject to a quote sent by email.",
         "domicilioMinimo": "For orders from {minimo}.",
+        "domicilioGratis": "Free delivery from {valor}.",
         "morada": "Delivery address",
         "rua": "Street",
         "porta": "Door number, floor",
         "codigoPostal": "Postcode",
         "localidade": "Town",
         "quando": "When would you like it delivered",
-        "pagamento": "You pay by bank transfer after accepting the quote. The delivery fee comes in the quote, and the transfer details follow by email."
+        "pagamento": "You pay by bank transfer after accepting the quote. The delivery fee comes in the quote, and the transfer details follow by email.",
+        "pagamentoGratis": "You pay by bank transfer after accepting the quote. Delivery is free, and the transfer details follow by email."
       }
     }
   },
@@ -797,6 +799,8 @@
       "data": "Home delivery",
       "morada": "Address:",
       "taxa": "Delivery fee",
+      "gratis": "Free",
+      "gratisAPartir": "Free (orders from {valor})",
       "novaHora": "New delivery time: {depois} (instead of {antes})",
       "novaData": "New delivery date: {depois} (instead of {antes})",
       "pagamentoTexto": "Once you accept the proposal, we will email you the details to pay by bank transfer.",

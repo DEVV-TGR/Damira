@@ -56,6 +56,22 @@ export const MINIMO_ENTREGA_CENT = 2_000;
 export const faltaParaEntregarCent = ({ subtotalCent, semPreco }: { subtotalCent: number; semPreco: number }): number =>
   semPreco > 0 ? 0 : Math.max(0, MINIMO_ENTREGA_CENT - subtotalCent);
 
+/**
+ * **A entrega é grátis a partir de 100 € em produtos** (a Andreia no F3, e o Tomás a 02/12).
+ * Conta como o mínimo de cima: o **subtotal a preço normal, antes do desconto**, sem a taxa.
+ *
+ * ⚠️ Não se decide no checkout, decide-se **quando a gerente responde**. Toda a entrega passa
+ * por ela, e só então o preço fica fechado: um bolo personalizado não tem preço quando se
+ * encomenda, e dois deles podem passar os 100 € só no orçamento. Por isso a regra vive no
+ * `planearResposta`, que recusa uma taxa acima de zero, e o painel tranca o campo.
+ *
+ * Abaixo dos 100 € nada muda: a gerente põe a taxa, e pode pôr zero se quiser oferecer.
+ */
+export const ENTREGA_GRATIS_CENT = 10_000;
+
+/** Se um pedido com este subtotal (a preço normal, antes do desconto) tem a entrega grátis. */
+export const entregaGratis = (subtotalCent: number): boolean => subtotalCent >= ENTREGA_GRATIS_CENT;
+
 /** Se uma hora «HH:mm» de Lisboa cabe no horário das entregas. */
 export const naHoraDeEntrega = (hora: string): boolean =>
   /^\d{2}:\d{2}$/.test(hora) && hora >= HORARIO_ENTREGA.abre && hora <= HORARIO_ENTREGA.fecha;

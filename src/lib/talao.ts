@@ -285,7 +285,7 @@ export function talaoDoPedido(pedido: Pedido, { agora, fundo }: OpcoesTalao): Li
     emLinhas("Subtotal", valor(pedido.totalCent + pedido.descontoCent));
     emLinhas(`Desconto (${pedido.descontoPercentagem}%)`, `-${valor(pedido.descontoCent)}`);
   }
-  if (entrega) emLinhas("Entrega", entrega.custoCent === null ? "a definir" : valor(entrega.custoCent));
+  if (entrega) emLinhas("Entrega", entrega.custoCent === null ? "a definir" : entrega.custoCent === 0 ? "grátis" : valor(entrega.custoCent));
   emLinhas("TOTAL", valor(totalAPagar(pedido)), true);
   c.vazia();
   for (const texto of linhasDoPagamento(pedido)) c.linhaPronta(texto, { grande: true, negrito: true, centro: true });

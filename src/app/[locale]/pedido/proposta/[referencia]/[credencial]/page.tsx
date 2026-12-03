@@ -9,7 +9,7 @@ import { casa } from "@/data/casa";
 import type { Locale } from "@/i18n/routing";
 import { pedidoPorReferencia } from "@/lib/dados";
 import type { EntregaDoPedido, Pedido } from "@/lib/dados/tipos";
-import { moradaNumaLinha, totalAPagarCent } from "@/lib/entregas";
+import { ENTREGA_GRATIS_CENT, entregaGratis, moradaNumaLinha, totalAPagarCent } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 import { versaoDoLink } from "@/lib/proposta";
@@ -208,7 +208,14 @@ export default async function PaginaProposta({ params }: { params: Promise<Param
             titulo={t("resumo")}
             total={t("total")}
             desconto={{ subtotal: td("subtotal"), linha: td("linha", { n: pedido.descontoPercentagem }) }}
-            taxa={entrega?.custoCent != null ? { rotulo: t("entrega.taxa"), cent: entrega.custoCent } : null}
+            taxa={entrega?.custoCent != null ? {
+              rotulo: t("entrega.taxa"),
+              cent: entrega.custoCent,
+              /* A zero diz-se «grátis», e porquê, quando foi a regra dos 100 € (`ENTREGA_GRATIS_CENT`). */
+              gratis: entregaGratis(pedido.totalCent + pedido.descontoCent)
+                ? t("entrega.gratisAPartir", { valor: formatarCent(ENTREGA_GRATIS_CENT, lingua) })
+                : t("entrega.gratis"),
+            } : null}
             aPagarCent={aPagar}
           />
           {caixaDaData}
@@ -267,7 +274,7 @@ function Resumo({
   total: string;
   desconto: { subtotal: string; linha: string };
   /** A taxa de uma entrega, que vai depois do desconto e não o leva (`pedidos.md`). */
-  taxa: { rotulo: string; cent: number } | null;
+  taxa: { rotulo: string; cent: number; gratis: string } | null;
   /** O total a pagar: os produtos com o desconto e, numa entrega, a taxa (`totalAPagarCent`). */
   aPagarCent: number;
 }) {
@@ -306,7 +313,7 @@ function Resumo({
       {taxa && (
         <p className="mt-2 flex justify-between gap-4 border-t border-tinta/15 pt-3 text-sm">
           <span>{taxa.rotulo}</span>
-          <span className="whitespace-nowrap">{formatarCent(taxa.cent, lingua)}</span>
+          <span className={taxa.cent === 0 ? "text-right" : "whitespace-nowrap"}>{taxa.cent === 0 ? taxa.gratis : formatarCent(taxa.cent, lingua)}</span>
         </p>
       )}
       <p className="mt-2 flex justify-between gap-4 border-t-2 border-tijolo pt-4 font-semibold">

@@ -537,7 +537,10 @@ do site oferece, e nada que a gerente não tenha escrito lá.
 ## Pedidos
 
 Numa entrega, **Responder** pede a taxa em euros (0 para entrega grátis) e,
-se a casa combinar um intervalo, a hora a que termina. A gerente vê no botão
+se a casa combinar um intervalo, a hora a que termina. **Com 100 € ou mais em
+produtos** (antes do desconto, com os preços que ela está a fixar) o campo
+desaparece e diz «Taxa de entrega: grátis»: o servidor recusa outra taxa
+(`pedidos.md` › A entrega grátis). A gerente vê no botão
 o total dos produtos com desconto mais a taxa. O orçamento segue para o
 cliente aceitar. A proposta e o reagendamento conferem a janela de entrega
 das 7h00 às 19h00, em Lisboa, sem consultar a ocupação das vagas de

@@ -571,7 +571,9 @@ reagendar. O T07 lê IBAN e beneficiário de `ENTREGA_IBAN` e
 **Ligadas a 30/11**, depois dos cenários 13 e 14 em local contra a base de
 desenvolvimento. A Andreia aprovou os textos de entrega preparados pela equipa.
 Respondeu também que não havia mínimo para entregar; **a 01/12 passou a haver**:
-20 € em produtos (`pedidos.md` › Entrega ao domicílio).
+20 € em produtos (`pedidos.md` › Entrega ao domicílio). E **a partir de 03/12 a
+entrega é grátis a partir de 100 € em produtos**, contado na resposta da gerente
+(o mesmo sítio).
 
 ### 9. Alterar produtos de um confirmado (T17) — decide o Gonçalo (Em aberto 6)
 
