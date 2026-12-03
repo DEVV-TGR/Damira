@@ -1,7 +1,8 @@
 import type { Pedido } from "@/lib/dados/tipos";
+import { descontoCent } from "@/lib/desconto";
 import { totalAPagarCent } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
-import { diaDeLisboa, diaPorExtenso, rotuloPagamento } from "@/lib/painel";
+import { cobrancaNaLoja, diaDeLisboa, diaPorExtenso, rotuloPagamento } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
 
@@ -153,19 +154,39 @@ function cabecalho(c: Composicao, subtitulo: string) {
   c.separador();
 }
 
+/**
+ * O que o balcão lê num produto ao kg pago na loja: o texto é o da Andreia (Notion,
+ * «Talão - Produtos vendidos kg», 03/12), com o hífen curto do resto do site. Cabe
+ * numa linha de 46 colunas, e vai invertido pela mesma razão da foto para imprimir:
+ * se passar despercebido, o balcão cobra o valor estimado.
+ */
+export const PESAR_AO_KG = "VENDA AO KG - PESAR E COBRAR PELO PESO REAL";
+
 function artigos(c: Composicao, pedido: Pedido, comPrecos: boolean) {
+  const pesaNaLoja = pedido.modoPagamento === "na-loja";
   for (const linha of pedido.linhas) {
     const nome = `${quantidade(linha)} ${linha.nome}${linha.variante ? ` (${linha.variante})` : ""}`;
+    const aoKg = pesaNaLoja && linha.unidade === "kg";
     /* Uma linha sem preço só existe num pedido que a casa ainda não confirmou,
        e esse não imprime (`pedidos.md`). Se chegar aqui, o talão diz que falta
-       o preço, em vez de escrever «0,00 €» à frente da cozinha. */
-    const preco = linha.totalCent === null ? "a definir" : formatarCent(linha.totalCent, "pt");
+       o preço, em vez de escrever «0,00 €» à frente da cozinha.
+       Ao kg, o preço é o do quilo, e não o da linha: o total da linha é uma
+       estimativa, e um número à direita lê-se como o que se cobra. */
+    const preco =
+      linha.totalCent === null || linha.precoUnitarioCent === null
+        ? "a definir"
+        : aoKg
+          ? `${formatarCent(linha.precoUnitarioCent, "pt")}/kg`
+          : formatarCent(linha.totalCent, "pt");
     for (const texto of comPrecos ? emColunas(nome, normalizar(preco), COLUNAS) : partir(nome, COLUNAS)) {
       c.linhaPronta(texto, { negrito: true });
     }
     for (const escolha of linha.escolhas) c.escrever(`- ${escolha}`, { recuo: 3 });
     if (linha.notas) c.escrever(`Nota: ${linha.notas}`, { recuo: 3 });
     fotosDoBolo(c, linha);
+    /* No fim do artigo, e não logo a seguir ao nome: as escolhas e as notas são
+       da cozinha e leem-se coladas ao artigo; o aviso é do balcão. */
+    if (comPrecos && aoKg) c.escrever(PESAR_AO_KG, { negrito: true, invertido: true });
   }
 }
 
@@ -209,7 +230,15 @@ function linhasDoPagamento(pedido: Pedido): string[] {
     return ["TRANSFERÊNCIA", "POR RECEBER", normalizar(formatarCent(totalAPagar(pedido), "pt"))];
   }
   if (pedido.modoPagamento !== "na-loja") return partir(rotuloPagamento(pedido), COLUNAS / 2);
-  return ["A PAGAR NA LOJA", normalizar(formatarCent(pedido.totalCent - pedido.pagoOnlineCent, "pt"))];
+  /* Com produtos ao kg, o número grande é só o que se cobra sem pesar, e diz-se
+     que o resto vem da balança (`cobrancaNaLoja`). */
+  const { aoKg, fixoCent } = cobrancaNaLoja(pedido);
+  if (aoKg) {
+    return fixoCent > 0
+      ? ["A PAGAR NA LOJA", normalizar(formatarCent(fixoCent, "pt")), "+ PRODUTOS AO KG"]
+      : ["A PAGAR NA LOJA", "PRODUTOS AO KG"];
+  }
+  return ["A PAGAR NA LOJA", normalizar(formatarCent(fixoCent, "pt"))];
 }
 
 /**
@@ -281,12 +310,29 @@ export function talaoDoPedido(pedido: Pedido, { agora, fundo }: OpcoesTalao): Li
   const emLinhas = (esquerda: string, direita: string, negrito = false) => {
     for (const texto of emColunas(esquerda, direita, COLUNAS)) c.linhaPronta(texto, { negrito });
   };
-  if (pedido.descontoCent > 0) {
-    emLinhas("Subtotal", valor(pedido.totalCent + pedido.descontoCent));
-    emLinhas(`Desconto (${pedido.descontoPercentagem}%)`, `-${valor(pedido.descontoCent)}`);
+  const { aoKg, fixoCent } = cobrancaNaLoja(pedido);
+  if (pedido.modoPagamento === "na-loja" && aoKg) {
+    /* Ao kg (`cobrancaNaLoja`): o subtotal e o total do pedido trazem o valor
+       estimado, e não se imprimem. O que se imprime é a parte que se cobra sem
+       pesar, e como se faz a conta do resto, desconto incluído. */
+    const fixoSemDesconto = pedido.linhas.reduce((s, l) => s + (l.unidade === "kg" ? 0 : (l.totalCent ?? 0)), 0);
+    if (fixoSemDesconto > 0) {
+      if (pedido.descontoPercentagem > 0) {
+        emLinhas("Produtos à unidade", valor(fixoSemDesconto));
+        emLinhas(`Desconto (${pedido.descontoPercentagem}%)`, `-${valor(descontoCent(fixoSemDesconto, pedido.descontoPercentagem))}`);
+      }
+      emLinhas("TOTAL sem os produtos ao kg", valor(fixoCent), true);
+    }
+    const desconto = pedido.descontoPercentagem > 0 ? ` e descontar ${pedido.descontoPercentagem}%` : "";
+    c.escrever(`Produtos ao kg: pesar, multiplicar pelo preço/kg${desconto}.`, { negrito: true });
+  } else {
+    if (pedido.descontoCent > 0) {
+      emLinhas("Subtotal", valor(pedido.totalCent + pedido.descontoCent));
+      emLinhas(`Desconto (${pedido.descontoPercentagem}%)`, `-${valor(pedido.descontoCent)}`);
+    }
+    if (entrega) emLinhas("Entrega", entrega.custoCent === null ? "a definir" : entrega.custoCent === 0 ? "grátis" : valor(entrega.custoCent));
+    emLinhas("TOTAL", valor(totalAPagar(pedido)), true);
   }
-  if (entrega) emLinhas("Entrega", entrega.custoCent === null ? "a definir" : entrega.custoCent === 0 ? "grátis" : valor(entrega.custoCent));
-  emLinhas("TOTAL", valor(totalAPagar(pedido)), true);
   c.vazia();
   for (const texto of linhasDoPagamento(pedido)) c.linhaPronta(texto, { grande: true, negrito: true, centro: true });
   c.vazia();
