@@ -1475,3 +1475,40 @@ body:has(.cartaz) .barra-vidro {
     }
   }
 }
+
+/* ---------------------------------------- os títulos no telemóvel (03/12) --
+   As fórmulas de cima foram afinadas para o ecrã grande e, abaixo dos 768 px,
+   davam títulos de cartaz a um ecrã de bolso: 48 px na capa, 36 nas secções,
+   82 no «100%» do vegan. As referências de leitura em telemóvel põem o título
+   maior nos 32–36 px (Apple: título grande 34 pt; Material 3: display small
+   36), os de secção nos 24–28 e o corpo nos 16–17. Aqui só se baixa o
+   telemóvel: a partir dos 48 rem valem as regras de cima, tal como estavam.
+   ⚠️ O corpo continua a não descer abaixo de 1 rem (ver mais acima). */
+@media (max-width: 47.99rem) {
+  .capa__titulo {
+    font-size: clamp(2rem, 1.1rem + 4.4vw, 2.75rem);
+  }
+  .cap__titulo {
+    font-size: clamp(1.625rem, 1.1rem + 2.8vw, 2.25rem);
+    line-height: 1;
+  }
+  .bolos__titulo {
+    font-size: min(clamp(1.625rem, 1.1rem + 2.8vw, 2.25rem), 12.5cqi);
+  }
+  .cap__lede {
+    font-size: 1.0625rem;
+  }
+  .cap__texto,
+  .dupla__texto {
+    font-size: 1rem;
+  }
+  .dupla__titulo {
+    --palavra: clamp(1.5rem, 7cqi, 2rem);
+  }
+  .dupla__sinal {
+    font-size: clamp(3rem, 16cqi, 4.5rem);
+  }
+  .reels__titulo {
+    font-size: 1rem;
+  }
+}
