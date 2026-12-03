@@ -117,8 +117,13 @@ export const produtosDoPainel = painel.produtosDoPainel;
 export const configuracaoDoPainel = painel.configuracaoDoPainel;
 export const criarProduto = painel.criarProduto;
 export const editarProduto = painel.editarProduto;
-/** «Apagar» no painel. Nunca se apaga a sério: os pedidos antigos apontam para ele. */
+/** «Arquivar» no painel: sai do site e continua no painel, para voltar. */
 export const arquivarProduto = painel.arquivarProduto;
+/**
+ * «Eliminar» um arquivado, de vez (ponto 44). Apaga-se a sério só se nunca
+ * esteve num pedido; senão fica na base, escondido de todas as leituras.
+ */
+export const eliminarProduto = painel.eliminarProduto;
 /** Do balcão. Volta sozinho amanhã. */
 export const marcarEsgotadoHoje = painel.marcarEsgotadoHoje;
 /** Do balcão. Fica fora até alguém o voltar a pôr. */

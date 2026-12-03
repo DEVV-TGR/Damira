@@ -393,11 +393,26 @@ bloqueado para: … Pode marcar na mesma.». A leitura é do servidor, pelos pro
 e quantidades do pedido (uma linha acima do mínimo do dia não entra no aviso), e **não impede gravar**: a gerente conhece a cozinha. Mantêm-se as
 horas da loja, sem tempos de produção, e a verificação do papel no servidor.
 
-### ⚠️ Apagar é arquivar
+### ⚠️ Arquivar e eliminar
 
-«Arquivar» (no separador Geral, com dois toques) tira o produto de todo o lado, mas não o apaga da base de dados: os
-pedidos antigos continuam a apontar para ele. Um produto apagado a sério deixava
-pedidos pagos a referir uma coisa que não existe.
+«Arquivar» (no separador Geral, com dois toques) tira o produto do site, mas
+fica no painel, em «Arquivados», e volta com «Voltar a pôr no site».
+
+**«Eliminar»** (ponto 44 do feedback da Andreia, 03/12/2026) aparece só num
+arquivado, ao lado de «Voltar a pôr no site», também com dois toques («Eliminar
+de vez»). Tira-o também do painel, e não se desfaz no painel. Por baixo, uma de
+duas (`base-de-dados.md` › a `0020`):
+
+- **nunca foi encomendado** → apaga-se de verdade, com as fotos;
+- **já foi encomendado** → fica na base, escondido de todas as leituras: os
+  pedidos antigos apontam para ele, e um produto apagado a sério deixava
+  pedidos pagos a referir uma coisa que não existe. A mensagem diz «Os pedidos
+  antigos continuam a mostrá-lo.»
+
+Não se elimina um produto que um kit ainda leve, mesmo arquivado: o painel diz
+em que kits está, e é no kit que se tira. ⚠️ O `sitemap.xml` só se refaz no
+deploy seguinte — já era assim com o «Arquivar» —, mas a página do produto
+eliminado dá logo 404.
 
 ### Famílias, categorias e secções
 

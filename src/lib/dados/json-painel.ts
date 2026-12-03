@@ -273,6 +273,21 @@ export function criarPainelJson(
       return alterar(id, { arquivado });
     },
 
+    /* «Eliminar» (ponto 44), com as recusas da base de dados. Aqui não há chave
+       estrangeira: o produto sai do mapa nos dois casos, e os pedidos guardam a
+       cópia do nome. `apagado` diz o que a base de dados faria, para o painel e
+       as fotos se comportarem igual. */
+    async eliminarProduto(id) {
+      const atual = estado.porId.get(id);
+      if (!atual) return naoExiste;
+      if (!atual.arquivado) return { ok: false, erro: "dados-invalidos", campos: ["arquivado"] };
+      const emKit = [...estado.porId.values()].some((p) => p.variantes.some((v) => v.leva.some((l) => l.produtoId === id)));
+      if (emKit) return { ok: false, erro: "dados-invalidos", campos: ["kits"] };
+      const emPedido = [...estado.pedidos.values()].some((pedido) => pedido.linhas.some((l) => l.produtoId === id));
+      estado.porId.delete(id);
+      return { ok: true, valor: { apagado: !emPedido, produto: atual } };
+    },
+
     async marcarEsgotadoHoje(id, esgotado, { agora }) {
       return alterar(id, { esgotadoNoDia: esgotado ? diaDeLisboa(agora) : null });
     },

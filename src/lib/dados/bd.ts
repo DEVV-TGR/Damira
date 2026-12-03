@@ -1,5 +1,5 @@
 import { criarEmailsBd } from "./bd-emails";
-import { and, eq, inArray, like, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, ne, or, sql, type SQL } from "drizzle-orm";
 import {
   categoriaNova,
   colunasDasDefinicoes,
@@ -18,12 +18,16 @@ import {
   casa as tabelaCasa,
   categorias,
   familias as tabelaFamilias,
+  linhasPedido,
   opcoesBolo as tabelaOpcoesBolo,
   produtos,
   produtosExtras,
   produtosVariancias,
+  quantidadesDia,
+  quantidadesTotal,
   seccoes,
   variantes,
+  variantesLeva,
 } from "@/db/esquema";
 import { erroDoPostgres, violouChave } from "@/db/erros";
 import { arvoreDaLoja, planearFamilias, type ArvoreGravada } from "./familias";
@@ -80,6 +84,7 @@ export type FonteBd = Pick<
   | "criarProduto"
   | "editarProduto"
   | "arquivarProduto"
+  | "eliminarProduto"
   | "marcarEsgotadoHoje"
   | "tirarDeVenda"
   // O painel: a casa.
@@ -146,7 +151,12 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
     mudanca: Partial<typeof produtos.$inferInsert>,
   ): Promise<ResultadoPainel<Produto>> => {
     if (typeof valor !== "boolean") return { ok: false, erro: "dados-invalidos", campos: [campo] };
-    const mudados = await db.update(produtos).set(mudanca).where(eq(produtos.id, id)).returning({ id: produtos.id });
+    /* Um eliminado não volta por aqui: para a gerente já não existe. */
+    const mudados = await db
+      .update(produtos)
+      .set(mudanca)
+      .where(and(eq(produtos.id, id), isNull(produtos.eliminadoEm)))
+      .returning({ id: produtos.id });
     if (mudados.length === 0) return naoExiste;
     return { ok: true, valor: (await lerUm(id))! };
   };
@@ -426,6 +436,64 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
 
     async arquivarProduto(id, arquivado) {
       return mudar(id, arquivado, "arquivado", { arquivado });
+    },
+
+    /* «Eliminar» (ponto 44). Só um arquivado, e nenhum kit o pode levar. Depois,
+       uma de duas: marca-se, se alguma coisa ainda aponta para ele (um pedido, ou
+       um kit já eliminado), ou apaga-se de verdade, se nada aponta. ⚠️ Lê e
+       depois escreve, ao contrário da regra da casa, e é seguro por três razões:
+       um arquivado não entra em pedidos novos (o `cotarLinhas` recusa-o); cada
+       escrita repete a condição (arquivado e por eliminar), com a linha presa
+       pela primeira instrução do lote; e, se mesmo assim um pedido ou um kit
+       aparecer a meio, a chave estrangeira recusa o `delete` e o lote inteiro
+       volta atrás. */
+    async eliminarProduto(id, { agora }) {
+      const [atual] = await lerProdutos(db, eq(produtos.id, id));
+      if (!atual) return naoExiste;
+      if (!atual.arquivado) return { ok: false, erro: "dados-invalidos", campos: ["arquivado"] };
+
+      /* Um kit vivo (arquivados incluídos: podem voltar ao site) que o leve. */
+      const [emKit] = await db
+        .select({ id: variantesLeva.produtoId })
+        .from(variantesLeva)
+        .innerJoin(produtos, eq(produtos.id, variantesLeva.produtoId))
+        .where(and(eq(variantesLeva.simplesId, id), isNull(produtos.eliminadoEm)))
+        .limit(1);
+      if (emKit) return { ok: false, erro: "dados-invalidos", campos: ["kits"] };
+
+      const condicao = and(eq(produtos.id, id), eq(produtos.arquivado, true), isNull(produtos.eliminadoEm));
+      const [emPedido] = await db.select({ id: linhasPedido.produtoId }).from(linhasPedido).where(eq(linhasPedido.produtoId, id)).limit(1);
+      const [emKitEliminado] = await db.select({ id: variantesLeva.produtoId }).from(variantesLeva).where(eq(variantesLeva.simplesId, id)).limit(1);
+      if (emPedido || emKitEliminado) {
+        const marcados = await db.update(produtos).set({ eliminadoEm: agora }).where(condicao).returning({ id: produtos.id });
+        if (marcados.length === 0) return { ok: false, erro: "estado-mudou" };
+        return { ok: true, valor: { apagado: false, produto: atual } };
+      }
+
+      /* Cada `delete` só corre se o produto ainda estiver arquivado e por
+         eliminar: se entretanto voltou ao site, nada sai — nem as variantes. */
+      const aindaPorEliminar = sql`exists (select 1 from ${produtos} where ${condicao})`;
+      try {
+        await emLote((d) => [
+          d.select({ id: produtos.id }).from(produtos).where(condicao).for("update"),
+          d.delete(produtosVariancias).where(and(eq(produtosVariancias.produtoId, id), aindaPorEliminar)),
+          d.delete(produtosExtras).where(and(eq(produtosExtras.produtoId, id), aindaPorEliminar)),
+          /* Os contadores de um produto sem pedidos são restos (pedidos de teste
+             apagados): sem eles, a chave estrangeira recusava apagar. */
+          d.delete(quantidadesDia).where(and(eq(quantidadesDia.produtoId, id), aindaPorEliminar)),
+          d.delete(quantidadesTotal).where(and(eq(quantidadesTotal.produtoId, id), aindaPorEliminar)),
+          /* O que as variantes levam vai com elas, em cascata. */
+          d.delete(variantes).where(and(eq(variantes.produtoId, id), aindaPorEliminar)),
+          d.delete(produtos).where(condicao),
+        ]);
+      } catch (erro) {
+        /* 23503: um pedido ou um kit passou a apontar para ele a meio. */
+        if (erroDoPostgres(erro).code === "23503") return { ok: false, erro: "estado-mudou" };
+        throw erro;
+      }
+      const [ficou] = await db.select({ id: produtos.id }).from(produtos).where(eq(produtos.id, id));
+      if (ficou) return { ok: false, erro: "estado-mudou" };
+      return { ok: true, valor: { apagado: true, produto: atual } };
     },
 
     async marcarEsgotadoHoje(id, esgotado, { agora }) {
