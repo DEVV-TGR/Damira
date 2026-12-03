@@ -625,8 +625,10 @@ combinado antes do aceite.
 ⚠️ **Ao quilo, o valor é indicativo** (§2). O preço final calcula-se na loja,
 com o peso efetivo e o preço por quilo indicado no site. O site apresenta como
 **indicativo** o valor de um pedido com produtos ao quilo, no fim do pedido —
-mesmo depois de confirmado. Onde mais o diz, e se regista alguma coisa do peso:
-(em aberto: ver n.º 3).
+mesmo depois de confirmado. ⚠️ **O balcão nunca cobra a estimativa** (03/12): o
+talão e o cartão do balcão mostram o preço do quilo e o valor só do que não se
+pesa, com «pesar e cobrar pelo peso real» (`impressao.md`, `painel-balcao.md`).
+Não se regista o peso: o `totalCent` gravado continua a ser o estimado.
 
 ⚠️ **O browser manda ids e quantidades, nunca preços.** O total recalcula-se no
 servidor a partir da base de dados, sempre, mesmo que o cesto já mostre um.

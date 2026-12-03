@@ -35,6 +35,22 @@ diz-o para o balcão não descontar outra vez), total e **`A PAGAR NA LOJA`** co
 valor (`pedidos.md` › Dinheiro), NIF se o cliente o deu, e «documento sem valor
 fiscal».
 
+**Produtos ao kg, pagos na loja** (pedido da Andreia, 03/12): a funcionária
+cobrou o valor do talão em vez de pesar o bolo. Por isso, num pedido pago na
+loja, a linha ao kg leva o **preço do quilo** (`17,00 €/kg`), nunca o valor
+estimado da linha, e por baixo, invertido, o texto da Andreia:
+`VENDA AO KG - PESAR E COBRAR PELO PESO REAL`. No fim, o subtotal e o total do
+pedido, que trazem a estimativa, **não se imprimem**: sai a parte que se cobra
+sem pesar (`Produtos à unidade`, o desconto sobre ela e
+`TOTAL sem os produtos ao kg`), a conta do resto («pesar, multiplicar pelo
+preço/kg e descontar 10%») e, em grande, `A PAGAR NA LOJA` · o valor ·
+`+ PRODUTOS AO KG`. Só com produtos ao kg, não há número: `A PAGAR NA LOJA` ·
+`PRODUTOS AO KG`. A conta é a `cobrancaNaLoja` (`src/lib/painel.ts`), a mesma do
+cartão do balcão. ⚠️ Com duas linhas invertidas (o `HOJE` e o aviso), o talão
+sai com as linhas coladas, como o do bolo com foto para imprimir. Uma entrega e
+o talão de cancelamento ficam como estavam: a entrega combina-se com a casa
+(`pedidos.md` › Entregas) e o cancelamento não cobra nada.
+
 **Uma entrega ao domicílio** (#186) leva, em vez do levantamento, a faixa
 invertida `ENTREGA AO DOMICÍLIO`, a data com o intervalo, a morada, a taxa da
 entrega (somada ao total, sem desconto; «grátis» quando é zero) e, em vez de `A PAGAR NA LOJA`,
