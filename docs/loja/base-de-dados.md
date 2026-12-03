@@ -313,6 +313,7 @@ já não tem volta.
 | `sinal_percent` | `integer` nulo, `CHECK` 1–100 | `sinalPercent` |
 | `limite_quantidade`, `limite_modo` | `integer`, `text` (`porDia`, `total`), nulos | `limite` |
 | `arquivado`, `fora_de_venda` | `boolean` | iguais |
+| `eliminado_em` | `timestamptz` nulo, `CHECK produtos_eliminado_arquivado` (só com `arquivado`) | «Eliminar» no painel (ponto 44, migração `0020`); `NULL` é «não eliminado» |
 | `dias_sem_encomenda` | `jsonb NOT NULL`, `[]` por defeito, `CHECK produtos_dias_sem_encomenda` (lista) | intervalos inclusivos `{de, ate, minimo?}` de dias de Lisboa em que este produto não se encomenda (migração `0014`); com `minimo`, encomenda-se a partir dele, por linha (01/12/2026, sem migração: o `CHECK` só exige a lista) |
 | `esgotado_no_dia` | `date` nulo | o dia de Lisboa; amanhã já não vale |
 
@@ -339,6 +340,30 @@ Conferir as contagens antes e depois. **Aplicar antes de publicar o PR de esquem
 o ORM seleciona as colunas declaradas, e o build desse PR com base de dados já
 precisa da coluna. O código anterior em produção continua compatível. Não se
 aplicam migrações neste PR.
+
+A **0020 — produtos eliminados** (ponto 44 do feedback da Andreia, 03/12/2026)
+acrescenta `eliminado_em` e o `CHECK produtos_eliminado_arquivado`. A gerente
+quer tirar um produto de vez — no fim do Natal, o bolo-rei — e não só
+arquivá-lo. Mas um produto que já esteve num pedido **não se pode apagar**: as
+`linhas_pedido` apontam para ele, e um pedido nunca se perde. Por isso o
+«Eliminar» do painel faz uma de duas coisas:
+
+- **nunca foi encomendado** → apaga-se de verdade, com as variantes e as fotos;
+- **já foi encomendado** → fica na base com `eliminado_em` preenchido e some de
+  todo o lado: site, painel (arquivados incluídos), pesquisa, `sitemap.xml`. A
+  linha do pedido já guarda uma cópia do nome e do preço, e não precisa dele.
+
+O `CHECK` obriga um eliminado a estar também arquivado: a loja já esconde os
+arquivados, e uma leitura que se esqueça do `eliminado_em` não o põe à venda.
+Um instante e não um `boolean`, para se saber quando e o trazer de volta à mão
+(`eliminado_em = NULL`); o painel não tem «desfazer», porque o pedido é «de
+vez». Nasce `NULL` em todos os produtos: a migração não escreve nada.
+
+Ordem, a mesma da `0014`: PR de esquema → ramo de segurança `antes-0020` na
+Neon → aplicar no `desenvolvimento`, depois no `production` → merge do PR de
+esquema → PR da função. **O PR da função muda as convenções deste ficheiro**
+(«Nada se apaga» e a nota das `linhas_pedido`): passa a apagar-se um produto
+que nunca foi encomendado.
 
 ### `variantes`
 

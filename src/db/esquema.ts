@@ -288,6 +288,15 @@ export const produtos = pgTable(
     limiteModo: text("limite_modo"),
     /** «Apagar» no painel. Os pedidos antigos continuam a apontar para ele. */
     arquivado: boolean("arquivado").notNull().default(false),
+    /**
+     * «Eliminar» no painel (ponto 44 do feedback da Andreia, 03/12/2026): some de
+     * todo o lado, arquivados incluídos. Só fica na base um produto que já esteve
+     * num pedido — as `linhas_pedido` apontam para ele, e um pedido nunca se perde
+     * —; o que nunca foi encomendado apaga-se de verdade e nem chega aqui. Um
+     * instante e não um `boolean`: diz quando, para o trazer de volta à mão se
+     * alguém se enganar. Nasce `NULL` em todos: nenhum foi eliminado.
+     */
+    eliminadoEm: timestamp("eliminado_em", { withTimezone: true }),
     foraDeVenda: boolean("fora_de_venda").notNull().default(false),
     /** O dia de Lisboa em que o balcão o esgotou. Amanhã já não vale. */
     esgotadoNoDia: date("esgotado_no_dia", { mode: "string" }),
@@ -328,6 +337,9 @@ export const produtos = pgTable(
     ),
     check("produtos_minimo_e_multiplo", sql`${t.quantidadeMinima} > 0 and ${t.multiplo} > 0`),
     check("produtos_alergenios_revistos", sql`not ${t.alergeniosRevistos} or ${t.alergenios} is not null`),
+    /* Um eliminado é sempre também arquivado: a loja já esconde os arquivados, e
+       assim nenhuma leitura que se esqueça do `eliminado_em` o volta a pôr à venda. */
+    check("produtos_eliminado_arquivado", sql`${t.eliminadoEm} is null or ${t.arquivado}`),
     check("produtos_sinal", sql`${t.sinalPercent} between 1 and 100`),
     check("produtos_limite_par", sql`(${t.limiteQuantidade} is null) = (${t.limiteModo} is null)`),
     check(
