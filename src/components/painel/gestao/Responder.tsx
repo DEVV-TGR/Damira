@@ -6,7 +6,7 @@ import { horasParaMudar, linkDaProposta, responder } from "@/app/painel/acoes-ge
 import { podeCancelar } from "@/lib/dados/regras";
 import type { Pedido } from "@/lib/dados/tipos";
 import { aplicarDesconto } from "@/lib/desconto";
-import { fimDoIntervaloDeEntrega, HORARIO_ENTREGA, naHoraDeEntrega, naJanelaDeEntrega, totalAPagarCent } from "@/lib/entregas";
+import { ENTREGA_GRATIS_CENT, entregaGratis, fimDoIntervaloDeEntrega, HORARIO_ENTREGA, naHoraDeEntrega, naJanelaDeEntrega, totalAPagarCent } from "@/lib/entregas";
 import { diaDeLisboa, diaPorExtenso, eRecusa, paraCent } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
@@ -95,7 +95,11 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   const totalProdutos = aplicarDesconto(subtotalNovo, pedido.descontoPercentagem).totalCent;
   const novaHora = mudarHora && hora !== null ? hora : null;
   const inicio = novaHora ? new Date(novaHora) : pedido.levantamentoEm;
-  const taxaCent = paraCent(taxa);
+  /* A partir de 100 € em produtos, antes do desconto, a entrega é grátis (`ENTREGA_GRATIS_CENT`):
+     o campo tranca-se a zero, porque o servidor recusa outra taxa. Conta com os preços que ela
+     está a escrever, como o servidor contará: é aqui que o bolo personalizado ganha preço. */
+  const gratis = entrega !== null && entregaGratis(subtotalNovo);
+  const taxaCent = gratis ? 0 : paraCent(taxa);
   const taxaValida = taxaCent !== null && taxaCent <= 10_000;
   const ate = fim && naHoraDeEntrega(fim) ? fimDoIntervaloDeEntrega(inicio, fim) : null;
   const horarioValido = (!fim || ate !== null) && naJanelaDeEntrega(inicio, ate);
@@ -159,7 +163,9 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
         {aguarda
           ? "Já fez uma proposta. Pode revê-la: o cliente recebe a nova, e o link antigo deixa de servir."
           : entrega
-            ? "Indique a taxa de entrega. O cliente recebe o orçamento para aceitar e pagar por transferência."
+            ? gratis
+              ? "A entrega é grátis. O cliente recebe o orçamento para aceitar e pagar os produtos por transferência."
+              : "Indique a taxa de entrega. O cliente recebe o orçamento para aceitar e pagar por transferência."
             : "Sem nada novo, confirma. Com um preço ou outra hora, o cliente recebe uma proposta e tem de a aceitar."}
       </p>
 
@@ -245,18 +251,27 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
           <p className="text-sm text-tinta-suave">
             {diaPorExtenso(inicio)}, às {horaDeLisboa(inicio)}. Entregas das 7h00 às 19h00.
           </p>
-          <label className="block text-sm font-semibold">
-            Taxa de entrega (€)
-            <input
-              inputMode="decimal"
-              value={taxa}
-              onChange={(e) => setTaxa(e.target.value)}
-              placeholder="0,00"
-              aria-invalid={taxa !== "" && !taxaValida}
-              className="mt-1 block w-full rounded-xl border border-tinta/20 bg-papel px-3 py-3 tabular-nums"
-            />
-          </label>
-          {taxa !== "" && !taxaValida && <p className="text-sm text-tijolo">Indique um valor de 0 a 100 €.</p>}
+          {gratis ? (
+            <p className="text-sm">
+              <span className="font-semibold">Taxa de entrega: grátis.</span>{" "}
+              O pedido tem {formatarCent(ENTREGA_GRATIS_CENT, "pt")} ou mais em produtos (antes do desconto), e a partir daí a entrega não se cobra.
+            </p>
+          ) : (
+            <>
+              <label className="block text-sm font-semibold">
+                Taxa de entrega (€)
+                <input
+                  inputMode="decimal"
+                  value={taxa}
+                  onChange={(e) => setTaxa(e.target.value)}
+                  placeholder="0,00"
+                  aria-invalid={taxa !== "" && !taxaValida}
+                  className="mt-1 block w-full rounded-xl border border-tinta/20 bg-papel px-3 py-3 tabular-nums"
+                />
+              </label>
+              {taxa !== "" && !taxaValida && <p className="text-sm text-tijolo">Indique um valor de 0 a 100 €.</p>}
+            </>
+          )}
           <label className="block text-sm font-semibold">
             Fim do intervalo (opcional)
             <input

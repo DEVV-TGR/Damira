@@ -488,6 +488,31 @@ casa; a 30/11 a Andreia tinha dito que não havia mínimo). As regras da conta:
 A resposta da gerente não o volta a conferir: quem fixa o preço de um bolo
 personalizado decide também se a entrega se faz.
 
+**A entrega grátis a partir de 100 € em produtos** (decidido a 02/12, ponto 37 do
+feedback da Andreia). As regras:
+
+- conta como o mínimo: o **subtotal a preço normal, antes do desconto**, sem a
+  taxa — um pedido de 100,00 € em produtos tem a entrega grátis, mesmo pagando
+  90,00 € com o desconto;
+- **decide-se na resposta da gerente**, com os preços que ela fixa nesse
+  momento, e não no checkout: o bolo personalizado não tem preço ao encomendar,
+  e dois bolos podem passar os 100 € só no orçamento. Uma revisão da proposta
+  volta a contar;
+- o `planearResposta` recusa uma taxa acima de zero (`dados-invalidos`, campo
+  `entrega`, sem gravar nada); o painel tranca o campo a «grátis» com a mesma
+  conta;
+- abaixo dos 100 € nada muda: a gerente põe a taxa, e pode pôr zero para
+  oferecer;
+- a entrega continua a passar pelo orçamento e pelo aceite, e os produtos
+  pagam-se por transferência como antes;
+- o checkout diz «Entrega grátis a partir de 100,00 €», sem «faltam X» (a
+  Andreia: «visível, mas sem a incentivar»); com 100 € já à vista no cesto, a nota
+  do pagamento diz que a entrega é grátis;
+- a proposta, os emails (T05, T07), o painel e o talão escrevem «grátis» em vez
+  de «0,00 €», e «(pedido a partir de 100,00 €)» quando foi esta regra;
+- o valor é `ENTREGA_GRATIS_CENT`, em `src/lib/entregas.ts`: mudá-lo é um deploy,
+  sem migração.
+
 **O orçamento** (#186, etapa 4, a fronteira, 29/11). A gerente responde a uma
 entrega com o `responderPedido` de sempre e mais `entrega: { custoCent, ate }`:
 o custo (um inteiro de 0 a 100 €; `0` é grátis) e, se propuser um intervalo, o

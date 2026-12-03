@@ -123,7 +123,7 @@ export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
                 {pedido.entrega && (
                   <div className="flex justify-between">
                     <dt>Taxa de entrega</dt>
-                    <dd className="tabular-nums">{pedido.entrega.custoCent === null ? "Por orçamentar" : formatarCent(pedido.entrega.custoCent, "pt")}</dd>
+                    <dd className="tabular-nums">{pedido.entrega.custoCent === null ? "Por orçamentar" : pedido.entrega.custoCent === 0 ? "Grátis" : formatarCent(pedido.entrega.custoCent, "pt")}</dd>
                   </div>
                 )}
                 <div className="flex justify-between">

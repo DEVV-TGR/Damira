@@ -216,7 +216,19 @@ havia mínimo). Conta o subtotal a preço normal, antes do desconto de 10 % e se
 a taxa; com o bolo personalizado (sob orçamento) no cesto, passa sempre. O valor
 vive em `MINIMO_ENTREGA_CENT` (`src/lib/entregas.ts`), quem recusa é o servidor
 (`entrega-abaixo-do-minimo`, antes de ir ao mapa) e o checkout desliga a opção
-com a mesma conta. Não é o mínimo da loja (`valorMinimoCent`, da gerente). O IBAN e o beneficiário são configuração de ambiente
+com a mesma conta. Não é o mínimo da loja (`valorMinimoCent`, da gerente).
+
+⚠️ **A partir de 100 € em produtos a entrega é grátis** (decidido a 02/12, ponto 37
+do feedback da Andreia). Mesma conta do mínimo: subtotal a preço normal, antes do
+desconto, sem a taxa. **Decide-se na resposta da gerente, não no checkout**: só aí
+o preço fica fechado, e um bolo personalizado não tem preço ao encomendar. O
+`planearResposta` recusa uma taxa acima de zero e o painel tranca o campo a
+«grátis»; abaixo dos 100 € ela põe a taxa como sempre (e pode oferecer). O valor
+vive em `ENTREGA_GRATIS_CENT` (`src/lib/entregas.ts`). O checkout diz «Entrega
+grátis a partir de 100,00 €» sem «faltam X» (a Andreia: «visível, mas sem a
+incentivar»); a proposta, os emails, o painel e o talão escrevem «grátis».
+
+O IBAN e o beneficiário são configuração de ambiente
 (`ENTREGA_IBAN`, `ENTREGA_BENEFICIARIO`): sem eles o T07 falha. Os dados
 bancários vão no email T07, depois do aceite, e nunca na página.
 

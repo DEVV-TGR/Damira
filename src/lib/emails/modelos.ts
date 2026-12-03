@@ -8,6 +8,7 @@ import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 import { enGB, pt } from "date-fns/locale";
 import type { Locale } from "@/i18n/routing";
+import { ENTREGA_GRATIS_CENT, entregaGratis } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 import { urlDosEmails } from "./endereco";
@@ -123,7 +124,13 @@ export function escreverEmail(
     // Para a casa pôr a taxa: «A 3,2 km da loja, em linha reta.» Sem medida, a linha fica vazia.
     distanciaEntrega: () => entrega?.distanciaM === undefined ? "" : `A ${new Intl.NumberFormat("pt-PT", {
       minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(entrega.distanciaM / 1000)} km da loja, em linha reta.`,
-    taxaEntrega: () => dinheiro(taxaEntrega()),
+    taxaEntrega: () => {
+      const taxa = taxaEntrega();
+      if (taxa > 0) return dinheiro(taxa);
+      return entregaGratis(dados.totalCent + (dados.descontoCent ?? 0))
+        ? BLOCOS_ENTREGA[lingua].gratisAPartir.replace("{valor}", dinheiro(ENTREGA_GRATIS_CENT))
+        : BLOCOS_ENTREGA[lingua].gratis;
+    },
     // O montante da transferência: tem de haver taxa, mesmo que seja zero.
     montanteEntrega: () => dinheiro(dados.totalCent + taxaEntrega()),
     iban: () => obrigatorio(entrega?.conta?.iban.trim(), "iban"),

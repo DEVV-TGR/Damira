@@ -125,8 +125,15 @@ describe("a entrega ao domicílio", () => {
     expect(tudo).not.toContain("Levantamento:");
   });
 
-  it("soma a taxa ao total, sem lhe aplicar o desconto", () => {
+  it("a partir de 100 € em produtos, a entrega sai «grátis» e não soma nada", () => {
     const t = textos(talao);
+    expect(t.find((l) => l.startsWith("Entrega "))).toMatch(/ grátis$/);
+    expect(t.find((l) => l.startsWith("TOTAL"))).toMatch(/ 187,02 €$/);
+  });
+
+  it("soma a taxa ao total, sem lhe aplicar o desconto", () => {
+    const comTaxa = { ...pedido, entrega: { ...pedido.entrega!, custoCent: 800 } };
+    const t = textos(talaoDoPedido(comTaxa, { agora: QUINTA, fundo: "bloco" }));
     expect(t.find((l) => l.startsWith("Entrega ") && l.endsWith("€"))).toMatch(/8,00 €$/);
     /* 185 € + 22,80 € = 207,80 €; menos 10 % = 187,02 €; mais 8 € de entrega. */
     expect(t.find((l) => l.startsWith("TOTAL"))).toMatch(/ 195,02 €$/);
@@ -134,7 +141,7 @@ describe("a entrega ao domicílio", () => {
 
   it("diz que a transferência está por receber, e nunca «a pagar na loja»", () => {
     const tudo = corrido(talao);
-    expect(tudo).toContain("TRANSFERÊNCIA POR RECEBER 195,02 €");
+    expect(tudo).toContain("TRANSFERÊNCIA POR RECEBER 187,02 €");
     expect(tudo).not.toContain("A PAGAR NA LOJA");
   });
 

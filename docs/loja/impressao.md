@@ -37,7 +37,7 @@ fiscal».
 
 **Uma entrega ao domicílio** (#186) leva, em vez do levantamento, a faixa
 invertida `ENTREGA AO DOMICÍLIO`, a data com o intervalo, a morada, a taxa da
-entrega (somada ao total, sem desconto) e, em vez de `A PAGAR NA LOJA`,
+entrega (somada ao total, sem desconto; «grátis» quando é zero) e, em vez de `A PAGAR NA LOJA`,
 `TRANSFERÊNCIA POR RECEBER` com o valor, ou `TRANSFERÊNCIA RECEBIDA` se já foi
 marcada: a cozinha prepara sem esperar por ela (`pedidos.md` › O orçamento e o
 aceite). ⚠️ **Nunca `PAGO`**: desde

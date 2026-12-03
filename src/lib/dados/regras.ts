@@ -5,7 +5,7 @@ import { FUSO, validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
-import { faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
+import { entregaGratis, faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
 import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
 import type {
   ConfiguracaoDaCasa,
@@ -864,6 +864,12 @@ export function planearResposta(
     };
   }
   if (linhas.some((linha) => linha.totalCent === null)) return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
+  /* A partir de 100 € em produtos a entrega é grátis (`ENTREGA_GRATIS_CENT`): conta-se aqui, com
+     os preços que a gerente acabou de fixar, e não no checkout, onde um bolo personalizado ainda
+     não tem preço. O subtotal é antes do desconto, como no mínimo de 20 €. */
+  if (orcamento && orcamento.custoCent !== 0 && entregaGratis(linhas.reduce((soma, linha) => soma + linha.totalCent!, 0))) {
+    return { ok: false, erro: "dados-invalidos", campos: ["entrega"] };
+  }
 
   const novaHora =
     entrada.levantamentoEm !== null && entrada.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime();
