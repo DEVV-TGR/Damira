@@ -173,6 +173,7 @@ describe("cada regra recusa o que é para recusar", () => {
     ["um limite sem modo", { limiteQuantidade: 30 }, "produtos_limite_par"],
     ["um limite de zero", { limiteQuantidade: 0, limiteModo: "porDia" }, "produtos_limite"],
     ["um limite por semana", { limiteQuantidade: 30, limiteModo: "porSemana" }, "produtos_limite"],
+    ["eliminado sem estar arquivado", { eliminadoEm: new Date("2026-12-27T10:00:00Z") }, "produtos_eliminado_arquivado"],
   ] as const)("produto: %s", async (_, mudanca, regra) => {
     expect(await recusado(db.insert(produtos).values({ ...NATA, ...mudanca }))).toBe(regra);
   });
@@ -303,6 +304,34 @@ describe("dias sem encomenda do produto", () => {
   it("recusa conteúdo que não seja uma lista", async () => {
     await db.insert(produtos).values(NATA);
     expect(await recusado(db.execute(sql`update produtos set dias_sem_encomenda = '{}'::jsonb where id = 'nata'`))).toBe("produtos_dias_sem_encomenda");
+  });
+});
+
+describe("produtos eliminados (ponto 44)", () => {
+  it("nascem por eliminar, também os arquivados", async () => {
+    await db.insert(produtos).values([NATA, { ...KIT, arquivado: true }]);
+    const lidos = await db.select({ eliminadoEm: produtos.eliminadoEm }).from(produtos);
+    expect(lidos.map((p) => p.eliminadoEm)).toEqual([null, null]);
+  });
+
+  it("um arquivado elimina-se, guarda o instante e volta atrás à mão", async () => {
+    const quando = new Date("2026-12-27T10:00:00Z");
+    await db.insert(produtos).values({ ...NATA, arquivado: true });
+    await db.update(produtos).set({ eliminadoEm: quando }).where(eq(produtos.id, "nata"));
+    const [eliminado] = await db.select().from(produtos).where(eq(produtos.id, "nata"));
+    expect(eliminado.eliminadoEm).toEqual(quando);
+    expect(eliminado.nomePt).toBe(NATA.nomePt);
+
+    await db.update(produtos).set({ eliminadoEm: null }).where(eq(produtos.id, "nata"));
+    const [recuperado] = await db.select().from(produtos).where(eq(produtos.id, "nata"));
+    expect(recuperado.eliminadoEm).toBeNull();
+  });
+
+  it("um eliminado não se desarquiva sem deixar de estar eliminado", async () => {
+    await db.insert(produtos).values({ ...NATA, arquivado: true, eliminadoEm: new Date("2026-12-27T10:00:00Z") });
+    expect(await recusado(db.update(produtos).set({ arquivado: false }).where(eq(produtos.id, "nata")))).toBe(
+      "produtos_eliminado_arquivado",
+    );
   });
 });
 
