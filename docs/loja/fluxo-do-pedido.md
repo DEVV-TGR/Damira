@@ -590,7 +590,8 @@ Ver C6.
 - A língua do pedido. O pedido não a guarda, e os emails saem sempre em português.
 - A aprovação final dos textos pela Andreia, mais a referência `#00001` contra a `DAM-…`.
 - **Links da proposta.** Na Preview usam o domínio do ambiente. Em produção
-  usam o domínio público configurado por `NEXT_PUBLIC_SITE_URL`.
+  usam o domínio público, `https://www.damira.pt` (03/12): o predefinido do
+  `src/lib/site.ts`, ou a `NEXT_PUBLIC_SITE_URL`, que lhe ganha.
 
 ## 7. Os cenários de teste, para os dois
 
