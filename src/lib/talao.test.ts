@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { COLUNAS, type Linha, normalizar, partir, talaoDeCancelamento, talaoDeCarateres, talaoDoPedido } from "./talao";
+import type { Pedido } from "@/lib/dados/tipos";
+import { aplicarDesconto } from "@/lib/desconto";
+import { COLUNAS, type Linha, normalizar, PESAR_AO_KG, partir, talaoDeCancelamento, talaoDeCarateres, talaoDoPedido } from "./talao";
 import { emEposPrint, enderecoDoServico, envelopeSoap, ipDaRedeLocal, lerResposta } from "./talao-epos";
 import { pedidoDeExemplo } from "./talao-exemplo";
 
@@ -10,6 +12,12 @@ const textos = (linhas: Linha[]) => linhas.map((l) => l.texto.trim());
 /** O talão como texto corrido, para procurar uma frase que a largura do papel partiu. */
 const corrido = (linhas: Linha[]) => textos(linhas).join(" ");
 const largura = (l: Linha) => (l.grande ? COLUNAS / 2 : COLUNAS);
+/** O pedido de exemplo sem o bolo ao kg, com o desconto refeito: para o que se testa sem a balança. */
+const semKg = (pedido: Pedido): Pedido => {
+  const linhas = pedido.linhas.filter((l) => l.unidade !== "kg");
+  const { descontoCent, totalCent } = aplicarDesconto(linhas.reduce((s, l) => s + (l.totalCent ?? 0), 0), pedido.descontoPercentagem);
+  return { ...pedido, linhas, descontoCent, totalCent };
+};
 
 describe("o talão de um pedido para hoje", () => {
   const pedido = pedidoDeExemplo(QUINTA, "hoje");
@@ -22,8 +30,8 @@ describe("o talão de um pedido para hoje", () => {
     expect(bloco.texto).toHaveLength(COLUNAS / 2);
   });
 
-  it("só o bloco é invertido", () => {
-    expect(talao.filter((l) => l.invertido)).toHaveLength(1);
+  it("só o bloco e o aviso de pesar são invertidos", () => {
+    expect(textos(talao.filter((l) => l.invertido))).toEqual(["HOJE · QUINTA 14:30", PESAR_AO_KG]);
   });
 
   it("nenhuma linha passa da largura do papel", () => {
@@ -43,11 +51,13 @@ describe("o talão de um pedido para hoje", () => {
     expect(tudo).not.toContain("NIF");
   });
 
-  it("diz que se paga na loja, e quanto, em duas linhas grandes", () => {
+  it("diz que se paga na loja, e quanto, em linhas grandes", () => {
     const i = talao.findIndex((l) => l.texto.trim() === "A PAGAR NA LOJA");
     expect(talao[i].grande).toBe(true);
-    /* 233,30 € com os 10 % da loja: o valor a cobrar já vem descontado. */
-    expect(talao[i + 1].texto.trim()).toBe("209,97 €");
+    /* 207,80 € sem o bolo ao kg, com os 10 % da loja: o valor a cobrar já vem
+       descontado, e o bolo pesa-se à parte. */
+    expect(talao[i + 1].texto.trim()).toBe("187,02 €");
+    expect(talao[i + 2].texto.trim()).toBe("+ PRODUTOS AO KG");
   });
 
   it("nunca diz PAGO nem SINAL: desde 04/11 paga-se na loja", () => {
@@ -65,21 +75,21 @@ describe("o talão de um pedido para hoje", () => {
 
   it("o total em cêntimos chega ao papel sem espaço inquebrável", () => {
     const total = talao.find((l) => l.texto.startsWith("TOTAL"))!;
-    expect(total.texto).toMatch(/ 209,97 €$/);
+    expect(total.texto).toMatch(/ 187,02 €$/);
     expect(total.texto).not.toMatch(/ /);
   });
 });
 
 describe("o desconto da loja", () => {
-  const talao = talaoDoPedido(pedidoDeExemplo(QUINTA, "hoje"), { agora: QUINTA, fundo: "bloco" });
+  const talao = talaoDoPedido(semKg(pedidoDeExemplo(QUINTA, "hoje")), { agora: QUINTA, fundo: "bloco" });
 
   it("mostra o subtotal e o desconto antes do total, para o balcão não o descontar outra vez", () => {
     const t = textos(talao);
     const subtotal = t.findIndex((l) => l.startsWith("Subtotal"));
     const desconto = t.findIndex((l) => l.startsWith("Desconto (10%)"));
     const total = t.findIndex((l) => l.startsWith("TOTAL"));
-    expect(t[subtotal]).toMatch(/233,30 €$/);
-    expect(t[desconto]).toMatch(/-23,33 €$/);
+    expect(t[subtotal]).toMatch(/207,80 €$/);
+    expect(t[desconto]).toMatch(/-20,78 €$/);
     expect(subtotal).toBeLessThan(desconto);
     expect(desconto).toBeLessThan(total);
   });
@@ -89,6 +99,70 @@ describe("o desconto da loja", () => {
     const t = corrido(talaoDoPedido(pedido, { agora: QUINTA, fundo: "bloco" }));
     expect(t).not.toContain("Subtotal");
     expect(t).not.toContain("Desconto");
+  });
+});
+
+describe("os produtos ao kg (pedido da Andreia, 03/12)", () => {
+  const pedido = pedidoDeExemplo(QUINTA, "hoje");
+  const talao = talaoDoPedido(pedido, { agora: QUINTA, fundo: "bloco" });
+
+  it("a linha diz o preço do quilo, e não o valor estimado", () => {
+    const i = talao.findIndex((l) => l.texto.includes("1,5 kg Bolo vegan de chocolate"));
+    expect(talao[i].texto).toMatch(/ 17,00 €\/kg$/);
+    expect(corrido(talao)).not.toContain("25,50 €");
+  });
+
+  it("no fim do artigo, o aviso da Andreia, invertido e da largura do papel", () => {
+    const i = talao.findIndex((l) => l.texto.includes("1,5 kg Bolo vegan de chocolate"));
+    expect(talao[i + 1].texto).toBe(PESAR_AO_KG.padEnd(COLUNAS));
+    expect(talao[i + 1].invertido).toBe(true);
+  });
+
+  it("com escolhas, o aviso vem depois delas, sem as separar do artigo", () => {
+    const comEscolha = {
+      ...pedido,
+      linhas: pedido.linhas.map((l) => (l.unidade === "kg" ? { ...l, escolhas: ["Cobertura: Ganache"], notas: "Sem frutos secos" } : l)),
+    };
+    const t = textos(talaoDoPedido(comEscolha, { agora: QUINTA, fundo: "bloco" }));
+    const i = t.findIndex((l) => l.startsWith("1,5 kg Bolo vegan de chocolate"));
+    expect(t.slice(i + 1, i + 4)).toEqual(["- Cobertura: Ganache", "Nota: Sem frutos secos", PESAR_AO_KG]);
+  });
+
+  it("o total estimado nunca chega ao papel: nem o subtotal, nem o total com o kg", () => {
+    const tudo = corrido(talao);
+    expect(tudo).not.toContain("233,30 €");
+    expect(tudo).not.toContain("209,97 €");
+    expect(tudo).not.toContain("Subtotal");
+    expect(tudo).toMatch(/Produtos à unidade +207,80 €/);
+    expect(tudo).toContain("Produtos ao kg: pesar, multiplicar pelo preço/kg e descontar 10%.");
+  });
+
+  it("só com produtos ao kg, não há número nenhum para cobrar", () => {
+    const soKg = { ...pedido, linhas: pedido.linhas.filter((l) => l.unidade === "kg"), totalCent: 2_295, descontoCent: 255 };
+    const t = talaoDoPedido(soKg, { agora: QUINTA, fundo: "bloco" });
+    const i = t.findIndex((l) => l.texto.trim() === "A PAGAR NA LOJA");
+    expect(t[i + 1].texto.trim()).toBe("PRODUTOS AO KG");
+    expect(textos(t).some((l) => l.startsWith("TOTAL"))).toBe(false);
+    expect(corrido(t)).not.toMatch(/\d,\d\d €(?!\/kg)/);
+  });
+
+  it("sem o desconto da loja, a conta do kg não fala em descontar", () => {
+    const semDesconto = { ...pedido, descontoCent: 0, descontoPercentagem: 0, totalCent: 23_330 };
+    const tudo = corrido(talaoDoPedido(semDesconto, { agora: QUINTA, fundo: "bloco" }));
+    expect(tudo).toContain("Produtos ao kg: pesar, multiplicar pelo preço/kg.");
+    expect(tudo).toMatch(/TOTAL sem os produtos ao kg +207,80 €/);
+  });
+
+  it("numa entrega, que se paga por transferência, fica como estava", () => {
+    const entrega = pedidoDeExemplo(QUINTA, "entrega");
+    const comKg = { ...entrega, linhas: [...entrega.linhas, pedido.linhas.find((l) => l.unidade === "kg")!] };
+    const tudo = corrido(talaoDoPedido(comKg, { agora: QUINTA, fundo: "bloco" }));
+    expect(tudo).not.toContain("PESAR");
+    expect(tudo).toContain("25,50 €");
+  });
+
+  it("o cancelamento não leva o aviso: lá não se cobra nada", () => {
+    expect(corrido(talaoDeCancelamento(pedido, { agora: QUINTA, fundo: "bloco" }))).not.toContain("PESAR");
   });
 });
 
@@ -160,7 +234,7 @@ describe("o dia é o de Lisboa", () => {
     const pedido = pedidoDeExemplo(QUINTA, "hoje");
     const sextaMeiaNoite = new Date("2026-10-08T23:30:00Z");
     const talao = talaoDoPedido(pedido, { agora: sextaMeiaNoite, fundo: "bloco" });
-    expect(talao.some((l) => l.invertido)).toBe(false);
+    expect(textos(talao).some((t) => t.startsWith("HOJE"))).toBe(false);
     expect(textos(talao)).toContain("QUINTA 08/10 14:30");
   });
 });
@@ -170,7 +244,7 @@ describe("o talão de um pedido para amanhã", () => {
   const talao = talaoDoPedido(pedido, { agora: QUINTA, fundo: "bloco" });
 
   it("diz o dia e a data em grande, sem bloco invertido", () => {
-    expect(talao.some((l) => l.invertido)).toBe(false);
+    expect(talao.some((l) => l.invertido && l.grande)).toBe(false);
     expect(textos(talao)).toContain("SEXTA 09/10 14:30");
   });
 
@@ -257,7 +331,9 @@ describe("ePOS-Print", () => {
   });
 
   it("cola as linhas só quando há fundo preto seguido", () => {
-    const hoje = pedidoDeExemplo(QUINTA, "hoje");
+    /* Sem o bolo ao kg: o aviso de pesar é outra linha invertida, e com duas o
+       talão já sai colado, como o do bolo com foto para imprimir. */
+    const hoje = semKg(pedidoDeExemplo(QUINTA, "hoje"));
     expect(emEposPrint(talaoDoPedido(hoje, { agora: QUINTA, fundo: "bloco" }))).not.toContain("linespc");
     expect(emEposPrint(talaoDoPedido(hoje, { agora: QUINTA, fundo: "inteiro" }))).toContain(
       'linespc="24"',
