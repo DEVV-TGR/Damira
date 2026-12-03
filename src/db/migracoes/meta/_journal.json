@@ -155,6 +155,13 @@
       "when": 1796327999634,
       "tag": "0021_peso_por_unidade",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796329929224,
+      "tag": "0022_familia_oculta",
+      "breakpoints": true
     }
   ]
 }
