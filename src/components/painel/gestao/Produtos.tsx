@@ -244,7 +244,7 @@ export function Produtos({
                   onClick={() => abrir(p.id)}
                   className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-tijolo ${
                     aEditar === p.id ? "border-tijolo bg-tijolo/5" : "border-transparent hover:bg-tinta/5"
-                  }`}
+                  }${p.familiaOculta ? " opacity-55" : ""}`}
                 >
                   <span className="mr-auto min-w-0">
                     <strong className="block">{p.nome.pt}</strong>
@@ -260,7 +260,9 @@ export function Produtos({
                     {p.alergenios === null && <Etiqueta>alergénios</Etiqueta>}
                     {p.fotos.length === 0 && <Etiqueta>foto</Etiqueta>}
                     {p.tempoProducao === null && <Etiqueta>tempo</Etiqueta>}
-                    {(!p.aVendaOnline || p.foraDeVenda) && !p.arquivado && <Etiqueta escura>fora de venda</Etiqueta>}
+                    {/* Esbatido e com a etiqueta: a família tem o olhinho fechado (ponto 45). */}
+                    {p.familiaOculta && !p.arquivado && <Etiqueta escura>família oculta</Etiqueta>}
+                    {(!p.aVendaOnline || p.foraDeVenda) && !p.arquivado && !p.familiaOculta && <Etiqueta escura>fora de venda</Etiqueta>}
                   </span>
                 </button>
               </li>

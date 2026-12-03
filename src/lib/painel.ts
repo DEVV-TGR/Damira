@@ -588,8 +588,9 @@ export const ALERGENIOS_POR_DEFEITO = ["Glúten", "Ovos"] as const satisfies rea
  * as juntou.
  */
 export function entradaDoProduto(produto: Produto): EntradaProduto {
-  const { id: _id, arquivado: _a, foraDeVenda: _f, esgotadoNoDia: _e, tempoProducaoDeExemplo, ...entrada } = produto;
-  void [_id, _a, _f, _e];
+  /* A `familiaOculta` lê-se da família e não se grava no produto (ponto 45). */
+  const { id: _id, arquivado: _a, foraDeVenda: _f, esgotadoNoDia: _e, familiaOculta: _o, tempoProducaoDeExemplo, ...entrada } = produto;
+  void [_id, _a, _f, _e, _o];
   return tempoProducaoDeExemplo ? { ...entrada, tempoProducao: null } : entrada;
 }
 
@@ -614,8 +615,9 @@ export function filtrarProdutos(
   return produtos.filter((p) => {
     if (vista === "arquivados" ? !p.arquivado : p.arquivado) return false;
     if (vista === "por-preencher" && !porPreencher(p)) return false;
-    if (vista === "a-venda" && !(p.aVendaOnline && !p.foraDeVenda)) return false;
-    if (vista === "fora" && p.aVendaOnline && !p.foraDeVenda) return false;
+    /* Um de uma família oculta (ponto 45) não está à venda, esteja como estiver. */
+    if (vista === "a-venda" && !(p.aVendaOnline && !p.foraDeVenda && !p.familiaOculta)) return false;
+    if (vista === "fora" && p.aVendaOnline && !p.foraDeVenda && !p.familiaOculta) return false;
     if (categoriasPermitidas && (p.categoriaId == null || !categoriasPermitidas.has(p.categoriaId))) return false;
     return termo === "" || semAcentos(`${p.nome.pt} ${p.id}`).includes(termo);
   });

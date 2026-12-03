@@ -488,6 +488,23 @@ sítio só, em três níveis — **Família › Categoria › Secção** (decidi
   continua na fronteira, sem ecrã: ainda ordena os artigos que o
   `listarProdutos` devolve, mas a `/encomendas` já não a usa para desenhar.
 
+#### O olhinho: ocultar uma família (ponto 45, 03/12)
+
+Cada família tem um **olhinho** ao lado das setas. Fechado (e gravado):
+
+- a família **sai do site**, e os produtos dela comportam-se como **arquivados**:
+  não aparecem, a página deles deixa de existir e o servidor recusa-os no cesto;
+- **nenhum produto muda** — o «arquivado» de cada um fica como estava —, e abrir
+  o olhinho devolve tudo ao que era. É para o fim do Natal: esconde-se a família
+  inteira de uma vez, em vez de arquivar produto a produto;
+- no painel a família **continua à vista, esbatida**, com o tracejado e a frase
+  «Oculta: não aparece no site». Os produtos dela, em Produtos, ficam esbatidos e
+  com a etiqueta **«família oculta»**, e não contam como «à venda».
+
+Lê-se da família e não se grava no produto (`familias.oculta`, migração `0022`;
+o produto traz `familiaOculta`, só na leitura). Gravar a árvore sem mandar o
+olhinho deixa-o como estava. Só a gerente.
+
 ### Bolos personalizados
 
 Em **Produtos › Bolos personalizados** (#51, 26/11): tudo o que o configurador

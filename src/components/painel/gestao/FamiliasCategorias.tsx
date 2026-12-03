@@ -38,13 +38,14 @@ import { ExemploLoja } from "../ExemploLoja";
 
 type SeccaoRascunho = { chave: string; id?: string; nome: string };
 type CategoriaRascunho = { chave: string; id?: string; nome: string; seccoes: SeccaoRascunho[] };
-type FamiliaRascunho = { chave: string; id?: string; nome: string; categorias: CategoriaRascunho[] };
+type FamiliaRascunho = { chave: string; id?: string; nome: string; oculta: boolean; categorias: CategoriaRascunho[] };
 
 const paraRascunho = (familias: Familia[]): FamiliaRascunho[] =>
   familias.map((f) => ({
     chave: f.id,
     id: f.id,
     nome: f.nome.pt,
+    oculta: f.oculta === true,
     categorias: f.categorias.map((c) => ({
       chave: c.id,
       id: c.id,
@@ -59,6 +60,7 @@ const paraEntrada = (rascunho: FamiliaRascunho[], destinos: Record<string, strin
   familias: rascunho.map((f) => ({
     ...(f.id ? { id: f.id } : {}),
     nome: f.nome.trim(),
+    oculta: f.oculta,
     categorias: f.categorias.map((c) => ({
       ...(c.id ? { id: c.id } : {}),
       nome: c.nome.trim(),
@@ -125,7 +127,7 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
   const juntarFamilia = () => {
     const nome = novaFamilia.trim();
     if (!nome) return;
-    mudar([...rascunho, { chave: novaChave(), nome, categorias: [] }], `Família “${nome}” juntada no fim.`);
+    mudar([...rascunho, { chave: novaChave(), nome, oculta: false, categorias: [] }], `Família “${nome}” juntada no fim.`);
     setNovaFamilia("");
   };
 
@@ -286,7 +288,15 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
         {rascunho.map((familia, i) => {
           const naLoja = familia.categorias.reduce((soma, c) => soma + quantosNaLoja(c.id), 0);
           return (
-            <li key={familia.chave} className="rounded-2xl border border-tinta/15 p-3 sm:p-4">
+            /* O olhinho fechado (ponto 45): a família fica à vista no painel,
+               esbatida, para se perceber que está oculta — e o texto diz-o,
+               para não depender só da cor. */
+            <li
+              key={familia.chave}
+              className={`rounded-2xl border p-3 transition-opacity sm:p-4 ${
+                familia.oculta ? "border-dashed border-tinta/25 bg-tinta/[0.04] opacity-55" : "border-tinta/15"
+              }`}
+            >
               {/* ⚠️ No telemóvel as setas descem para baixo do nome: lado a lado,
                   a 320 px, o nome ficava com quatro letras à vista. */}
               <div className="flex flex-wrap items-center gap-2">
@@ -309,6 +319,24 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
                 <span className="ml-auto flex gap-2">
                   <button
                     type="button"
+                    onClick={() =>
+                      mudar(
+                        mudarFamilia(familia.chave, (f) => ({ ...f, oculta: !f.oculta })),
+                        familia.oculta
+                          ? `${familia.nome} volta a aparecer no site depois de gravar.`
+                          : `${familia.nome} sai do site depois de gravar.`,
+                      )
+                    }
+                    disabled={aGravar}
+                    aria-pressed={familia.oculta}
+                    aria-label={familia.oculta ? `Mostrar a família ${familia.nome} no site` : `Ocultar a família ${familia.nome} do site`}
+                    title={familia.oculta ? "Mostrar no site" : "Ocultar do site"}
+                    className={botao}
+                  >
+                    <Olho aberto={!familia.oculta} />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => mudar(moverNaLista(rascunho, i, -1), `${familia.nome} passou para ${i}.º lugar.`)}
                     disabled={i === 0 || aGravar}
                     aria-label={`Subir a família ${familia.nome}`}
@@ -328,7 +356,11 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
                 </span>
               </div>
               <p className="mt-1 pl-8 text-sm text-tinta-suave">
-                {naLoja === 0 ? "Sem produtos - ainda não aparece no site." : `${contar(naLoja)} no site.`}
+                {familia.oculta
+                  ? `Oculta: não aparece no site${naLoja > 0 ? `, e ${contar(naLoja)} não se encomenda${naLoja === 1 ? "" : "m"}` : ""}.`
+                  : naLoja === 0
+                    ? "Sem produtos - ainda não aparece no site."
+                    : `${contar(naLoja)} no site.`}
                 {!familia.id && " Nova, por gravar."}
               </p>
 
@@ -698,5 +730,16 @@ export function FamiliasCategorias({ familias, produtos }: { familias: Familia[]
         )}
       </div>
     </section>
+  );
+}
+
+/** O olhinho (ponto 45): aberto é «no site», riscado é «oculta». */
+function Olho({ aberto }: { aberto: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {!aberto && <path d="M3 3l18 18" />}
+    </svg>
   );
 }
