@@ -46,7 +46,7 @@ describe("encomendar à unidade o que se paga ao kg", () => {
     expect(normalizarCesto([{ ...item, pesoUnidadeG: "25" }])[0].pesoUnidadeG).toBeUndefined();
   });
 
-  it("o talão diz as unidades à cozinha", () => {
+  it("o talão diz as unidades à cozinha, e manda pesar", () => {
     const agora = new Date("2026-10-08T09:00:00Z");
     const pedido = pedidoDeExemplo(agora, "hoje");
     const comUnidades = {
@@ -55,5 +55,6 @@ describe("encomendar à unidade o que se paga ao kg", () => {
     };
     const textos = talaoDoPedido(comUnidades, { agora, fundo: "bloco" }).map((l) => l.texto.trim());
     expect(textos.some((t) => t.startsWith("10 un. (≈ 250 g) Bolo vegan"))).toBe(true);
+    expect(textos).toContain("VENDA AO KG - PESAR E COBRAR PELO PESO REAL");
   });
 });

@@ -21,6 +21,7 @@ import {
   paraCent,
   organizarBalcao,
   rotuloPagamento,
+  cobrancaNaLoja,
 } from "./painel";
 
 const seteAsVinteUma = [{ abre: "07:00", fecha: "21:00" }];
@@ -417,6 +418,23 @@ describe("o que o balcão mostra", () => {
       rotuloPagamento({ totalCent: 11610, pagoOnlineCent: 0, modoPagamento: "na-loja", linhas: [], descontoPercentagem: 10 })
         .replace(/\s/g, " "),
     ).toBe("A PAGAR NA LOJA · 116,10 € · DESCONTO DE 10% INCLUÍDO");
+  });
+
+  it("com produtos ao kg, o valor a cobrar é só o que não se pesa (pedido da Andreia, 03/12)", () => {
+    const aoKg = { ...linha("bolo-da-casa"), unidade: "kg" as const, quantidade: 1, precoUnitarioCent: 1700, totalCent: 1700 };
+    /* 2 × 10 € + 1 kg a 17 € = 37 €; com 10 %, o pedido grava 33,30 €. O balcão cobra
+       18 € (20 € menos 10 %) e pesa o bolo. */
+    const misto = { totalCent: 3330, pagoOnlineCent: 0, modoPagamento: "na-loja" as const, descontoPercentagem: 10 };
+    expect(rotuloPagamento({ ...misto, linhas: [linha("pastel", 2), aoKg] }).replace(/\s/g, " ")).toBe(
+      "A PAGAR NA LOJA · 18,00 € · DESCONTO DE 10% INCLUÍDO + PRODUTOS AO KG A PESAR · DESCONTO DE 10% A APLICAR AO VALOR PESADO",
+    );
+    expect(cobrancaNaLoja({ ...misto, linhas: [linha("pastel", 2), aoKg] })).toEqual({ aoKg: true, fixoCent: 1800 });
+    /* Só ao kg: nenhum número para cobrar. */
+    expect(rotuloPagamento({ ...misto, totalCent: 1530, linhas: [aoKg] }).replace(/\s/g, " ")).toBe(
+      "A PAGAR NA LOJA · PRODUTOS AO KG A PESAR · DESCONTO DE 10% A APLICAR AO VALOR PESADO",
+    );
+    /* Sem produtos ao kg, a conta é a de sempre. */
+    expect(cobrancaNaLoja({ ...misto, totalCent: 1800, linhas: [linha("pastel", 2)] })).toEqual({ aoKg: false, fixoCent: 1800 });
   });
 
   it("uma entrega paga-se por transferência, nunca ao balcão, e diz quando a taxa ainda falta (#186)", () => {
