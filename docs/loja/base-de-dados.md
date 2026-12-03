@@ -303,6 +303,7 @@ já não tem volta.
 | `descricao_pt`, `descricao_en` | `text` nulo | `descricao` |
 | `carta`, `categoria`, `subcategoria` | `text` nulo | iguais |
 | `unidade` | `text` `CHECK` (`un`, `kg`) | `unidade` |
+| `peso_unidade_g` | `integer` nulo, `CHECK produtos_peso_unidade` (só ao kg, 1–100 000) | `pesoUnidadeG`: o peso aproximado de uma unidade, para se encomendar à unidade um produto que se paga ao kg (migração `0021`) |
 | `escolhas` | `text[]` | ⚠️ a `0011` passa-as a variâncias, e a fronteira da #88 deixa de a ler; sai numa migração à parte |
 | `opcoes` | `jsonb`, `[]` por defeito | `opcoes` (#88): tirar, «sem queijo» |
 | `tempo_producao_unidade`, `tempo_producao_valor` | `text`, `numeric`, nulos | `tempoProducao` — `NULL` é «por preencher» |
@@ -386,6 +387,28 @@ esquema → PR da função.
   marcado ficam, para o poder trazer de volta à mão.
 - **O id de um marcado continua ocupado**: um produto novo com o mesmo nome
   fica `bolo-rei-2`. O de um apagado fica livre.
+
+A **0021 — peso por unidade** (pedido da Andreia, 03/12/2026) acrescenta
+`produtos.peso_unidade_g` e `linhas_pedido.unidades`, com um `CHECK` cada. Os
+clientes pedem «10 mini-salgados» e o site só lhes dava «0,25 kg»; escreviam as
+unidades nas notas. Com o peso de uma unidade preenchido pela gerente, o site
+pergunta unidades e paga-se na mesma ao peso real.
+
+- A linha continua **ao kg**: `unidade = 'kg'`, `quantidade` em kg (as unidades
+  × o peso, uma estimativa) e o preço ao quilo. Tudo o que já lê o kg — o
+  dinheiro, o talão que manda pesar, os emails «valor indicativo» — fica certo
+  sem saber das unidades. As `unidades` são o que a cozinha faz.
+- As unidades guardam-se no pedido, e não se recalculam do produto: a gerente
+  pode mudar o peso depois.
+- Em gramas inteiras, e não em kg decimais, pela regra dos cêntimos.
+- Nascem `NULL` em todos os produtos e em todas as linhas: a migração não
+  escreve nada, e nenhum valor da gerente muda (`AGENTS.md` › O catálogo do
+  `production` é da casa).
+
+Ordem, a mesma da `0020`: PR de esquema → ramo de segurança `antes-0021` na
+Neon → aplicar no `desenvolvimento`, depois no `production` → merge do PR de
+esquema → PR da função. ⚠️ O ORM lê as colunas declaradas: o merge do esquema
+antes de aplicar a migração no `production` parte o catálogo e os pedidos.
 
 ### `variantes`
 
@@ -706,6 +729,7 @@ de teste — o `LOJA_EM_TESTE` desse momento.
 | `escolhas` | `text[]` | **cópia** |
 | `unidade` | `text` | **cópia** |
 | `quantidade` | `numeric` `> 0` | `quantidade` |
+| `unidades` | `integer` nulo, `CHECK linhas_pedido_unidades` (só ao kg, `> 0`) | `unidades`: quantas unidades se pediram de um produto ao kg com peso por unidade; a `quantidade` fica em kg, estimada (migração `0021`) |
 | `preco_unitario_cent`, `total_cent` | `integer` nulo, `>= 0` | o preço **desse dia**; `null` os dois numa linha sem preço (migração `0007`) |
 | `notas` | `text` nulo | `notas` |
 | `personalizacao` | `jsonb` nulo | **cópia** do que se escolheu (#88): variâncias, opções, extras, e num composto o grupo e o que levava; `NULL` nas linhas de antes |

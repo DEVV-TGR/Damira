@@ -250,6 +250,15 @@ export const produtos = pgTable(
     subcategoria: text("subcategoria"),
     /** ⚠️ Em `kg`, o preço é ao quilo e a quantidade são quilos. */
     unidade: text("unidade").notNull(),
+    /**
+     * O peso aproximado de **uma unidade**, em gramas, num produto ao kg (pedido
+     * da Andreia, 03/12: os clientes pedem «10 mini-salgados», não «0,25 kg»).
+     * Com ele, o site pergunta quantas unidades e mostra o peso e o valor
+     * aproximados; paga-se na mesma ao peso real. `NULL` é encomendar em kg,
+     * como sempre. Em gramas inteiras, pela mesma razão dos cêntimos: nenhum
+     * decimal nas contas do dinheiro.
+     */
+    pesoUnidadeG: integer("peso_unidade_g"),
     escolhas: text("escolhas").array().notNull().default(sql`'{}'`),
     /**
      * As **opções** (#88): tirar — «sem queijo». São de cada produto e não se
@@ -336,6 +345,12 @@ export const produtos = pgTable(
       sql`${t.tempoProducaoUnidade} in (${umDe(["horas", "dias"])}) and ${t.tempoProducaoValor} >= 0`,
     ),
     check("produtos_minimo_e_multiplo", sql`${t.quantidadeMinima} > 0 and ${t.multiplo} > 0`),
+    /* Só ao kg: à unidade, uma unidade já é a unidade. Até 100 kg, para um erro
+       de escrita (gramas por quilos) não passar despercebido. */
+    check(
+      "produtos_peso_unidade",
+      sql`${t.pesoUnidadeG} is null or (${t.unidade} = 'kg' and ${t.pesoUnidadeG} between 1 and 100000)`,
+    ),
     check("produtos_alergenios_revistos", sql`not ${t.alergeniosRevistos} or ${t.alergenios} is not null`),
     /* Um eliminado é sempre também arquivado: a loja já esconde os arquivados, e
        assim nenhuma leitura que se esqueça do `eliminado_em` o volta a pôr à venda. */
@@ -1074,6 +1089,14 @@ export const linhasPedido = pgTable(
     unidade: text("unidade").notNull(),
     /* `numeric`: ao quilo pede-se meio quilo. */
     quantidade: numeric("quantidade", { mode: "number" }).notNull(),
+    /**
+     * Quantas unidades o cliente pediu de um produto ao kg com peso por unidade
+     * (`produtos.peso_unidade_g`, 03/12). A `quantidade` continua a ser em kg — a
+     * estimativa, que o dinheiro e o talão já sabem ler —, e esta é a que a
+     * cozinha faz e o cliente pediu. Fica no pedido, e não se recalcula do
+     * produto: a gerente pode mudar o peso depois. `NULL` em tudo o resto.
+     */
+    unidades: integer("unidades"),
     /* `null` numa linha sem preço — o bolo por medida —, até a gerente o fixar
        ao responder (`pedidos.md` › O que o pedido guarda). Nunca zero: zero é
        «não custa nada», e `null` é «ainda não se sabe». */
@@ -1099,6 +1122,7 @@ export const linhasPedido = pgTable(
     check("linhas_pedido_posicao", sql`${t.posicao} >= 0`),
     check("linhas_pedido_unidade", sql`${t.unidade} in (${umDe(["un", "kg"])})`),
     check("linhas_pedido_quantidade", sql`${t.quantidade} > 0`),
+    check("linhas_pedido_unidades", sql`${t.unidades} is null or (${t.unidade} = 'kg' and ${t.unidades} > 0)`),
     /* Os dois juntos ou nenhum: um total sem preço unitário é meio preço fixado. */
     check(
       "linhas_pedido_precos",

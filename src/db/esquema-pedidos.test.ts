@@ -220,6 +220,14 @@ describe("o que é válido entra", () => {
     await db.insert(linhasPedido).values({ ...LINHA, unidade: "kg", quantidade: 0.5, totalCent: 850 });
     const [linha] = await db.select().from(linhasPedido);
     expect(linha.quantidade).toBe(0.5);
+    expect(linha.unidades).toBeNull();
+  });
+
+  it("dez unidades de um produto ao kg: o peso estimado e as unidades, lado a lado (03/12)", async () => {
+    await comPedido();
+    await db.insert(linhasPedido).values({ ...LINHA, unidade: "kg", quantidade: 0.25, unidades: 10, totalCent: 425 });
+    const [linha] = await db.select().from(linhasPedido);
+    expect(linha).toMatchObject({ quantidade: 0.25, unidades: 10 });
   });
 
   it("cada estado, com as datas que ele pede", async () => {
@@ -699,6 +707,11 @@ describe("uma linha recusa", () => {
 
   it("quantidade zero ou negativa", async () => {
     expect(await tenta({ quantidade: 0 })).toBe("linhas_pedido_quantidade");
+  });
+
+  it("unidades numa linha à unidade, ou zero unidades", async () => {
+    expect(await tenta({ unidades: 10 })).toBe("linhas_pedido_unidades");
+    expect(await tenta({ unidade: "kg", unidades: 0 })).toBe("linhas_pedido_unidades");
   });
 
   it("preços negativos", async () => {

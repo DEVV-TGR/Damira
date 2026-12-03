@@ -174,6 +174,9 @@ describe("cada regra recusa o que é para recusar", () => {
     ["um limite de zero", { limiteQuantidade: 0, limiteModo: "porDia" }, "produtos_limite"],
     ["um limite por semana", { limiteQuantidade: 30, limiteModo: "porSemana" }, "produtos_limite"],
     ["eliminado sem estar arquivado", { eliminadoEm: new Date("2026-12-27T10:00:00Z") }, "produtos_eliminado_arquivado"],
+    ["peso por unidade num produto à unidade", { pesoUnidadeG: 25 }, "produtos_peso_unidade"],
+    ["peso por unidade de zero", { unidade: "kg", pesoUnidadeG: 0 }, "produtos_peso_unidade"],
+    ["peso por unidade acima de 100 kg", { unidade: "kg", pesoUnidadeG: 100_001 }, "produtos_peso_unidade"],
   ] as const)("produto: %s", async (_, mudanca, regra) => {
     expect(await recusado(db.insert(produtos).values({ ...NATA, ...mudanca }))).toBe(regra);
   });
@@ -304,6 +307,19 @@ describe("dias sem encomenda do produto", () => {
   it("recusa conteúdo que não seja uma lista", async () => {
     await db.insert(produtos).values(NATA);
     expect(await recusado(db.execute(sql`update produtos set dias_sem_encomenda = '{}'::jsonb where id = 'nata'`))).toBe("produtos_dias_sem_encomenda");
+  });
+});
+
+describe("o peso por unidade (03/12)", () => {
+  it("nasce vazio, e um produto ao kg aceita-o em gramas", async () => {
+    await db.insert(produtos).values([NATA, { ...NATA, id: "mini-salgados", unidade: "kg", quantidadeMinima: 10, multiplo: 5, pesoUnidadeG: 25 }]);
+    const lidos = await db.select({ id: produtos.id, peso: produtos.pesoUnidadeG }).from(produtos).orderBy(produtos.id);
+    expect(lidos).toEqual([{ id: "mini-salgados", peso: 25 }, { id: "nata", peso: null }]);
+  });
+
+  it("um produto com peso não passa a vender-se à unidade sem o perder", async () => {
+    await db.insert(produtos).values({ ...NATA, unidade: "kg", pesoUnidadeG: 25 });
+    expect(await recusado(db.update(produtos).set({ unidade: "un" }).where(eq(produtos.id, "nata")))).toBe("produtos_peso_unidade");
   });
 });
 
