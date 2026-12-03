@@ -96,6 +96,14 @@ export const familias = pgTable(
     /** A ordem da loja. Sem `UNIQUE`, pela mesma razão das categorias. */
     posicao: integer("posicao").notNull(),
     arquivada: boolean("arquivada").notNull().default(false),
+    /**
+     * O «olhinho» do painel (ponto 45 do feedback da Andreia, 03/12): a família e
+     * os produtos dela saem do site e deixam de se encomendar, como se estivessem
+     * arquivados, mas **nenhum produto muda**. Abrir o olhinho devolve tudo como
+     * estava, os arquivados de antes incluídos. No painel continua à vista,
+     * esbatida. Não é o `arquivada`, que tira a família também do painel.
+     */
+    oculta: boolean("oculta").notNull().default(false),
   },
   (t) => [
     check("familias_id_formato", sql`${t.id} ~ '^[a-z0-9-]+$'`),

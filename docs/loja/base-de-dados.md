@@ -83,6 +83,7 @@ categoria.
 | `nome_pt`, `nome_en` | `text`, `text` nulo | as mesmas regras das categorias |
 | `posicao` | `integer >= 0` | a ordem da loja; sem `UNIQUE`, como nas categorias |
 | `arquivada` | `boolean`, `false` por defeito | |
+| `oculta` | `boolean`, `false` por defeito | o «olhinho» (ponto 45, migração `0022`): a família e os produtos dela saem do site e não se encomendam, sem nenhum produto mudar; no painel continua à vista |
 
 - ⚠️ **Não é a `produtos.familia`**, que decide o cartão e a página (pessoas
   num kit de festa, o configurador no bolo por medida). Essa fica.
@@ -409,6 +410,18 @@ Ordem, a mesma da `0020`: PR de esquema → ramo de segurança `antes-0021` na
 Neon → aplicar no `desenvolvimento`, depois no `production` → merge do PR de
 esquema → PR da função. ⚠️ O ORM lê as colunas declaradas: o merge do esquema
 antes de aplicar a migração no `production` parte o catálogo e os pedidos.
+
+A **0022 — família oculta** (ponto 45 do feedback da Andreia, 03/12/2026)
+acrescenta `familias.oculta`, `false` por defeito. Fechar o olhinho de uma
+família tira-a do site, e os produtos dela comportam-se como arquivados: saem
+das leituras da loja, a página deixa de existir e o servidor recusa-os no cesto.
+**Nenhum produto muda** — o `arquivado` de cada um fica como estava —, e abrir o
+olhinho devolve tudo ao que era. Não é o `arquivada`, que tira a família também
+do painel.
+
+A migração só acrescenta a coluna com o valor por defeito: nenhuma família fica
+oculta. Ordem: depois da `0021`, com o mesmo ramo de segurança antes; ⚠️ o ORM lê
+as colunas declaradas, por isso o merge vem depois de aplicada no `production`.
 
 ### `variantes`
 
