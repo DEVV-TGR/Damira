@@ -21,6 +21,8 @@ export type FamiliaGravada = {
   nome: { pt: string; en: string | null };
   posicao: number;
   arquivada: boolean;
+  /** Só nas famílias: o olhinho fechado (ponto 45, migração `0022`). */
+  oculta?: boolean;
 };
 export type CategoriaGravada = FamiliaGravada & { familiaId: string };
 export type SeccaoGravada = FamiliaGravada & { categoriaId: string };
@@ -52,6 +54,19 @@ const recusa = (campo: string): Recusa => ({ ok: false, erro: "dados-invalidos",
 const pelaOrdem = <T extends { posicao: number; id: string }>(a: T, b: T) =>
   a.posicao - b.posicao || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
+/**
+ * As categorias das famílias com o olhinho fechado (ponto 45): os produtos delas
+ * são, para a loja, como arquivados (`comFamiliaOculta`).
+ */
+export const categoriasOcultas = ({ familias, categorias }: Pick<ArvoreGravada, "familias" | "categorias">): Set<string> => {
+  const ocultas = new Set(familias.filter((f) => f.oculta).map((f) => f.id));
+  return new Set(categorias.filter((c) => ocultas.has(c.familiaId)).map((c) => c.id));
+};
+
+/** Marca o produto cuja categoria está numa família oculta; os outros ficam iguais. */
+export const comFamiliaOculta = <P extends { categoriaId?: string | null }>(produto: P, ocultas: ReadonlySet<string>): P =>
+  produto.categoriaId && ocultas.has(produto.categoriaId) ? { ...produto, familiaOculta: true as const } : produto;
+
 /** A árvore da loja: sem as arquivadas, pela ordem da gerente. */
 export function arvoreDaLoja({ familias, categorias, seccoes }: ArvoreGravada): Familia[] {
   const ativas = categorias.filter((c) => !c.arquivada).sort(pelaOrdem);
@@ -62,6 +77,7 @@ export function arvoreDaLoja({ familias, categorias, seccoes }: ArvoreGravada): 
     .map((f) => ({
       id: f.id,
       nome: f.nome,
+      ...(f.oculta ? { oculta: true as const } : {}),
       categorias: ativas
         .filter((c) => c.familiaId === f.id)
         .map(
@@ -131,7 +147,14 @@ export function planearFamilias(
       idsDeFamilia.add(id);
     }
     vistasFamilias.add(id);
-    familias.push({ id, nome: nome(familia.nome, antes?.nome), posicao, arquivada: false });
+    familias.push({
+      id,
+      nome: nome(familia.nome, antes?.nome),
+      posicao,
+      arquivada: false,
+      /* O olhinho: o que a gerente mandou, ou o que estava gravado. */
+      oculta: familia.oculta ?? antes?.oculta ?? false,
+    });
 
     const nomesDeCategoria = new Set<string>();
     for (const [posicaoNaFamilia, categoria] of familia.categorias.entries()) {

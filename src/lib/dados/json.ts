@@ -12,7 +12,7 @@ import mensagensEn from "../../../messages/en.json";
 import mensagensPt from "../../../messages/pt.json";
 import { criarPainelJson, type EstadoJson } from "./json-painel";
 import { categoriasDoCatalogo, FAMILIAS_DE_PARTIDA } from "@/db/categorias";
-import { arvoreDaLoja, categoriaDe, type ArvoreGravada } from "./familias";
+import { arvoreDaLoja, categoriaDe, categoriasOcultas, comFamiliaOculta, type ArvoreGravada } from "./familias";
 import {
   conferirPedido,
   cotarLinhas,
@@ -428,9 +428,15 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
      versão antiga. */
   const porChave = new Map<string, string>();
 
+  /* O produto com a marca da família oculta (ponto 45), como a base de dados o
+     lê: para a loja é um arquivado, e o `cotarLinhas` recusa-o. */
+  const marcado = (produto: Produto | undefined): Produto | undefined =>
+    produto && comFamiliaOculta(produto, categoriasOcultas(estado.arvore));
+  const produtoDe = (id: string) => marcado(porId.get(id));
+
   /* A regra é a de `regras.ts`, a mesma que a fonte da base de dados usa. */
   const cotar = (linhas: ReturnType<typeof EsquemaLinhaCesto.parse>[]): Cotacao =>
-    cotarLinhas(linhas, (id) => porId.get(id), estado.opcoesBolo);
+    cotarLinhas(linhas, produtoDe, estado.opcoesBolo);
 
   const ocupacaoEntre = (desde: Date, ate: Date): VagaOcupada[] => {
     const contagem = new Map<number, number>();
@@ -454,9 +460,10 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
 
   const loja: FonteLoja = {
     async listarProdutos(filtro = {}) {
-      return [...porId.values()].filter(
+      const ocultas = categoriasOcultas(estado.arvore);
+      return [...porId.values()].map((produto) => comFamiliaOculta(produto, ocultas)).filter(
         (produto) =>
-          (filtro.incluirArquivados || !produto.arquivado) &&
+          (filtro.incluirArquivados || (!produto.arquivado && !produto.familiaOculta)) &&
           (filtro.origem === undefined || produto.origem === filtro.origem) &&
           (filtro.familia === undefined || produto.familia === filtro.familia) &&
           (filtro.aVendaOnline === undefined || produto.aVendaOnline === filtro.aVendaOnline) &&
@@ -465,8 +472,8 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     },
 
     async produtoPorId(id) {
-      const produto = porId.get(id);
-      return produto && !produto.arquivado ? produto : null;
+      const produto = produtoDe(id);
+      return produto && !produto.arquivado && !produto.familiaOculta ? produto : null;
     },
 
     async familias() {
@@ -521,7 +528,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
         definicoes,
         configuracao,
         opcoesBolo: estado.opcoesBolo,
-        produtoDe: (id) => porId.get(id),
+        produtoDe,
         ocupacaoDaVaga: (vaga) => ocupacaoEntre(vaga, vaga),
       });
       if (!conferido.ok) return conferido;

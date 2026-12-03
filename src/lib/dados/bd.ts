@@ -30,7 +30,7 @@ import {
   variantesLeva,
 } from "@/db/esquema";
 import { erroDoPostgres, violouChave } from "@/db/erros";
-import { arvoreDaLoja, planearFamilias, type ArvoreGravada } from "./familias";
+import { arvoreDaLoja, comFamiliaOculta, planearFamilias, type ArvoreGravada } from "./familias";
 import type { ExecutarLote } from "@/db/lote";
 import { diaDeLisboa } from "@/lib/painel";
 import { criarPedidosDoPainelBd } from "./bd-painel-pedidos";
@@ -213,6 +213,21 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
     campos: ["categoria"],
   };
 
+  /* As categorias das famílias com o olhinho fechado (ponto 45), numa consulta
+     só, que parte ao mesmo tempo que a dos produtos. */
+  const marcarOcultos = async (lidos: Promise<Produto[]>): Promise<Produto[]> => {
+    const [lista, ocultas] = await Promise.all([
+      lidos,
+      db
+        .select({ id: categorias.id })
+        .from(categorias)
+        .innerJoin(tabelaFamilias, eq(categorias.familiaId, tabelaFamilias.id))
+        .where(eq(tabelaFamilias.oculta, true)),
+    ]);
+    const ids = new Set(ocultas.map((c) => c.id));
+    return ids.size === 0 ? lista : lista.map((produto) => comFamiliaOculta(produto, ids));
+  };
+
   /* A árvore como está gravada, arquivadas incluídas: é o que a gravação confere. */
   const lerArvore = async (): Promise<ArvoreGravada> => {
     const [fs, cs, ss] = await Promise.all([
@@ -222,7 +237,7 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
     ]);
     const nome = (l: { nomePt: string; nomeEn: string | null }) => ({ pt: l.nomePt, en: l.nomeEn });
     return {
-      familias: fs.map((f) => ({ id: f.id, nome: nome(f), posicao: f.posicao, arquivada: f.arquivada })),
+      familias: fs.map((f) => ({ id: f.id, nome: nome(f), posicao: f.posicao, arquivada: f.arquivada, oculta: f.oculta })),
       categorias: cs.map((c) => ({
         id: c.id,
         nome: nome(c),
@@ -272,8 +287,9 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
 
   return {
     async listarProdutos(filtro = {}) {
-      /* O `and` ignora os `undefined`: um filtro que não vem não filtra. */
-      return lerProdutos(
+      /* O `and` ignora os `undefined`: um filtro que não vem não filtra. Os de
+         uma família oculta (ponto 45) são, para a loja, arquivados. */
+      const lidos = await marcarOcultos(lerProdutos(
         db,
         and(
           filtro.incluirArquivados ? undefined : eq(produtos.arquivado, false),
@@ -282,12 +298,13 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
           filtro.aVendaOnline === undefined ? undefined : eq(produtos.aVendaOnline, filtro.aVendaOnline),
           filtro.apareceNaEmenta === undefined ? undefined : eq(produtos.apareceNaEmenta, filtro.apareceNaEmenta),
         ),
-      );
+      ));
+      return filtro.incluirArquivados ? lidos : lidos.filter((produto) => !produto.familiaOculta);
     },
 
     async produtoPorId(id) {
-      const [produto] = await lerProdutos(db, and(eq(produtos.id, id), eq(produtos.arquivado, false)));
-      return produto ?? null;
+      const [produto] = await marcarOcultos(lerProdutos(db, and(eq(produtos.id, id), eq(produtos.arquivado, false))));
+      return produto && !produto.familiaOculta ? produto : null;
     },
 
     async ordemDaEmenta() {
@@ -314,7 +331,8 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
          tirados de venda, que o `cotarLinhas` recusa com o erro certo em vez de
          «produto desconhecido». */
       const ids = [...new Set(lido.data.map((linha) => linha.produtoId))];
-      const doCesto = await lerProdutos(db, inArray(produtos.id, ids));
+      /* Marcados (ponto 45): o `cotarLinhas` recusa os de uma família oculta. */
+      const doCesto = await marcarOcultos(lerProdutos(db, inArray(produtos.id, ids)));
       /* Os simples que os compostos levam, para as variâncias deles: mais uma
          consulta, e só se houver compostos. */
       const levados = simplesLevados(doCesto).filter((id) => !ids.includes(id));
@@ -330,7 +348,8 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
     // ——— O painel: os produtos ———
 
     async produtosDoPainel() {
-      return lerProdutos(db);
+      /* Marcados, para o painel os mostrar esbatidos (ponto 45). */
+      return marcarOcultos(lerProdutos(db));
     },
 
     /* A casa como está gravada. A camada do modo de teste (`comExemplo`) só tapa
@@ -576,10 +595,10 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
              categorias que saem antes das famílias que saem, pela mesma razão. */
           d
             .insert(tabelaFamilias)
-            .values(plano.familias.map(linhaFamilia))
+            .values(plano.familias.map((f) => ({ ...linhaFamilia(f), oculta: f.oculta ?? false })))
             .onConflictDoUpdate({
               target: tabelaFamilias.id,
-              set: substituir({ nomePt: "nome_pt", nomeEn: "nome_en", posicao: "posicao", arquivada: "arquivada" }),
+              set: substituir({ nomePt: "nome_pt", nomeEn: "nome_en", posicao: "posicao", arquivada: "arquivada", oculta: "oculta" }),
             }),
           ...(plano.categorias.length > 0
             ? [

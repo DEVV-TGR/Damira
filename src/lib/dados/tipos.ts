@@ -209,6 +209,12 @@ export const EsquemaProduto = z.object({
   /** `null` é **por preencher** — a casa ainda não o deu. Não se inventa. */
   tempoProducao: EsquemaTempoProducao.nullable(),
   tempoProducaoDeExemplo: z.literal(true).optional(),
+  /**
+   * A família do produto tem o olhinho fechado (ponto 45): **não se grava no
+   * produto**, lê-se da família. Para a loja é como se estivesse arquivado — não
+   * aparece, não tem página, e o cesto recusa-o —; o painel mostra-o esbatido.
+   */
+  familiaOculta: z.literal(true).optional(),
   diasSemEncomenda: EsquemaDiasSemEncomenda.default([]),
   quantidadeMinima: z.number().positive(),
   /** De quanto em quanto sobe, a partir do mínimo. À dúzia, de 6 em 6. */
@@ -983,7 +989,12 @@ export type Categoria = { id: string; nome: Texto; familiaId: string; seccoes: S
  * decorada, Boxes, Da carta, Natal… **Pela ordem da gerente**, as categorias
  * também, e sem as arquivadas. O `id` é a âncora da secção, e nunca muda.
  */
-export type Familia = { id: string; nome: Texto; categorias: Categoria[] };
+/**
+ * `oculta` é o «olhinho» fechado (ponto 45, migração `0022`): só o painel recebe
+ * famílias ocultas com produtos — a loja já não vê os produtos delas, e uma
+ * família sem produtos não chega à `/encomendas` (`familiasComProdutos`).
+ */
+export type Familia = { id: string; nome: Texto; categorias: Categoria[]; oculta?: true };
 
 type Texto = z.infer<typeof Texto>;
 
@@ -1017,6 +1028,8 @@ export const EsquemaFamilias = z
           .object({
             id: IdDoCatalogo.optional(),
             nome: NomeDaGerente,
+            /* O olhinho (ponto 45). Sem ele, fica como estava gravado. */
+            oculta: z.boolean().optional(),
             categorias: z
               .array(
                 z
@@ -1148,6 +1161,7 @@ export type ResultadoPainel<T> =
  */
 export const EsquemaEntradaProduto = EsquemaProduto.omit({
   tempoProducaoDeExemplo: true,
+  familiaOculta: true,
   id: true,
   arquivado: true,
   foraDeVenda: true,

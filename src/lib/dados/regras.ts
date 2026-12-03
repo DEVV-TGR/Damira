@@ -200,7 +200,8 @@ function cotarUma(
   if (!produto) return falha("produto-desconhecido");
   const variante = produto.variantes.find((v) => v.id === linha.varianteId && v.ativa);
   if (!variante) return falha("variante-desconhecida");
-  if (!produto.aVendaOnline || produto.arquivado || produto.foraDeVenda) return falha("fora-de-venda");
+  /* Uma família oculta (ponto 45) é, para a loja, um arquivado. */
+  if (!produto.aVendaOnline || produto.arquivado || produto.familiaOculta || produto.foraDeVenda) return falha("fora-de-venda");
   /* O bolo personalizado (o «bolo por medida», #51) monta-se no configurador e
      confere-se contra as opções da casa (`validarBolo`). ⚠️ **Não leva peças da
      #88** — variâncias, opções, extras, sabor pelo nome —: o bolo é todo do

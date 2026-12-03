@@ -44,7 +44,7 @@ import {
   REAGENDAVEIS,
 } from "./regras";
 import { categoriaDoProduto } from "@/db/categorias";
-import { arvoreDaLoja, categoriaDe, planearFamilias, type ArvoreGravada } from "./familias";
+import { arvoreDaLoja, categoriaDe, categoriasOcultas, comFamiliaOculta, planearFamilias, type ArvoreGravada } from "./familias";
 
 /**
  * # O painel sobre os JSON — em memória, como os pedidos
@@ -205,7 +205,9 @@ export function criarPainelJson(
     },
 
     async produtosDoPainel() {
-      return [...estado.porId.values()];
+      /* Marcados, para o painel os mostrar esbatidos (ponto 45). */
+      const ocultas = categoriasOcultas(estado.arvore);
+      return [...estado.porId.values()].map((produto) => comFamiliaOculta(produto, ocultas));
     },
 
     async criarProduto(entrada) {
