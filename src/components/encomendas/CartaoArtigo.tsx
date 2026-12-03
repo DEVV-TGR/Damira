@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { pesoDaUnidade } from "@/lib/ao-peso";
 import type { Produto } from "@/lib/dados/tipos";
 import { formatarCent } from "@/lib/preco";
 import {
@@ -130,6 +131,7 @@ export function CartaoArtigo({
                     pessoas: null,
                     notas: null,
                     unidade: artigo.unidade,
+                    pesoUnidadeG: pesoDaUnidade(artigo),
                     minimo: regra.minimo,
                     passo: regra.passo,
                   }}
@@ -165,6 +167,8 @@ export function CartaoArtigo({
                 pessoas: null,
                 notas: null,
                 unidade: artigo.unidade,
+                /* Em unidades (03/12): o «+» junta o mínimo, em unidades. */
+                pesoUnidadeG: pesoDaUnidade(artigo),
                 minimo: regra.minimo,
                 passo: regra.passo,
               }}

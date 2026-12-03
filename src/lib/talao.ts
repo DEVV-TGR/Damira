@@ -1,4 +1,5 @@
 import type { Pedido } from "@/lib/dados/tipos";
+import { quantidadeDaLinha } from "@/lib/ao-peso";
 import { descontoCent } from "@/lib/desconto";
 import { totalAPagarCent } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
@@ -145,8 +146,8 @@ const diaDaSemanaCurto = (instante: Date): string => DIA_DA_SEMANA.format(instan
 /** «quinta-feira, 8 de outubro, 14:30» */
 const levantamentoPorExtenso = (instante: Date): string => `${diaPorExtenso(instante)}, ${horaDeLisboa(instante)}`;
 
-const quantidade = (linha: Pedido["linhas"][number]): string =>
-  linha.unidade === "kg" ? `${linha.quantidade.toLocaleString("pt-PT")} kg` : `${linha.quantidade} x`;
+/** «12 x», «1,5 kg», ou «10 un. (≈ 250 g)» num produto ao kg pedido à unidade (`ao-peso.ts`). */
+const quantidade = (linha: Pedido["linhas"][number]): string => quantidadeDaLinha(linha, "x");
 
 function cabecalho(c: Composicao, subtitulo: string) {
   c.linhaPronta("DAMIRA", { grande: true, negrito: true, centro: true });

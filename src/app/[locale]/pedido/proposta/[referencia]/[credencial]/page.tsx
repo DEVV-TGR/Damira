@@ -1,3 +1,4 @@
+import { quantidadeComVezes } from "@/lib/ao-peso";
 import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 import { enGB, pt } from "date-fns/locale";
@@ -286,8 +287,7 @@ function Resumo({
           <li key={i} className="flex justify-between gap-4 py-3">
             <span className="min-w-0">
               <span className="text-tinta-suave">
-                {linha.quantidade}
-                {linha.unidade === "kg" ? " kg" : ""} ×
+                {quantidadeComVezes(linha)}
               </span>{" "}
               {linha.nome}
               {linha.variante ? ` (${linha.variante})` : ""}

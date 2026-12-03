@@ -661,6 +661,7 @@
     "avisoPreco": "É o preço de tabela, não uma conta a pagar. A entrega não está incluída e o valor final vem na nossa resposta.",
     "descricaoGenerica": "{nome}, por encomenda na Confeitaria e Pão Quente Damira, em Ermesinde.",
     "porQuilo": " /kg",
+    "aoPeso": "Vendido ao kg: escolha as unidades. Cada uma pesa cerca de {peso}, e o valor final é o do peso real, na loja.",
     "cadaCurto": "un.",
     "escolher": "Escolha",
     "fotografias": "Fotografias do produto",

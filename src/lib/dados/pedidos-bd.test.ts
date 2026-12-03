@@ -322,6 +322,48 @@ describe("criar o pedido", () => {
   });
 });
 
+describe("um produto ao kg encomendado à unidade (03/12, `ao-peso.ts`)", () => {
+  /* A tarte de maçã vegan, ao kg a 17 €: a gerente diz que uma unidade pesa
+     250 g, e o mínimo passa a 2 unidades, de 1 em 1. */
+  const emUnidades = (db: Awaited<ReturnType<typeof montar>>["db"]) =>
+    db
+      .update(produtos)
+      .set({ pesoUnidadeG: 250, quantidadeMinima: 2, multiplo: 1 })
+      .where(eq(produtos.id, "vegan-tarte-de-maca"));
+  const linha = (quantidade: number) => [{ produtoId: "vegan-tarte-de-maca", varianteId: "unica", quantidade }];
+
+  it("grava a linha ao kg, com a estimativa, e as unidades ao lado", async () => {
+    const { fonte, db } = await montar();
+    await emUnidades(db);
+    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: linha(6) }), CONTEXTO));
+    /* 6 × 250 g = 1,5 kg; a 17 €/kg, 25,50 €, e 22,95 € com os 10 % da loja. */
+    expect(pedido.linhas[0]).toMatchObject({ unidade: "kg", quantidade: 1.5, unidades: 6, precoUnitarioCent: 1700, totalCent: 2550 });
+    expect(pedido.totalCent).toBe(2295);
+    const [gravada] = await db.select().from(linhasPedido);
+    expect(gravada).toMatchObject({ quantidade: 1.5, unidades: 6 });
+  });
+
+  it("o mínimo e o múltiplo contam unidades, e não há meia unidade", async () => {
+    const { fonte, db } = await montar();
+    await emUnidades(db);
+    const cotar = async (quantidade: number) => {
+      const r = await fonte.cotarCesto(linha(quantidade));
+      if (!r.ok) throw new Error("dados inválidos");
+      return r.cotacao.linhas[0];
+    };
+    expect((await cotar(1)).erro).toBe("abaixo-do-minimo");
+    expect((await cotar(2.5)).erro).toBe("fora-do-multiplo");
+    expect(await cotar(3)).toMatchObject({ erro: null, totalCent: 1275 });
+  });
+
+  it("sem o peso, continua a pedir-se em kg", async () => {
+    const { fonte } = await montar();
+    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: linha(1.5) }), CONTEXTO));
+    expect(pedido.linhas[0]).toMatchObject({ unidade: "kg", quantidade: 1.5 });
+    expect(pedido.linhas[0].unidades ?? null).toBeNull();
+  });
+});
+
 describe("a última vaga decide-a a base de dados (regra 5)", () => {
   it("com limite 1, a segunda é recusada", async () => {
     const { fonte } = await montar({ limitePorVaga: 1 });
