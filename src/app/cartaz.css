@@ -1475,3 +1475,156 @@ body:has(.cartaz) .barra-vidro {
     }
   }
 }
+
+/* ---------------------------------------- os títulos no telemóvel (03/12) --
+   As fórmulas de cima foram afinadas para o ecrã grande e, abaixo dos 768 px,
+   davam títulos de cartaz a um ecrã de bolso: 48 px na capa, 36 nas secções,
+   82 no «100%» do vegan. As referências de leitura em telemóvel põem o título
+   maior nos 32–36 px (Apple: título grande 34 pt; Material 3: display small
+   36), os de secção nos 24–28 e o corpo nos 16–17. Aqui só se baixa o
+   telemóvel: a partir dos 48 rem valem as regras de cima, tal como estavam.
+   ⚠️ O corpo continua a não descer abaixo de 1 rem (ver mais acima). */
+@media (max-width: 47.99rem) {
+  .cap__titulo {
+    font-size: clamp(1.625rem, 1.1rem + 2.8vw, 2.25rem);
+    line-height: 1;
+  }
+  .bolos__titulo {
+    font-size: min(clamp(1.625rem, 1.1rem + 2.8vw, 2.25rem), 12.5cqi);
+  }
+  .cap__lede {
+    font-size: 1.0625rem;
+  }
+  .cap__texto,
+  .dupla__texto {
+    font-size: 1rem;
+  }
+  .dupla__titulo {
+    --palavra: clamp(1.5rem, 7cqi, 2rem);
+  }
+  .dupla__sinal {
+    font-size: clamp(3rem, 16cqi, 4.5rem);
+  }
+  .reels__titulo {
+    font-size: 1rem;
+  }
+}
+
+.olho__telemovel,
+.olho__br {
+  display: none;
+}
+.olho__a::after {
+  content: " -";
+}
+
+/* ---------------------------------------------- a capa no telemóvel (03/12) --
+   Escolhida pela Andreia entre quatro propostas («Folha»): a fotografia limpa
+   em cima e uma folha clara que sobe por cima dela, com o texto e o botão.
+   Texto à esquerda, o parágrafo depois de «inovação» e a frase «Tudo o que
+   podes encontrar, sem hora marcada.» (pedidos dela, 03/12).
+   Fica dentro de `max-width: 47.99rem`: a partir dos 48 rem vale a capa de
+   sempre. As duas primeiras tentativas, que ficaram de fora e não voltam: o
+   texto todo por cima da fotografia (tapava o boneco) e o texto em cima com o
+   botão solto a meio da fotografia (sem âncora, parecia caído).
+   ⚠️ O `next/image` com `fill` escreve `height: 100%` no `style`, e um estilo em
+   linha só perde para `!important`. Papel sobre tijolo: 6,87:1 no botão. */
+@media (max-width: 47.99rem) {
+  .cap--capa {
+    display: block;
+    min-height: 0;
+    padding: 0 0 2.5rem;
+    background: var(--color-papel);
+    --sc-ink: var(--color-tinta);
+    --sc-ink-soft: var(--color-tinta-suave);
+    color: var(--color-tinta);
+  }
+  .capa__foto {
+    position: relative !important;
+    height: 38svh !important;
+    display: block;
+  }
+  .cap--capa::before {
+    display: none;
+  }
+  .cap--capa .cap__caixa {
+    position: relative;
+    z-index: 1;
+    margin-top: -1.75rem;
+    padding: 1.75rem var(--margem-cartaz) 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--color-papel);
+  }
+  /* Cada metade do texto cabe numa linha a 320 px: com mais espaçamento,
+     «30 ANOS.» caía sozinho numa terceira linha. */
+  .cap--capa .cap__olho {
+    font-size: 0.6875rem;
+    line-height: 1.6;
+    letter-spacing: 0.06em;
+    color: var(--color-tijolo);
+  }
+  .olho__computador {
+    display: none;
+  }
+  .olho__telemovel,
+  .olho__br {
+    display: inline;
+  }
+  .olho__a::after {
+    content: none;
+  }
+  @media (max-width: 22.5rem) {
+    .cap--capa .cap__olho {
+      font-size: 0.625rem;
+      letter-spacing: 0.04em;
+    }
+  }
+  .capa__titulo {
+    margin-top: 0.625rem;
+    font-size: clamp(2rem, 1.25rem + 3.6vw, 2.5rem);
+  }
+  .cap--capa .cap__lede {
+    margin-top: 1rem;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+  }
+  .capa__oferta {
+    margin-top: 0.5rem;
+    color: var(--color-tinta-suave);
+  }
+  .capa__oferta li {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  .capa__atalhos {
+    justify-content: flex-start;
+    margin-top: 1.5rem;
+  }
+  .capa__atalhos .cap__accao {
+    flex: 0 0 auto;
+    padding-inline: 2.5rem;
+  }
+  .capa__atalhos .cap__accao--claro {
+    min-height: 48px;
+    gap: 0.6em;
+    background: var(--color-tijolo);
+    border-color: var(--color-tijolo);
+    color: var(--color-papel);
+  }
+  .capa__atalhos .cap__accao--claro::after {
+    content: "→";
+  }
+  .capa__atalhos .cap__accao--claro:hover,
+  .capa__atalhos .cap__accao--claro:focus-visible {
+    background: var(--color-tinta);
+    border-color: var(--color-tinta);
+    color: var(--color-papel);
+  }
+  /* Em ecrãs baixos (iPhone SE, 375×667) a fotografia encolhe, para o botão
+     ficar à vista no primeiro ecrã. */
+  @media (max-height: 45rem) {
+    .capa__foto {
+      height: 27svh !important;
+    }
+  }
+}

@@ -20,8 +20,11 @@
   "cartaz": {
     "capa": {
       "fotografia": "Gingerbread figure",
-      "olho": "Tradition and innovation - bringing generations together for 30 years.",
+      "olho": "Tradition and innovation",
+      "olhoDepois": "bringing generations together for 30 years.",
+      "olhoDepoisTelemovel": "Bringing generations together for 30 years!",
       "lede": "Drop in for any of these, no booking needed",
+      "ledeTelemovel": "Drop in for any of these, no booking needed.",
       "encomendar": "Order",
       "refeicoes": "Breakfast, brunch, lunch and afternoon snacks",
       "padaria": "Fresh bread and a wide range of pastries",
@@ -366,7 +369,7 @@
       "aPartirDe": "From",
       "semPreco": "Quoted on request",
       "valorIndicativo": "(indicative amount)",
-      "avisoPeso": "The final price will be calculated in store according to the actual weight of the product.",
+      "avisoPeso": "The final price will be calculated in store, based on the actual weight of the product.",
       "avisoOrcamento": "Some items have no list price. The final figure comes with our reply.",
       "passos": {
         "leva": "What you want",
@@ -665,7 +668,7 @@
     "avisoPreco": "This is the list price, not a bill. Delivery is not included and the final amount comes in our reply.",
     "descricaoGenerica": "{nome}, made to order at Confeitaria e Pão Quente Damira, in Ermesinde.",
     "porQuilo": " /kg",
-    "aoPeso": "The final price will be calculated in store according to the actual weight of the product.",
+    "aoPeso": "The final price will be calculated in store, based on the actual weight of the product.",
     "cadaCurto": "ea.",
     "escolher": "Choose",
     "fotografias": "Product photos",

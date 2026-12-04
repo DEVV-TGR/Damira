@@ -414,7 +414,7 @@ Para qualquer questão, entre em contacto connosco através do {telefoneCasa}.
     botaoAceitar: "View and accept the proposal",
     pagar: "Payment: Payment is made in the shop when you collect your order. No advance payment is required.",
     fila: `Collection: Your order will be ready at the time shown. To keep service organised and fair for everyone, order collection follows the shop’s usual queue, in order of arrival.`,
-    indicativo: `Products sold by weight: The amount shown is an estimate. The final total will be calculated based on the actual weight of the products.`,
+    indicativo: `The final price will be calculated in store, based on the actual weight of the product.`,
     rodape: `Order reference: {referencia} - to make collection easier, simply give this reference to our team.
 
 To change or cancel your order, please contact us on {telefoneCasa}.

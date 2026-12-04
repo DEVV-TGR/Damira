@@ -20,8 +20,11 @@
   "cartaz": {
     "capa": {
       "fotografia": "Boneco de gengibre",
-      "olho": "Tradição e inovação - ponto de encontro de gerações, há 30 anos.",
+      "olho": "Tradição e inovação",
+      "olhoDepois": "ponto de encontro de gerações, há 30 anos.",
+      "olhoDepoisTelemovel": "Encontro de gerações há 30 anos!",
       "lede": "Tudo o que podes encontrar, sem hora marcada",
+      "ledeTelemovel": "Tudo o que podes encontrar, sem hora marcada.",
       "encomendar": "Encomendar",
       "refeicoes": "Pequeno-almoço, brunch, almoço, lanches",
       "padaria": "Pão quente, pastelaria variada",

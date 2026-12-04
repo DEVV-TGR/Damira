@@ -91,7 +91,7 @@ export function CartaoArtigo({
       </h4>
 
       {artigo.vegan && (
-        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-wider">
+        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wider">
           {te("vegan")}
         </span>
       )}
