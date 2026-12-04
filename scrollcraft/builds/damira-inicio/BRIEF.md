@@ -534,3 +534,21 @@ vê hoje é isto:
   colado ao rodapé, também a tinta. Correr o arnês e **ler as capturas** antes de
   dar a página por boa.
 - **A morada e o horário vivem só no rodapé** desde que o colofão saiu.
+
+
+# CAPA FOLHA — aprovação de 03/12/2026
+
+A Andreia escolheu a proposta C, «Folha», para o telemóvel: fotografia em cima
+e folha clara sobreposta, texto à esquerda, quebra depois de «Tradição e
+inovação», «Encontro de gerações há 30 anos!» e «Tudo o que podes encontrar,
+sem hora marcada.». Só abaixo dos 768 px; no computador mantém-se a capa
+anterior, incluindo os textos. O inglês acompanha esta separação.
+
+Aprovou também o índice das famílias do catálogo em duas colunas no telemóvel
+(abaixo de `sm`); se a quantidade for ímpar, o último botão ocupa a linha toda.
+Não regressam as alterações gerais de tipografia revertidas no #251.
+
+Verificações de 04/12: lint, build e testes, executados um de cada vez; arnês
+em computador, telemóvel, movimento reduzido e inglês; medições das duas rotas
+a 320, 340, 360, 375, 390 e 414 px, todas sem excesso horizontal. Capturas e
+limites da verificação em `docs/verificacoes/capa-folha-2026-12-04/README.md`.
