@@ -123,7 +123,7 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
       registo: {
         referencia: pedido.referencia, tipo: "outro", pessoas: null,
         data: format(pedido.levantamentoEm, "yyyy-MM-dd", { in: tz("Europe/Lisbon") }),
-        totalCent: pedido.totalCent, semPreco: pedido.linhas.filter((l) => l.totalCent === null).length,
+        totalCent: pedido.totalCent, semPreco: pedido.linhas.filter((l) => l.precoUnitarioCent === null).length,
       },
     };
   } catch {

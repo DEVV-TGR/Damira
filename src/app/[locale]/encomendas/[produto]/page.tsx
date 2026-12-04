@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pesoDaUnidade } from "@/lib/ao-peso";
+import { encomendaAUnidade } from "@/lib/ao-peso";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { useTranslations } from "next-intl";
@@ -241,7 +241,7 @@ function Detalhe({
                   <dd>{t(`tempoProducao.${produto.tempoProducao.unidade}`, { tempo: produto.tempoProducao.valor })}</dd>
                 </dl>
               )}
-              <NotaDiasSemEncomenda intervalos={produto.diasSemEncomenda} diasAFrente={diasAFrente} unidade={pesoDaUnidade(produto) === null ? produto.unidade : "un"} locale={locale} />
+              <NotaDiasSemEncomenda intervalos={produto.diasSemEncomenda} diasAFrente={diasAFrente} unidade={!encomendaAUnidade(produto) ? produto.unidade : "un"} locale={locale} />
 
               {/* O que leva em texto, dos kits de antes da #88. Um grupo que já
                   passou a produtos mostra-os ao escolher (`LevaDoGrupo`). */}
@@ -270,10 +270,10 @@ function Detalhe({
                   comMensagem={produto.familia === "bolo" || produto.familia === "medida"}
                   /* O mínimo e o passo são do produto (#40): uma dúzia de natas de
                      6 em 6, um bolo ao quilo. Nos kits é «um de cada vez». */
-                  regra={{ unidade: produto.unidade, minimo: produto.quantidadeMinima, passo: produto.multiplo, pesoUnidadeG: pesoDaUnidade(produto) }}
+                  regra={{ unidade: produto.unidade, minimo: produto.quantidadeMinima, passo: produto.multiplo, encomendaEm: produto.encomendaEm }}
                   notaDaRegra={
                     /* Em unidades (03/12), o mínimo conta unidades, como à unidade. */
-                    produto.unidade === "kg" && pesoDaUnidade(produto) === null
+                    produto.unidade === "kg" && !encomendaAUnidade(produto)
                       ? te("daEmenta.regraKg", { minimo: produto.quantidadeMinima })
                       : produto.quantidadeMinima > 1
                         ? te("daEmenta.regraUn", { minimo: produto.quantidadeMinima, passo: produto.multiplo })

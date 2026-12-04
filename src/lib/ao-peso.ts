@@ -1,43 +1,11 @@
-/**
- * # Encomendar à unidade o que se paga ao kg (pedido da Andreia, 03/12/2026)
- *
- * Os clientes pedem «10 mini-salgados», e o site só lhes dava «0,25 kg»: escreviam
- * as unidades nas notas. Com o **peso aproximado de uma unidade** preenchido pela
- * gerente (`pesoUnidadeG`, migração `0021`), o produto encomenda-se em unidades e
- * paga-se na mesma ao peso real.
- *
- * Num produto assim:
- * - a `quantidade` que o cesto manda são **unidades**, inteiras; o mínimo e o
- *   múltiplo do produto também são em unidades (é o que a gerente escreve);
- * - o valor é uma **estimativa**: unidades × peso × preço do kg, arredondado ao
- *   cêntimo uma vez, no total da linha;
- * - a linha do pedido fica **ao kg** (`quantidade` em kg, estimada) com as
- *   `unidades` ao lado: o dinheiro, o talão que manda pesar e os emails «valor
- *   indicativo» já sabem ler o kg.
- *
- * Puro e sem dados: o browser e o servidor fazem a mesma conta (regra 1: quem
- * decide é o servidor; o browser só mostra).
- */
+/** A gerente escolhe como se conta; o preço de um produto ao kg continua ao kg. */
+export type ComEncomenda = { unidade: "un" | "kg"; encomendaEm?: "kg" | "un" };
+export const encomendaAUnidade = (produto: ComEncomenda): boolean =>
+  produto.unidade === "kg" && produto.encomendaEm === "un";
 
-/** O que basta de um produto para saber se se encomenda à unidade. */
-export type ComPeso = { unidade: "un" | "kg"; pesoUnidadeG?: number | null };
-
-/** O peso de uma unidade, em gramas, se o produto se encomenda à unidade; senão `null`. */
-export const pesoDaUnidade = (produto: ComPeso): number | null =>
-  produto.unidade === "kg" && produto.pesoUnidadeG ? produto.pesoUnidadeG : null;
-
-/**
- * Os quilos de `unidades` a `pesoG` cada. Em gramas inteiras até ao fim e só
- * depois em kg, para 10 × 25 g darem 0,25 e não 0,25000000000000006.
- */
-export const kgDeUnidades = (unidades: number, pesoG: number): number => (unidades * pesoG) / 1000;
-
-/**
- * O valor estimado de `unidades` a `pesoG` cada, com o kg a `precoKgCent`: uma
- * multiplicação de inteiros e um só arredondamento, no fim.
- */
-export const totalAoPesoCent = (precoKgCent: number, unidades: number, pesoG: number): number =>
-  Math.round((precoKgCent * unidades * pesoG) / 1000);
+/** Só as linhas novas ao kg à unidade têm preço do kg e total por saber. */
+export const pesaNaLoja = (linha: { unidade: string; quantidade: number; unidades?: number | null; totalCent: number | null }): boolean =>
+  linha.unidade === "kg" && !!linha.unidades && linha.totalCent === null && linha.quantidade === linha.unidades;
 
 const numeroPt = (n: number) => n.toLocaleString("pt-PT", { maximumFractionDigits: 3 });
 
@@ -51,14 +19,15 @@ export const pesoEmTexto = (kg: number): string => (kg < 1 ? `${numeroPt(Math.ro
  * talão, que não tem o carácter).
  */
 export function quantidadeDaLinha(
-  linha: { unidade: "un" | "kg"; quantidade: number; unidades?: number | null },
+  linha: { unidade: "un" | "kg"; quantidade: number; unidades?: number | null; totalCent: number | null },
   vezes = "×",
 ): string {
+  if (pesaNaLoja(linha)) return `${linha.unidades} un.`;
   if (linha.unidade === "kg" && linha.unidades) return `${linha.unidades} un. (≈ ${pesoEmTexto(linha.quantidade)})`;
   if (linha.unidade === "kg") return `${numeroPt(linha.quantidade)} kg`;
   return `${linha.quantidade} ${vezes}`;
 }
 
 /** A quantidade antes do nome do artigo: «12 ×», «1,5 kg ×», «10 un. (≈ 250 g) ×». */
-export const quantidadeComVezes = (linha: { unidade: "un" | "kg"; quantidade: number; unidades?: number | null }): string =>
+export const quantidadeComVezes = (linha: { unidade: "un" | "kg"; quantidade: number; unidades?: number | null; totalCent: number | null }): string =>
   linha.unidade === "un" ? quantidadeDaLinha(linha) : `${quantidadeDaLinha(linha)} ×`;

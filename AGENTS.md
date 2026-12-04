@@ -493,13 +493,14 @@ Opções e extras aplicam-se a cada unidade (ou kg), à quantidade toda. No bolo
 personalizado conta bolos com a mesma configuração, fotos e mensagem; o preço
 continua sob orçamento (`bolos-personalizados.md`).
 
-⚠️ **Ao quilo com peso por unidade, conta unidades** (pedido da Andreia, 03/12):
-com o «Peso de uma unidade» preenchido no painel, o seletor, o mínimo e o passo
-são unidades inteiras, e o valor é «≈» (unidades × peso × preço do kg). O cesto
-manda unidades; a linha do pedido fica **ao kg**, com os kg estimados e as
-`unidades` ao lado (migração `0021`), para o dinheiro e o talão continuarem a
-ler o kg. A conta vive num sítio só, `src/lib/ao-peso.ts`, a mesma no browser e
-no servidor (`painel-gerente.md` › Ao quilo, encomendado à unidade).
+⚠️ **Ao quilo pode encomendar-se à unidade** (Andreia, 03/12): no separador
+Encomenda, a gerente escolhe «À unidade» ou «Ao quilo». Por defeito, «Ao quilo».
+À unidade, o seletor, o mínimo e o passo contam unidades inteiras. Não se pede
+peso por unidade nem se estima peso ou valor. A linha guarda o preço do kg,
+`unidades` e `totalCent: null`: pesa-se e cobra-se na loja. Não entra no total,
+no desconto nem nos mínimos da loja/entrega ou na entrega grátis, e não obriga
+por si a confirmar o pedido. A `0023` conserva as colunas da `0021` e os pedidos
+antigos continuam a mostrar o peso estimado que guardaram (`quantidadeDaLinha`).
 
 ## Fotografia
 

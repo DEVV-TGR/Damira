@@ -1,3 +1,4 @@
+import { encomendaAUnidade } from "@/lib/ao-peso";
 import { useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/routing";
 import type { Produto } from "@/lib/dados/tipos";
@@ -166,7 +167,7 @@ function regraDaCategoria(
   t: (chave: string, valores?: Record<string, string | number>) => string,
 ): string | null {
   if (produtos.length === 0 || produtos.some((p) => p.familia !== "ementa")) return null;
-  const regras = produtos.map((p) => ({ regra: regraDe(p), unidade: p.unidade }));
+  const regras = produtos.map((p) => ({ regra: regraDe(p), unidade: encomendaAUnidade(p) ? "un" : p.unidade }));
   const [primeira] = regras;
   if (!primeira.regra) return null;
   const igual = regras.every(

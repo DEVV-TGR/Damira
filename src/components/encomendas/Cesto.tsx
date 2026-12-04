@@ -1,5 +1,7 @@
 "use client";
 
+import { encomendaAUnidade } from "@/lib/ao-peso";
+
 import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -85,7 +87,7 @@ export function Cesto({ locale }: { locale: Locale }) {
      conta que ele (`src/lib/desconto.ts`). Quem o grava é o servidor, ao criar o pedido. */
   const comDesconto = aplicarDesconto(somaCent);
   const desconto = comDesconto.descontoCent > 0 ? comDesconto : null;
-  const valor = somaCent === 0 && semPreco > 0 ? t("semPreco") : formatarCent(desconto ? desconto.totalCent : somaCent, locale);
+  const valor = somaCent === 0 && semPreco === 0 && cesto.some(encomendaAUnidade) ? t("porPesar") : somaCent === 0 && semPreco > 0 ? t("semPreco") : formatarCent(desconto ? desconto.totalCent : somaCent, locale);
 
   return (
     <>
@@ -165,17 +167,19 @@ export function Cesto({ locale }: { locale: Locale }) {
 
           <ul className="flex-1 divide-y divide-tinta/12 overflow-y-auto px-5">
             {cesto.map((item) => (
-              <li key={item.id} className="flex items-start gap-3 py-3">
-                <div className="min-w-0 flex-1">
+              <li key={item.id} className="flex flex-wrap items-start gap-3 py-3">
+                <div className="min-w-0 basis-40 flex-1">
                   <p className="font-semibold">{item.nome}</p>
                   <DetalhesDoBolo item={item} />
                   {(item.variante || item.escolha) && (
                     <p className="text-sm text-tinta-suave">{[item.variante, item.escolha].filter(Boolean).join(" · ")}</p>
                   )}
                   <p className="mt-1 text-sm tabular-nums text-tijolo">
-                    {item.precoCent === null
+                    {encomendaAUnidade(item) && item.precoCent !== null
+                      ? `${formatarCent(item.precoCent, locale)}/kg · ${t("pesaNaLoja")}`
+                      : item.precoCent === null
                       ? t("semPreco")
-                      : formatarCent(totalDaLinha(item.precoCent, item.quantidade, item.pesoUnidadeG), locale)}
+                      : formatarCent(totalDaLinha(item.precoCent, item.quantidade), locale)}
                   </p>
                 </div>
 
@@ -234,12 +238,13 @@ export function Cesto({ locale }: { locale: Locale }) {
             )}
             <p className="flex items-baseline justify-between gap-4 font-semibold">
               <span>
-                {semPreco > 0 && somaCent > 0 ? t("aPartirDe") : t("total")}
+                {cesto.some(encomendaAUnidade) ? t("totalComPreco") : semPreco > 0 && somaCent > 0 ? t("aPartirDe") : t("total")}
                 {temProdutosAoKg && <span className="block text-sm font-normal text-tinta-suave">{t("valorIndicativo")}</span>}
               </span>
               <span className="titulo-display text-2xl tabular-nums text-tijolo">{valor}</span>
             </p>
             {semPreco > 0 && <p className="mt-2 text-sm text-tinta-suave">{t("avisoOrcamento")}</p>}
+            {cesto.some(encomendaAUnidade) && <p className="mt-2 text-sm text-tinta-suave">{t("foraDoTotal")}</p>}
             {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{t("avisoPeso")}</p>}
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

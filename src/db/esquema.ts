@@ -256,16 +256,9 @@ export const produtos = pgTable(
     carta: text("carta"),
     categoria: text("categoria"),
     subcategoria: text("subcategoria"),
-    /** ⚠️ Em `kg`, o preço é ao quilo e a quantidade são quilos. */
+    /** Em `kg`, o preço é ao quilo; `encomendaEm` decide a quantidade pedida. */
     unidade: text("unidade").notNull(),
-    /**
-     * O peso aproximado de **uma unidade**, em gramas, num produto ao kg (pedido
-     * da Andreia, 03/12: os clientes pedem «10 mini-salgados», não «0,25 kg»).
-     * Com ele, o site pergunta quantas unidades e mostra o peso e o valor
-     * aproximados; paga-se na mesma ao peso real. `NULL` é encomendar em kg,
-     * como sempre. Em gramas inteiras, pela mesma razão dos cêntimos: nenhum
-     * decimal nas contas do dinheiro.
-     */
+    /** Legado da 0021: a 0023 mantém a coluna, mas nenhum pedido novo usa o peso. */
     pesoUnidadeG: integer("peso_unidade_g"),
     /** A quantidade pedida; o preço continua definido por `unidade`. */
     encomendaEm: text("encomenda_em").notNull().default("kg"),
@@ -1101,11 +1094,9 @@ export const linhasPedido = pgTable(
     /* `numeric`: ao quilo pede-se meio quilo. */
     quantidade: numeric("quantidade", { mode: "number" }).notNull(),
     /**
-     * Quantas unidades o cliente pediu de um produto ao kg com peso por unidade
-     * (`produtos.peso_unidade_g`, 03/12). A `quantidade` continua a ser em kg — a
-     * estimativa, que o dinheiro e o talão já sabem ler —, e esta é a que a
-     * cozinha faz e o cliente pediu. Fica no pedido, e não se recalcula do
-     * produto: a gerente pode mudar o peso depois. `NULL` em tudo o resto.
+     * A contagem pedida. Com total nulo (0023), não há peso estimado e a quantidade
+     * também é a contagem; as linhas antigas conservam os kg e o total da 0021.
+     * A apresentação lê a cópia do pedido, nunca o produto atual.
      */
     unidades: integer("unidades"),
     /* `null` numa linha sem preço — o bolo por medida —, até a gerente o fixar

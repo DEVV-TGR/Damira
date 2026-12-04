@@ -1,5 +1,7 @@
 "use client";
 
+import { encomendaAUnidade } from "@/lib/ao-peso";
+
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatarCent } from "@/lib/preco";
@@ -151,7 +153,7 @@ export function ListaHistorico({
                 ))}
                 <li className="pt-1 font-semibold">
                   {pedido.semPreco > 0 ? t("aPartirDe") : t("estimado")}{" "}
-                  {formatarCent(pedido.estimativaCent, locale)}
+                  {pedido.estimativaCent === 0 && pedido.itens.some(encomendaAUnidade) ? locale === "pt" ? "A calcular na loja" : "Calculated in store" : formatarCent(pedido.estimativaCent, locale)}
                 </li>
               </ul>
             )}

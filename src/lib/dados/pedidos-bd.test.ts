@@ -1,7 +1,12 @@
+import { dadosDoEmail } from "@/lib/emails/emissor";
+import { escreverEmail } from "@/lib/emails/modelos";
+import { CASA_EXEMPLO } from "@/lib/emails/exemplo";
+import { talaoDoPedido } from "@/lib/talao";
+import { faltaParaEntregarCent, entregaGratis } from "@/lib/entregas";
 import { TZDate } from "@date-fns/tz";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { casa, emailsPorEnviar, linhasPedido, pedidos, produtos, vagas } from "@/db/esquema";
+import { casa, emailsPorEnviar, linhasPedido, pedidos, produtos, variantes, vagas } from "@/db/esquema";
 import { loteEmTransacao } from "@/db/lote";
 import { catalogoDeTeste } from "@/db/teste";
 import { montarFonteBd, type OpcoesDaFonteBd } from "./bd";
@@ -322,44 +327,125 @@ describe("criar o pedido", () => {
   });
 });
 
-describe("um produto ao kg encomendado à unidade (03/12, `ao-peso.ts`)", () => {
-  /* A tarte de maçã vegan, ao kg a 17 €: a gerente diz que uma unidade pesa
-     250 g, e o mínimo passa a 2 unidades, de 1 em 1. */
-  const emUnidades = (db: Awaited<ReturnType<typeof montar>>["db"]) =>
-    db
-      .update(produtos)
-      .set({ pesoUnidadeG: 250, quantidadeMinima: 2, multiplo: 1 })
-      .where(eq(produtos.id, "vegan-tarte-de-maca"));
-  const linha = (quantidade: number) => [{ produtoId: "vegan-tarte-de-maca", varianteId: "unica", quantidade }];
+describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
+  const emUnidades = (db: Awaited<ReturnType<typeof montar>>["db"]) => db.update(produtos)
+    .set({ encomendaEm: "un", quantidadeMinima: 2, multiplo: 1 }).where(eq(produtos.id, "vegan-tarte-de-maca"));
+  const linha = (quantidade: number) => ({ produtoId: "vegan-tarte-de-maca", varianteId: "unica", quantidade });
+  const comPreco = { produtoId: "festa-premium", varianteId: "20", quantidade: 1 };
 
-  it("grava a linha ao kg, com a estimativa, e as unidades ao lado", async () => {
+  it("grava dez unidades sem peso nem total, com o desconto só na parte conhecida", async () => {
     const { fonte, db } = await montar();
     await emUnidades(db);
-    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: linha(6) }), CONTEXTO));
-    /* 6 × 250 g = 1,5 kg; a 17 €/kg, 25,50 €, e 22,95 € com os 10 % da loja. */
-    expect(pedido.linhas[0]).toMatchObject({ unidade: "kg", quantidade: 1.5, unidades: 6, precoUnitarioCent: 1700, totalCent: 2550 });
-    expect(pedido.totalCent).toBe(2295);
-    const [gravada] = await db.select().from(linhasPedido);
-    expect(gravada).toMatchObject({ quantidade: 1.5, unidades: 6 });
-  });
+    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
+    expect(pedido).toMatchObject({ estado: "confirmado", totalCent: 30150, descontoCent: 3350 });
+    expect(pedido.linhas[0]).toMatchObject({ unidade: "kg", quantidade: 10, unidades: 10, precoUnitarioCent: 1700, totalCent: null });
+    const [gravada] = await db.select().from(linhasPedido).where(eq(linhasPedido.posicao, 0));
+    expect(gravada).toMatchObject({ quantidade: 10, unidades: 10, totalCent: null, precoUnitarioCent: 1700 });
+    const lido = await fonte.pedidoPorReferencia(pedido.referencia);
+    expect(lido?.linhas[0]).toMatchObject({ unidades: 10, totalCent: null });
+    const talao = talaoDoPedido(pedido, { agora: AGORA, fundo: "bloco" }).map(l => l.texto).join("\n");
+    expect(talao).toContain("10 un.");
+    expect(talao).toContain("VENDA AO KG - PESAR E COBRAR PELO PESO REAL");
+    expect(talao).not.toContain("≈");
+    const fila = await db.select().from(emailsPorEnviar);
+    for (const modelo of ["criado-confirmado-cliente", "criado-loja"] as const) {
+      const l = fila.find(l => l.modelo === modelo)!;
+      expect(l).toBeDefined();
+      const dados = dadosDoEmail(pedido, l, { agora: AGORA, modoDeTeste: true });
+      if ("saltar" in dados) throw new Error(dados.saltar);
+      expect(dados.faltamPrecos).toBe(false);
+      const email = escreverEmail(modelo, dados, CASA_EXEMPLO, "pt");
+      for (const corpo of [email.texto, email.html]) {
+        expect(corpo).toContain("10 un.");
+        expect(corpo).toContain("Pesa-se na loja");
+        expect(corpo).toContain("17,00");
+        expect(corpo).toContain("301,50");
+        expect(corpo).not.toContain("≈");
+      }
+    }
 
-  it("o mínimo e o múltiplo contam unidades, e não há meia unidade", async () => {
+  });
+  it("só com unidades confirma sem inventar valor, e o email não promete zero euros", async () => {
     const { fonte, db } = await montar();
     await emUnidades(db);
-    const cotar = async (quantidade: number) => {
-      const r = await fonte.cotarCesto(linha(quantidade));
-      if (!r.ok) throw new Error("dados inválidos");
-      return r.cotacao.linhas[0];
-    };
-    expect((await cotar(1)).erro).toBe("abaixo-do-minimo");
-    expect((await cotar(2.5)).erro).toBe("fora-do-multiplo");
-    expect(await cotar(3)).toMatchObject({ erro: null, totalCent: 1275 });
+    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10)] }), CONTEXTO));
+    expect(pedido).toMatchObject({ estado: "confirmado", totalCent: 0, descontoCent: 0 });
+    const fila = await db.select().from(emailsPorEnviar);
+    const dados = dadosDoEmail(pedido, fila.find(l => l.modelo === "criado-confirmado-cliente")!, { agora: AGORA, modoDeTeste: true });
+    if ("saltar" in dados) throw new Error(dados.saltar);
+    const email = escreverEmail("criado-confirmado-cliente", dados, CASA_EXEMPLO, "pt");
+    for (const corpo of [email.texto, email.html]) {
+      expect(corpo).toContain("A calcular na loja");
+      expect(corpo).toContain("10 un.");
+      expect(corpo).not.toContain("0,00");
+    }
   });
-
-  it("sem o peso, continua a pedir-se em kg", async () => {
+  it("confirma e reagenda sem transformar unidades em kg ou fixar-lhes um valor", async () => {
+    const { fonte, db } = await montar();
+    await emUnidades(db);
+    await pedeConfirmacao(db, "vegan-tarte-de-maca");
+    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
+    const ctx = { papel: "gerente" as const, agora: AGORA };
+    const confirmado = await fonte.responderPedido(pedido.id, { precos: [], levantamentoEm: null }, ctx);
+    expect(confirmado).toMatchObject({ ok: true, valor: { estado: "confirmado", totalCent: 30150 } });
+    const reagendado = await fonte.reagendarPedido(pedido.id, QUINTA_7H30.toISOString(), ctx);
+    expect(reagendado.ok).toBe(true);
+    const lido = await fonte.pedidoPorReferencia(pedido.referencia);
+    expect(lido?.linhas[0]).toMatchObject({ unidades: 10, totalCent: null, quantidade: 10 });
+    expect(lido?.totalCent).toBe(30150);
+  });
+  it("fixar o preço do kg numa proposta não inventa o valor de dez unidades", async () => {
+    const { fonte, db } = await montar();
+    await emUnidades(db);
+    await db.update(variantes).set({ precoCent: null }).where(eq(variantes.produtoId, "vegan-tarte-de-maca"));
+    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
+    expect(pedido.estado).toBe("por-confirmar");
+    const r = await fonte.responderPedido(pedido.id, { precos: [{ posicao: 0, precoUnitarioCent: 1700 }], levantamentoEm: null }, { papel: "gerente", agora: AGORA });
+    expect(r).toMatchObject({ ok: true, valor: { estado: "a-aguardar-aceite", totalCent: 30150, descontoCent: 3350 } });
+    const lido = await fonte.pedidoPorReferencia(pedido.referencia);
+    expect(lido?.linhas[0]).toMatchObject({ unidades: 10, quantidade: 10, precoUnitarioCent: 1700, totalCent: null, precoDaProposta: true });
+    const [gravada] = await db.select().from(linhasPedido).where(eq(linhasPedido.posicao, 0));
+    expect(gravada.totalCent).toBeNull();
+  });
+  it("recusa meia unidade, e o mínimo e o passo contam unidades", async () => {
+    const { fonte, db } = await montar();
+    await emUnidades(db);
+    for (const [quantidade, erro] of [[1, "abaixo-do-minimo"], [2.5, "fora-do-multiplo"], [3, null]] as const) {
+      const r = await fonte.cotarCesto([linha(quantidade)]);
+      if (!r.ok) throw new Error("cotação inválida");
+      expect(r.cotacao.linhas[0]).toMatchObject({ erro, totalCent: null });
+    }
+  });
+  it("não ajuda a passar o mínimo da loja nem os 20 € da entrega", async () => {
+    const { fonte, db } = await montar();
+    await emUnidades(db);
+    await db.update(casa).set({ valorMinimoCent: 2000 });
+    expect(await fonte.criarPedido(entrada({ linhas: [linha(10)] }), CONTEXTO)).toMatchObject({ ok: false, erro: "abaixo-do-minimo-da-loja" });
+    await db.update(casa).set({ valorMinimoCent: null });
+    const r = await fonte.cotarCesto([linha(10)]);
+    if (!r.ok) throw new Error("cotação inválida");
+    expect(r.cotacao).toMatchObject({ subtotalCent: 0, totalCent: 0, semPreco: 0 });
+    expect(faltaParaEntregarCent(r.cotacao)).toBe(2000);
+    expect(entregaGratis(r.cotacao.subtotalCent)).toBe(false);
+    expect(await fonte.criarPedido(entrada({ linhas: [linha(10)], entrega: { rua: "Rua de teste", porta: "1", codigoPostal: "4445-001", localidade: "Ermesinde" } }), CONTEXTO)).toMatchObject({ ok: false, erro: "entrega-abaixo-do-minimo" });
+  });
+  it("os limites de 20 e 100 euros só contam os valores conhecidos", async () => {
+    const { fonte, db } = await montar();
+    await emUnidades(db);
+    for (const [precoCent, falta, gratis] of [[1999, 1, false], [9999, 0, false], [10000, 0, true]] as const) {
+      await db.update(variantes).set({ precoCent }).where(eq(variantes.produtoId, "festa-premium"));
+      const r = await fonte.cotarCesto([linha(1000), comPreco]);
+      if (!r.ok) throw new Error("cotação inválida");
+      expect(r.cotacao.subtotalCent).toBe(precoCent);
+      expect(faltaParaEntregarCent(r.cotacao)).toBe(falta);
+      expect(entregaGratis(r.cotacao.subtotalCent)).toBe(gratis);
+    }
+  });
+  it("ao quilo mantém a conta de hoje", async () => {
     const { fonte } = await montar();
-    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: linha(1.5) }), CONTEXTO));
-    expect(pedido.linhas[0]).toMatchObject({ unidade: "kg", quantidade: 1.5 });
+    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(1.5)] }), CONTEXTO));
+    expect(pedido.linhas[0]).toMatchObject({ unidade: "kg", quantidade: 1.5, totalCent: 2550 });
+    expect(pedido.totalCent).toBe(2295);
     expect(pedido.linhas[0].unidades ?? null).toBeNull();
   });
 });

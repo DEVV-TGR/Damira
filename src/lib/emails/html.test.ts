@@ -201,6 +201,7 @@ it("põe a negrito os rótulos do texto, e não os dados", () => {
   for (const rotulo of ["Pagamento:", "Levantamento:", "Na loja:", "Referência da encomenda:"]) {
     expect(html).toContain(`<strong style="font-weight:bold;">${rotulo}</strong>`);
   }
+  expect(html).toContain("O preço final será calculado em loja, de acordo com o peso real do produto.");
   expect(html).not.toContain("<strong style=\"font-weight:bold;\">Ana:</strong>");
 });
 

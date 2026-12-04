@@ -304,7 +304,8 @@ já não tem volta.
 | `descricao_pt`, `descricao_en` | `text` nulo | `descricao` |
 | `carta`, `categoria`, `subcategoria` | `text` nulo | iguais |
 | `unidade` | `text` `CHECK` (`un`, `kg`) | `unidade` |
-| `peso_unidade_g` | `integer` nulo, `CHECK produtos_peso_unidade` (só ao kg, 1–100 000) | `pesoUnidadeG`: o peso aproximado de uma unidade, para se encomendar à unidade um produto que se paga ao kg (migração `0021`) |
+| `encomenda_em` | `text NOT NULL`, default `kg`, `CHECK produtos_encomenda_em` | `encomendaEm`: `kg` ou `un`, este só com preço ao kg (`0023`) |
+| `peso_unidade_g` | `integer` nulo, `CHECK produtos_peso_unidade` (só ao kg, 1–100 000) | legado da `0021`, fora do contrato do produto e sem uso em pedidos novos desde a `0023` |
 | `escolhas` | `text[]` | ⚠️ a `0011` passa-as a variâncias, e a fronteira da #88 deixa de a ler; sai numa migração à parte |
 | `opcoes` | `jsonb`, `[]` por defeito | `opcoes` (#88): tirar, «sem queijo» |
 | `tempo_producao_unidade`, `tempo_producao_valor` | `text`, `numeric`, nulos | `tempoProducao` — `NULL` é «por preencher» |
@@ -389,39 +390,29 @@ esquema → PR da função.
 - **O id de um marcado continua ocupado**: um produto novo com o mesmo nome
   fica `bolo-rei-2`. O de um apagado fica livre.
 
-A **0021 — peso por unidade** (pedido da Andreia, 03/12/2026) acrescenta
-`produtos.peso_unidade_g` e `linhas_pedido.unidades`, com um `CHECK` cada. Os
-clientes pedem «10 mini-salgados» e o site só lhes dava «0,25 kg»; escreviam as
-unidades nas notas. Com o peso de uma unidade preenchido pela gerente, o site
-pergunta unidades e paga-se na mesma ao peso real.
+A **0021 — peso por unidade** guardou `produtos.peso_unidade_g` e
+`linhas_pedido.unidades`. A **0023 — encomenda à unidade**, pedida pela Andreia
+em 03/12, substitui a necessidade de pesar cada produto no editor:
 
-- A linha continua **ao kg**: `unidade = 'kg'`, `quantidade` em kg (as unidades
-  × o peso, uma estimativa) e o preço ao quilo. Tudo o que já lê o kg — o
-  dinheiro, o talão que manda pesar, os emails «valor indicativo» — fica certo
-  sem saber das unidades. As `unidades` são o que a cozinha faz.
-- As unidades guardam-se no pedido, e não se recalculam do produto: a gerente
-  pode mudar o peso depois.
-- Em gramas inteiras, e não em kg decimais, pela regra dos cêntimos.
-- Nascem `NULL` em todos os produtos e em todas as linhas: a migração não
-  escreve nada, e nenhum valor da gerente muda (`AGENTS.md` › O catálogo do
-  `production` é da casa).
+- `produtos.encomenda_em`: `kg` por defeito, ou `un` só quando `unidade = kg`.
+  A migração preenche **apenas esta coluna nova** com `un` onde já existe
+  `peso_unidade_g`. Não muda mínimos, passos, preços nem outros valores da casa.
+- As linhas já têm o necessário: `unidades`, `total_cent` nulo e o preço do kg.
+  O `CHECK linhas_pedido_precos` passa a permitir preço unitário conhecido e
+  total nulo **só ao kg com unidades**; recusa negativos, total sem preço e
+  preço sem total nos outros casos. Não se acrescenta coluna às linhas.
+- Nas novas linhas à unidade, `quantidade` e `unidades` são a contagem, sem peso
+  estimado. Os pedidos antigos mantêm os kg estimados e os totais de antes; a
+  apresentação distingue-os pelo total nulo (`quantidadeDaLinha`).
+- `pedidos_desconto` não muda: total e desconto são só da parte conhecida.
+  Estas linhas não são sob orçamento e podem integrar pedidos confirmados.
+- `peso_unidade_g` fica por compatibilidade, sem edição nem cálculos novos.
+  Apagá-la é outra migração e outro PR.
 
-Ordem, a mesma da `0020`: PR de esquema → ramo de segurança `antes-0021` na
-Neon → aplicar no `desenvolvimento`, depois no `production` → merge do PR de
-esquema → PR da função. ⚠️ O ORM lê as colunas declaradas: o merge do esquema
-antes de aplicar a migração no `production` parte o catálogo e os pedidos.
-
-A **0022 — família oculta** (ponto 45 do feedback da Andreia, 03/12/2026)
-acrescenta `familias.oculta`, `false` por defeito. Fechar o olhinho de uma
-família tira-a do site, e os produtos dela comportam-se como arquivados: saem
-das leituras da loja, a página deixa de existir e o servidor recusa-os no cesto.
-**Nenhum produto muda** — o `arquivado` de cada um fica como estava —, e abrir o
-olhinho devolve tudo ao que era. Não é o `arquivada`, que tira a família também
-do painel.
-
-A migração só acrescenta a coluna com o valor por defeito: nenhuma família fica
-oculta. Ordem: depois da `0021`, com o mesmo ramo de segurança antes; ⚠️ o ORM lê
-as colunas declaradas, por isso o merge vem depois de aplicada no `production`.
+**Aplicação pelo Gonçalo na consola Neon**, com ramo de segurança antes de cada
+base: aplicar a `0023` → merge do PR de esquema → merge do PR da função. Não
+fazer merge do esquema antes de aplicar: o ORM passa a ler a coluna nova.
+Nenhuma migração é aplicada à Neon durante a implementação ou os testes locais.
 
 ### `variantes`
 
@@ -742,8 +733,8 @@ de teste — o `LOJA_EM_TESTE` desse momento.
 | `escolhas` | `text[]` | **cópia** |
 | `unidade` | `text` | **cópia** |
 | `quantidade` | `numeric` `> 0` | `quantidade` |
-| `unidades` | `integer` nulo, `CHECK linhas_pedido_unidades` (só ao kg, `> 0`) | `unidades`: quantas unidades se pediram de um produto ao kg com peso por unidade; a `quantidade` fica em kg, estimada (migração `0021`) |
-| `preco_unitario_cent`, `total_cent` | `integer` nulo, `>= 0` | o preço **desse dia**; `null` os dois numa linha sem preço (migração `0007`) |
+| `unidades` | `integer` nulo, `CHECK linhas_pedido_unidades` (só ao kg, `> 0`) | `unidades`: quantas unidades se pediram de um produto ao kg; a `quantidade` é a contagem nas linhas novas sem total (`0023`), e os kg estimados nas antigas (`0021`) |
+| `preco_unitario_cent`, `total_cent` | `integer` nulo, `>= 0` | o preço **desse dia**; `null` os dois sob orçamento (`0007`); só o total nulo ao kg à unidade (`0023`) |
 | `notas` | `text` nulo | `notas` |
 | `personalizacao` | `jsonb` nulo | **cópia** do que se escolheu (#88): variâncias, opções, extras, e num composto o grupo e o que levava; `NULL` nas linhas de antes |
 | `preco_da_proposta` | `boolean`, por defeito `false` | o preço foi fixado pela casa numa proposta, e não visto ao pedir; só com preço (migração `0009`) |
@@ -751,10 +742,10 @@ de teste — o `LOJA_EM_TESTE` desse momento.
 **Uma linha sem preço** — o bolo por medida — guarda o preço unitário e o total
 a `null` até a gerente os fixar ao responder (`pedidos.md` › O que o pedido
 guarda). O `CHECK` `linhas_pedido_precos` obriga a saberem-se os dois juntos ou
-nenhum. ⚠️ **Que um pedido `confirmado` não tenha linhas sem preço não o garante
+nenhum, exceto ao kg com unidades (`0023`): guarda o preço do kg, sem total. ⚠️ **Que um pedido `confirmado` não tenha linhas sem preço não o garante
 a base de dados**: é uma regra entre duas tabelas, e um `CHECK` só vê a linha.
-Garante-o o código, que só cria `confirmado` com todos os preços e só confirma
-depois de a gerente os fixar.
+Garante-o o código para os preços sob orçamento; as linhas ao kg com unidades
+e total por saber não são sob orçamento e não exigem essa confirmação.
 
 Chave primária `(pedido_id, posicao)`. A ligação a `produtos` é segura porque
 um produto que já esteve num pedido nunca se apaga — o «Eliminar» marca-o

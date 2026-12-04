@@ -1,5 +1,4 @@
 import { useTranslations } from "next-intl";
-import { pesoDaUnidade } from "@/lib/ao-peso";
 import type { Produto } from "@/lib/dados/tipos";
 import { formatarCent } from "@/lib/preco";
 import {
@@ -110,7 +109,7 @@ export function CartaoArtigo({
                 <span className="text-xs text-tinta-suave">
                   {v.rotulo ? emLingua(v.rotulo, locale) : v.id}
                 </span>
-                {v.precoCent !== null && formatarCent(v.precoCent, locale)}
+                {v.precoCent !== null && <>{formatarCent(v.precoCent, locale)}{artigo.unidade === "kg" && te("porQuilo")}</>}
               </p>
               {regra && pedeEscolha && <Escolher nome={nome} id={artigo.id} />}
               {regra && !pedeEscolha && (
@@ -131,7 +130,7 @@ export function CartaoArtigo({
                     pessoas: null,
                     notas: null,
                     unidade: artigo.unidade,
-                    pesoUnidadeG: pesoDaUnidade(artigo),
+                    encomendaEm: artigo.encomendaEm,
                     minimo: regra.minimo,
                     passo: regra.passo,
                   }}
@@ -168,7 +167,7 @@ export function CartaoArtigo({
                 notas: null,
                 unidade: artigo.unidade,
                 /* Em unidades (03/12): o «+» junta o mínimo, em unidades. */
-                pesoUnidadeG: pesoDaUnidade(artigo),
+                encomendaEm: artigo.encomendaEm,
                 minimo: regra.minimo,
                 passo: regra.passo,
               }}

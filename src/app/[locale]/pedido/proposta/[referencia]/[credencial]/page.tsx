@@ -1,4 +1,4 @@
-import { quantidadeComVezes } from "@/lib/ao-peso";
+import { quantidadeComVezes, pesaNaLoja } from "@/lib/ao-peso";
 import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 import { enGB, pt } from "date-fns/locale";
@@ -174,8 +174,8 @@ export default async function PaginaProposta({ params }: { params: Promise<Param
   const horaNova = intervalo(pedido.levantamentoEm) ?? hora(pedido.levantamentoEm);
   const mudancas = [
     ...pedido.linhas
-      .filter((linha) => linha.precoDaProposta && linha.totalCent !== null)
-      .map((linha) => `${linha.nome}: ${formatarCent(linha.totalCent!, lingua)}`),
+      .filter((linha) => linha.precoDaProposta && linha.precoUnitarioCent !== null)
+      .map((linha) => `${linha.nome}: ${pesaNaLoja(linha) ? `${formatarCent(linha.precoUnitarioCent!, lingua)}/kg · ${lingua === "pt" ? "Pesa-se na loja" : "Weighed in store"}` : formatarCent(linha.totalCent!, lingua)}`),
     ...(anterior
       ? [
           mesmoDia(anterior, pedido.levantamentoEm)
@@ -284,7 +284,7 @@ function Resumo({
       <h2 className="text-xs font-semibold uppercase tracking-widest text-tinta-suave">{titulo}</h2>
       <ul className="mt-3 divide-y divide-papel">
         {pedido.linhas.map((linha, i) => (
-          <li key={i} className="flex justify-between gap-4 py-3">
+          <li key={i} className="flex flex-wrap justify-between gap-4 py-3">
             <span className="min-w-0">
               <span className="text-tinta-suave">
                 {quantidadeComVezes(linha)}
@@ -292,7 +292,7 @@ function Resumo({
               {linha.nome}
               {linha.variante ? ` (${linha.variante})` : ""}
             </span>
-            <span className="whitespace-nowrap">{linha.totalCent === null ? "-" : formatarCent(linha.totalCent, lingua)}</span>
+            <span className="whitespace-nowrap">{pesaNaLoja(linha) && linha.precoUnitarioCent !== null ? `${formatarCent(linha.precoUnitarioCent, lingua)}/kg · ${lingua === "pt" ? "Pesa-se na loja" : "Weighed in store"}` : linha.totalCent === null ? "-" : formatarCent(linha.totalCent, lingua)}</span>
           </li>
         ))}
       </ul>
@@ -318,7 +318,7 @@ function Resumo({
       )}
       <p className="mt-2 flex justify-between gap-4 border-t-2 border-tijolo pt-4 font-semibold">
         <span>{total}</span>
-        <span className="titulo-display whitespace-nowrap text-xl">{formatarCent(aPagarCent, lingua)}</span>
+        <span className="titulo-display whitespace-nowrap text-xl">{aPagarCent === 0 && pedido.linhas.some(pesaNaLoja) ? lingua === "pt" ? "A calcular na loja" : "Calculated in store" : formatarCent(aPagarCent, lingua)}</span>
       </p>
     </section>
   );

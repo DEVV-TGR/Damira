@@ -190,6 +190,7 @@ export function PedidoCartao({
           {pedido.linhas.map((linha, i) => (
             <li key={`${linha.produtoId}-${linha.varianteId}-${i}`}>
               <strong className="tabular-nums">{quantidade(linha)}</strong> {linha.nome}
+              {linha.unidade === "kg" && linha.unidades && linha.totalCent === null && linha.precoUnitarioCent !== null && <span className="block text-sm text-tinta-suave">{formatarCent(linha.precoUnitarioCent, "pt")}/kg · Pesa-se na loja</span>}
               {linha.variante && <span className="text-tinta-suave"> ({linha.variante})</span>}
               {/* Uma escolha por linha (#88): o sabor, o que se tira, os extras, o que
                   o kit leva. O «SEM» a negrito, como no talão — é a linha que a

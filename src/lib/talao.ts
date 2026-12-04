@@ -174,11 +174,11 @@ function artigos(c: Composicao, pedido: Pedido, comPrecos: boolean) {
        Ao kg, o preço é o do quilo, e não o da linha: o total da linha é uma
        estimativa, e um número à direita lê-se como o que se cobra. */
     const preco =
-      linha.totalCent === null || linha.precoUnitarioCent === null
+      linha.precoUnitarioCent === null
         ? "a definir"
         : aoKg
           ? `${formatarCent(linha.precoUnitarioCent, "pt")}/kg`
-          : formatarCent(linha.totalCent, "pt");
+          : linha.totalCent === null ? "a definir" : formatarCent(linha.totalCent, "pt");
     for (const texto of comPrecos ? emColunas(nome, normalizar(preco), COLUNAS) : partir(nome, COLUNAS)) {
       c.linhaPronta(texto, { negrito: true });
     }

@@ -285,10 +285,12 @@ export function organizarBalcao(
         continue;
       }
       if (diaDeLisboa(inicio) !== hoje) continue;
-      const chave = `${linha.produtoId}|${linha.varianteId}`;
+      const unidade = linha.unidades ? "un" : linha.unidade;
+      const quantidade = linha.unidades ?? linha.quantidade;
+      const chave = `${linha.produtoId}|${linha.varianteId}|${unidade}`;
       const atual = aProduzir.get(chave);
       if (atual) {
-        atual.quantidade += linha.quantidade;
+        atual.quantidade += quantidade;
         if (inicio.getTime() < atual.comecaAte.getTime()) atual.comecaAte = new Date(inicio.getTime());
         if (!atual.referencias.includes(pedido.referencia)) atual.referencias.push(pedido.referencia);
       } else {
@@ -297,8 +299,8 @@ export function organizarBalcao(
           varianteId: linha.varianteId,
           nome: linha.nome,
           variante: linha.variante,
-          unidade: linha.unidade,
-          quantidade: linha.quantidade,
+          unidade,
+          quantidade,
           comecaAte: new Date(inicio.getTime()),
           referencias: [pedido.referencia],
         });
@@ -441,7 +443,7 @@ export const rotuloPagamento = (
   pedido: Pick<Pedido, "totalCent" | "pagoOnlineCent"> &
     Partial<Pick<Pedido, "modoPagamento" | "linhas" | "descontoPercentagem" | "entrega">>,
 ): string => {
-  const porFixar = pedido.linhas?.some((linha) => linha.totalCent === null) ?? false;
+  const porFixar = pedido.linhas?.some((linha) => linha.precoUnitarioCent === null) ?? false;
   /* O total já tem o desconto da loja: diz-se, para o balcão não o descontar outra vez. */
   const desconto = pedido.descontoPercentagem ? ` · DESCONTO DE ${pedido.descontoPercentagem}% INCLUÍDO` : "";
   if (pedido.modoPagamento === "na-loja") {
