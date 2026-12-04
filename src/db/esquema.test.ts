@@ -174,6 +174,8 @@ describe("cada regra recusa o que é para recusar", () => {
     ["um limite de zero", { limiteQuantidade: 0, limiteModo: "porDia" }, "produtos_limite"],
     ["um limite por semana", { limiteQuantidade: 30, limiteModo: "porSemana" }, "produtos_limite"],
     ["eliminado sem estar arquivado", { eliminadoEm: new Date("2026-12-27T10:00:00Z") }, "produtos_eliminado_arquivado"],
+    ["encomenda em unidades sem preço ao kg", { encomendaEm: "un" }, "produtos_encomenda_em"],
+    ["encomenda numa medida desconhecida", { encomendaEm: "litro" }, "produtos_encomenda_em"],
     ["peso por unidade num produto à unidade", { pesoUnidadeG: 25 }, "produtos_peso_unidade"],
     ["peso por unidade de zero", { unidade: "kg", pesoUnidadeG: 0 }, "produtos_peso_unidade"],
     ["peso por unidade acima de 100 kg", { unidade: "kg", pesoUnidadeG: 100_001 }, "produtos_peso_unidade"],

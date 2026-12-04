@@ -223,6 +223,13 @@ describe("o que é válido entra", () => {
     expect(linha.unidades).toBeNull();
   });
 
+  it("ao kg à unidade, guarda o preço do kg sem inventar o total", async () => {
+    await comPedido();
+    await db.insert(linhasPedido).values({ ...LINHA, unidade: "kg", quantidade: 10, unidades: 10, totalCent: null });
+    const [linha] = await db.select().from(linhasPedido);
+    expect(linha).toMatchObject({ unidades: 10, totalCent: null, precoUnitarioCent: LINHA.precoUnitarioCent });
+  });
+
   it("dez unidades de um produto ao kg: o peso estimado e as unidades, lado a lado (03/12)", async () => {
     await comPedido();
     await db.insert(linhasPedido).values({ ...LINHA, unidade: "kg", quantidade: 0.25, unidades: 10, totalCent: 425 });
@@ -712,6 +719,11 @@ describe("uma linha recusa", () => {
   it("unidades numa linha à unidade, ou zero unidades", async () => {
     expect(await tenta({ unidades: 10 })).toBe("linhas_pedido_unidades");
     expect(await tenta({ unidade: "kg", unidades: 0 })).toBe("linhas_pedido_unidades");
+  });
+
+  it("preço negativo mesmo sem total ao kg", async () => {
+    expect(await tenta({ unidade: "kg", unidades: 10, totalCent: null, precoUnitarioCent: -1 })).toBe("linhas_pedido_precos");
+    expect(await tenta({ unidade: "kg", totalCent: null })).toBe("linhas_pedido_precos");
   });
 
   it("preços negativos", async () => {
