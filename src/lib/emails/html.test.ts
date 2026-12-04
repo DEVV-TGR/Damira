@@ -198,7 +198,7 @@ it("põe a negrito os rótulos do texto, e não os dados", () => {
   const dados = exemploEmail("criado-confirmado-cliente");
   dados.cliente.nome = "Ana: a cliente";
   const { html } = escreverEmail("criado-confirmado-cliente", dados, CASA_EXEMPLO, "pt");
-  for (const rotulo of ["Pagamento:", "Levantamento:", "Na loja:", "Referência da encomenda:", "Produtos vendidos ao quilo:"]) {
+  for (const rotulo of ["Pagamento:", "Levantamento:", "Na loja:", "Referência da encomenda:"]) {
     expect(html).toContain(`<strong style="font-weight:bold;">${rotulo}</strong>`);
   }
   expect(html).not.toContain("<strong style=\"font-weight:bold;\">Ana:</strong>");

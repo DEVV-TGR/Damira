@@ -366,7 +366,7 @@
       "aPartirDe": "A partir de",
       "semPreco": "Sob orçamento",
       "valorIndicativo": "(valor indicativo)",
-      "avisoPeso": "Para os produtos vendidos ao kg, o valor final será determinado após pesagem em loja.",
+      "avisoPeso": "O preço final será calculado em loja, de acordo com o peso real do produto.",
       "avisoOrcamento": "Há artigos sem preço de tabela. O valor final vem na nossa resposta.",
       "passos": {
         "leva": "O que leva",
