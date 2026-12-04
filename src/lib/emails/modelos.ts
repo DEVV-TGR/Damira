@@ -198,7 +198,7 @@ export function escreverEmail(
     percentagem: String(dados.descontoPercentagem ?? 0),
     mudancas: () => {
       const precos = dados.linhas.filter((linha) => linha.fixadoAgora).map((linha) =>
-        `${nomeLinha(linha)}: ${linha.totalCent === null ? blocos.semPreco : dinheiro(linha.totalCent)}`);
+        `${nomeLinha(linha)}: ${pesaNaLoja(linha) && linha.precoUnitCent !== null ? `${dinheiro(linha.precoUnitCent)}/kg · ${lingua === "pt" ? "Pesa-se na loja" : "Weighed in store"}` : linha.totalCent === null ? blocos.semPreco : dinheiro(linha.totalCent)}`);
       const antes = dados.levantamentoAnteriorEm;
       // No mesmo dia basta a hora («12h00 (em vez das 10h30)»); noutro dia, a data inteira.
       if (antes) precos.push(mesmoDia(antes, dados.levantamentoEm)

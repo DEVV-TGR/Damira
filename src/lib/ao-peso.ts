@@ -4,8 +4,8 @@ export const encomendaAUnidade = (produto: ComEncomenda): boolean =>
   produto.unidade === "kg" && produto.encomendaEm === "un";
 
 /** Só as linhas novas ao kg à unidade têm preço do kg e total por saber. */
-export const pesaNaLoja = (linha: { unidade: string; unidades?: number | null; totalCent: number | null }): boolean =>
-  linha.unidade === "kg" && !!linha.unidades && linha.totalCent === null;
+export const pesaNaLoja = (linha: { unidade: string; quantidade: number; unidades?: number | null; totalCent: number | null }): boolean =>
+  linha.unidade === "kg" && !!linha.unidades && linha.totalCent === null && linha.quantidade === linha.unidades;
 
 const numeroPt = (n: number) => n.toLocaleString("pt-PT", { maximumFractionDigits: 3 });
 

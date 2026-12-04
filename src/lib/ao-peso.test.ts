@@ -33,6 +33,7 @@ describe("ao kg, encomendado à unidade sem peso", () => {
   });
   it("conserva os pedidos antigos com peso estimado, e distingue os novos", () => {
     expect(quantidadeDaLinha({ unidade: "kg", quantidade: 0.25, unidades: 10, totalCent: 425 })).toBe("10 un. (≈ 250 g)");
+    expect(quantidadeDaLinha({ unidade: "kg", quantidade: 0.25, unidades: 10, totalCent: null })).toBe("10 un. (≈ 250 g)");
     expect(quantidadeComVezes({ unidade: "kg", quantidade: 10, unidades: 10, totalCent: null })).toBe("10 un. ×");
     expect(normalizarCesto([{ ...item, encomendaEm: undefined, pesoUnidadeG: 25 }])[0].encomendaEm).toBe("un");
   });

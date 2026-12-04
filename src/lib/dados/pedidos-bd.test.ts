@@ -394,6 +394,19 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
     expect(lido?.linhas[0]).toMatchObject({ unidades: 10, totalCent: null, quantidade: 10 });
     expect(lido?.totalCent).toBe(30150);
   });
+  it("fixar o preço do kg numa proposta não inventa o valor de dez unidades", async () => {
+    const { fonte, db } = await montar();
+    await emUnidades(db);
+    await db.update(variantes).set({ precoCent: null }).where(eq(variantes.produtoId, "vegan-tarte-de-maca"));
+    const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
+    expect(pedido.estado).toBe("por-confirmar");
+    const r = await fonte.responderPedido(pedido.id, { precos: [{ posicao: 0, precoUnitarioCent: 1700 }], levantamentoEm: null }, { papel: "gerente", agora: AGORA });
+    expect(r).toMatchObject({ ok: true, valor: { estado: "a-aguardar-aceite", totalCent: 30150, descontoCent: 3350 } });
+    const lido = await fonte.pedidoPorReferencia(pedido.referencia);
+    expect(lido?.linhas[0]).toMatchObject({ unidades: 10, quantidade: 10, precoUnitarioCent: 1700, totalCent: null, precoDaProposta: true });
+    const [gravada] = await db.select().from(linhasPedido).where(eq(linhasPedido.posicao, 0));
+    expect(gravada.totalCent).toBeNull();
+  });
   it("recusa meia unidade, e o mínimo e o passo contam unidades", async () => {
     const { fonte, db } = await montar();
     await emUnidades(db);

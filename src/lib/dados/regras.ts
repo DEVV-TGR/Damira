@@ -868,7 +868,7 @@ export function planearResposta(
     linhas[posicao] = {
       ...linha,
       precoUnitarioCent,
-      totalCent: Math.round(precoUnitarioCent * linha.quantidade),
+      totalCent: pesaNaLoja(linha) ? null : Math.round(precoUnitarioCent * linha.quantidade),
       precoDaProposta: true,
     };
   }

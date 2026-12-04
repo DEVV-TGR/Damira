@@ -184,10 +184,8 @@ export const EsquemaProduto = z.object({
   categoria: z.string().nullable(),
   /** Os títulos dentro de uma categoria da ementa (`SeccaoEmenta`). */
   subcategoria: z.string().nullable(),
-  /** ⚠️ Em `kg`, o preço é ao quilo e a quantidade são quilos. */
+  /** Em `kg`, o preço é ao quilo; `encomendaEm` decide a quantidade pedida. */
   unidade: z.enum(["un", "kg"]),
-  /** Legado da 0021; a fronteira já não o lê nem o grava. */
-  pesoUnidadeG: z.number().int().min(1).max(100_000).nullable().optional(),
   /** Como se conta um produto ao kg, por defeito em kg; nunca altera o preço do kg. */
   encomendaEm: z.enum(["kg", "un"]).optional(),
   /** Sempre pelo menos uma: um produto sem variantes tem a `"unica"`. */

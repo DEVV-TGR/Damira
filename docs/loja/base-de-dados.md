@@ -305,7 +305,7 @@ já não tem volta.
 | `carta`, `categoria`, `subcategoria` | `text` nulo | iguais |
 | `unidade` | `text` `CHECK` (`un`, `kg`) | `unidade` |
 | `encomenda_em` | `text NOT NULL`, default `kg`, `CHECK produtos_encomenda_em` | `encomendaEm`: `kg` ou `un`, este só com preço ao kg (`0023`) |
-| `peso_unidade_g` | `integer` nulo, `CHECK produtos_peso_unidade` (só ao kg, 1–100 000) | `pesoUnidadeG`: legado da `0021`, sem edição nem uso em pedidos novos desde a `0023` |
+| `peso_unidade_g` | `integer` nulo, `CHECK produtos_peso_unidade` (só ao kg, 1–100 000) | legado da `0021`, fora do contrato do produto e sem uso em pedidos novos desde a `0023` |
 | `escolhas` | `text[]` | ⚠️ a `0011` passa-as a variâncias, e a fronteira da #88 deixa de a ler; sai numa migração à parte |
 | `opcoes` | `jsonb`, `[]` por defeito | `opcoes` (#88): tirar, «sem queijo» |
 | `tempo_producao_unidade`, `tempo_producao_valor` | `text`, `numeric`, nulos | `tempoProducao` — `NULL` é «por preencher» |
@@ -733,7 +733,7 @@ de teste — o `LOJA_EM_TESTE` desse momento.
 | `escolhas` | `text[]` | **cópia** |
 | `unidade` | `text` | **cópia** |
 | `quantidade` | `numeric` `> 0` | `quantidade` |
-| `unidades` | `integer` nulo, `CHECK linhas_pedido_unidades` (só ao kg, `> 0`) | `unidades`: quantas unidades se pediram de um produto ao kg com peso por unidade; a `quantidade` é a contagem nas linhas novas sem total (`0023`), e os kg estimados nas antigas (`0021`) |
+| `unidades` | `integer` nulo, `CHECK linhas_pedido_unidades` (só ao kg, `> 0`) | `unidades`: quantas unidades se pediram de um produto ao kg; a `quantidade` é a contagem nas linhas novas sem total (`0023`), e os kg estimados nas antigas (`0021`) |
 | `preco_unitario_cent`, `total_cent` | `integer` nulo, `>= 0` | o preço **desse dia**; `null` os dois sob orçamento (`0007`); só o total nulo ao kg à unidade (`0023`) |
 | `notas` | `text` nulo | `notas` |
 | `personalizacao` | `jsonb` nulo | **cópia** do que se escolheu (#88): variâncias, opções, extras, e num composto o grupo e o que levava; `NULL` nas linhas de antes |

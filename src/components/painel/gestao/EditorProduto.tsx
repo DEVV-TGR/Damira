@@ -208,7 +208,7 @@ export function EditorProduto({
   const { ocupado } = usePainel();
   const [inicial] = useState(() => estadoInicial(produto, ordem));
   const [e, setE] = useState<EntradaProduto>(inicial.e);
-  /* Ao kg com o peso de uma unidade (03/12): o mínimo e o passo contam unidades. */
+  /* Ao kg pedido à unidade, o mínimo e o passo contam peças inteiras. */
   const emUnidades = e.unidade === "kg" && e.encomendaEm === "un";
   const [variantes, setVariantes] = useState<VarianteForm[]>(inicial.variantes);
   const [modoAlergenios, setModoAlergenios] = useState<ModoAlergenios>(inicial.modo);
@@ -844,7 +844,7 @@ export function EditorProduto({
                       e.unidade === unidade ? "border-tijolo bg-tijolo/5 font-semibold" : "border-tinta/20"
                     }`}
                   >
-                    <input type="radio" checked={e.unidade === unidade} onChange={() => mudar({ unidade, ...(unidade === "un" ? { pesoUnidadeG: null, encomendaEm: "kg" } : {}) })} className="size-4 accent-tijolo" />
+                    <input type="radio" checked={e.unidade === unidade} onChange={() => mudar({ unidade, ...(unidade === "un" ? { encomendaEm: "kg" } : {}) })} className="size-4 accent-tijolo" />
                     {rotulo}
                   </label>
                 ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { quantidadeComVezes } from "@/lib/ao-peso";
+import { quantidadeComVezes, pesaNaLoja } from "@/lib/ao-peso";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { horasParaMudar, linkDaProposta, responder } from "@/app/painel/acoes-gestao";
@@ -89,7 +89,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   const faltam = lidos.filter(({ linha, cent }) => cent === null && linha.precoUnitarioCent === null);
   const subtotalNovo = pedido.linhas.reduce((soma, linha, i) => {
     const novo = fixados.find((f) => f.posicao === i);
-    return soma + (novo ? Math.round(novo.cent! * linha.quantidade) : (linha.totalCent ?? 0));
+    return soma + (novo && !pesaNaLoja(linha) ? Math.round(novo.cent! * linha.quantidade) : (linha.totalCent ?? 0));
   }, 0);
   /* Com o desconto com que o pedido nasceu, como o servidor o vai gravar (`planearResposta`): o
      valor do botão é o que o cliente paga. */
@@ -185,7 +185,8 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
                   className="w-32 rounded-xl border border-tinta/20 bg-papel px-3 py-3 text-right tabular-nums"
                 />
                 € / {linha.unidade === "kg" ? "kg" : "un"}
-                {cent !== null && linha.quantidade !== 1 && (
+                {pesaNaLoja(linha) && <span className="text-tinta-suave">Pesa-se na loja</span>}
+                {cent !== null && !pesaNaLoja(linha) && linha.quantidade !== 1 && (
                   <span className="text-tinta-suave">= {formatarCent(Math.round(cent * linha.quantidade), "pt")}</span>
                 )}
               </span>

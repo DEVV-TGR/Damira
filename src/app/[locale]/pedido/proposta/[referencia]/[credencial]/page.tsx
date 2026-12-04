@@ -174,8 +174,8 @@ export default async function PaginaProposta({ params }: { params: Promise<Param
   const horaNova = intervalo(pedido.levantamentoEm) ?? hora(pedido.levantamentoEm);
   const mudancas = [
     ...pedido.linhas
-      .filter((linha) => linha.precoDaProposta && linha.totalCent !== null)
-      .map((linha) => `${linha.nome}: ${formatarCent(linha.totalCent!, lingua)}`),
+      .filter((linha) => linha.precoDaProposta && linha.precoUnitarioCent !== null)
+      .map((linha) => `${linha.nome}: ${pesaNaLoja(linha) ? `${formatarCent(linha.precoUnitarioCent!, lingua)}/kg · ${lingua === "pt" ? "Pesa-se na loja" : "Weighed in store"}` : formatarCent(linha.totalCent!, lingua)}`),
     ...(anterior
       ? [
           mesmoDia(anterior, pedido.levantamentoEm)
