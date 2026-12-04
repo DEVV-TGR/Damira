@@ -369,7 +369,7 @@
       "aPartirDe": "From",
       "semPreco": "Quoted on request",
       "valorIndicativo": "(indicative amount)",
-      "avisoPeso": "For products sold by the kg, the final amount will be determined after weighing in the shop.",
+      "avisoPeso": "The final price will be calculated in store, based on the actual weight of the product.",
       "avisoOrcamento": "Some items have no list price. The final figure comes with our reply.",
       "passos": {
         "leva": "What you want",

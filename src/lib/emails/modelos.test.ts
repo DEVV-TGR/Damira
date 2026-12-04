@@ -57,7 +57,7 @@ it.each(["criado-confirmado-cliente", "confirmado-cliente", "aceite-cliente", "r
   for (const locale of LINGUAS) {
     const texto = escreverEmail(modelo, dados, CASA_EXEMPLO, locale).texto;
     expect(texto).toContain(locale === "pt" || modelo.endsWith("-loja") ? "(Valor indicativo)" : "(estimated amount)");
-    expect(texto).toContain(locale === "pt" || modelo.endsWith("-loja") ? "Produtos vendidos ao quilo:" : "Products sold by weight:");
+    expect(texto).toContain(locale === "pt" || modelo.endsWith("-loja") ? "O preço final será calculado em loja, de acordo com o peso real do produto." : "The final price will be calculated in store, based on the actual weight of the product.");
   }
 });
 
@@ -206,7 +206,7 @@ it.each(LINGUAS)("escreve a mudança de hora numa linha sem alinhamento em %s", 
 
 it.each(LINGUAS)("mantém os parágrafos inteiros com dados longos em %s", (locale) => {
   const confirmado = escreverEmail("criado-confirmado-cliente", exemploEmail("criado-confirmado-cliente"), CASA_EXEMPLO, locale).texto;
-  for (const inicio of locale === "pt" ? ["Levantamento:", "Produtos vendidos", "Para alterar"] : ["Collection:", "Products sold", "To change"]) {
+  for (const inicio of locale === "pt" ? ["Levantamento:", "O preço final", "Para alterar"] : ["Collection:", "The final price", "To change"]) {
     const paragrafo = confirmado.split("\n\n").find((parte) => parte.startsWith(inicio));
     expect(paragrafo).toBeDefined();
     expect(paragrafo).not.toContain("\n");

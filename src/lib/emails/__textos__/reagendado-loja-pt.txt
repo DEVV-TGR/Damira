@@ -20,4 +20,4 @@ O QUE LEVA
 PAGAMENTO
 Na loja, ao levantar: 49,60 € (Valor indicativo)
 
-Produtos vendidos ao quilo: O valor apresentado é estimado. O total final será calculado com base no peso real dos produtos.
+O preço final será calculado em loja, de acordo com o peso real do produto.
