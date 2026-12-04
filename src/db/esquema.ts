@@ -267,6 +267,8 @@ export const produtos = pgTable(
      * decimal nas contas do dinheiro.
      */
     pesoUnidadeG: integer("peso_unidade_g"),
+    /** A quantidade pedida; o preço continua definido por `unidade`. */
+    encomendaEm: text("encomenda_em").notNull().default("kg"),
     escolhas: text("escolhas").array().notNull().default(sql`'{}'`),
     /**
      * As **opções** (#88): tirar — «sem queijo». São de cada produto e não se
@@ -352,6 +354,7 @@ export const produtos = pgTable(
       "produtos_tempo_producao",
       sql`${t.tempoProducaoUnidade} in (${umDe(["horas", "dias"])}) and ${t.tempoProducaoValor} >= 0`,
     ),
+    check("produtos_encomenda_em", sql`${t.encomendaEm} in ('kg', 'un') and (${t.encomendaEm} = 'kg' or ${t.unidade} = 'kg')`),
     check("produtos_minimo_e_multiplo", sql`${t.quantidadeMinima} > 0 and ${t.multiplo} > 0`),
     /* Só ao kg: à unidade, uma unidade já é a unidade. Até 100 kg, para um erro
        de escrita (gramas por quilos) não passar despercebido. */
@@ -1131,11 +1134,13 @@ export const linhasPedido = pgTable(
     check("linhas_pedido_unidade", sql`${t.unidade} in (${umDe(["un", "kg"])})`),
     check("linhas_pedido_quantidade", sql`${t.quantidade} > 0`),
     check("linhas_pedido_unidades", sql`${t.unidades} is null or (${t.unidade} = 'kg' and ${t.unidades} > 0)`),
-    /* Os dois juntos ou nenhum: um total sem preço unitário é meio preço fixado. */
+    /* Ao kg pedido em unidades conhece-se o preço do kg, mas só na loja o peso. */
     check(
       "linhas_pedido_precos",
-      sql`(${t.precoUnitarioCent} is null) = (${t.totalCent} is null)
-        and (${t.precoUnitarioCent} is null or (${t.precoUnitarioCent} >= 0 and ${t.totalCent} >= 0))`,
+      sql`(${t.precoUnitarioCent} is null and ${t.totalCent} is null)
+        or (${t.precoUnitarioCent} is not null and ${t.precoUnitarioCent} >= 0
+          and ((${t.totalCent} is not null and ${t.totalCent} >= 0)
+            or (${t.totalCent} is null and ${t.unidade} = 'kg' and ${t.unidades} is not null)))`,
     ),
     /* Um preço da proposta é um preço: a casa não propõe «sem preço». */
     check("linhas_pedido_preco_da_proposta", sql`not ${t.precoDaProposta} or ${t.precoUnitarioCent} is not null`),
