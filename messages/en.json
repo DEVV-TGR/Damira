@@ -366,7 +366,7 @@
       "aPartirDe": "From",
       "semPreco": "Quoted on request",
       "valorIndicativo": "(indicative amount)",
-      "avisoPeso": "For products sold by the kg, the final amount will be determined after weighing in the shop.",
+      "avisoPeso": "The final price will be calculated in store according to the actual weight of the product.",
       "avisoOrcamento": "Some items have no list price. The final figure comes with our reply.",
       "passos": {
         "leva": "What you want",
@@ -389,7 +389,11 @@
         "falta": "Choose the flavour first."
       },
       "escolherArtigo": "Choose {nome}",
-      "total": "Total"
+      "total": "Total",
+      "pesaNaLoja": "Weighed in store",
+      "foraDoTotal": "Products ordered by the piece and priced per kg are excluded from the total.",
+      "porPesar": "Calculated in store",
+      "totalComPreco": "Total priced products"
     },
     "procura": {
       "rotulo": "Search products",
@@ -661,7 +665,7 @@
     "avisoPreco": "This is the list price, not a bill. Delivery is not included and the final amount comes in our reply.",
     "descricaoGenerica": "{nome}, made to order at Confeitaria e Pão Quente Damira, in Ermesinde.",
     "porQuilo": " /kg",
-    "aoPeso": "Sold by the kg: choose how many pieces. Each weighs about {peso}, and the final price is set by the actual weight, in store.",
+    "aoPeso": "The final price will be calculated in store according to the actual weight of the product.",
     "cadaCurto": "ea.",
     "escolher": "Choose",
     "fotografias": "Product photos",

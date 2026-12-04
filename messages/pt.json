@@ -366,7 +366,7 @@
       "aPartirDe": "A partir de",
       "semPreco": "Sob orçamento",
       "valorIndicativo": "(valor indicativo)",
-      "avisoPeso": "Para os produtos vendidos ao kg, o valor final será determinado após pesagem em loja.",
+      "avisoPeso": "O preço final será calculado em loja, de acordo com o peso real do produto.",
       "avisoOrcamento": "Há artigos sem preço de tabela. O valor final vem na nossa resposta.",
       "passos": {
         "leva": "O que leva",
@@ -389,7 +389,11 @@
         "falta": "Escolha o sabor primeiro."
       },
       "escolherArtigo": "Escolher {nome}",
-      "total": "Total"
+      "total": "Total",
+      "pesaNaLoja": "Pesa-se na loja",
+      "foraDoTotal": "Os produtos pedidos à unidade que se pagam ao kg não estão incluídos no total.",
+      "porPesar": "A calcular na loja",
+      "totalComPreco": "Total com preço"
     },
     "procura": {
       "rotulo": "Procurar produto",
@@ -661,7 +665,7 @@
     "avisoPreco": "É o preço de tabela, não uma conta a pagar. A entrega não está incluída e o valor final vem na nossa resposta.",
     "descricaoGenerica": "{nome}, por encomenda na Confeitaria e Pão Quente Damira, em Ermesinde.",
     "porQuilo": " /kg",
-    "aoPeso": "Vendido ao kg: escolha as unidades. Cada uma pesa cerca de {peso}, e o valor final é o do peso real, na loja.",
+    "aoPeso": "O preço final será calculado em loja, de acordo com o peso real do produto.",
     "cadaCurto": "un.",
     "escolher": "Escolha",
     "fotografias": "Fotografias do produto",

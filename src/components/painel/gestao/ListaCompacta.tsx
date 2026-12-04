@@ -1,5 +1,7 @@
 "use client";
 
+import { pesaNaLoja } from "@/lib/ao-peso";
+
 import { useState } from "react";
 import type { Pedido } from "@/lib/dados/tipos";
 import { diaDeLisboa, diaPorExtenso } from "@/lib/painel";
@@ -46,7 +48,7 @@ export function ListaCompacta({
                 {p.cliente.nome}{modo === "hoje" && " · Hoje"}
               </span>
             </span>
-            <span className="text-right font-semibold tabular-nums sm:order-4">{formatarCent(p.totalCent, "pt")}</span>
+            <span className="text-right font-semibold tabular-nums sm:order-4">{p.totalCent === 0 && p.linhas.some(pesaNaLoja) ? "A calcular na loja" : formatarCent(p.totalCent, "pt")}</span>
             <span
               className={`col-start-2 w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold sm:order-3 sm:col-start-auto ${
                 cancelado ? "bg-tijolo text-papel" : "bg-tinta/10"

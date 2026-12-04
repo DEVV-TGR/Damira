@@ -385,7 +385,7 @@ export const BLOCOS = {
     botaoAceitar: "Consultar e aceitar proposta",
     pagar: "Pagamento: O pagamento é efetuado na loja, no momento do levantamento. Não é necessário qualquer pagamento antecipado.",
     fila: `Levantamento: A sua encomenda estará pronta à hora indicada. Para garantir um atendimento organizado e justo para todos, o levantamento de encomendas segue a fila de atendimento habitual, por ordem de chegada.`,
-    indicativo: `Produtos vendidos ao quilo: O valor apresentado é estimado. O total final será calculado com base no peso real dos produtos.`,
+    indicativo: `O preço final será calculado em loja, de acordo com o peso real do produto.`,
     rodape: `Referência da encomenda: {referencia} - para facilitar o levantamento, basta indicar esta referência à nossa equipa.
 
 Para alterar ou cancelar a sua encomenda, entre em contacto connosco através do {telefoneCasa}.

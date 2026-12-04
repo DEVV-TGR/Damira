@@ -4,7 +4,7 @@
  * Não se fazem contas de dinheiro: o pedido guarda os valores do momento e o servidor dá os totais.
  * As datas usam Lisboa porque é aí que se prepara e levanta o pedido, independentemente do fuso do servidor.
  */
-import { pesoEmTexto } from "@/lib/ao-peso";
+import { quantidadeDaLinha, pesaNaLoja } from "@/lib/ao-peso";
 import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 import { enGB, pt } from "date-fns/locale";
@@ -38,7 +38,7 @@ export function escreverEmail(
     "reagendado-cliente", "reagendado-loja", "alterado-cliente",
   ].includes(modelo) || (modelo === "criado-loja" && dados.estado === "confirmado");
   // Uma confirmação com montantes incompletos anuncia ao cliente um pedido que ainda não pode seguir.
-  if (exigePrecos && (dados.faltamPrecos || dados.linhas.some((linha) => linha.totalCent === null))) {
+  if (exigePrecos && (dados.faltamPrecos || dados.linhas.some((linha) => linha.precoUnitCent === null || (linha.totalCent === null && !pesaNaLoja(linha))))) {
     throw new Error(`${modelo}: um pedido confirmado tem de ter todas as linhas com preço.`);
   }
   const loja = modelo.endsWith("-loja");
@@ -93,12 +93,13 @@ export function escreverEmail(
   const partesLinhas = (paraLoja: boolean, comUnitario: boolean) => dados.linhas.map((linha) => {
     const nome = nomeLinha(linha);
     const quantidade = linha.unidade === "kg" && linha.unidades
-      ? `${linha.unidades} ${lingua === "pt" ? "un." : "pcs"} (≈ ${pesoEmTexto(linha.quantidade)})`
+      ? quantidadeDaLinha(linha).replace("un.", lingua === "pt" ? "un." : "pcs")
       : linha.unidade === "kg"
       ? `${new Intl.NumberFormat(lingua === "pt" ? "pt-PT" : "en-GB", { maximumFractionDigits: 20 }).format(linha.quantidade)} kg`
       : String(linha.quantidade);
     const unitario = linha.precoUnitCent === null ? null : dinheiro(linha.precoUnitCent);
     const inicio = `${quantidade} × ${nome}`;
+    if (linha.totalCent === null && linha.aoQuilo && linha.unidades && unitario !== null) return { nome: `${inicio} (${unitario}/kg)`, valor: lingua === "pt" ? "Pesa-se na loja" : "Weighed in store" };
     if (linha.totalCent === null) return { nome: inicio, valor: paraLoja ? TEXTOS_LOJA.semPreco : blocos.semPreco };
     const total = dinheiro(linha.totalCent);
     if (linha.aoQuilo && unitario !== null) return { nome: `${inicio} (${unitario}/kg)`, valor: total };
@@ -163,9 +164,10 @@ export function escreverEmail(
     linhasLoja: () => linhas(true, true),
     linhasLembrete: () => linhas(true, false),
     observacoes: dados.observacoes || TEXTOS_LOJA.naoIndicado,
-    valor: () => dinheiro(aPagar()),
+    valor: () => aPagar() === 0 && dados.linhas.some(pesaNaLoja)
+      ? lingua === "pt" ? "A calcular na loja" : "Calculated in store" : dinheiro(aPagar()),
     indicativo,
-    semPrecos: () => dados.linhas.filter((linha) => linha.totalCent === null)
+    semPrecos: () => dados.linhas.filter((linha) => linha.precoUnitCent === null)
       .map((linha) => nomeLinha(linha)).join(", "),
     // Sem o pedido guardado (`soPorEmail`) não há prazo, nem painel, nem talão, e nada o confirmou: o
     // assunto leva sempre a data, que é o que a casa procura, e o fim diz como se responde hoje.
@@ -213,6 +215,11 @@ export function escreverEmail(
    */
   function linhasAntesDoTotal(): { texto: string; destaque: boolean }[] {
     const linhas: { texto: string; destaque: boolean }[] = [];
+    if (dados.linhas.some(l => l.aoQuilo && l.unidades && l.totalCent === null && l.precoUnitCent !== null)) {
+      linhas.push({ texto: lingua === "pt"
+        ? "Os produtos pedidos à unidade que se pagam ao kg não estão incluídos no total."
+        : "Products ordered by the piece and priced per kg are excluded from the total.", destaque: false });
+    }
     if (dados.descontoPercentagem ?? 0) {
       if (dados.faltamPrecos) linhas.push({ texto: preencher(blocos.descontoAConfirmar), destaque: true });
       else if (dados.descontoCent ?? 0) {

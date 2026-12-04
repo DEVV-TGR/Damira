@@ -4,7 +4,7 @@ import type { z } from "zod";
 import { FUSO, validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
-import { kgDeUnidades, pesoDaUnidade, totalAoPesoCent } from "@/lib/ao-peso";
+import { encomendaAUnidade, pesaNaLoja } from "@/lib/ao-peso";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
 import { entregaGratis, faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
 import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
@@ -181,7 +181,7 @@ export function cotarLinhas(
   return {
     linhas: cotadas,
     ...valores,
-    semPreco: validas.filter((linha) => linha.totalCent === null).length,
+    semPreco: validas.filter((linha) => linha.precoUnitarioCent === null).length,
     valida: validas.length === cotadas.length,
   };
 }
@@ -223,10 +223,10 @@ function cotarUma(
       fotos: { referencia: [...linha.bolo.fotosReferencia], imprimir: linha.bolo.fotoImprimir },
     };
   }
-  /* Num produto ao kg com peso por unidade (03/12, `ao-peso.ts`), a quantidade
+  /* Num produto ao kg pedido à unidade (03/12, `ao-peso.ts`), a quantidade
      são unidades, inteiras, e o mínimo e o múltiplo também. */
-  const pesoG = pesoDaUnidade(produto);
-  if (pesoG !== null && !Number.isInteger(linha.quantidade)) return falha("fora-do-multiplo");
+  const emUnidades = encomendaAUnidade(produto);
+  if (emUnidades && !Number.isInteger(linha.quantidade)) return falha("fora-do-multiplo");
   if (linha.quantidade < produto.quantidadeMinima - EPSILON) return falha("abaixo-do-minimo");
   if (!noMultiplo(linha.quantidade, produto.quantidadeMinima, produto.multiplo)) {
     return falha("fora-do-multiplo");
@@ -238,11 +238,10 @@ function cotarUma(
     cotada: {
       ...base,
       precoUnitarioCent: preco,
-      /* Ao quilo, 1,5 kg a 1700 cêntimos são 2550: arredonda-se uma vez, no
-         total da linha, e é sempre um inteiro. Em unidades, o preço continua a
-         ser o do kg, e o total é a estimativa (unidades × peso). */
+      /* À unidade não sabemos o peso: guarda-se o preço do kg, nunca um valor inventado. */
       totalCent:
-        preco === null ? null : pesoG !== null ? totalAoPesoCent(preco, linha.quantidade, pesoG) : Math.round(preco * linha.quantidade),
+        preco === null || emUnidades ? null : Math.round(preco * linha.quantidade),
+      ...(emUnidades ? { encomendaEm: "un" as const } : {}),
       detalhe: personalizado.texto,
       erro: null,
     },
@@ -633,11 +632,9 @@ export async function conferirPedido(
         escolhas: personalizado.texto,
         personalizacao: personalizado.personalizacao,
         unidade: produto.unidade,
-        /* Em unidades (`ao-peso.ts`), a linha fica ao kg, com a estimativa, e as
-           unidades ao lado: o dinheiro e o talão leem o kg; a cozinha, as unidades. */
-        ...(pesoDaUnidade(produto) === null
-          ? { quantidade: linha.quantidade }
-          : { quantidade: kgDeUnidades(linha.quantidade, pesoDaUnidade(produto)!), unidades: linha.quantidade }),
+        /* Sem peso estimado: a cozinha recebe a contagem, e o total fica por saber. */
+        quantidade: linha.quantidade,
+        ...(encomendaAUnidade(produto) ? { unidades: linha.quantidade } : {}),
         /* `null` numa linha sem preço, até a gerente o fixar. */
         precoUnitarioCent: cotada.precoUnitarioCent,
         totalCent: cotada.totalCent,
@@ -875,11 +872,11 @@ export function planearResposta(
       precoDaProposta: true,
     };
   }
-  if (linhas.some((linha) => linha.totalCent === null)) return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
+  if (linhas.some((linha) => linha.precoUnitarioCent === null || (linha.totalCent === null && !pesaNaLoja(linha)))) return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
   /* A partir de 100 € em produtos a entrega é grátis (`ENTREGA_GRATIS_CENT`): conta-se aqui, com
      os preços que a gerente acabou de fixar, e não no checkout, onde um bolo personalizado ainda
      não tem preço. O subtotal é antes do desconto, como no mínimo de 20 €. */
-  if (orcamento && orcamento.custoCent !== 0 && entregaGratis(linhas.reduce((soma, linha) => soma + linha.totalCent!, 0))) {
+  if (orcamento && orcamento.custoCent !== 0 && entregaGratis(linhas.reduce((soma, linha) => soma + (linha.totalCent ?? 0), 0))) {
     return { ok: false, erro: "dados-invalidos", campos: ["entrega"] };
   }
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { encomendaAUnidade } from "@/lib/ao-peso";
+
 import { startTransition, useActionState, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -352,18 +354,19 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
           {cesto.map((item, i) => {
             const cotada = cotadas?.[i];
             const agora = cotada ? cotada.precoUnitarioCent : item.precoCent;
+            const emUnidades = cotada ? cotada.encomendaEm === "un" : encomendaAUnidade(item);
             const mudou = cotada && item.precoCent !== null && cotada.precoUnitarioCent !== null && cotada.precoUnitarioCent !== item.precoCent;
             return (
               <li key={item.id} className="py-3">
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <p className="min-w-0">
-                    <span className="tabular-nums text-tinta-suave">{quantidadeEmTexto(item, locale)}</span>{" "}
+                    <span className="tabular-nums text-tinta-suave">{quantidadeEmTexto({ ...item, encomendaEm: emUnidades ? "un" : "kg" }, locale)}</span>{" "}
                     <span className="font-semibold">{item.nome}</span>
                     {item.variante && <span className="text-tinta-suave"> · {item.variante}</span>}
                     {item.escolha && <span className="text-tinta-suave"> · {item.escolha}</span>}
                   </p>
                   <span className="shrink-0 tabular-nums">
-                    {agora === null ? tc("semPreco") : formatarCent(totalDaLinha(agora, item.quantidade, item.pesoUnidadeG), locale)}
+                    {emUnidades && agora !== null ? `${formatarCent(agora, locale)}/kg · ${tc("pesaNaLoja")}` : agora === null ? tc("semPreco") : cotada ? cotada.totalCent === null ? tc("semPreco") : formatarCent(cotada.totalCent, locale) : formatarCent(totalDaLinha(agora, item.quantidade), locale)}
                   </span>
                 </div>
                 <DetalhesDoBolo item={item} />
@@ -403,15 +406,16 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
         )}
         <p className="mt-2 flex items-baseline justify-between gap-4 border-t border-tinta/15 pt-4 font-semibold">
           <span>
-            {totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("total")}
+            {cesto.some(encomendaAUnidade) ? tc("totalComPreco") : totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("total")}
             {temProdutosAoKg && <span className="block text-sm font-normal text-tinta-suave">{tc("valorIndicativo")}</span>}
           </span>
           <span className="titulo-display text-2xl tabular-nums text-tijolo" aria-live="polite">
             {/* Só com artigos sob orçamento, «0,00 €» lia-se como um bolo de graça. */}
-            {totalCent === null ? "…" : totalCent === 0 && semPreco > 0 ? tc("semPreco") : formatarCent(totalCent, locale)}
+            {totalCent === null ? "…" : totalCent === 0 && semPreco === 0 && cesto.some(encomendaAUnidade) ? tc("porPesar") : totalCent === 0 && semPreco > 0 ? tc("semPreco") : formatarCent(totalCent, locale)}
           </span>
         </p>
-        {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{tc("avisoPeso")}</p>}
+        {cesto.some(encomendaAUnidade) && <p className="mt-2 text-sm text-tinta-suave">{tc("foraDoTotal")}</p>}
+            {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{tc("avisoPeso")}</p>}
         {/* As entregas mantêm o pagamento por transferência; os levantamentos pagam-se na loja. */}
         {/* Com 100 € em produtos já à vista, a entrega é grátis, e o servidor garante-o na resposta da
             gerente (`planearResposta`): diz-se já. Com o bolo personalizado por orçar, o que falta só

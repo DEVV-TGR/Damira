@@ -1,5 +1,7 @@
 "use client";
 
+import { pesaNaLoja } from "@/lib/ao-peso";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -128,7 +130,7 @@ export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
                 )}
                 <div className="flex justify-between">
                   <dt>{totalAPagar === null ? "Total dos produtos" : "Total"}</dt>
-                  <dd className="tabular-nums">{formatarCent(totalAPagar ?? pedido.totalCent, "pt")}</dd>
+                  <dd className="tabular-nums">{(totalAPagar ?? pedido.totalCent) === 0 && pedido.linhas.some(pesaNaLoja) ? "A calcular na loja" : formatarCent(totalAPagar ?? pedido.totalCent, "pt")}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt>Pago online</dt>

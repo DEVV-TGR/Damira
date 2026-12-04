@@ -1,4 +1,4 @@
-import { kgDeUnidades } from "@/lib/ao-peso";
+import { encomendaAUnidade } from "@/lib/ao-peso";
 import { casa } from "@/data/casa";
 import type { ItemCesto } from "@/lib/cesto";
 import { estimativa, totalDaLinha } from "@/lib/cesto";
@@ -67,13 +67,12 @@ export function emailDaCompraParaLoja(pedido: {
       ]
         .filter(Boolean)
         .join(" · ") || null,
-      /* Em unidades (`ao-peso.ts`), como a linha do pedido: os kg estimados, e as unidades ao lado. */
-      ...(item.pesoUnidadeG
-        ? { quantidade: kgDeUnidades(item.quantidade, item.pesoUnidadeG), unidades: item.quantidade }
-        : { quantidade: item.quantidade }),
+      /* Sem estimar peso ou dinheiro; as unidades são o que a cozinha prepara. */
+      quantidade: item.quantidade,
+      ...(encomendaAUnidade(item) ? { unidades: item.quantidade } : {}),
       unidade: item.unidade,
       precoUnitCent: item.precoCent,
-      totalCent: item.precoCent === null ? null : totalDaLinha(item.precoCent, item.quantidade, item.pesoUnidadeG),
+      totalCent: item.precoCent === null || encomendaAUnidade(item) ? null : totalDaLinha(item.precoCent, item.quantidade),
       aoQuilo: item.unidade === "kg",
     })),
     totalCent: valores.totalCent,

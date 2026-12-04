@@ -14,8 +14,8 @@ export const MENSAGENS: Record<ErroPainel, string> = {
 };
 
 /** «12×» à unidade, «1,5 kg» ao quilo, «10 un. (≈ 250 g)» ao kg pedido à unidade. */
-export const quantidade = (linha: Pick<Pedido["linhas"][number], "quantidade" | "unidade" | "unidades">): string =>
-  quantidadeDaLinha(linha).replace(/ ×$/, "×");
+export const quantidade = (linha: Pick<Pedido["linhas"][number], "quantidade" | "unidade" | "unidades"> & { totalCent?: number | null }): string =>
+  quantidadeDaLinha({ ...linha, totalCent: linha.totalCent ?? null }).replace(/ ×$/, "×");
 
 export const BOTAO =
   "premivel inline-flex min-h-12 items-center justify-center rounded-full px-5 text-sm font-semibold uppercase tracking-widest disabled:opacity-60";

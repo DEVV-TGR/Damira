@@ -373,21 +373,21 @@ vem ligado. As quebras de linha das descrições aparecem na ficha do produto.
 
 ### Ao quilo, encomendado à unidade (03/12)
 
-Pedido da Andreia: os clientes pedem «10 mini-salgados», e o site só lhes dava
-«0,25 kg» — escreviam as unidades nas notas. Num produto **ao quilo**, o editor
-tem o campo opcional **«Peso de uma unidade (g)»** (separador Encomenda):
+A Andreia recusou o campo «Peso de uma unidade»: pesar todo o catálogo complicava
+criar produtos. No separador **Encomenda**, só nos produtos com preço ao kg, a
+gerente escolhe com dois botões: **À unidade / Ao quilo**. Por defeito, Ao quilo.
+O preço continua ao kg, em Preços e tamanhos.
 
-- **vazio** — pede-se em kg, como sempre;
-- **preenchido** — o cliente escolhe **unidades**, e vê o peso e o valor
-  aproximados («≈ 250 g × 17,00 €/kg»); paga-se ao peso real, na loja. O
-  **mínimo** e o **«de quanto em quanto»** passam a contar **unidades**
-  (inteiras), e ao preencher ou esvaziar o peso voltam a «1» para a gerente os
-  escrever outra vez.
+À unidade, o mínimo e o «de quanto em quanto» são unidades inteiras. Ao mudar
+a forma de contar, voltam a 1 (passo 0,5 ao kg) para a gerente os preencher.
+Não há peso nem estimativa de valor. No cliente, no painel, no email e no talão
+escrevem-se as unidades e o preço do kg; pesa-se na loja. A frase do cliente é:
+«O preço final será calculado em loja, de acordo com o peso real do produto.»
 
-O pedido guarda as unidades e o peso estimado (`linhas_pedido.unidades`,
-migração `0021`); o balcão, o talão e os emails escrevem «10 un. (≈ 250 g)». O
-preço continua a ser o do kg, e o valor é indicativo como em qualquer produto ao
-quilo. A conta é uma só, no browser e no servidor: `src/lib/ao-peso.ts`.
+O total destas linhas fica por saber e não entra no total conhecido, no desconto,
+no mínimo da loja nem nos limites de entrega. Não obriga à confirmação da casa.
+O comportamento Ao quilo mantém-se. O campo de peso sai do editor; a coluna
+`peso_unidade_g` fica até outra migração, e os pedidos antigos conservam-se.
 
 ### Dias em que não se encomenda
 

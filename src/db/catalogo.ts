@@ -76,9 +76,9 @@ export function colunasEditaveis(produto: Produto) {
     categoria: produto.categoria,
     subcategoria: produto.subcategoria,
     unidade: produto.unidade,
-    /* Só ao kg (`produtos_peso_unidade`): o editor deixa-o ficar ao mudar para
-       «à unidade», e aqui cai. */
-    pesoUnidadeG: produto.unidade === "kg" ? (produto.pesoUnidadeG ?? null) : null,
+    /* Contar unidades só faz sentido com preço ao kg. O peso antigo não se edita. */
+    ...(produto.unidade === "un" ? { pesoUnidadeG: null } : {}),
+    encomendaEm: produto.unidade === "kg" ? (produto.encomendaEm ?? "kg") : "kg",
     /* Os sabores de antes da #88 passaram a variâncias na `0011`; a coluna fica
        para o código de antes, e já ninguém a escreve. */
     escolhas: [],
@@ -252,7 +252,7 @@ export function linhasParaProduto(
     subcategoria: linha.subcategoria,
     unidade: linha.unidade,
     /* Só quando há, como nos JSON: um produto lido da base é igual ao importado. */
-    ...(linha.pesoUnidadeG === null ? {} : { pesoUnidadeG: linha.pesoUnidadeG }),
+    ...(linha.encomendaEm === "un" ? { encomendaEm: "un" as const } : {}),
     variantes: linhasVariantes.map((v) => ({
       id: v.id,
       rotulo: v.rotuloPt === null ? null : { pt: v.rotuloPt, en: v.rotuloEn },

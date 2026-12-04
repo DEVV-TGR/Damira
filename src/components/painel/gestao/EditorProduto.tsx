@@ -100,7 +100,7 @@ const CAMPOS: Record<string, { nome: string; em: Separador }> = {
   tempoProducao: { nome: "o tempo de produção", em: "encomenda" },
   quantidadeMinima: { nome: "a quantidade mínima", em: "encomenda" },
   multiplo: { nome: "o “de quanto em quanto”", em: "encomenda" },
-  pesoUnidadeG: { nome: "o peso de uma unidade", em: "encomenda" },
+  encomendaEm: { nome: "como se encomenda", em: "encomenda" },
   alergenios: { nome: "os alergénios", em: "alergenios" },
   sinalPercent: { nome: "o sinal", em: "encomenda" },
   limite: { nome: "o limite de quantidade", em: "encomenda" },
@@ -209,7 +209,7 @@ export function EditorProduto({
   const [inicial] = useState(() => estadoInicial(produto, ordem));
   const [e, setE] = useState<EntradaProduto>(inicial.e);
   /* Ao kg com o peso de uma unidade (03/12): o mínimo e o passo contam unidades. */
-  const emUnidades = e.unidade === "kg" && !!e.pesoUnidadeG;
+  const emUnidades = e.unidade === "kg" && e.encomendaEm === "un";
   const [variantes, setVariantes] = useState<VarianteForm[]>(inicial.variantes);
   const [modoAlergenios, setModoAlergenios] = useState<ModoAlergenios>(inicial.modo);
   const [separador, setSeparador] = useState<Separador>("geral");
@@ -844,7 +844,7 @@ export function EditorProduto({
                       e.unidade === unidade ? "border-tijolo bg-tijolo/5 font-semibold" : "border-tinta/20"
                     }`}
                   >
-                    <input type="radio" checked={e.unidade === unidade} onChange={() => mudar({ unidade, ...(unidade === "un" ? { pesoUnidadeG: null } : {}) })} className="size-4 accent-tijolo" />
+                    <input type="radio" checked={e.unidade === unidade} onChange={() => mudar({ unidade, ...(unidade === "un" ? { pesoUnidadeG: null, encomendaEm: "kg" } : {}) })} className="size-4 accent-tijolo" />
                     {rotulo}
                   </label>
                 ))}
@@ -1034,42 +1034,23 @@ export function EditorProduto({
           <>
             <div>
               <h4 className="font-semibold">Quantidades</h4>
-              {/* Pedido da Andreia (03/12): ao quilo, os clientes pedem unidades.
-                  Com o peso de uma unidade, o site pergunta unidades e paga-se ao peso
-                  (`src/lib/ao-peso.ts`); o mínimo e o «de quanto em quanto» passam a
-                  contar unidades. */}
               {e.unidade === "kg" && (
-                <div className="mt-3">
-                  <Rotulo
-                    htmlFor={`${ids}-peso-unidade`}
-                    ajuda="Opcional. Com ele, o cliente escolhe quantas unidades quer, vê o peso e o valor aproximados, e paga ao peso real na loja. Vazio, escolhe em kg."
-                  >
-                    Peso de uma unidade (g)
-                  </Rotulo>
-                  <input
-                    id={`${ids}-peso-unidade`}
-                    type="number"
-                    min={1}
-                    step={1}
-                    inputMode="numeric"
-                    placeholder="Vazio: pede-se em kg"
-                    value={e.pesoUnidadeG ?? ""}
-                    onChange={(ev) => {
-                      const g = ev.target.value === "" ? null : Math.round(Number(ev.target.value));
-                      /* Ao passar de kg para unidades (ou ao contrário), o mínimo e o
-                         passo mudam de sentido: voltam a «um de cada vez» para a
-                         gerente os escrever outra vez, em vez de 0,5 unidade. */
-                      const mudouDeSentido = (g === null) !== (e.pesoUnidadeG == null);
-                      mudar({ pesoUnidadeG: g, ...(mudouDeSentido ? { quantidadeMinima: 1, multiplo: g === null ? 0.5 : 1 } : {}) });
-                    }}
-                    className={campo}
-                  />
-                  {e.pesoUnidadeG ? (
-                    <p className="mt-1 text-sm text-tinta-suave">
-                      1 kg são cerca de {Math.round(1000 / e.pesoUnidadeG)} unidades. O mínimo e o “de quanto em quanto” contam unidades.
-                    </p>
-                  ) : null}
-                </div>
+                <fieldset className="mt-3">
+                  <legend className="text-sm font-semibold">Como se encomenda</legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {([['un', 'À unidade'], ['kg', 'Ao quilo']] as const).map(([encomendaEm, rotulo]) => (
+                      <label key={encomendaEm} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 ${(e.encomendaEm ?? 'kg') === encomendaEm ? 'border-tijolo bg-tijolo/5 font-semibold' : 'border-tinta/20'}`}>
+                        <input type="radio" name={`${ids}-encomenda-em`} checked={(e.encomendaEm ?? 'kg') === encomendaEm}
+                          onChange={() => mudar({ encomendaEm, quantidadeMinima: 1, multiplo: encomendaEm === 'un' ? 1 : 0.5 })}
+                          className="size-4 accent-tijolo" />
+                        {rotulo}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-sm text-tinta-suave">{emUnidades
+                    ? 'O cliente conta unidades inteiras. O preço continua ao kg; pesa-se na loja, sem estimativa de peso ou valor.'
+                    : 'O cliente escolhe a quantidade em kg.'}</p>
+                </fieldset>
               )}
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
                 <div>
