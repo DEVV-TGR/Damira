@@ -66,15 +66,18 @@ function Encomendas({ seccoes, locale }: { seccoes: FamiliaComProdutos[]; locale
               A página tem cinco secções e mede vários ecrãs; sem isto, quem vem
               buscar uma box tem de percorrer os kits de festa todos. Uma barra
               fixa era mais uma coisa a tapar conteúdo no telemóvel — aqui vê-se
-              uma vez, no princípio, que é quando se decide para onde ir. */}
+              uma vez, no princípio, que é quando se decide para onde ir.
+              No telemóvel, uma grelha de duas colunas com as famílias todas à
+              vista (03/12): em filas soltas ocupavam meio herói, e numa linha a
+              deslizar escondiam famílias, que é o contrário de um índice. */}
           <nav aria-label={t("indice.titulo")} className="mt-5">
-            <ul className="flex flex-wrap gap-2">
+            <ul className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {/* As famílias com produtos, com o nome e a ordem do painel. */}
               {seccoes.map(({ familia }) => (
-                <li key={familia.id}>
+                <li key={familia.id} className="flex odd:last:col-span-2">
                   <a
                     href={`#${familia.id}`}
-                    className="premivel alvo-toque inline-flex min-h-11 items-center rounded-full border border-papel/40 px-5 text-sm font-semibold transition-colors hover:bg-papel hover:text-tijolo"
+                    className="premivel alvo-toque flex min-h-11 w-full items-center justify-center rounded-full border border-papel/30 bg-papel/10 px-3 py-1.5 text-center text-[0.8125rem] font-semibold leading-tight transition-colors hover:bg-papel hover:text-tijolo sm:inline-flex sm:w-auto sm:border-papel/40 sm:bg-transparent sm:px-5 sm:py-0 sm:text-sm"
                   >
                     {emLingua(familia.nome, locale)}
                   </a>

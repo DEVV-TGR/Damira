@@ -1,0 +1,129 @@
+[
+  {
+    "rota": "/",
+    "largura": 320,
+    "documento": 320,
+    "corpo": 320,
+    "excesso": 0
+  },
+  {
+    "rota": "/",
+    "largura": 340,
+    "documento": 340,
+    "corpo": 340,
+    "excesso": 0
+  },
+  {
+    "rota": "/",
+    "largura": 360,
+    "documento": 360,
+    "corpo": 360,
+    "excesso": 0
+  },
+  {
+    "rota": "/",
+    "largura": 375,
+    "documento": 375,
+    "corpo": 375,
+    "excesso": 0
+  },
+  {
+    "rota": "/",
+    "largura": 390,
+    "documento": 390,
+    "corpo": 390,
+    "excesso": 0
+  },
+  {
+    "rota": "/",
+    "largura": 414,
+    "documento": 414,
+    "corpo": 414,
+    "excesso": 0
+  },
+  {
+    "rota": "/encomendas",
+    "largura": 320,
+    "documento": 320,
+    "corpo": 320,
+    "excesso": 0
+  },
+  {
+    "rota": "/encomendas",
+    "largura": 340,
+    "documento": 340,
+    "corpo": 340,
+    "excesso": 0
+  },
+  {
+    "rota": "/encomendas",
+    "largura": 360,
+    "documento": 360,
+    "corpo": 360,
+    "excesso": 0
+  },
+  {
+    "rota": "/encomendas",
+    "largura": 375,
+    "documento": 375,
+    "corpo": 375,
+    "excesso": 0
+  },
+  {
+    "rota": "/encomendas",
+    "largura": 390,
+    "documento": 390,
+    "corpo": 390,
+    "excesso": 0
+  },
+  {
+    "rota": "/encomendas",
+    "largura": 414,
+    "documento": 414,
+    "corpo": 414,
+    "excesso": 0
+  },
+  {
+    "capa": {
+      "olho": "TRADIÇÃO E INOVAÇÃO\nENCONTRO DE GERAÇÕES HÁ 30 ANOS!",
+      "frase": "Tudo o que podes encontrar, sem hora marcada.\n\nPequeno-almoço, brunch, almoço, lanches\nPão quente, pastelaria variada\nOpções 100% vegan",
+      "alinhamento": "start",
+      "corTitulo": "rgb(31, 29, 27)"
+    }
+  },
+  {
+    "grelha": {
+      "colunas": "171px 171px",
+      "largura": 350,
+      "botoes": [
+        {
+          "texto": "Kit Festas",
+          "largura": 171,
+          "coluna": "auto"
+        },
+        {
+          "texto": "Bolo e mesa decorada",
+          "largura": 171,
+          "coluna": "auto"
+        },
+        {
+          "texto": "Boxes para dias especiais",
+          "largura": 171,
+          "coluna": "auto"
+        },
+        {
+          "texto": "Da carta",
+          "largura": 171,
+          "coluna": "auto"
+        }
+      ]
+    }
+  },
+  {
+    "grelhaImparSimulada": {
+      "quantidade": 3,
+      "largura": 350,
+      "ultimo": 350
+    }
+  }
+]

@@ -20,8 +20,11 @@
   "cartaz": {
     "capa": {
       "fotografia": "Gingerbread figure",
-      "olho": "Tradition and innovation - bringing generations together for 30 years.",
+      "olho": "Tradition and innovation",
+      "olhoDepois": "bringing generations together for 30 years.",
+      "olhoDepoisTelemovel": "Bringing generations together for 30 years!",
       "lede": "Drop in for any of these, no booking needed",
+      "ledeTelemovel": "Drop in for any of these, no booking needed.",
       "encomendar": "Order",
       "refeicoes": "Breakfast, brunch, lunch and afternoon snacks",
       "padaria": "Fresh bread and a wide range of pastries",
