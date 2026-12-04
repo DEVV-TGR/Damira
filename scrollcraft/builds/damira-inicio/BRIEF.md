@@ -546,7 +546,10 @@ anterior, incluindo os textos. O inglês acompanha esta separação.
 
 Aprovou também o índice das famílias do catálogo em duas colunas no telemóvel
 (abaixo de `sm`); se a quantidade for ímpar, o último botão ocupa a linha toda.
-Não regressam as alterações gerais de tipografia revertidas no #251.
+Os títulos mais pequenos no telemóvel (#246, revertido no #251 por ter
+entrado antes de aprovado) voltam a 04/12, por decisão do Gonçalo, no mesmo
+merge da capa. Na capa vale o tamanho da Folha: o bloco da tipografia em
+`cartaz.css` deixou de mexer no `.capa__titulo`.
 
 Verificações de 04/12: lint, build e testes, executados um de cada vez; arnês
 em computador, telemóvel, movimento reduzido e inglês; medições das duas rotas

@@ -71,7 +71,7 @@ export function CartaoProduto({
 
       <h3 className="mt-2.5 line-clamp-3 text-sm font-semibold leading-snug group-hover:text-tijolo">{nome}</h3>
       {produto.vegan && (
-        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-wider">
+        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wider">
           {t("vegan")}
         </span>
       )}
