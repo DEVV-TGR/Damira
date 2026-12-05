@@ -9,9 +9,8 @@ import { useConta } from "./ProvedorConta";
  *
  * ## ⚠️ Não aparece com a conta suspensa
  *
- * Desde a abertura da loja (29/11/2026) a conta está suspensa e isto não
- * renderiza nada. Fora disso aparece sempre: sem chaves, a conta corre em
- * demonstração. Ver `CONTA_SUSPENSA` em `conta.ts`.
+ * A conta esteve suspensa desde a abertura da loja (29/11/2026); liga-se com
+ * tudo o que precisa, e só então isto aparece. Ver `conta.ts`.
  *
  * ⚠️ Quem a voltar a ligar volta a medir o cabeçalho de 320 a 414 px, com e sem
  * sessão (armadilhas 15 e 21 do `AGENTS.md`): é este botão que o aperta.

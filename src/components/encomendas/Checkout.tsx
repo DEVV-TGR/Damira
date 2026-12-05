@@ -239,7 +239,12 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   const enviado = resultado.estado === "enviado";
   /* O pedido entra no histórico deste browser assim que o servidor responde, e
      o cesto só se esvazia quando foi mesmo enviado: sem serviço de email, quem
-     ainda tem de carregar em enviar no seu correio não pode ficar sem nada. */
+     ainda tem de carregar em enviar no seu correio não pode ficar sem nada.
+     ⚠️ **Desde a conta com histórico (#234) ninguém lê este registo**: a conta
+     lê os pedidos da base de dados, e a `ListaHistorico` ficou sem uso. Fica por
+     agora só porque tirá-lo mexe no layout, no checkout e no `historico.ts`, que
+     têm trabalho em curso noutros ramos; sai num PR à parte, que também deixa de
+     guardar dados pessoais no `localStorage` sem razão. */
   useEffect(() => {
     if (!registo || !historico?.pronto) return;
     historico.guardar({

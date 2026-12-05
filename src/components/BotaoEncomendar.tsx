@@ -68,6 +68,9 @@ export function BotaoEncomendar() {
      `/encomendas/festa-premium` — uma página de encomendas a apontar para as
      encomendas. */
   if (caminho === "/encomendas" || caminho.startsWith("/encomendas/")) return null;
+  /* Nem na conta: tem o seu «Ir encomendar» no fim, e o botão fixo ficava por
+     cima dos cartões das encomendas, no telemóvel. */
+  if (caminho === "/conta" || caminho.startsWith("/conta/")) return null;
   if (contexto?.pronto && contexto.cesto.length > 0) return null;
 
   return (
