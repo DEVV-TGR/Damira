@@ -5,11 +5,12 @@
 -- nem muda nenhum valor que já exista (regra 1 do catálogo do production).
 -- ⚠️ A ligação dos pedidos entra NOT VALID: vale para todos os pedidos novos, e não
 -- confere os antigos. No production não há nenhum pedido com conta_id (conferido a
--- 02/12/2026, a conta esteve suspensa); no desenvolvimento pode haver ids antigos do
--- Google, e um ALTER ... VALIDATE CONSTRAINT falhava por causa deles.
+-- 02/12/2026, a conta esteve suspensa; volta a conferir-se logo antes de aplicar);
+-- no desenvolvimento pode haver ids antigos do Google, e um ALTER ... VALIDATE
+-- CONSTRAINT falhava por causa deles.
 -- O código em produção ainda não lê estas tabelas, e com a conta suspensa nenhum
 -- pedido leva conta_id: pode aplicar-se antes do PR que liga a entrada.
--- Antes de aplicar no production, criar o ramo de segurança antes-0020;
+-- Antes de aplicar no production, criar o ramo de segurança antes-0024;
 -- aplicar primeiro no desenvolvimento e depois no production.
 CREATE TABLE "consentimentos_marketing" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

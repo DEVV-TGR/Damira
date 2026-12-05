@@ -52,7 +52,7 @@ const ORIGEM = await origemDosJson();
  */
 async function inserirComoAntes(cliente: PGlite, tabela: Table, linha: Record<string, unknown>) {
   const colunas = getTableColumns(tabela);
-  const posteriores = new Set(["categoriaId", "seccaoId", "tipo", "opcoes", "ativa", "diasSemEncomenda", "alergeniosRevistos"]);
+  const posteriores = new Set(["categoriaId", "seccaoId", "tipo", "opcoes", "ativa", "diasSemEncomenda", "alergeniosRevistos", "pesoUnidadeG", "encomendaEm"]);
   const pares = Object.entries(linha).filter(([chave]) => !posteriores.has(chave));
   const nomes = pares.map(([chave]) => `"${colunas[chave].name}"`).join(", ");
   const marcas = pares.map((_, i) => `$${i + 1}`).join(", ");
@@ -194,6 +194,12 @@ describe("as regras da tabela", () => {
          a gerente cria no painel. */
       await db.insert(familias).values({ id: "natal", nomePt: "Natal", nomeEn: null, posicao: 4 });
       await db.insert(categorias).values({ ...categoria, nomePt: "Doces", familiaId: "natal" });
+      /* O olhinho (0022): nasce aberto, e fecha-se sem mexer nas categorias. */
+      const [natal] = await db.select({ oculta: familias.oculta }).from(familias).where(eq(familias.id, "natal"));
+      expect(natal.oculta).toBe(false);
+      await db.update(familias).set({ oculta: true }).where(eq(familias.id, "natal"));
+      const [fechada] = await db.select({ oculta: familias.oculta }).from(familias).where(eq(familias.id, "natal"));
+      expect(fechada.oculta).toBe(true);
       expect(await recusado(db.insert(categorias).values({ ...categoria, id: "outra", familiaId: "nao-existe" }))).toBe(
         "categorias_familia_id_familias_id_fk",
       );

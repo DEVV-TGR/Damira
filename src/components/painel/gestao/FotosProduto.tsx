@@ -96,7 +96,7 @@ export function FotosProduto({
         </ul>
       ) : (
         <p className="text-sm text-tinta-suave">
-          Sem fotos. O site mostra «fotografia por chegar» no lugar dela.
+          Sem fotos. O site mostra “fotografia por chegar” no lugar dela.
         </p>
       )}
 

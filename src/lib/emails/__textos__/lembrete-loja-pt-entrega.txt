@@ -1,6 +1,6 @@
-⏰ Pedido DAM-0212-K7Q2 (entrega) ainda sem resposta — expira sex 4/12 18:12
+⏰ Pedido DAM-0212-K7Q2 (entrega) ainda sem resposta - expira sex 4/12 18:12
 
-PEDIDO DAM-0212-K7Q2 — ENTREGA AO DOMICÍLIO, AINDA POR CONFIRMAR
+PEDIDO DAM-0212-K7Q2 - ENTREGA AO DOMICÍLIO, AINDA POR CONFIRMAR
 Entrou: quarta-feira, 2 de dezembro de 2026, às 18h12
 Expira: sexta-feira, 4 de dezembro de 2026, às 18h12 (hora de Lisboa)
 
@@ -11,7 +11,7 @@ Morada: Rua de Exemplo 12, 2.º esq., 4445-000 Ermesinde
 Cliente: Maria Exemplo · +351 912 000 000
 
 O QUE LEVA
-12 × Pastel de nata — 15,60 €
-1 × Bolo por medida — SEM PREÇO, a fixar pela gerente
+12 × Pastel de nata - 15,60 €
+1 × Bolo por medida - SEM PREÇO, a fixar pela gerente
 
-Responde-se no painel, em «Por confirmar», com a taxa de entrega.
+Responde-se no painel, em “Por confirmar”, com a taxa de entrega.

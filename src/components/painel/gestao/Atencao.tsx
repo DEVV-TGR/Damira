@@ -54,6 +54,7 @@ export function Atencao({
   pedidos,
   porPreencher,
   onAbrir,
+  onVerPorPreencher,
 }: {
   avisos: AvisoAtencao[];
   emEspera: PedidoEmEspera[];
@@ -61,6 +62,8 @@ export function Atencao({
   pedidos: Record<string, Pedido>;
   porPreencher: ReturnType<typeof contarPorPreencher>;
   onAbrir: (pedidoId: string) => void;
+  /** Abre Produtos › Por preencher, como o menu de cima. */
+  onVerPorPreencher: () => void;
 }) {
   const router = useRouter();
   const [agora] = useState(() => new Date());
@@ -175,15 +178,24 @@ export function Atencao({
           </article>
         );
       })}
+      {/* O aviso inteiro leva à lista (pedido da Andreia, 02/12): só com os
+          números, ela ficava a saber quantos e tinha de ir procurar quais. */}
       {faltaPreencher && (
-        <div className="rounded-2xl border border-tinta/15 bg-papel p-4">
-          <p className="font-semibold">Produtos por preencher</p>
-          <p className="mt-1">
+        <button
+          type="button"
+          onClick={onVerPorPreencher}
+          className="premivel block w-full rounded-2xl border border-tinta/15 bg-papel p-4 text-left hover:border-tinta/40"
+        >
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-semibold">Produtos por preencher</span>
+            <span className="text-sm font-semibold underline underline-offset-4">Ver os produtos</span>
+          </span>
+          <span className="mt-1 block">
             {porPreencher.semFoto} sem foto · {porPreencher.semAlergenios} sem alergénios · {porPreencher.semTempo} sem
             tempo de produção
-          </p>
-          <p className="mt-1 text-sm text-tinta-suave">Sem alergénios respondidos, um produto não vai à venda online.</p>
-        </div>
+          </span>
+          <span className="mt-1 block text-sm text-tinta-suave">Sem alergénios respondidos, um produto não vai à venda online.</span>
+        </button>
       )}
     </section>
   );

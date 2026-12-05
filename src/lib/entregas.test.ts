@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { faltaParaEntregarCent, MINIMO_ENTREGA_CENT, totalAPagarCent } from "./entregas";
+import { ENTREGA_GRATIS_CENT, entregaGratis, faltaParaEntregarCent, MINIMO_ENTREGA_CENT, totalAPagarCent } from "./entregas";
 
 describe("totalAPagarCent", () => {
   it("num levantamento é o total dos produtos", () => {
@@ -10,12 +10,21 @@ describe("totalAPagarCent", () => {
     expect(totalAPagarCent({ totalCent: 4_050, entrega: { custoCent: 500 } })).toBe(4_550);
   });
 
-  it("uma entrega grátis é zero de taxa, não «não se sabe»", () => {
+  it("uma entrega grátis é zero de taxa, não “não se sabe”", () => {
     expect(totalAPagarCent({ totalCent: 4_050, entrega: { custoCent: 0 } })).toBe(4_050);
   });
 
   it("sem taxa fixada não há total: nunca a lê como zero", () => {
     expect(totalAPagarCent({ totalCent: 4_050, entrega: { custoCent: null } })).toBeNull();
+  });
+});
+
+describe("entregaGratis (a partir de 100 € em produtos, 02/12)", () => {
+  it("a 99,99 € paga-se a entrega; a 100,00 € já é grátis", () => {
+    expect(ENTREGA_GRATIS_CENT).toBe(10_000);
+    expect(entregaGratis(9_999)).toBe(false);
+    expect(entregaGratis(10_000)).toBe(true);
+    expect(entregaGratis(25_000)).toBe(true);
   });
 });
 

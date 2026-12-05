@@ -14,7 +14,7 @@ vi.mock("@/lib/painel-servidor", () => ({
 }));
 const { confirmar } = await import("./acoes-balcao");
 
-describe("o «sim» do balcão", () => {
+describe("o “sim” do balcão", () => {
   beforeEach(() => {
     responderPedido.mockReset();
     enviarDepois.mockReset();

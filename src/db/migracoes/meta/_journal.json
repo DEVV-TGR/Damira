@@ -145,8 +145,36 @@
     {
       "idx": 20,
       "version": "7",
-      "when": 1796237780708,
-      "tag": "0020_contas",
+      "when": 1796304089570,
+      "tag": "0020_produtos_eliminados",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796327999634,
+      "tag": "0021_peso_por_unidade",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796329929224,
+      "tag": "0022_familia_oculta",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796383206333,
+      "tag": "0023_encomenda_a_unidade",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796492185769,
+      "tag": "0024_contas",
       "breakpoints": true
     }
   ]

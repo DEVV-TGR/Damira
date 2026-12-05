@@ -252,7 +252,7 @@ export function CalendarioLevantamento({
                   type="button"
                   disabled={!dia.ativo && !bloqueio}
                   aria-pressed={marcado}
-                  aria-label={`${formato.diaLongo.format(utc(data))}${bloqueio ? ` — ${motivo(bloqueio)}` : dia.afluencia ? ` — ${rotulo(dia.afluencia)}` : ""}`}
+                  aria-label={`${formato.diaLongo.format(utc(data))}${bloqueio ? ` - ${motivo(bloqueio)}` : dia.afluencia ? ` - ${rotulo(dia.afluencia)}` : ""}`}
                   onClick={() => escolherDia(data)}
                   className={`premivel grid aspect-square w-full max-w-10 place-items-center justify-self-center rounded-full text-sm font-bold tabular-nums focus-visible:outline-2 focus-visible:-outline-offset-4 ${cor} ${
                     marcado ? "ring-2 ring-inset ring-tinta" : ""
@@ -379,7 +379,7 @@ export function CalendarioLevantamento({
                     type="button"
                     disabled={!vaga.livre}
                     aria-pressed={marcada}
-                    aria-label={`${vaga.hora}${vaga.afluencia ? ` — ${rotulo(vaga.afluencia)}` : ""}`}
+                    aria-label={`${vaga.hora}${vaga.afluencia ? ` - ${rotulo(vaga.afluencia)}` : ""}`}
                     onClick={() => aoEscolher(marcada ? null : vaga)}
                     className={`premivel min-h-11 rounded-lg border-2 text-sm font-semibold tabular-nums disabled:line-through disabled:opacity-50 ${
                       marcada ? "border-tinta bg-tinta text-papel" : vaga.afluencia ? PASTILHA[vaga.afluencia] : PASTILHA_NEUTRA

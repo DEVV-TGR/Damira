@@ -250,7 +250,7 @@ function EntradaGerente({ lembrarPorDefeito, destino }: { lembrarPorDefeito: boo
           </label>
           {!lembrarPorDefeito && (
             <p className="mt-1 text-sm text-tinta-suave">
-              Este tablet é do balcão: sem «lembrar», a gestão fecha com o browser.
+              Este tablet é do balcão: sem “lembrar”, a gestão fecha com o browser.
             </p>
           )}
           <button type="submit" disabled={aEnviar || codigo.length !== 6} className={botao}>

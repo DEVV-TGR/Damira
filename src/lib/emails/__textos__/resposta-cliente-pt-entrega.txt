@@ -5,8 +5,8 @@ Olá, Maria,
 Já temos uma resposta para o seu pedido! Consulte abaixo os detalhes da nossa proposta e confirme se pretende avançar com a encomenda.
 
 RESUMO DO PEDIDO
-12 × Pastel de nata — 15,60 €
-1 × Bolo por medida — 45,00 €
+12 × Pastel de nata - 15,60 €
+1 × Bolo por medida - 45,00 €
 
 Taxa de entrega: 7,00 €
 Total: 67,60 €
@@ -24,7 +24,7 @@ Importante: Para avançarmos com a sua encomenda, é necessário aceitar a propo
 
 Caso prefira não avançar com a encomenda, poderá recusar a proposta sem qualquer custo.
 
-Referência da encomenda: DAM-0212-K7Q2 — guarde esta referência caso necessite de contactar a nossa equipa.
+Referência da encomenda: DAM-0212-K7Q2 - guarde esta referência caso necessite de contactar a nossa equipa.
 
 Para qualquer questão, entre em contacto connosco através do +351 229 730 939.
 

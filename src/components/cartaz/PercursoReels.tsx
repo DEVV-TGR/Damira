@@ -2,6 +2,15 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
+// Como no Preguiça: o browser conduz o movimento mesmo antes de entregar
+// o evento scroll. Os tipos DOM ainda não declaram ViewTimeline e os ranges.
+type ConstrutorDaLinha = new (opcoes: {
+  subject: Element;
+  axis: "block";
+  inset: string;
+}) => AnimationTimeline;
+type OpcoesDaRolagem = KeyframeAnimationOptions & { rangeStart: string; rangeEnd: string };
+
 export function PercursoReels({ titulo, total, seguir, children }: {
   titulo: string;
   total: number;
@@ -24,6 +33,7 @@ export function PercursoReels({ titulo, total, seguir, children }: {
     let quadroPedido = 0;
     let focoPedido = 0;
     let deslocamento = 0;
+    let animacao: Animation | undefined;
 
     function medir() {
       if (!movimento.matches || !pista || !quadro || !fila || !lista) return;
@@ -47,7 +57,41 @@ export function PercursoReels({ titulo, total, seguir, children }: {
     }
 
     function pedirQuadro() {
-      if (!quadroPedido && movimento.matches) quadroPedido = requestAnimationFrame(desenhar);
+      if (!animacao && !quadroPedido && movimento.matches) quadroPedido = requestAnimationFrame(desenhar);
+    }
+
+    function montar() {
+      if (!lista || !quadro || !pista) return;
+      animacao?.cancel();
+      animacao = undefined;
+      cancelAnimationFrame(quadroPedido);
+      quadroPedido = 0;
+      deslocamento = 0;
+      lista.style.removeProperty("--reels-deslocamento");
+      if (!movimento.matches) return;
+
+      const Linha = (window as Window & { ViewTimeline?: ConstrutorDaLinha }).ViewTimeline;
+      const medidas = medir();
+      if (Linha && CSS.supports("animation-range", "contain 0% contain 100%") && medidas) {
+        const topo = Number.parseFloat(getComputedStyle(quadro).top);
+        const altura = quadro.getBoundingClientRect().height;
+        // O palco começa sob o cabeçalho, e usa svh. Ajustar as duas margens
+        // mantém a timeline no percurso real mesmo com a barra móvel do Safari.
+        const linha = new Linha({
+          subject: pista, axis: "block",
+          inset: `${topo}px ${window.innerHeight - topo - altura}px`,
+        });
+        const opcoes: OpcoesDaRolagem = {
+          timeline: linha, rangeStart: "contain 0%", rangeEnd: "contain 100%",
+          fill: "both", easing: "linear",
+        };
+        animacao = lista.animate([
+          { transform: "translate3d(0,0,0)" },
+          { transform: `translate3d(${-medidas.largura}px,0,0)` },
+        ], opcoes);
+      } else {
+        pedirQuadro();
+      }
     }
 
     function mostrarFoco(evento: FocusEvent) {
@@ -58,9 +102,11 @@ export function PercursoReels({ titulo, total, seguir, children }: {
       cancelAnimationFrame(focoPedido);
       focoPedido = requestAnimationFrame(() => {
         const medidas = medir();
-        if (!medidas || !fila || document.activeElement !== alvo) return;
+        if (!medidas || !fila || !lista || document.activeElement !== alvo) return;
         const caixa = alvo.getBoundingClientRect();
-        const esquerda = caixa.left - fila.getBoundingClientRect().left + deslocamento;
+        // Na via nativa não há uma posição JavaScript atualizada por quadro.
+        const deslocamentoAtual = -new DOMMatrixReadOnly(getComputedStyle(lista).transform).m41;
+        const esquerda = caixa.left - fila.getBoundingClientRect().left + deslocamentoAtual;
         const folga = 8;
         const minimo = esquerda + caixa.width - fila.clientWidth + folga;
         const posicao = Math.max(0, Math.min(medidas.largura,
@@ -72,21 +118,25 @@ export function PercursoReels({ titulo, total, seguir, children }: {
       });
     }
 
-    const observador = new ResizeObserver(pedirQuadro);
+    const observador = new ResizeObserver(montar);
     observador.observe(pista);
     observador.observe(fila);
     observador.observe(lista);
     window.addEventListener("scroll", pedirQuadro, { passive: true });
-    movimento.addEventListener("change", pedirQuadro);
+    movimento.addEventListener("change", montar);
+    window.addEventListener("resize", montar, { passive: true });
     fila.addEventListener("focusin", mostrarFoco);
-    pedirQuadro();
+    montar();
 
     return () => {
+      animacao?.cancel();
+      lista.style.removeProperty("--reels-deslocamento");
       cancelAnimationFrame(quadroPedido);
       cancelAnimationFrame(focoPedido);
       observador.disconnect();
       window.removeEventListener("scroll", pedirQuadro);
-      movimento.removeEventListener("change", pedirQuadro);
+      movimento.removeEventListener("change", montar);
+      window.removeEventListener("resize", montar);
       fila.removeEventListener("focusin", mostrarFoco);
     };
   }, []);

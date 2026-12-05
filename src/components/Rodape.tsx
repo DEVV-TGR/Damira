@@ -15,7 +15,7 @@ const URL_LIVRO_RECLAMACOES = "https://www.livroreclamacoes.pt/Inicio/";
 
 // Em 25/11 confirmou-se que este horário se aplica só ao rodapé. Os contactos
 // são os do PDF de design e não configuram o envio das encomendas.
-const HORARIO_RODAPE = "07:00–21:00";
+const HORARIO_RODAPE = "07:00-21:00";
 const EMAILS_RODAPE = ["geral@damira.pt", "encomendas@damira.pt"];
 
 /** O rodapé encosta à secção anterior para o fundo do body não abrir uma faixa. */
@@ -34,16 +34,18 @@ export function Rodape() {
     { href: marca.tiktok, rotulo: "TikTok", detalhe: null },
   ].filter((r): r is { href: string; rotulo: string; detalhe: string | null } => r.href !== null);
 
-  // A letra do telefone acompanha os emails sem reduzir o alvo de toque.
+  // A letra do telefone acompanha os emails sem reduzir o alvo de toque. No
+  // telemóvel as linhas medem 36 px, e o `.alvo-toque` estende o toque acima e
+  // abaixo: com 44 px cada, os contactos e as redes alongavam o rodapé.
   const ligacao =
-    "alvo-toque inline-flex min-h-11 items-center underline decoration-tijolo decoration-2 underline-offset-4 hover:text-papel";
+    "alvo-toque inline-flex min-h-9 items-center sm:min-h-11 underline decoration-tijolo decoration-2 underline-offset-4 hover:text-papel";
   const rotulo = "text-xs font-semibold uppercase tracking-[0.2em] text-papel/55";
 
   return (
     <footer className="bg-tinta text-papel">
-      <div className="envolvente py-14 sm:py-16">
+      <div className="envolvente py-10 sm:py-16">
         {/* A marca e a assinatura, como no topo dos impressos. */}
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-papel/15 pb-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-papel/15 pb-6 sm:pb-8">
           <div>
             <Link href="/" className="alvo-toque inline-flex min-h-11 items-center">
               <Image
@@ -65,7 +67,11 @@ export function Rodape() {
           </nav>
         </div>
 
-        <div className="grid gap-10 pt-10 sm:grid-cols-2 lg:grid-cols-4">
+        {/* ⚠️ **No telemóvel, duas colunas** (pedido da Andreia, 01/12): numa só, o
+            rodapé passava de 1100 px a 390. A morada e o horário cabem lado a
+            lado; os emails e as redes, que não cabem em meia coluna a 320 px,
+            ocupam a linha toda, e as redes seguem numa linha só. */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6 pt-6 sm:gap-10 sm:pt-10 lg:grid-cols-4">
           <div className="text-sm leading-relaxed">
             <p className={rotulo}>{casa.cidade}</p>
             <p className="mt-3 text-papel/85">{moradaCompleta()}</p>
@@ -74,7 +80,7 @@ export function Rodape() {
             </a>
           </div>
 
-          <div className="text-sm leading-relaxed">
+          <div className="order-1 col-span-2 text-sm leading-relaxed sm:order-none sm:col-span-1">
             <p className={rotulo}>{t("falarConnosco")}</p>
             <ul className="mt-2">
               {telefone && (
@@ -99,9 +105,9 @@ export function Rodape() {
           </div>
 
           {redes.length > 0 && (
-            <div className="text-sm">
+            <div className="order-2 col-span-2 text-sm sm:order-none sm:col-span-1">
               <p className={rotulo}>{t("seguirNos")}</p>
-              <ul className="mt-2">
+              <ul className="mt-2 flex flex-wrap gap-x-5 sm:block">
                 {redes.map((rede) => (
                   <li key={rede.rotulo}>
                     <a href={rede.href} target="_blank" rel="noreferrer" className={ligacao}>

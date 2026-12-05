@@ -123,7 +123,7 @@ describe("a fonte que o site escolhe", () => {
     return (_endereco: string, opcoes: OpcoesDaFonteBd) => montarFonteBd(db, loteEmTransacao(db), opcoes);
   };
 
-  it("com DATABASE_URL e o modo de teste: a base de dados, com a camada por cima — e sem os pedidos de exemplo do painel", async () => {
+  it("com DATABASE_URL e o modo de teste: a base de dados, com a camada por cima - e sem os pedidos de exemplo do painel", async () => {
     const fonte = fonteDoAmbiente({ ...EM_TESTE, DATABASE_URL: "postgres://teste" }, AGORA, await comBase());
     expect((await fonte.configuracaoDaCasa()).limitePorVaga).toBe(LIMITE_POR_VAGA_DE_EXEMPLO);
     expect((await fonte.configuracaoDoPainel(GERENTE)).limitePorVaga).toBeNull();

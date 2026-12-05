@@ -4,7 +4,7 @@ import { consentimentosMarketing, contas, contasIdentidades, pedidos } from "./e
 import { baseDeTeste, recusado } from "./teste";
 
 /**
- * # As contas de cliente que a base de dados faz cumprir (migração `0020`)
+ * # As contas de cliente que a base de dados faz cumprir (migração `0024`)
  *
  * O mesmo que o `esquema.test.ts`, para as tabelas das contas: o que é válido
  * entra, e cada regra recusa o que é para recusar, confirmada pelo nome. Quem

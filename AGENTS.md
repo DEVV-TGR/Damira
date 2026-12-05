@@ -153,7 +153,7 @@ emails de criação ficam na fila na mesma transação, e a ação pede o envio
 `mailto` de um pedido já registado.
 
 **Sem base de dados, o pedido acaba num email à casa**, por secções e com todos
-os dados (os opcionais vazios escrevem-se «—»). Desde 25/11 esse email é o
+os dados (os opcionais vazios escrevem-se «-»). Desde 25/11 esse email é o
 **modelo `criado-loja`** (moldura, logótipo, assunto que começa pelo estado —
 `src/lib/emails/compra.ts`) com a marca **`soPorEmail`**: sem ela, o modelo
 diria «responde-se no painel» e «o talão sai no balcão», que só são verdade com
@@ -216,7 +216,19 @@ havia mínimo). Conta o subtotal a preço normal, antes do desconto de 10 % e se
 a taxa; com o bolo personalizado (sob orçamento) no cesto, passa sempre. O valor
 vive em `MINIMO_ENTREGA_CENT` (`src/lib/entregas.ts`), quem recusa é o servidor
 (`entrega-abaixo-do-minimo`, antes de ir ao mapa) e o checkout desliga a opção
-com a mesma conta. Não é o mínimo da loja (`valorMinimoCent`, da gerente). O IBAN e o beneficiário são configuração de ambiente
+com a mesma conta. Não é o mínimo da loja (`valorMinimoCent`, da gerente).
+
+⚠️ **A partir de 100 € em produtos a entrega é grátis** (decidido a 02/12, ponto 37
+do feedback da Andreia). Mesma conta do mínimo: subtotal a preço normal, antes do
+desconto, sem a taxa. **Decide-se na resposta da gerente, não no checkout**: só aí
+o preço fica fechado, e um bolo personalizado não tem preço ao encomendar. O
+`planearResposta` recusa uma taxa acima de zero e o painel tranca o campo a
+«grátis»; abaixo dos 100 € ela põe a taxa como sempre (e pode oferecer). O valor
+vive em `ENTREGA_GRATIS_CENT` (`src/lib/entregas.ts`). O checkout diz «Entrega
+grátis a partir de 100,00 €» sem «faltam X» (a Andreia: «visível, mas sem a
+incentivar»); a proposta, os emails, o painel e o talão escrevem «grátis».
+
+O IBAN e o beneficiário são configuração de ambiente
 (`ENTREGA_IBAN`, `ENTREGA_BENEFICIARIO`): sem eles o T07 falha. Os dados
 bancários vão no email T07, depois do aceite, e nunca na página.
 
@@ -361,6 +373,14 @@ Comentários explicam **porquê**, não o quê. Um `// incrementa o contador` n�
 vale o espaço; um `// a lista é uma função e não uma constante porque depende do
 JSON` poupa a próxima pessoa a desfazer a decisão.
 
+⚠️ **Nos textos que alguém lê — site, painel, emails, talão, `messages/*.json`
+— as aspas são “ ” e o traço é o hífen -.** Nunca « » nem travessão — (pedido
+da Andreia, 02/12). Os comentários e a documentação continuam com «» e —, e é
+por isso que um texto novo os apanha por hábito: o
+`src/lib/tipografia.test.ts` lê as strings e o JSX e rebenta. O talão converte
+“ ” em " sozinho (`normalizar`), porque a impressora não tem as curvas. O que a
+gerente escreve no painel (descrições, nomes) é dela e fica como ela o escreveu.
+
 ## O modelo de dados — quatro ficheiros, quatro naturezas
 
 A Damira deu-nos **sete impressos**, e eles não são todos a mesma coisa. A
@@ -473,6 +493,15 @@ Opções e extras aplicam-se a cada unidade (ou kg), à quantidade toda. No bolo
 personalizado conta bolos com a mesma configuração, fotos e mensagem; o preço
 continua sob orçamento (`bolos-personalizados.md`).
 
+⚠️ **Ao quilo pode encomendar-se à unidade** (Andreia, 03/12): no separador
+Encomenda, a gerente escolhe «À unidade» ou «Ao quilo». Por defeito, «Ao quilo».
+À unidade, o seletor, o mínimo e o passo contam unidades inteiras. Não se pede
+peso por unidade nem se estima peso ou valor. A linha guarda o preço do kg,
+`unidades` e `totalCent: null`: pesa-se e cobra-se na loja. Não entra no total,
+no desconto nem nos mínimos da loja/entrega ou na entrega grátis, e não obriga
+por si a confirmar o pedido. A `0023` conserva as colunas da `0021` e os pedidos
+antigos continuam a mostrar o peso estimado que guardaram (`quantidadeDaLinha`).
+
 ## Fotografia
 
 As imagens da página inicial vêm da Damira. A remessa «Conteúdo Site», de
@@ -583,8 +612,13 @@ que a fotografia está por chegar.
 
 Nos cartões, o browser escolhe a variante da imagem pela largura da coluna e
 pela densidade do ecrã. Os cartões e a galeria da página do produto usam
-recortes 3:2. Ao clicar numa fotografia, abre-se o enquadramento completo,
-ajustado ao ecrã. As setas percorrem apenas as fotografias desse produto.
+recortes 3:2. ⚠️ **No cartão, a fotografia não amplia: leva ao produto**
+(pedido da Andreia, 01/12 — clicavam para abrir o produto e abria-se a foto).
+Na página do produto, clicar na fotografia grande abre o enquadramento
+completo, ajustado ao ecrã, e as setas percorrem apenas as fotografias desse
+produto. As miniaturas só trocam a fotografia grande; é a grande que abre a
+ampliada (pedido da Andreia, 01/12). Se a ampliação fica também na página do
+produto está por confirmar com ela.
 
 **A gerente pode pôr várias por produto**, e a página mostra-as numa galeria
 (`GaleriaProduto`). Cada escolha de uma variância pode ter a sua (o bolo de
@@ -604,7 +638,7 @@ nenhum, a página tem de voltar a existir**: um link esquecido é um 404 no menu
 que se tira e os extras (#88), e que se veem as fotografias todas. O cartão
 (`CartaoArtigo`) continua com nome, preço e o botão compacto, **com a quantidade
 mínima no cabeçalho da categoria**. A ligação do nome estende-se ao cartão,
-com a ampliação da fotografia e o «+» em alvos próprios. ⚠️ **O «+» só junta
+fotografia incluída; só o «+» tem alvo próprio. ⚠️ **O «+» só junta
 logo num artigo sem nada para escolher**; num com variâncias, opções ou extras,
 leva à página — uma janela por cima do cartão foi tentada e desfeita no mesmo
 dia: não cabiam lá as fotografias. Um artigo com variantes (o chocolate do
@@ -645,7 +679,7 @@ Facebook e um código por email: a suspensão tem de lhe ser dita.
 ⚠️ **A conta volta com histórico e campanhas** (decidido pelo Gonçalo a
 02/12): só quem tem conta vê a página com o estado e o histórico dos pedidos, e
 a conta guarda quem aceita receber campanhas por email. As tabelas vêm na
-migração `0020` (`base-de-dados.md` › As contas de cliente), e com ela o
+migração `0024` (`base-de-dados.md` › As contas de cliente), e com ela o
 `pedidos.conta_id` passa a apontar para `contas`. ⚠️ **Por isso a conta já não
 se liga só com o `CONTA_SUSPENSA`**: com a sessão a levar o id do Google, todo o
 pedido de quem entrou era recusado. Liga-se no PR que grava a conta ao entrar.
@@ -701,8 +735,8 @@ instantaneamente — por um nome no canto superior direito.
 ⚠️ **O cesto e o histórico vivem no layout e não na página das encomendas.** A
 conta precisa de os ler, e um provedor montado só em `/encomendas` deixava-a a
 olhar para `null`. Desde outubro de 2026 a interface também está em todas as
-páginas: o cesto é um **botão no canto que se troca com o «Encomendas»** (com o
-cesto vazio, «Encomendas»; com alguma coisa dentro, o carrinho — nunca os
+páginas: o cesto é um **botão no canto que se troca com o «Catálogo»** (com o
+cesto vazio, «Catálogo»; com alguma coisa dentro, o carrinho — nunca os
 dois), e abre um cartão centrado com o que se escolheu. Ver `Cesto.tsx`.
 
 ## As armadilhas que já morderam aqui

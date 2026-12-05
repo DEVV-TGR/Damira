@@ -175,7 +175,7 @@ export async function enviarCompra(_anterior: Resultado, dados: FormData): Promi
   const quando = levantamento ? format(levantamento, "d/M HH:mm", LISBOA) : data;
   /* ⚠️ **A referência vai no assunto.** É por ela que quem atende procura o
      email quando o cliente liga a dizer o código. */
-  const assunto = modelo?.assunto ?? `Pedido ${referencia} — ${validado.data.nome} · levantamento ${quando}`;
+  const assunto = modelo?.assunto ?? `Pedido ${referencia} - ${validado.data.nome} · levantamento ${quando}`;
   const textoDoEmail = modelo?.texto ?? corpo;
 
   const registo: Registo = {

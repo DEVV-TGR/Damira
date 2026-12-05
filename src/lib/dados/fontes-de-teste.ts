@@ -77,7 +77,8 @@ export async function baseComPedidos(pedidos: Pedido[], casa: CasaDeTeste = {}) 
 
 type BaseDeTeste = Awaited<ReturnType<Awaited<NonNullable<typeof modelo>>["copia"]>>["db"];
 
-async function guardarPedido(db: BaseDeTeste, pedido: Pedido, limite: number | null) {
+/** Grava um pedido como o site o deixaria. Exportado para quem precisa de o gravar depois de criar produtos. */
+export async function guardarPedido(db: BaseDeTeste, pedido: Pedido, limite: number | null = null) {
   const { cliente } = pedido;
   const devolvidos = pedido.reembolsos.filter((r) => r.estado !== "falhado");
   await db.insert(tabelaPedidos).values({

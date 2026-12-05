@@ -200,17 +200,17 @@ export const POLITICA: Seccao[] = [
         blocos: [
           {
             lista: [
-              "Vercel Inc. — alojamento do site, armazenamento das fotografias, medição agregada de visitas.",
-              "Neon (Databricks, Inc.) — base de dados onde ficam as encomendas.",
-              "Resend (Plus Five Five, Inc.) — envio dos e-mails das encomendas.",
-              "Sentry (Functional Software, Inc.) — monitorização de erros do site.",
-              "Google — caixa de correio da loja; e a entrada na conta, se o cliente a escolher.",
-              "Meta Platforms — a entrada na conta com o Facebook, se o cliente a escolher.",
+              "Vercel Inc. - alojamento do site, armazenamento das fotografias, medição agregada de visitas.",
+              "Neon (Databricks, Inc.) - base de dados onde ficam as encomendas.",
+              "Resend (Plus Five Five, Inc.) - envio dos e-mails das encomendas.",
+              "Sentry (Functional Software, Inc.) - monitorização de erros do site.",
+              "Google - caixa de correio da loja; e a entrada na conta, se o cliente a escolher.",
+              "Meta Platforms - a entrada na conta com o Facebook, se o cliente a escolher.",
               /* O geocodificador (`src/lib/geocodificador.ts`) manda a morada ao Nominatim
                  em cada entrega que se pede. Não há acordo de tratamento com a fundação:
                  é um serviço público, por isso entra na exceção da frase de baixo. */
-              "OpenStreetMap Foundation (Reino Unido), serviço Nominatim — confirma se a morada de uma entrega ao domicílio fica dentro da zona de entregas. Recebe só a rua, o número da porta, o código postal e a localidade, sem nome nem contactos.",
-              "DevPlus — desenvolvimento e manutenção do site, por conta da Damira.",
+              "OpenStreetMap Foundation (Reino Unido), serviço Nominatim - confirma se a morada de uma entrega ao domicílio fica dentro da zona de entregas. Recebe só a rua, o número da porta, o código postal e a localidade, sem nome nem contactos.",
+              "DevPlus - desenvolvimento e manutenção do site, por conta da Damira.",
             ],
           },
           "Todos atuam como subcontratantes da Damira, só para estas finalidades, com exceção do Google e da Meta na entrada na conta, que tratam os dados da conta que o cliente lá tem segundo as suas próprias políticas, e da OpenStreetMap Foundation, que recebe a morada segundo a política do serviço Nominatim.",
@@ -279,10 +279,10 @@ export const POLITICA: Seccao[] = [
       "Este site usa apenas os cookies e o armazenamento no navegador estritamente necessários para funcionar ou para fazer o que o próprio visitante pediu. Por isso não pedimos consentimento: a lei dispensa-o nestes casos. Não usamos cookies de publicidade, de redes sociais nem de análise.",
       {
         lista: [
-          "Sessão da conta de cliente (authjs.session-token e cookies auxiliares do início de sessão) — mantém a sessão de quem entrou na conta. Nossa. Dura 30 dias, ou até sair da conta.",
-          "Sessão do painel da loja — só para a equipa da Damira, no painel. Nossa. Dura até fechar o navegador, ou até ao fim da sessão se a equipa pedir para ser lembrada.",
-          "Cesto (armazenamento no navegador) — guarda os produtos escolhidos até concluir a encomenda. Não sai do seu dispositivo. Fica até esvaziar o cesto ou limpar os dados do site.",
-          "Histórico e dados da conta (armazenamento no navegador) — a lista das encomendas anteriores, para quem a quiser. Não sai do seu dispositivo.",
+          "Sessão da conta de cliente (authjs.session-token e cookies auxiliares do início de sessão) - mantém a sessão de quem entrou na conta. Nossa. Dura 30 dias, ou até sair da conta.",
+          "Sessão do painel da loja - só para a equipa da Damira, no painel. Nossa. Dura até fechar o navegador, ou até ao fim da sessão se a equipa pedir para ser lembrada.",
+          "Cesto (armazenamento no navegador) - guarda os produtos escolhidos até concluir a encomenda. Não sai do seu dispositivo. Fica até esvaziar o cesto ou limpar os dados do site.",
+          "Histórico e dados da conta (armazenamento no navegador) - a lista das encomendas anteriores, para quem a quiser. Não sai do seu dispositivo.",
         ],
       },
       "A medição de visitas (secção 2) não usa cookies nem guarda nada no seu dispositivo.",

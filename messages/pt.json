@@ -10,7 +10,8 @@
   },
   "nav": {
     "inicio": "Início",
-    "encomendas": "Encomendas",
+    "encomendas": "Catálogo",
+    "abrirSeccoes": "Ver as secções do catálogo",
     "todosProdutos": "Ver todos os produtos",
     "voltarAtras": "Voltar atrás",
     "saltarParaConteudo": "Saltar para o conteúdo",
@@ -19,8 +20,11 @@
   "cartaz": {
     "capa": {
       "fotografia": "Boneco de gengibre",
-      "olho": "Tradição e inovação — ponto de encontro de gerações, há 30 anos.",
+      "olho": "Tradição e inovação",
+      "olhoDepois": "ponto de encontro de gerações, há 30 anos.",
+      "olhoDepoisTelemovel": "Encontro de gerações há 30 anos!",
       "lede": "Tudo o que podes encontrar, sem hora marcada",
+      "ledeTelemovel": "Tudo o que podes encontrar, sem hora marcada.",
       "encomendar": "Encomendar",
       "refeicoes": "Pequeno-almoço, brunch, almoço, lanches",
       "padaria": "Pão quente, pastelaria variada",
@@ -55,11 +59,9 @@
       "verMais": "Ver mais",
       "legendas": {
         "montra": "Bolos e pastéis alinhados na montra.",
-        "boloFrutosVermelhos": "Bolo em camadas decorado com frutos vermelhos.",
         "sortidoLaminado": "Sortido de peças de massa folhada com diferentes coberturas.",
         "bolachas": "Sortido de bolachas, algumas com pepitas de chocolate.",
         "montraInterior": "A montra vista do interior da sala.",
-        "boloCobertura": "Bolo com cobertura clara e pedaços de bolo vermelho.",
         "paoSementes": "Pães pequenos com diferentes coberturas de sementes.",
         "balcaoPao": "Prateleiras de pão junto ao balcão.",
         "sortidoPastelaria": "Sortido de bolos e pastéis pequenos.",
@@ -72,8 +74,7 @@
         "natalBoloCobertura": "Bolo redondo com cobertura branca diante da decoração de Natal.",
         "natalMesa": "Mesa de Natal com bolos e pastelaria.",
         "natalBoloFatia": "Bolo dourado com uma fatia cortada junto à árvore de Natal.",
-        "prateleirasPao": "Prateleiras da padaria com vários tipos de pão.",
-        "decoracaoBolo": "Bolo a ser decorado à mão."
+        "prateleirasPao": "Prateleiras da padaria com vários tipos de pão."
       }
     },
     "reels": {
@@ -83,7 +84,6 @@
       "videos": {
         "natal": "Natal",
         "cookies": "Receita de cookies",
-        "anaEPai": "Ana e o pai",
         "brunch": "Brunch",
         "croissants": "Croissants",
         "ermesinde": "Ermesinde",
@@ -111,7 +111,7 @@
       "numeral": "VIII",
       "olho": "As encomendas",
       "titulo": "Da dúzia à festa de setenta",
-      "texto": "Kits de festa com preço fechado, bolos por medida, boxes para dois — e setenta artigos da carta que se levam à dúzia ou ao quilo.",
+      "texto": "Kits de festa com preço fechado, bolos por medida, boxes para dois - e setenta artigos da carta que se levam à dúzia ou ao quilo.",
       "pessoas": "{n} pessoas",
       "desde": "desde {preco}",
       "verFamilia": "Ver",
@@ -134,7 +134,7 @@
         }
       },
       "nota": "Tudo isto pede antecedência. O orçamento fecha-se por telefone ou pelo formulário.",
-      "ligacao": "Ver as encomendas"
+      "ligacao": "Ver o catálogo"
     },
     "encomendar": {
       "numeral": "IX",
@@ -239,7 +239,7 @@
     }
   },
   "encomendas": {
-    "titulo": "Encomendas",
+    "titulo": "Catálogo",
     "intro": "Da nossa família para a sua",
     "festas": {
       "titulo": "Kit Festas",
@@ -267,7 +267,7 @@
       "facilidadeTexto": "Escolhe os teus favoritos e encomenda sem complicações."
     },
     "formulario": {
-      "assunto": "Pedido de encomenda — {nome}, {data}",
+      "assunto": "Pedido de encomenda - {nome}, {data}",
       "enviar": "Enviar pedido",
       "aEnviar": "A enviar…",
       "nota": "Não há pagamento nem reserva automática. O pedido só fica confirmado quando lhe respondermos.",
@@ -284,10 +284,10 @@
         "data": "Para que dia",
         "email": "Email",
         "telefone": "Telefone",
-        "umDosDois": "Basta um dos dois — é por aí que respondemos.",
+        "umDosDois": "Basta um dos dois - é por aí que respondemos.",
         "pessoas": "Para quantas pessoas",
         "detalhe": "O que precisa",
-        "detalhePlaceholder": "Um bolo de chocolate com frutos vermelhos, para 15 pessoas, com o nome «Matilde» em cima.",
+        "detalhePlaceholder": "Um bolo de chocolate com frutos vermelhos, para 15 pessoas, com o nome “Matilde” em cima.",
         "consentimento": "Autorizo que os meus dados sejam usados para responder a este pedido. Não são usados para mais nada nem partilhados.",
         "armadilha": "Deixe este campo em branco",
         "pais": "País"
@@ -296,13 +296,13 @@
         "nome-curto": "Escreva o seu nome.",
         "data-invalida": "Escolha uma data.",
         "data-passada": "Essa data já passou.",
-        "sem-contacto": "Deixe um email ou um telefone — sem isso não conseguimos responder.",
+        "sem-contacto": "Deixe um email ou um telefone - sem isso não conseguimos responder.",
         "detalhe-curto": "Diga-nos um pouco mais sobre o que precisa.",
-        "cesto-invalido": "Há no cesto um artigo que mudou ou deixou de existir. Reveja o cesto e volte a enviar — ou telefone-nos.",
+        "cesto-invalido": "Há no cesto um artigo que mudou ou deixou de existir. Reveja o cesto e volte a enviar - ou telefone-nos.",
         "consentimento": "Precisamos desta autorização para lhe poder responder.",
         "vaga-indisponivel": "Essa hora já não está disponível. Escolha outra.",
-        "email-invalido": "Escreva um email válido — é para lá que vai a referência.",
-        "telefone-curto": "Escreva um telefone — ligamos se for preciso acertar alguma coisa.",
+        "email-invalido": "Escreva um email válido - é para lá que vai a referência.",
+        "telefone-curto": "Escreva um telefone - ligamos se for preciso acertar alguma coisa.",
         "nif-invalido": "O NIF tem nove algarismos.",
         "telefone-invalido": "Confira o número: não parece um telefone válido do país escolhido.",
         "loja-em-pausa": "A loja está em pausa até {quando}: a cozinha está cheia. Pode encomendar a partir dessa hora.",
@@ -321,7 +321,7 @@
       },
       "sucesso": {
         "titulo": "Pedido enviado.",
-        "texto": "Respondemos com o orçamento e a confirmação da data. Se for urgente, telefone — é sempre mais rápido."
+        "texto": "Respondemos com o orçamento e a confirmação da data. Se for urgente, telefone - é sempre mais rápido."
       },
       "semServico": {
         "titulo": "Falta um passo.",
@@ -353,7 +353,7 @@
     "cesto": {
       "titulo": "O seu pedido",
       "vazio": "Ainda não juntou nada",
-      "vazioTexto": "Carregue em «juntar ao pedido» nos kits, nos bolos ou nas boxes. Também pode escrever o que quer sem escolher nada.",
+      "vazioTexto": "Carregue em “juntar ao pedido” nos kits, nos bolos ou nas boxes. Também pode escrever o que quer sem escolher nada.",
       "juntar": "Juntar ao pedido",
       "juntado": "No pedido",
       "verPedido": "Ver o pedido",
@@ -369,7 +369,7 @@
       "aPartirDe": "A partir de",
       "semPreco": "Sob orçamento",
       "valorIndicativo": "(valor indicativo)",
-      "avisoPeso": "Para os produtos vendidos ao kg, o valor final será determinado após pesagem em loja.",
+      "avisoPeso": "O preço final será calculado em loja, de acordo com o peso real do produto.",
       "avisoOrcamento": "Há artigos sem preço de tabela. O valor final vem na nossa resposta.",
       "passos": {
         "leva": "O que leva",
@@ -392,14 +392,18 @@
         "falta": "Escolha o sabor primeiro."
       },
       "escolherArtigo": "Escolher {nome}",
-      "total": "Total"
+      "total": "Total",
+      "pesaNaLoja": "Pesa-se na loja",
+      "foraDoTotal": "Os produtos pedidos à unidade que se pagam ao kg não estão incluídos no total.",
+      "porPesar": "A calcular na loja",
+      "totalComPreco": "Total com preço"
     },
     "procura": {
       "rotulo": "Procurar produto",
       "exemplo": "Kit, bolo, croissant…",
       "limpar": "Limpar",
-      "resultados": "{n, plural, one {# produto} other {# produtos}} com «{texto}»",
-      "nenhum": "Nenhum produto com «{texto}». Experimente outra palavra, ou telefone-nos."
+      "resultados": "{n, plural, one {# produto} other {# produtos}} com “{texto}”",
+      "nenhum": "Nenhum produto com “{texto}”. Experimente outra palavra, ou telefone-nos."
     },
     "daEmenta": {
       "titulo": "Da carta",
@@ -426,7 +430,7 @@
       "falhaConsulta": "Não foi possível consultar as horas de levantamento.",
       "repetirConsulta": "Tentar novamente",
       "aCarregar": "A ver as vagas…",
-      "semVagas": "Sem vagas nos próximos dias — ligue-nos:",
+      "semVagas": "Sem vagas nos próximos dias - ligue-nos:",
       "mesAnterior": "Mês anterior",
       "mesSeguinte": "Mês seguinte",
       "legenda": "O que querem dizer as cores",
@@ -437,7 +441,7 @@
         "cheia": "Cheio"
       },
       "escolhidoAConfirmar": "Hora pretendida: {quando}. Confirmamos consigo.",
-      "escolhaAConfirmar": "Escolha o dia e a hora em que gostaria de levantar — confirmamos consigo.",
+      "escolhaAConfirmar": "Escolha o dia e a hora em que gostaria de levantar - confirmamos consigo.",
       "produtoBloqueado": "{produtos} não se encomenda para este dia.",
       "produtosBloqueados": "{produtos} não se encomendam para este dia.",
       "precisaMinimo": "Para levantar a {dia}, {produto} tem de ter pelo menos {quantidade}.",
@@ -445,7 +449,7 @@
       "ouOutroDia": "Ou escolha outro dia.",
       "outroDiaOuTirar": "{n, plural, one {Escolha outro dia, ou tire-o do pedido.} other {Escolha outro dia, ou tire-os do pedido.}}",
       "soAPartirDe": "{produto}: só a partir de {quantidade} para este dia.",
-      "escolhaEntrega": "Escolha o dia e a hora em que gostaria de receber — confirmamos no orçamento.",
+      "escolhaEntrega": "Escolha o dia e a hora em que gostaria de receber - confirmamos no orçamento.",
       "escolhidoEntrega": "Entrega pretendida: {quando}. Confirmamos no orçamento."
     },
     "compra": {
@@ -455,7 +459,7 @@
       "resumo": "O seu pedido",
       "alterar": "Alterar o pedido",
       "precoMudou": "O preço mudou: era {antes}, agora {agora}.",
-      "sobOrcamento": "Sob orçamento — dizemos-lhe o valor.",
+      "sobOrcamento": "Sob orçamento - dizemos-lhe o valor.",
       "semPagamento": "O pagamento é feito em loja, no levantamento",
       "semPagamentoBd": "O pagamento é feito em loja, no levantamento",
       "semHorasBd": "De momento não conseguimos marcar online a hora de levantamento deste pedido. Telefone-nos e combinamos:",
@@ -463,8 +467,8 @@
       "observacoes": "Observações (opcional)",
       "observacoesDica": "Alergias, o nome a escrever no bolo, a cor do laço…",
       "vazio": "O seu pedido está vazio.",
-      "vazioTexto": "Junte ao pedido o que quiser das encomendas, e volte aqui.",
-      "irEncomendas": "Ver as encomendas",
+      "vazioTexto": "Junte ao pedido o que quiser do catálogo, e volte aqui.",
+      "irEncomendas": "Ver o catálogo",
       "rever": "Rever e encomendar",
       "reverTexto": "Os teus favoritos já estão no carrinho.",
       "reverConvite": "Vamos lá finalizar a encomenda!",
@@ -477,13 +481,15 @@
         "domicilio": "Entrega ao domicílio",
         "domicilioAjuda": "Vamos até si! Entregas diárias das {abre} às {fecha}, num raio de {km} km, mediante orçamento enviado por email.",
         "domicilioMinimo": "Para pedidos a partir de {minimo}.",
+        "domicilioGratis": "Entrega grátis a partir de {valor}.",
         "morada": "Morada de entrega",
         "rua": "Rua",
         "porta": "Número de porta, andar",
         "codigoPostal": "Código postal",
         "localidade": "Localidade",
         "quando": "Quando quer receber",
-        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email."
+        "pagamento": "Paga por transferência bancária, depois de aceitar o orçamento. A taxa de entrega vem no orçamento, e os dados para transferir seguem por email.",
+        "pagamentoGratis": "Paga por transferência bancária, depois de aceitar o orçamento. A entrega é grátis, e os dados para transferir seguem por email."
       }
     }
   },
@@ -491,7 +497,7 @@
     "titulo": "Um bolo à sua maneira",
     "texto": "A massa, o recheio, a cobertura, o que leva em cima e o que lhe fica à volta. São {classica} escolhas na linha clássica e {vegan} na vegan.",
     "soVegan": "Só na linha vegan",
-    "semPrecos": "O preço de um bolo por medida depende do peso, do recheio e da decoração — dizemo-lo por telefone, com o pedido à frente. Os bolos de catálogo, esses, têm preço nas encomendas.",
+    "semPrecos": "O preço de um bolo por medida depende do peso, do recheio e da decoração - dizemo-lo por telefone, com o pedido à frente. Os outros bolos, esses, têm preço no catálogo.",
     "grupos": {
       "massas": "Massas",
       "recheios": "Recheios",
@@ -501,13 +507,13 @@
     }
   },
   "metadata": {
-    "imagemAlt": "A montra da Confeitaria e Pão Quente Damira, em Ermesinde, com o letreiro e a frase «Histórias com sabor» pintada no vidro.",
+    "imagemAlt": "A montra da Confeitaria e Pão Quente Damira, em Ermesinde, com o letreiro e a frase “Histórias com sabor” pintada no vidro.",
     "inicio": {
-      "titulo": "Confeitaria e Pão Quente Damira — Ermesinde, desde 1996",
+      "titulo": "Confeitaria e Pão Quente Damira - Ermesinde, desde 1996",
       "descricao": "Confeitaria, padaria e cozinha em Ermesinde. Pão quente e vitrine cheia todos os dias, das 7h30 às 20h. Doces e salgados vegan, kits de festa e bolos por encomenda."
     },
     "encomendas": {
-      "titulo": "Encomendas e festas",
+      "titulo": "Catálogo de encomendas",
       "descricao": "Kits de festa para 20, 40 ou 70 pessoas, bolos decorados por medida e boxes para dias especiais, na Confeitaria e Pão Quente Damira, em Ermesinde."
     },
     "privacidade": {
@@ -569,7 +575,7 @@
   },
   "historico": {
     "titulo": "Os pedidos que já fez",
-    "apenasNesteBrowser": "São os pedidos enviados a partir deste browser, guardados só aqui. O que pediu ao telefone, ou noutro dispositivo, não aparece nesta lista — e limpar os dados do site apaga-a.",
+    "apenasNesteBrowser": "São os pedidos enviados a partir deste browser, guardados só aqui. O que pediu ao telefone, ou noutro dispositivo, não aparece nesta lista - e limpar os dados do site apaga-a.",
     "vazio": "Ainda não fez nenhum pedido daqui",
     "feitoEm": "Feito a {quando}",
     "para": "para {quando}",
@@ -600,7 +606,7 @@
       "horas": "{tempo, plural, one {# hora} other {# horas}}",
       "dias": "{tempo, plural, one {# dia} other {# dias}}"
     },
-    "voltar": "← Todas as encomendas",
+    "voltar": "← Voltar ao catálogo",
     "familias": {
       "festa": "Kit de festa",
       "bolo": "Kit de bolo",
@@ -645,7 +651,7 @@
     "mensagem": "Mensagem no bolo",
     "mensagemDica": "Parabéns, Maria!",
     "observacoes": "Observações",
-    "observacoesDica": "Cor, alergias, hora de levantamento — o que precisarmos de saber.",
+    "observacoesDica": "Cor, alergias, hora de levantamento - o que precisarmos de saber.",
     "juntar": "Juntar ao pedido",
     "juntado": "Juntado ao pedido",
     "quantidade": {
@@ -662,6 +668,7 @@
     "avisoPreco": "É o preço de tabela, não uma conta a pagar. A entrega não está incluída e o valor final vem na nossa resposta.",
     "descricaoGenerica": "{nome}, por encomenda na Confeitaria e Pão Quente Damira, em Ermesinde.",
     "porQuilo": " /kg",
+    "aoPeso": "O preço final será calculado em loja, de acordo com o peso real do produto.",
     "cadaCurto": "un.",
     "escolher": "Escolha",
     "fotografias": "Fotografias do produto",
@@ -800,6 +807,8 @@
       "data": "Entrega ao domicílio",
       "morada": "Morada:",
       "taxa": "Taxa de entrega",
+      "gratis": "Grátis",
+      "gratisAPartir": "Grátis (pedido a partir de {valor})",
       "novaHora": "Nova hora de entrega: {depois} (em vez das {antes})",
       "novaData": "Nova data de entrega: {depois} (em vez de {antes})",
       "pagamentoTexto": "Após a aceitação da proposta, receberá por email os dados necessários para efetuar o pagamento por transferência bancária.",

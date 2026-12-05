@@ -4,8 +4,9 @@ import type { z } from "zod";
 import { FUSO, validarLevantamento, type VagaOcupada } from "@/lib/horarios";
 import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
+import { encomendaAUnidade, pesaNaLoja } from "@/lib/ao-peso";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
-import { faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
+import { entregaGratis, faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
 import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
 import type {
   ConfiguracaoDaCasa,
@@ -144,7 +145,7 @@ export function personalizar(
       personalizacao.leva.push({ nome, quantidade: l.quantidade });
       const escolhidas = personalizacao.variancias.filter((v) => v.produto === nome).map((v) => v.escolha);
       texto.push(
-        `${l.quantidade === null ? "" : `${quantidadeEmTexto(l.quantidade)} × `}${nome}${escolhidas.length ? ` — ${escolhidas.join(", ")}` : ""}`,
+        `${l.quantidade === null ? "" : `${quantidadeEmTexto(l.quantidade)} × `}${nome}${escolhidas.length ? ` - ${escolhidas.join(", ")}` : ""}`,
       );
     }
   }
@@ -180,7 +181,7 @@ export function cotarLinhas(
   return {
     linhas: cotadas,
     ...valores,
-    semPreco: validas.filter((linha) => linha.totalCent === null).length,
+    semPreco: validas.filter((linha) => linha.precoUnitarioCent === null).length,
     valida: validas.length === cotadas.length,
   };
 }
@@ -199,7 +200,8 @@ function cotarUma(
   if (!produto) return falha("produto-desconhecido");
   const variante = produto.variantes.find((v) => v.id === linha.varianteId && v.ativa);
   if (!variante) return falha("variante-desconhecida");
-  if (!produto.aVendaOnline || produto.arquivado || produto.foraDeVenda) return falha("fora-de-venda");
+  /* Uma família oculta (ponto 45) é, para a loja, um arquivado. */
+  if (!produto.aVendaOnline || produto.arquivado || produto.familiaOculta || produto.foraDeVenda) return falha("fora-de-venda");
   /* O bolo personalizado (o «bolo por medida», #51) monta-se no configurador e
      confere-se contra as opções da casa (`validarBolo`). ⚠️ **Não leva peças da
      #88** — variâncias, opções, extras, sabor pelo nome —: o bolo é todo do
@@ -221,6 +223,10 @@ function cotarUma(
       fotos: { referencia: [...linha.bolo.fotosReferencia], imprimir: linha.bolo.fotoImprimir },
     };
   }
+  /* Num produto ao kg pedido à unidade (03/12, `ao-peso.ts`), a quantidade
+     são unidades, inteiras, e o mínimo e o múltiplo também. */
+  const emUnidades = encomendaAUnidade(produto);
+  if (emUnidades && !Number.isInteger(linha.quantidade)) return falha("fora-do-multiplo");
   if (linha.quantidade < produto.quantidadeMinima - EPSILON) return falha("abaixo-do-minimo");
   if (!noMultiplo(linha.quantidade, produto.quantidadeMinima, produto.multiplo)) {
     return falha("fora-do-multiplo");
@@ -232,9 +238,10 @@ function cotarUma(
     cotada: {
       ...base,
       precoUnitarioCent: preco,
-      /* Ao quilo, 1,5 kg a 1700 cêntimos são 2550: arredonda-se uma vez, no
-         total da linha, e é sempre um inteiro. */
-      totalCent: preco === null ? null : Math.round(preco * linha.quantidade),
+      /* À unidade não sabemos o peso: guarda-se o preço do kg, nunca um valor inventado. */
+      totalCent:
+        preco === null || emUnidades ? null : Math.round(preco * linha.quantidade),
+      ...(emUnidades ? { encomendaEm: "un" as const } : {}),
       detalhe: personalizado.texto,
       erro: null,
     },
@@ -625,7 +632,9 @@ export async function conferirPedido(
         escolhas: personalizado.texto,
         personalizacao: personalizado.personalizacao,
         unidade: produto.unidade,
+        /* Sem peso estimado: a cozinha recebe a contagem, e o total fica por saber. */
         quantidade: linha.quantidade,
+        ...(encomendaAUnidade(produto) ? { unidades: linha.quantidade } : {}),
         /* `null` numa linha sem preço, até a gerente o fixar. */
         precoUnitarioCent: cotada.precoUnitarioCent,
         totalCent: cotada.totalCent,
@@ -859,11 +868,17 @@ export function planearResposta(
     linhas[posicao] = {
       ...linha,
       precoUnitarioCent,
-      totalCent: Math.round(precoUnitarioCent * linha.quantidade),
+      totalCent: pesaNaLoja(linha) ? null : Math.round(precoUnitarioCent * linha.quantidade),
       precoDaProposta: true,
     };
   }
-  if (linhas.some((linha) => linha.totalCent === null)) return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
+  if (linhas.some((linha) => linha.precoUnitarioCent === null || (linha.totalCent === null && !pesaNaLoja(linha)))) return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
+  /* A partir de 100 € em produtos a entrega é grátis (`ENTREGA_GRATIS_CENT`): conta-se aqui, com
+     os preços que a gerente acabou de fixar, e não no checkout, onde um bolo personalizado ainda
+     não tem preço. O subtotal é antes do desconto, como no mínimo de 20 €. */
+  if (orcamento && orcamento.custoCent !== 0 && entregaGratis(linhas.reduce((soma, linha) => soma + (linha.totalCent ?? 0), 0))) {
+    return { ok: false, erro: "dados-invalidos", campos: ["entrega"] };
+  }
 
   const novaHora =
     entrada.levantamentoEm !== null && entrada.levantamentoEm.getTime() !== pedido.levantamentoEm.getTime();

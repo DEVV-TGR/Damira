@@ -30,8 +30,16 @@ export function FolhaDeRosto() {
         className="capa__foto capa__foto--natal"
       />
       <div className="cap__caixa" data-sc-in data-sc-stagger="70">
+        {/* No telemóvel, duas linhas, por pedido da Andreia (03/12): o parágrafo
+            cai depois de «inovação». No computador continua uma frase, com o
+            hífen de sempre (`.olho__a::after`). O `<br>` fica fora do texto
+            traduzido, que não leva marcação. */}
         <p className="cap__olho">
-          {t("olho")}
+          <span className="olho__a">{t("olho")}</span>
+          <br className="olho__br" />
+          {" "}
+          <span className="olho__computador">{t("olhoDepois")}</span>
+          <span className="olho__telemovel">{t("olhoDepoisTelemovel")}</span>
         </p>
 
         {/* O ponto final faz parte da assinatura pintada na montra. */}
@@ -40,7 +48,7 @@ export function FolhaDeRosto() {
         </h1>
 
         <div className="cap__lede">
-          <p><strong>{t("lede")}</strong></p>
+          <p><strong className="olho__computador">{t("lede")}</strong><strong className="olho__telemovel">{t("ledeTelemovel")}</strong></p>
           <ul className="capa__oferta">
             <li>{t("refeicoes")}</li>
             <li>{t("padaria")}</li>

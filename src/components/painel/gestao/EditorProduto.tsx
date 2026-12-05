@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { arquivar, gravarProduto } from "@/app/painel/acoes-gestao";
+import { arquivar, eliminar, gravarProduto } from "@/app/painel/acoes-gestao";
 import { DiasSemEncomenda } from "./DiasSemEncomenda";
 import type { EntradaProduto, Familia, OrdemEmenta, Produto } from "@/lib/dados/tipos";
 import { ALERGENIOS_POR_DEFEITO, ALERGENIOS_UE, entradaDoProduto, paraCent } from "@/lib/painel";
@@ -99,7 +99,8 @@ const CAMPOS: Record<string, { nome: string; em: Separador }> = {
   extras: { nome: "os extras", em: "extras" },
   tempoProducao: { nome: "o tempo de produção", em: "encomenda" },
   quantidadeMinima: { nome: "a quantidade mínima", em: "encomenda" },
-  multiplo: { nome: "o «de quanto em quanto»", em: "encomenda" },
+  multiplo: { nome: "o “de quanto em quanto”", em: "encomenda" },
+  encomendaEm: { nome: "como se encomenda", em: "encomenda" },
   alergenios: { nome: "os alergénios", em: "alergenios" },
   sinalPercent: { nome: "o sinal", em: "encomenda" },
   limite: { nome: "o limite de quantidade", em: "encomenda" },
@@ -114,14 +115,18 @@ const CARTOES: Record<EntradaProduto["familia"], string> = {
   medida: "Os nossos Bolos",
 };
 
-const NOVO: EntradaProduto = {
-  origem: "encomendas",
-  familia: "bolo",
+/* Um produto novo começa como **artigo da carta** (pedido da Andreia, 02/12): é
+   o que a casa mais acrescenta. Começava em «Kit de bolo». A carta e a
+   categoria do impresso são obrigatórias num artigo da carta, e começam nas
+   primeiras, como quando se troca o «Tipo de cartão» para lá. */
+const novoProduto = (ordem: OrdemEmenta): EntradaProduto => ({
+  origem: "ementa",
+  familia: "ementa",
   tipo: "simples",
   nome: { pt: "", en: null },
   descricao: null,
-  carta: null,
-  categoria: null,
+  carta: ordem.cartas[0] ?? null,
+  categoria: ordem.categorias[0] ?? null,
   subcategoria: null,
   unidade: "un",
   variantes: [{ rotulo: null, pessoas: null, precoCent: null, composicao: [] }],
@@ -142,7 +147,7 @@ const NOVO: EntradaProduto = {
   fotos: [],
   sinalPercent: null,
   limite: null,
-};
+});
 
 type VarianteForm = {
   id?: string;
@@ -160,8 +165,8 @@ type ModoAlergenios = "por-responder" | "nenhum" | "lista";
 
 const varianteVazia = (): VarianteForm => ({ rotulo: "", pessoas: "", preco: "", sobOrcamento: false, composicao: [], ativa: true, leva: [] });
 
-function estadoInicial(produto: Produto | null) {
-  const e = produto ? entradaDoProduto(produto) : NOVO;
+function estadoInicial(produto: Produto | null, ordem: OrdemEmenta) {
+  const e = produto ? entradaDoProduto(produto) : novoProduto(ordem);
   const variantes: VarianteForm[] = e.variantes.map((v) => ({
     id: v.id,
     rotulo: v.rotulo?.pt ?? "",
@@ -195,14 +200,16 @@ export function EditorProduto({
   /** O catálogo inteiro: para ligar peças de outros produtos e escolher o que um grupo leva. */
   catalogo: readonly Produto[];
   /** Sem argumentos, só fecha. Com o produto como ficou no servidor, para a lista o mostrar já. */
-  onFechar: (mensagem?: string, gravado?: Produto) => void;
+  onFechar: (mensagem?: string, gravado?: Produto, eliminado?: string) => void;
   /** Diz à lista se há alterações por guardar. */
   onSujo: (sujo: boolean) => void;
 }) {
   const router = useRouter();
   const { ocupado } = usePainel();
-  const [inicial] = useState(() => estadoInicial(produto));
+  const [inicial] = useState(() => estadoInicial(produto, ordem));
   const [e, setE] = useState<EntradaProduto>(inicial.e);
+  /* Ao kg pedido à unidade, o mínimo e o passo contam peças inteiras. */
+  const emUnidades = e.unidade === "kg" && e.encomendaEm === "un";
   const [variantes, setVariantes] = useState<VarianteForm[]>(inicial.variantes);
   const [modoAlergenios, setModoAlergenios] = useState<ModoAlergenios>(inicial.modo);
   const [separador, setSeparador] = useState<Separador>("geral");
@@ -210,6 +217,7 @@ export function EditorProduto({
   const [erro, setErro] = useState<{ texto: string; em: Separador[] } | null>(null);
   const [aGravar, iniciar] = useTransition();
   const [confirmarArquivo, setConfirmarArquivo] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [aEnviarFoto, setAEnviarFoto] = useState(false);
   const ids = useId();
 
@@ -221,6 +229,11 @@ export function EditorProduto({
   const SEPARADORES = separadoresDe(e.tipo, e.familia);
   const composto = e.tipo === "composto";
   const kitsQueLevam = produto && !composto ? compostosQueLevam(produto.id, catalogo) : [];
+  /* Para eliminar contam também os kits arquivados: podem voltar ao site, e
+     levavam um produto que já não existe. O servidor recusa na mesma. */
+  const kitsQueImpedem = produto
+    ? catalogo.filter((p) => p.id !== produto.id && p.variantes.some((v) => v.leva.some((l) => l.produtoId === produto.id)))
+    : [];
 
   const avisar = useRef(onSujo);
   useEffect(() => {
@@ -282,14 +295,14 @@ export function EditorProduto({
       /* Os preços escrevem-se em euros e guardam-se em cêntimos inteiros (regra 2). */
       const lidas = variantes.map((v) => ({ v, cent: v.sobOrcamento ? null : paraCent(v.preco) }));
       if (lidas.some(({ v, cent }) => !v.sobOrcamento && cent === null)) {
-        return falhar("Confira os preços: em euros, como 12 ou 12,50 — ou marque «sob orçamento».", ["precos"]);
+        return falhar("Confira os preços: em euros, como 12 ou 12,50 - ou marque “sob orçamento”.", ["precos"]);
       }
       if (lidas.every(({ v }) => !v.ativa)) {
         return falhar(`Deixe pelo menos ${composto ? "um grupo disponível" : "um tamanho disponível"}.`, ["precos"]);
       }
       const leva = variantes.map((v) => v.leva.map((l) => ({ produtoId: l.produtoId, quantidade: quantidadeDoForm(l.quantidade) })));
       if (composto && leva.flat().some((l) => l.quantidade === "invalida")) {
-        return falhar("Confira as quantidades dos grupos: um número, ou vazio para «sem quantidade».", ["precos"]);
+        return falhar("Confira as quantidades dos grupos: um número, ou vazio para “sem quantidade”.", ["precos"]);
       }
       /* O composto não leva variâncias, opções nem extras: o que ficou no rascunho
          de quando era simples não se grava. */
@@ -308,7 +321,7 @@ export function EditorProduto({
       const lidasPecas = composto ? null : pecasDoForm(semFotosTiradas);
       if (lidasPecas && !lidasPecas.ok) return falhar(lidasPecas.texto, [lidasPecas.em]);
       if (modoAlergenios === "lista" && (e.alergenios ?? []).length === 0) {
-        return falhar("Marque pelo menos um alergénio, ou escolha «sem alergénios».", ["alergenios"]);
+        return falhar("Marque pelo menos um alergénio, ou escolha “sem alergénios”.", ["alergenios"]);
       }
       if (e.aVendaOnline && e.alergenios === null) {
         return falhar("Para pôr à venda online, responda primeiro aos alergénios.", ["alergenios"]);
@@ -336,7 +349,7 @@ export function EditorProduto({
           : falhar(MENSAGENS[resultado.erro], []);
       }
       router.refresh();
-      onFechar(`«${resultado.valor.nome.pt}» guardado. O site já mostra a alteração.`, resultado.valor);
+      onFechar(`“${resultado.valor.nome.pt}” guardado. O site já mostra a alteração.`, resultado.valor);
     });
 
   const alternarArquivo = () =>
@@ -346,8 +359,31 @@ export function EditorProduto({
       if (!resultado.ok) return falhar(MENSAGENS[resultado.erro], []);
       router.refresh();
       onFechar(
-        produto.arquivado ? `«${produto.nome.pt}» voltou ao site.` : `«${produto.nome.pt}» arquivado: saiu do site.`,
+        produto.arquivado ? `“${produto.nome.pt}” voltou ao site.` : `“${produto.nome.pt}” arquivado: saiu do site.`,
         resultado.valor,
+      );
+    });
+
+  /* «Eliminar» (ponto 44): só num arquivado, com dois toques. */
+  const eliminarDeVez = () =>
+    iniciar(async () => {
+      if (!produto) return;
+      const resultado = await eliminar(produto.id);
+      if (!resultado.ok) {
+        if (resultado.campos?.includes("kits")) return falhar("Está num kit. Para o eliminar, tire-o primeiro do kit.", []);
+        if (resultado.erro === "estado-mudou" || resultado.erro === "nao-existe") {
+          router.refresh();
+          return falhar("Este produto mudou entretanto. Feche a ficha e abra-a outra vez.", []);
+        }
+        return falhar(MENSAGENS[resultado.erro], []);
+      }
+      router.refresh();
+      onFechar(
+        resultado.valor.apagado
+          ? `“${produto.nome.pt}” eliminado de vez.`
+          : `“${produto.nome.pt}” eliminado. Os pedidos antigos continuam a mostrá-lo.`,
+        undefined,
+        produto.id,
       );
     });
 
@@ -477,7 +513,7 @@ export function EditorProduto({
                   htmlFor={`${ids}-cartao`}
                   ajuda={
                     <>
-                      O que o cartão e a página do produto fazem. <strong>Artigo da carta:</strong> tem o botão «+» e
+                      O que o cartão e a página do produto fazem. <strong>Artigo da carta:</strong> tem o botão “+” e
                       encomenda-se com um mínimo (ex.: à dúzia). <strong>Kit de festa:</strong> pergunta para quantas
                       pessoas. <strong>Os nossos Bolos:</strong> abre o configurador do bolo personalizado. Não decide onde aparece: isso é a
                       Categoria.
@@ -521,8 +557,8 @@ export function EditorProduto({
               <legend className="flex items-center gap-1.5 text-sm font-semibold">
                 Tipo de produto
                 <Ajuda titulo="Tipo de produto">
-                  <strong>Simples:</strong> um produto só — um cachorro, um bolo ao quilo —, com tamanhos, variâncias, opções e extras.{" "}
-                  <strong>Composto:</strong> é feito de produtos simples — um kit, uma box —, e o cliente escolhe um grupo.
+                  <strong>Simples:</strong> um produto só - um cachorro, um bolo ao quilo -, com tamanhos, variâncias, opções e extras.{" "}
+                  <strong>Composto:</strong> é feito de produtos simples - um kit, uma box -, e o cliente escolhe um grupo.
                 </Ajuda>
               </legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -563,8 +599,8 @@ export function EditorProduto({
                   htmlFor={`${ids}-onde`}
                   ajuda={
                     <>
-                      A família e a categoria onde o produto aparece nas encomendas. Criam-se e ordenam-se em «Famílias e
-                      categorias».
+                      A família e a categoria onde o produto aparece nas encomendas. Criam-se e ordenam-se em “Famílias e
+                      categorias”.
                       <ExemploLoja realce="categoria" />
                     </>
                   }
@@ -599,7 +635,7 @@ export function EditorProduto({
                   opcional
                   ajuda={
                     <>
-                      Um título dentro da categoria, para a dividir (ex.: em «Doces», «Da casa» e «Vegan»). Só aparecem as
+                      Um título dentro da categoria, para a dividir (ex.: em “Doces”, “Da casa” e “Vegan”). Só aparecem as
                       secções da categoria escolhida.
                       <ExemploLoja realce="seccao" />
                     </>
@@ -672,7 +708,7 @@ export function EditorProduto({
                       onChange={(ev) => mudar({ subcategoria: ev.target.value || null })}
                       className={campo}
                     >
-                      <option value="">—</option>
+                      <option value="">-</option>
                       {ordem.subcategorias.map((c) => (
                         <option key={c}>{c}</option>
                       ))}
@@ -729,7 +765,7 @@ export function EditorProduto({
               />
             </div>
 
-            <DiasSemEncomenda dias={e.diasSemEncomenda ?? []} unidade={e.unidade} aoMudar={diasSemEncomenda => mudar({ diasSemEncomenda })} />
+            <DiasSemEncomenda dias={e.diasSemEncomenda ?? []} unidade={emUnidades ? "un" : e.unidade} aoMudar={diasSemEncomenda => mudar({ diasSemEncomenda })} />
 
             {produto && (
               <div className={`${bloco} flex flex-wrap items-center gap-3`}>
@@ -739,6 +775,17 @@ export function EditorProduto({
                     <strong className="mt-1 block text-tijolo">
                       Está em {kitsQueLevam.length === 1 ? "1 kit" : `${kitsQueLevam.length} kits`} ({kitsQueLevam.map((k) => k.nome.pt).join(", ")}).
                       Arquivar não o tira de lá: é no kit que se tira.
+                    </strong>
+                  )}
+                  {produto.arquivado && kitsQueImpedem.length > 0 && (
+                    <strong className="mt-1 block text-tijolo">
+                      Está em {kitsQueImpedem.length === 1 ? "1 kit" : `${kitsQueImpedem.length} kits`} ({kitsQueImpedem.map((k) => k.nome.pt).join(", ")}).
+                      Para o eliminar, tire-o primeiro do kit.
+                    </strong>
+                  )}
+                  {produto.arquivado && confirmarEliminar && (
+                    <strong className="mt-1 block text-tijolo">
+                      Eliminar tira-o também do painel, e não se desfaz. Os pedidos antigos continuam a mostrá-lo.
                     </strong>
                   )}
                 </p>
@@ -756,6 +803,22 @@ export function EditorProduto({
                     Arquivar
                   </button>
                 )}
+                {produto.arquivado &&
+                  kitsQueImpedem.length === 0 &&
+                  (confirmarEliminar ? (
+                    <button
+                      type="button"
+                      disabled={aGravar}
+                      onClick={eliminarDeVez}
+                      className={`${BOTAO} border border-tijolo bg-tijolo text-papel`}
+                    >
+                      Eliminar de vez
+                    </button>
+                  ) : (
+                    <button type="button" onClick={() => setConfirmarEliminar(true)} className={BOTAO_SECUNDARIO}>
+                      Eliminar
+                    </button>
+                  ))}
               </div>
             )}
           </>
@@ -781,7 +844,7 @@ export function EditorProduto({
                       e.unidade === unidade ? "border-tijolo bg-tijolo/5 font-semibold" : "border-tinta/20"
                     }`}
                   >
-                    <input type="radio" checked={e.unidade === unidade} onChange={() => mudar({ unidade })} className="size-4 accent-tijolo" />
+                    <input type="radio" checked={e.unidade === unidade} onChange={() => mudar({ unidade, ...(unidade === "un" ? { encomendaEm: "kg" } : {}) })} className="size-4 accent-tijolo" />
                     {rotulo}
                   </label>
                 ))}
@@ -793,12 +856,12 @@ export function EditorProduto({
                 {composto ? "Grupos" : "Tamanhos"} · {variantes.length}
                 {composto ? (
                   <Ajuda titulo="Grupos">
-                    O cliente escolhe um grupo: «20 pessoas» e «40 pessoas», ou «Kit bolo-rei» e «Kit pão de ló». Cada grupo tem o seu preço e
+                    O cliente escolhe um grupo: “20 pessoas” e “40 pessoas”, ou “Kit bolo-rei” e “Kit pão de ló”. Cada grupo tem o seu preço e
                     leva os produtos simples que quiser. Um kit de um tamanho só tem um grupo.
                   </Ajuda>
                 ) : (
                   <Ajuda titulo="Tamanhos">
-                    Cada tamanho tem o seu preço: «390 g» e «470 g», «Caixa de 6» e «de 12». Sem tamanhos, deixe um só, sem nome. Sabores e cores
+                    Cada tamanho tem o seu preço: “390 g” e “470 g”, “Caixa de 6” e “de 12”. Sem tamanhos, deixe um só, sem nome. Sabores e cores
                     não são tamanhos: vão em Variâncias.
                   </Ajuda>
                 )}
@@ -838,7 +901,7 @@ export function EditorProduto({
                           inputMode="decimal"
                           value={v.preco}
                           disabled={v.sobOrcamento}
-                          placeholder={v.sobOrcamento ? "—" : "0,00"}
+                          placeholder={v.sobOrcamento ? "-" : "0,00"}
                           onChange={(ev) => mudarVariante(i, { preco: ev.target.value })}
                           className={`${campo} text-right tabular-nums sm:w-32`}
                         />
@@ -924,8 +987,8 @@ export function EditorProduto({
               </button>
               {produto && (
                 <p className="mt-2 text-xs text-tinta-suave">
-                  Remover {composto ? "um grupo" : "um tamanho"} que alguém tem no cesto mostra-lhe «já não existe». Para o tirar só por uns
-                  tempos, desligue «Disponível».
+                  Remover {composto ? "um grupo" : "um tamanho"} que alguém tem no cesto mostra-lhe “já não existe”. Para o tirar só por uns
+                  tempos, desligue “Disponível”.
                 </p>
               )}
             </div>
@@ -971,16 +1034,34 @@ export function EditorProduto({
           <>
             <div>
               <h4 className="font-semibold">Quantidades</h4>
+              {e.unidade === "kg" && (
+                <fieldset className="mt-3">
+                  <legend className="text-sm font-semibold">Como se encomenda</legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {([['un', 'À unidade'], ['kg', 'Ao quilo']] as const).map(([encomendaEm, rotulo]) => (
+                      <label key={encomendaEm} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 ${(e.encomendaEm ?? 'kg') === encomendaEm ? 'border-tijolo bg-tijolo/5 font-semibold' : 'border-tinta/20'}`}>
+                        <input type="radio" name={`${ids}-encomenda-em`} checked={(e.encomendaEm ?? 'kg') === encomendaEm}
+                          onChange={() => mudar({ encomendaEm, quantidadeMinima: 1, multiplo: encomendaEm === 'un' ? 1 : 0.5 })}
+                          className="size-4 accent-tijolo" />
+                        {rotulo}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-sm text-tinta-suave">{emUnidades
+                    ? 'O cliente conta unidades inteiras. O preço continua ao kg; pesa-se na loja, sem estimativa de peso ou valor.'
+                    : 'O cliente escolhe a quantidade em kg.'}</p>
+                </fieldset>
+              )}
               <div className="mt-3 grid gap-4 sm:grid-cols-2">
                 <div>
                   <Rotulo htmlFor={`${ids}-minimo`} ajuda="O menos que se pode pedir. Com 6, ninguém pede 4.">
-                    Quantidade mínima
+                    Quantidade mínima{emUnidades ? " (unidades)" : e.unidade === "kg" ? " (kg)" : ""}
                   </Rotulo>
                   <input
                     id={`${ids}-minimo`}
                     type="number"
-                    min={e.unidade === "kg" ? 0.5 : 1}
-                    step={e.unidade === "kg" ? 0.5 : 1}
+                    min={e.unidade === "kg" && !emUnidades ? 0.5 : 1}
+                    step={e.unidade === "kg" && !emUnidades ? 0.5 : 1}
                     value={e.quantidadeMinima}
                     onChange={(ev) => mudar({ quantidadeMinima: Number(ev.target.value) })}
                     className={campo}
@@ -992,7 +1073,7 @@ export function EditorProduto({
                     ajuda={
                       <>
                         De quanto em quanto a quantidade sobe a partir do mínimo. Mínimo 6, de 6 em 6: pede-se 6, 12, 18… Para qualquer
-                        quantidade, use {e.unidade === "kg" ? "0,5" : "1"}.
+                        quantidade, use {e.unidade === "kg" && !emUnidades ? "0,5" : "1"}.
                       </>
                     }
                   >
@@ -1001,8 +1082,8 @@ export function EditorProduto({
                   <input
                     id={`${ids}-multiplo`}
                     type="number"
-                    min={e.unidade === "kg" ? 0.5 : 1}
-                    step={e.unidade === "kg" ? 0.5 : 1}
+                    min={e.unidade === "kg" && !emUnidades ? 0.5 : 1}
+                    step={e.unidade === "kg" && !emUnidades ? 0.5 : 1}
                     value={e.multiplo}
                     onChange={(ev) => mudar({ multiplo: Number(ev.target.value) })}
                     className={campo}
@@ -1056,7 +1137,7 @@ export function EditorProduto({
                 onMudar={(v) => mudar({ limite: v ? { quantidade: 10, modo: "porDia" } : null })}
                 titulo="Limitar quantidade"
                 nota="Por dia: o que a cozinha faz. No total: stock que não se repõe."
-                ajuda="Quando o limite se esgota, o site deixa de aceitar pedidos deste produto — por esse dia, ou de vez."
+                ajuda="Quando o limite se esgota, o site deixa de aceitar pedidos deste produto - por esse dia, ou de vez."
               />
               {e.limite && (
                 <>
@@ -1096,7 +1177,7 @@ export function EditorProduto({
                 onMudar={(v) => mudar({ pedeConfirmacao: v })}
                 titulo="Necessita de confirmação da loja"
                 nota="Mesmo com preço, o pedido espera pela resposta da casa."
-                ajuda="O pedido fica «por confirmar» até alguém da casa o aceitar no painel. Sem resposta em 48 horas, expira."
+                ajuda="O pedido fica “por confirmar” até alguém da casa o aceitar no painel. Sem resposta em 48 horas, expira."
               />
             </div>
 
@@ -1139,7 +1220,7 @@ export function EditorProduto({
               <legend className="flex items-center gap-1.5 font-semibold">
                 Alergénios
                 <Ajuda titulo="Alergénios">
-                  «Por responder» não é «sem alergénios»: um alérgico lê «sem» como garantia. Sem resposta, o produto não vai à venda
+                  “Por responder” não é “sem alergénios”: um alérgico lê “sem” como garantia. Sem resposta, o produto não vai à venda
                   online.
                 </Ajuda>
               </legend>
@@ -1235,7 +1316,7 @@ export function EditorProduto({
           <div>
             <h4 className="mb-3 flex items-center gap-1.5 font-semibold">
               Fotografias · {e.fotos.length}
-              <Ajuda titulo="Fotografias">A primeira é a principal: é a que o site mostra. «Pôr como principal» troca-a.</Ajuda>
+              <Ajuda titulo="Fotografias">A primeira é a principal: é a que o site mostra. “Pôr como principal” troca-a.</Ajuda>
             </h4>
             <FotosProduto fotos={e.fotos} onMudar={(fotos) => mudar({ fotos })} onOcupado={setAEnviarFoto} />
           </div>

@@ -43,18 +43,18 @@ const NOMES_TESTE: Record<Teste, string> = {
   carateres: "Acentos e €",
 };
 
-const NOMES_FUNDO: Record<Fundo, string> = { bloco: "Só o bloco «HOJE»", inteiro: "Talão inteiro a preto" };
+const NOMES_FUNDO: Record<Fundo, string> = { bloco: "Só o bloco “HOJE”", inteiro: "Talão inteiro a preto" };
 
 /** O que cada código quer dizer, em português de balcão. */
 const ERROS: Record<string, string> = {
   EPTR_COVER_OPEN: "A tampa da impressora está aberta.",
   EPTR_REC_EMPTY: "A impressora está sem papel.",
   EX_TIMEOUT: "A impressora não respondeu a tempo.",
-  DeviceNotFound: "A impressora diz que não encontra o dispositivo «local_printer».",
+  DeviceNotFound: "A impressora diz que não encontra o dispositivo “local_printer”.",
   SchemaError: "A impressora não percebeu o talão (SchemaError). Copiar o XML abaixo e guardá-lo.",
   "sem-permissao": "A sessão do painel acabou. Voltar a entrar em /painel.",
   "na-vercel": "Pelo portátil só funciona com o site a correr no portátil, não no site publicado.",
-  "ip-invalido": "O IP não é da rede da loja (tem de começar por 192.168., 10. ou 172.16–31.).",
+  "ip-invalido": "O IP não é da rede da loja (tem de começar por 192.168., 10. ou 172.16-31.).",
   "dados-invalidos": "A escolha do talão não é válida. Recarregar a página.",
   "sem-ligacao":
     "Não chegou à impressora. Confirmar o IP, que o portátil está no WiFi da loja, e que a impressora está ligada.",
@@ -150,13 +150,13 @@ export function TesteTalao({ agoraIso }: { agoraIso: string }) {
       <h1 className="titulo-display mt-2 text-4xl">Teste da impressora</h1>
       <p className="mt-3 text-tinta-suave">
         Imprime talões de exemplo, com dados inventados, para ver na impressora verdadeira como sai o fundo preto e
-        se os acentos e o «€» aparecem. Nada daqui é um pedido a sério.
+        se os acentos e o “€” aparecem. Nada daqui é um pedido a sério.
       </p>
 
       {emHttps && (
         <div className="mt-6 rounded-lg border border-tijolo/40 bg-tijolo/10 p-4 text-sm">
           <p>
-            Esta página está em <strong>https://</strong>: «pelo browser» fala com a impressora em https, como o tablet
+            Esta página está em <strong>https://</strong>: “pelo browser” fala com a impressora em https, como o tablet
             vai fazer na loja. Antes do primeiro talão, neste aparelho:
           </p>
           <ol className="mt-2 list-decimal pl-5">
@@ -164,7 +164,7 @@ export function TesteTalao({ agoraIso }: { agoraIso: string }) {
             <li>abrir a configuração pelo link abaixo e aceitar o aviso do certificado;</li>
             <li>autorizar o Chrome a aceder à rede local, quando o pedir.</li>
           </ol>
-          <p className="mt-2">«Pelo portátil» só funciona com o site a correr no portátil (ver <code>impressao.md</code>).</p>
+          <p className="mt-2">“Pelo portátil” só funciona com o site a correr no portátil (ver <code>impressao.md</code>).</p>
         </div>
       )}
 
@@ -208,7 +208,7 @@ export function TesteTalao({ agoraIso }: { agoraIso: string }) {
           <ul className="mt-2 grid gap-2 text-sm">
             {registo.map((t, i) => (
               <li key={i} className={t.ok ? "text-tinta" : "text-tijolo"}>
-                {t.hora} · {NOMES_TESTE[t.teste]} · {NOMES_FUNDO[t.fundo]} · pelo {t.caminho} —{" "}
+                {t.hora} · {NOMES_TESTE[t.teste]} · {NOMES_FUNDO[t.fundo]} · pelo {t.caminho} -{" "}
                 {t.resultado}
               </li>
             ))}

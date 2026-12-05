@@ -1,3 +1,4 @@
+import { quantidadeComVezes, pesaNaLoja } from "@/lib/ao-peso";
 import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 import { enGB, pt } from "date-fns/locale";
@@ -9,7 +10,7 @@ import { casa } from "@/data/casa";
 import type { Locale } from "@/i18n/routing";
 import { pedidoPorReferencia } from "@/lib/dados";
 import type { EntregaDoPedido, Pedido } from "@/lib/dados/tipos";
-import { moradaNumaLinha, totalAPagarCent } from "@/lib/entregas";
+import { ENTREGA_GRATIS_CENT, entregaGratis, moradaNumaLinha, totalAPagarCent } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 import { versaoDoLink } from "@/lib/proposta";
@@ -173,8 +174,8 @@ export default async function PaginaProposta({ params }: { params: Promise<Param
   const horaNova = intervalo(pedido.levantamentoEm) ?? hora(pedido.levantamentoEm);
   const mudancas = [
     ...pedido.linhas
-      .filter((linha) => linha.precoDaProposta && linha.totalCent !== null)
-      .map((linha) => `${linha.nome}: ${formatarCent(linha.totalCent!, lingua)}`),
+      .filter((linha) => linha.precoDaProposta && linha.precoUnitarioCent !== null)
+      .map((linha) => `${linha.nome}: ${pesaNaLoja(linha) ? `${formatarCent(linha.precoUnitarioCent!, lingua)}/kg · ${lingua === "pt" ? "Pesa-se na loja" : "Weighed in store"}` : formatarCent(linha.totalCent!, lingua)}`),
     ...(anterior
       ? [
           mesmoDia(anterior, pedido.levantamentoEm)
@@ -208,7 +209,14 @@ export default async function PaginaProposta({ params }: { params: Promise<Param
             titulo={t("resumo")}
             total={t("total")}
             desconto={{ subtotal: td("subtotal"), linha: td("linha", { n: pedido.descontoPercentagem }) }}
-            taxa={entrega?.custoCent != null ? { rotulo: t("entrega.taxa"), cent: entrega.custoCent } : null}
+            taxa={entrega?.custoCent != null ? {
+              rotulo: t("entrega.taxa"),
+              cent: entrega.custoCent,
+              /* A zero diz-se «grátis», e porquê, quando foi a regra dos 100 € (`ENTREGA_GRATIS_CENT`). */
+              gratis: entregaGratis(pedido.totalCent + pedido.descontoCent)
+                ? t("entrega.gratisAPartir", { valor: formatarCent(ENTREGA_GRATIS_CENT, lingua) })
+                : t("entrega.gratis"),
+            } : null}
             aPagarCent={aPagar}
           />
           {caixaDaData}
@@ -267,7 +275,7 @@ function Resumo({
   total: string;
   desconto: { subtotal: string; linha: string };
   /** A taxa de uma entrega, que vai depois do desconto e não o leva (`pedidos.md`). */
-  taxa: { rotulo: string; cent: number } | null;
+  taxa: { rotulo: string; cent: number; gratis: string } | null;
   /** O total a pagar: os produtos com o desconto e, numa entrega, a taxa (`totalAPagarCent`). */
   aPagarCent: number;
 }) {
@@ -276,16 +284,15 @@ function Resumo({
       <h2 className="text-xs font-semibold uppercase tracking-widest text-tinta-suave">{titulo}</h2>
       <ul className="mt-3 divide-y divide-papel">
         {pedido.linhas.map((linha, i) => (
-          <li key={i} className="flex justify-between gap-4 py-3">
+          <li key={i} className="flex flex-wrap justify-between gap-4 py-3">
             <span className="min-w-0">
               <span className="text-tinta-suave">
-                {linha.quantidade}
-                {linha.unidade === "kg" ? " kg" : ""} ×
+                {quantidadeComVezes(linha)}
               </span>{" "}
               {linha.nome}
               {linha.variante ? ` (${linha.variante})` : ""}
             </span>
-            <span className="whitespace-nowrap">{linha.totalCent === null ? "—" : formatarCent(linha.totalCent, lingua)}</span>
+            <span className="whitespace-nowrap">{pesaNaLoja(linha) && linha.precoUnitarioCent !== null ? `${formatarCent(linha.precoUnitarioCent, lingua)}/kg · ${lingua === "pt" ? "Pesa-se na loja" : "Weighed in store"}` : linha.totalCent === null ? "-" : formatarCent(linha.totalCent, lingua)}</span>
           </li>
         ))}
       </ul>
@@ -306,12 +313,12 @@ function Resumo({
       {taxa && (
         <p className="mt-2 flex justify-between gap-4 border-t border-tinta/15 pt-3 text-sm">
           <span>{taxa.rotulo}</span>
-          <span className="whitespace-nowrap">{formatarCent(taxa.cent, lingua)}</span>
+          <span className={taxa.cent === 0 ? "text-right" : "whitespace-nowrap"}>{taxa.cent === 0 ? taxa.gratis : formatarCent(taxa.cent, lingua)}</span>
         </p>
       )}
       <p className="mt-2 flex justify-between gap-4 border-t-2 border-tijolo pt-4 font-semibold">
         <span>{total}</span>
-        <span className="titulo-display whitespace-nowrap text-xl">{formatarCent(aPagarCent, lingua)}</span>
+        <span className="titulo-display whitespace-nowrap text-xl">{aPagarCent === 0 && pedido.linhas.some(pesaNaLoja) ? lingua === "pt" ? "A calcular na loja" : "Calculated in store" : formatarCent(aPagarCent, lingua)}</span>
       </p>
     </section>
   );

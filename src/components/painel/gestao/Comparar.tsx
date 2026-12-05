@@ -60,7 +60,7 @@ export function Comparar({ a, b, onFechar }: { a: Pedido; b: Pedido; onFechar: (
           <div key={p.id} className={`rounded-3xl p-1 ${ficar?.id === p.id ? "bg-tinta" : ""}`}>
             <PedidoCartao pedido={p} soLeitura />
             <p className="mt-2 px-3 text-sm text-tinta-suave">
-              Pago às {p.pagoEm ? horaDeLisboa(p.pagoEm) : "—"} · {p.cliente.email}
+              Pago às {p.pagoEm ? horaDeLisboa(p.pagoEm) : "-"} · {p.cliente.email}
             </p>
             <button
               type="button"
@@ -94,7 +94,7 @@ export function Comparar({ a, b, onFechar }: { a: Pedido; b: Pedido; onFechar: (
       )}
 
       <button type="button" disabled={aEnviar} onClick={manterOsDois} className={`${BOTAO_SECUNDARIO} w-full sm:w-auto`}>
-        São dois pedidos diferentes — manter os dois
+        São dois pedidos diferentes - manter os dois
       </button>
       {erro && <p className="font-semibold text-tijolo">{erro}</p>}
     </section>
