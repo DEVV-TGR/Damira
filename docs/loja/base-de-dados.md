@@ -1087,6 +1087,15 @@ E `pedidos.conta_id` passa a apontar para `contas.id`.
   email, senão cria-a, com `ON CONFLICT`. Duas entradas ao mesmo tempo dão uma
   conta só. O id da sessão passa a ser o da conta, e é ele que vai no
   `pedidos.conta_id` (`autenticacao.ts`).
+- ⚠️ **O email da conta acompanha o do fornecedor.** Quem entra por uma identidade
+  conhecida fica com o email confirmado de agora, se nenhuma outra conta o tiver
+  (se tiver, fica o antigo e diz-se no log, só com o id). Preso ao antigo, a conta
+  não via os pedidos feitos sem sessão com o novo, e o endereço antigo, se um dia
+  passasse a outra pessoa, juntava-a a esta conta e mostrava-lhe os pedidos dela.
+- ⚠️ **Uma sessão cuja conta já não existe não impede uma encomenda.** O JWT dura
+  30 dias e não volta a ler a conta; o `criarPedido` grava
+  `(select id from contas where id = …)`, e uma conta apagada, ou um cookie de
+  antes da `0024`, deixa o pedido sem conta em vez de o recusar.
 - **Hoje só se entra com o Google**, que diz se o email está confirmado. Um email
   por confirmar é recusado antes de se gravar seja o que for.
 

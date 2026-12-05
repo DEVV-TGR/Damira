@@ -36,6 +36,7 @@ export async function PainelConta({
   pedidos,
   fotoDoProduto,
   linkDaProposta,
+  limite,
   locale,
 }: {
   conta: Conta;
@@ -44,6 +45,8 @@ export async function PainelConta({
   fotoDoProduto: Record<string, string | null>;
   /** O link assinado da proposta de um pedido, ou `null` se não se conseguir assinar. */
   linkDaProposta: (pedido: Pedido) => string | null;
+  /** Quantos pedidos se leram, no máximo: chegando lá, a lista diz que não está toda. */
+  limite: number;
   locale: Locale;
 }) {
   const t = await getTranslations({ locale, namespace: "conta" });
@@ -113,6 +116,11 @@ export async function PainelConta({
               {t("pedidos.titulo")}
             </h2>
             <p className="mt-2 text-sm text-tinta-suave">{t("pedidos.ressalva", { email: conta.email })}</p>
+            {/* ⚠️ Um histórico que parece completo e não é vale menos do que nenhum:
+                quem não encontra lá um pedido antigo conclui que ele se perdeu. */}
+            {pedidos.length >= limite && (
+              <p className="mt-1 text-sm text-tinta-suave">{t("pedidos.maisRecentes", { n: limite })}</p>
+            )}
 
             {pedidos.length === 0 ? (
               <p className="mt-8 text-tinta-suave">{t("pedidos.vazio")}</p>

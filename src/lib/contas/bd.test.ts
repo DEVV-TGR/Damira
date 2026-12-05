@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { consentimentosMarketing, contas, contasIdentidades, linhasPedido, pedidos, produtos } from "@/db/esquema";
 import { loteEmTransacao } from "@/db/lote";
 import { baseDeTeste } from "@/db/teste";
@@ -101,11 +101,34 @@ describe("entrar", () => {
     expect(linha.ultimaEntradaEm).toEqual(DEPOIS);
   });
 
-  it("quem mudou de email no Google continua na mesma conta: conta o `sub`, não o email", async () => {
+  it("quem mudou de email no Google continua na mesma conta, e a conta fica com o email novo", async () => {
     const primeira = await entrar();
-    const segunda = await entrar({ ...GOOGLE, email: "novo@example.com" }, DEPOIS);
+    const segunda = await entrar({ ...GOOGLE, email: "Novo@Example.com" }, DEPOIS);
     expect(segunda.conta.id).toBe(primeira.conta.id);
+    expect(segunda.conta.email).toBe("novo@example.com");
     expect(await db.select().from(contas)).toHaveLength(1);
+  });
+
+  it("o email antigo fica livre: quem o tiver depois entra numa conta nova, sem ver os pedidos de antes", async () => {
+    const antiga = await entrar();
+    await pedido("cliente@example.com", antiga.conta.id, AGORA);
+    await entrar({ ...GOOGLE, email: "novo@example.com" }, DEPOIS);
+    const outra = await entrar({ ...GOOGLE, sujeito: "outra-pessoa" }, DEPOIS);
+    expect(outra.conta.id).not.toBe(antiga.conta.id);
+    expect(outra.nova).toBe(true);
+    expect(await fonte.pedidos(outra.conta, 50)).toEqual([]);
+  });
+
+  it("se o email novo já é de outra conta, fica o antigo e as duas continuam separadas", async () => {
+    const uma = await entrar();
+    const outra = await entrar({ ...GOOGLE, sujeito: "outra-pessoa", email: "outra@example.com" });
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const depois = await entrar({ ...GOOGLE, email: "outra@example.com" }, DEPOIS);
+    expect(depois.conta.id).toBe(uma.conta.id);
+    expect(depois.conta.email).toBe("cliente@example.com");
+    expect((await fonte.conta(outra.conta.id))?.email).toBe("outra@example.com");
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining("[contas]"), uma.conta.id);
+    aviso.mockRestore();
   });
 
   it("outra identidade com o mesmo email confirmado junta-se à mesma conta", async () => {

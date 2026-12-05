@@ -669,7 +669,7 @@ Entrar com o Google existe desde setembro de 2026 (`next-auth` v5, em
 encomendas, e a lista de quem aceita campanhas por email** (decidido pelo
 Gonçalo). Só quem tem conta vê essa página; quem encomenda sem conta segue o
 pedido pelos emails, como sempre. Ao entrar, grava-se a conta
-(`src/lib/contas/`, migração `0020`, `base-de-dados.md` › As contas de cliente),
+(`src/lib/contas/`, migração `0024`, `base-de-dados.md` › As contas de cliente),
 e o id da sessão passa a ser o da conta: é ele que vai no `pedidos.conta_id`.
 
 ⚠️ **Liga-se com quatro variáveis, e com nenhuma a menos** (`conta.ts`):
@@ -702,7 +702,8 @@ Três decisões que se desfazem sem querer:
    pedidos de outra. E a página diz por cima da lista que mostra os pedidos
    desse email, para quem encomendou com outro perceber porque não o vê. A
    lista antiga do browser (`historico.ts`, `ListaHistorico.tsx`) já não
-   aparece na conta.
+   aparece na conta; o checkout ainda a grava, e sai num PR à parte. A conta
+   mostra as 50 encomendas mais recentes, e chegando lá diz que são essas.
 
 ⚠️ **Criar conta não é aceitar campanhas** (RGPD e Lei 41/2004): a pergunta
 vem logo na conta, com o «não» ao mesmo peso do «sim», e cada resposta fica

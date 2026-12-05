@@ -14,13 +14,11 @@ export type ResultadoCampanhas = { ok: true; aceite: boolean } | { ok: false };
  * consentimento, e uma prova escrita por quem a apresenta não prova nada.
  *
  * ⚠️ **Quem é a conta diz a sessão, verificada aqui**, e nunca um id vindo do
- * formulário.
+ * formulário. E pela mesma razão do texto, **a origem também a decide o
+ * servidor**: `criar-conta` se a conta nunca respondeu, `conta` depois disso.
+ * Uma sessão cuja conta já não existe não grava nada.
  */
-export async function mudarCampanhas(
-  aceitar: boolean,
-  primeiraVez: boolean,
-  locale: string,
-): Promise<ResultadoCampanhas> {
+export async function mudarCampanhas(aceitar: boolean, locale: string): Promise<ResultadoCampanhas> {
   if (!contasCliente || typeof aceitar !== "boolean") return { ok: false };
   const { auth } = await import("@/lib/autenticacao");
   const sessao = await auth();
@@ -30,9 +28,11 @@ export async function mudarCampanhas(
   const lingua = routing.locales.includes(locale as never) ? locale : routing.defaultLocale;
   const t = await getTranslations({ locale: lingua, namespace: "conta.campanhas" });
   try {
+    const atual = await contasCliente.conta(contaId);
+    if (!atual) return { ok: false };
     const conta = await contasCliente.mudarCampanhas(
       contaId,
-      { aceitar, texto: t("pergunta"), origem: primeiraVez === true ? "criar-conta" : "conta" },
+      { aceitar, texto: t("pergunta"), origem: atual.respondeuCampanhas ? "conta" : "criar-conta" },
       new Date(),
     );
     return conta ? { ok: true, aceite: conta.marketingAceiteEm !== null } : { ok: false };

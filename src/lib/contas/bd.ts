@@ -63,7 +63,13 @@ export function criarContasBd(db: BaseDeDados, emLote: ExecutarLote): FonteConta
       /* Quem já entrou por esta identidade fica na conta dela, mesmo que o email no
          Google tenha mudado: o `sub` não muda. Quem é novo junta-se à conta do
          mesmo email, ou cria-a. As três coisas numa instrução, para duas entradas
-         ao mesmo tempo darem a mesma conta. */
+         ao mesmo tempo darem a mesma conta.
+         ⚠️ **E o email da conta passa a ser o confirmado agora**, se nenhuma outra
+         conta o tiver. Preso ao antigo, a conta não via os pedidos feitos sem
+         sessão com o novo; e se o endereço antigo passasse um dia para outra
+         pessoa (um email de empresa reaproveitado), ela entrava, juntava-se pelo
+         email a esta conta e via os pedidos de quem lá estava. Se outra conta já
+         tiver o novo, fica o antigo, e diz-se no log. */
       const resultado = await db.execute(sql`
         with conhecida as (
           select conta_id as id from contas_identidades
@@ -71,9 +77,12 @@ export function criarContasBd(db: BaseDeDados, emLote: ExecutarLote): FonteConta
         ),
         tocada as (
           update contas set ultima_entrada_em = greatest(ultima_entrada_em, ${instante}),
-            nome = coalesce(nome, ${nome}::text)
+            nome = coalesce(nome, ${nome}::text),
+            email = case
+              when exists (select 1 from contas outra where outra.email = ${email} and outra.id <> contas.id)
+              then contas.email else ${email} end
           where id = (select id from conhecida)
-          returning id, false as nova
+          returning id, false as nova, email = ${email} as email_de_agora
         ),
         nova as (
           insert into contas (email, nome, criada_em, ultima_entrada_em)
@@ -82,19 +91,21 @@ export function criarContasBd(db: BaseDeDados, emLote: ExecutarLote): FonteConta
           on conflict (email) do update set
             ultima_entrada_em = greatest(contas.ultima_entrada_em, excluded.ultima_entrada_em),
             nome = coalesce(contas.nome, excluded.nome)
-          returning id, (xmax = 0) as nova
+          returning id, (xmax = 0) as nova, true as email_de_agora
         ),
         ligada as (
           insert into contas_identidades (fornecedor, sujeito, conta_id, email_verificado, criada_em)
           select ${identidade.fornecedor}, ${identidade.sujeito}, id, true, ${instante} from nova
           on conflict (fornecedor, sujeito) do nothing
         )
-        select id, nova from tocada
+        select id, nova, email_de_agora from tocada
         union all
-        select id, nova from nova
+        select id, nova, email_de_agora from nova
       `);
-      const [linha] = (resultado as unknown as { rows: { id: string; nova: boolean }[] }).rows;
+      const [linha] = (resultado as unknown as { rows: { id: string; nova: boolean; email_de_agora: boolean }[] }).rows;
       if (!linha) throw new Error("[contas] a entrada não devolveu nenhuma conta");
+      /* Só o id: o email é um dado pessoal e não vai para os logs. */
+      if (!linha.email_de_agora) console.warn("[contas] o email novo já é de outra conta; ficou o antigo", linha.id);
       const gravada = await conta(linha.id);
       if (!gravada) throw new Error("[contas] a conta gravada não se leu");
       return { ok: true, conta: gravada, nova: linha.nova };

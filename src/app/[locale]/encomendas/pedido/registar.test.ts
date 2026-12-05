@@ -141,6 +141,15 @@ describe("o pedido do site na base de dados", () => {
     expect(await base.db.select().from(pedidos)).toHaveLength(1);
   });
 
+  it("uma sessão cuja conta já não existe não impede a encomenda: o pedido entra sem conta", async () => {
+    /* Uma conta apagada com o cookie ainda válido, ou um cookie de antes da 0024
+       com o id do Google: a chave estrangeira recusava o pedido inteiro. */
+    dependencias.modoConta = "fornecedores";
+    dependencias.sessao = { user: { id: "109876543210" } };
+    expect(await enviar()).toMatchObject({ estado: "enviado" });
+    expect(await base.db.select().from(pedidos)).toEqual([expect.objectContaining({ contaId: null })]);
+  });
+
   it.each<Record<string, string>>([
     { chaveIdempotencia: "" }, { levantamento: "" }, { levantamento: "nao-e-data" },
     { consentimento: "" }, { email: "invalido" }, { telefone: "811222333" }, { linhas: "{}" },

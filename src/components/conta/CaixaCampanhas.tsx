@@ -35,7 +35,7 @@ export function CaixaCampanhas({
   const responder = (aceitar: boolean) =>
     comecar(async () => {
       setErro(false);
-      const resultado = await mudarCampanhas(aceitar, !respondeu, locale);
+      const resultado = await mudarCampanhas(aceitar, locale);
       if (!resultado.ok) {
         setErro(true);
         return;

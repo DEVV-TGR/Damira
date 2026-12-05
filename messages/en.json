@@ -570,6 +570,7 @@
     "pedidos": {
       "titulo": "Your orders",
       "ressalva": "These are the orders placed with the email {email}, with or without an account.",
+      "maisRecentes": "Showing your {n} most recent orders.",
       "vazio": "There are no orders with this email yet.",
       "aDecorrer": "In progress",
       "anteriores": "Earlier",

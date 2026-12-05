@@ -7,7 +7,7 @@ import { PainelConta } from "@/components/conta/PainelConta";
 import { BOTAO_PRINCIPAL } from "@/components/conta/botoes";
 import { MODO_CONTA } from "@/lib/conta";
 import { contasCliente } from "@/lib/contas";
-import { produtoPorId } from "@/lib/dados";
+import { listarProdutos } from "@/lib/dados";
 import type { Pedido } from "@/lib/dados/tipos";
 import { caminhoDaProposta } from "@/lib/proposta";
 import { fotoDe } from "@/lib/vista";
@@ -24,6 +24,9 @@ import { fotoDe } from "@/lib/vista";
  * convite, e não um 404.
  */
 export const dynamic = "force-dynamic";
+
+/** Os pedidos que a página mostra, dos mais recentes; a lista diz quando chega aqui. */
+const LIMITE_PEDIDOS = 50;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   /* Suspensa, o título é o do 404 e não «A minha conta» (ver o corpo da página). */
@@ -55,13 +58,14 @@ export default async function PaginaConta({ params }: { params: Promise<{ locale
   const conta = sessao?.user?.id ? await contasCliente.conta(sessao.user.id) : null;
   if (!conta) return <ConviteEntrar locale={locale} />;
 
-  const pedidos = await contasCliente.pedidos(conta, 50);
+  const pedidos = await contasCliente.pedidos(conta, LIMITE_PEDIDOS);
   return (
     <PainelConta
       conta={conta}
       pedidos={pedidos}
       fotoDoProduto={await fotosDosProdutos(pedidos)}
       linkDaProposta={linkDaProposta}
+      limite={LIMITE_PEDIDOS}
       locale={locale as Locale}
     />
   );
@@ -72,11 +76,20 @@ export default async function PaginaConta({ params }: { params: Promise<{ locale
  * fotografia de **hoje** do produto, e não a do dia do pedido: o pedido guarda o
  * nome e o preço desse dia, mas não guarda fotografias. Um produto que saiu do
  * catálogo fica sem miniatura, com a inicial no lugar.
+ *
+ * ⚠️ **Uma leitura do catálogo, e não um `produtoPorId` por produto.** A página é
+ * dinâmica: com cinquenta pedidos de produtos diferentes eram dezenas de idas à
+ * Neon por visita. Os arquivados entram, como entravam pelo id.
  */
 async function fotosDosProdutos(pedidos: Pedido[]): Promise<Record<string, string | null>> {
-  const ids = [...new Set(pedidos.flatMap((pedido) => pedido.linhas.map((linha) => linha.produtoId)))];
-  const produtos = await Promise.all(ids.map((id) => produtoPorId(id).catch(() => null)));
-  return Object.fromEntries(ids.map((id, i) => [id, produtos[i] ? fotoDe(produtos[i]) : null]));
+  const ids = new Set(pedidos.flatMap((pedido) => pedido.linhas.map((linha) => linha.produtoId)));
+  if (ids.size === 0) return {};
+  const catalogo = await listarProdutos({ incluirArquivados: true }).catch(() => []);
+  const porId = new Map(catalogo.filter((p) => ids.has(p.id)).map((p) => [p.id, p]));
+  return Object.fromEntries([...ids].map((id) => {
+    const produto = porId.get(id);
+    return [id, produto ? fotoDe(produto) : null];
+  }));
 }
 
 /**

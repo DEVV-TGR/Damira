@@ -570,6 +570,7 @@
     "pedidos": {
       "titulo": "As suas encomendas",
       "ressalva": "Aparecem as encomendas feitas com o email {email}, com ou sem conta.",
+      "maisRecentes": "Mostram-se as {n} encomendas mais recentes.",
       "vazio": "Ainda não há encomendas com este email.",
       "aDecorrer": "A decorrer",
       "anteriores": "Anteriores",
