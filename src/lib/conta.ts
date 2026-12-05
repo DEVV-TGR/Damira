@@ -22,12 +22,17 @@
  * É o preço de não ter renderização a pedido, e é um preço justo: as chaves não
  * mudam mais do que uma vez.
  */
+import type { FORNECEDORES_CONTA } from "@/lib/dados/tipos";
 
 const definida = (valor: string | undefined): boolean =>
   typeof valor === "string" && valor.trim().length > 0;
 
-/** Os fornecedores de identidade que estão mesmo configurados. */
-export type Fornecedor = "google" | "facebook";
+/**
+ * Os fornecedores de identidade. A lista vive em `FORNECEDORES_CONTA`, que o
+ * `CHECK` da base de dados usa: escrita duas vezes, separava-se no dia em que
+ * entrasse outro. O `import type` não leva o `tipos.ts` para o browser.
+ */
+export type Fornecedor = (typeof FORNECEDORES_CONTA)[number];
 
 /**
  * # ⚠️ A conta está suspensa até haver entrada a sério (decidido a 29/11/2026)
@@ -47,6 +52,13 @@ export type Fornecedor = "google" | "facebook";
  * isto a `false`, rever as regras 2 e 3 de «A conta de cliente» no `AGENTS.md`
  * e fazer deploy. Com as chaves postas, entra-se com o Google ou o Facebook;
  * sem elas, volta a demonstração — que **não** pode estar no ar.
+ *
+ * ⚠️ **Desde a migração `0024` (02/12) não se liga só com isto.** O
+ * `pedidos.conta_id` aponta para a tabela `contas`, e hoje a sessão leva o id do
+ * Google: com a conta ligada antes de a entrada gravar a conta e pôr o id dela na
+ * sessão, **todo o pedido de quem entrou era recusado pela base de dados**. A
+ * conta volta no PR que faz as duas coisas (`base-de-dados.md` › As contas de
+ * cliente).
  */
 export const CONTA_SUSPENSA = true;
 

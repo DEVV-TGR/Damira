@@ -169,6 +169,13 @@
       "when": 1796383206333,
       "tag": "0023_encomenda_a_unidade",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796492185769,
+      "tag": "0024_contas",
+      "breakpoints": true
     }
   ]
 }

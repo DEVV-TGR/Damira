@@ -1621,3 +1621,19 @@ export type FonteEmails = {
   pedidoDoEmail(pedidoId: string): Promise<Pedido | null>;
   emailsFalhados(limite: number): Promise<(LinhaEmail & { saltado: boolean })[]>;
 };
+
+// ——— As contas de cliente (`base-de-dados.md` › As contas de cliente) ———
+
+/**
+ * Por onde se entra numa conta de cliente. O `Fornecedor` de `src/lib/conta.ts`
+ * sai daqui; vive aqui porque o esquema a usa num `CHECK`, e mudá-la tem de
+ * gerar uma migração.
+ */
+export const FORNECEDORES_CONTA = ["google", "facebook"] as const;
+
+/**
+ * Onde a pessoa deu ou retirou o consentimento para receber campanhas: ao criar
+ * a conta, na página da conta, ou no link de sair da lista que vai em cada
+ * campanha. Fica gravado com cada mudança, para se poder provar (RGPD, art. 7.º).
+ */
+export const ORIGENS_CONSENTIMENTO = ["criar-conta", "conta", "sair-da-lista"] as const;

@@ -6,21 +6,18 @@ import { FORNECEDORES } from "./conta";
 /**
  * # Entrar com o Google ou o Facebook
  *
- * ## ⚠️ Não há base de dados, e é uma decisão e não uma falta
+ * ## A sessão é um JWT; a conta, desde a `0024`, vive na base de dados
  *
  * A sessão é um **JWT assinado num cookie**, que é o que o `next-auth` faz
- * quando não lhe damos um adaptador. Não há tabela de utilizadores, não há
- * tabela de sessões, e não há nada nosso a guardar quem entrou.
+ * quando não lhe damos um adaptador. Não há tabela de sessões.
  *
- * Porquê: a conta, neste site, serve para **três coisas pequenas** — dizer o
- * nome a quem volta, preencher o pedido sem o obrigar a escrever o nome e o
- * email outra vez, e manter o cesto separado por pessoa no mesmo dispositivo.
- * Nenhuma das três precisa de saber o que essa pessoa fez da última vez.
- *
- * O que **ficaria** por fazer no dia em que a casa quiser histórico de
- * encomendas: aí é preciso guardar as encomendas em algum lado, e aí entra uma
- * base de dados a sério com um adaptador. Está escrito no README, e é uma
- * conversa de âmbito e de custo — não é uma linha de código.
+ * ⚠️ **O dia em que a casa quis histórico chegou** (02/12/2026): a conta passa a
+ * mostrar os pedidos e o estado de cada um, e a guardar quem aceita receber
+ * campanhas. As tabelas `contas`, `contas_identidades` e
+ * `consentimentos_marketing` existem desde a migração `0024`, mas **este
+ * ficheiro ainda não as usa**: o PR que liga a entrada grava a conta ao entrar e
+ * põe o id dela na sessão, em vez do id do Google (`base-de-dados.md` › As
+ * contas de cliente). Até lá, a conta continua suspensa (`CONTA_SUSPENSA`).
  *
  * ## ⚠️ A conta nunca é obrigatória para encomendar
  *

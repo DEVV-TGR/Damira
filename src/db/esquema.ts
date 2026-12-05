@@ -29,7 +29,9 @@ import {
   FORMATO_NIF,
   FORMATO_REFERENCIA,
   FORMATO_TELEFONE,
+  FORNECEDORES_CONTA,
   type GrupoComposicao,
+  ORIGENS_CONSENTIMENTO,
   MODOS_ONLINE,
   type Personalizacao,
   TIPOS_PRODUTO,
@@ -734,6 +736,108 @@ export const limites = pgTable(
   ],
 );
 
+// ——— As contas de cliente (`base-de-dados.md` › As contas de cliente) ———
+
+/**
+ * Uma conta de cliente: **uma por email**. Quem entra com o Google e depois com o
+ * Facebook, com o mesmo email confirmado, fica na mesma conta, com duas
+ * identidades (`contas_identidades`).
+ *
+ * ⚠️ **A conta nunca é obrigatória para encomendar** (`AGENTS.md` › A conta de
+ * cliente, regra 1). Nada nos pedidos depende de haver uma linha aqui.
+ *
+ * O `id` é texto e não `uuid` porque é o que vai no `pedidos.conta_id`, que já
+ * era texto (guardava o id do Google). Gera-o a base de dados.
+ */
+export const contas = pgTable(
+  "contas",
+  {
+    id: text("id").primaryKey().default(sql`gen_random_uuid()::text`),
+    /** Sempre em minúsculas e sem espaços à volta: é por ele que a conta encontra os pedidos. */
+    email: text("email").notNull(),
+    /** O nome que o fornecedor devolveu. Pode faltar. */
+    nome: text("nome"),
+    criadaEm: instante("criada_em").notNull(),
+    ultimaEntradaEm: instante("ultima_entrada_em").notNull(),
+    /**
+     * Desde quando aceita receber campanhas; `null` é «não aceita». Retirar
+     * volta a `null`. O registo de cada mudança, com o texto que a pessoa viu,
+     * está em `consentimentos_marketing`: isto é só o estado de agora, para a
+     * lista de envio se ler sem percorrer o histórico.
+     */
+    marketingAceiteEm: instante("marketing_aceite_em"),
+  },
+  (t) => [
+    /* Um email com maiúsculas noutra linha era outra conta para a mesma pessoa,
+       e o histórico dela partia-se em dois. */
+    check("contas_email_normalizado", sql`${t.email} = lower(btrim(${t.email})) and ${t.email} like '%_@_%'`),
+    uniqueIndex("contas_email_unico").on(t.email),
+    check("contas_nome", sql`${t.nome} is null or (btrim(${t.nome}) <> '' and char_length(${t.nome}) <= 120)`),
+    check("contas_datas", sql`${t.ultimaEntradaEm} >= ${t.criadaEm}`),
+    check("contas_marketing", sql`${t.marketingAceiteEm} is null or ${t.marketingAceiteEm} >= ${t.criadaEm}`),
+    /* A lista de quem recebe campanhas. */
+    index("contas_marketing").on(t.marketingAceiteEm).where(sql`${t.marketingAceiteEm} is not null`),
+  ],
+);
+
+/**
+ * Por onde a conta entra: o fornecedor e o `sub` que ele dá à pessoa. É assim
+ * que se reconhece quem volta, mesmo que tenha mudado o email no Google.
+ *
+ * ⚠️ **Só se junta a uma conta existente pelo email quando o fornecedor diz que
+ * o email é da pessoa** (`email_verificado`). Sem isso, quem pusesse o email de
+ * outra pessoa num Facebook novo via os pedidos dela.
+ */
+export const contasIdentidades = pgTable(
+  "contas_identidades",
+  {
+    fornecedor: text("fornecedor").notNull(),
+    sujeito: text("sujeito").notNull(),
+    contaId: text("conta_id")
+      .notNull()
+      .references(() => contas.id),
+    emailVerificado: boolean("email_verificado").notNull(),
+    criadaEm: instante("criada_em").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.fornecedor, t.sujeito] }),
+    check("contas_identidades_fornecedor", sql`${t.fornecedor} in (${umDe(FORNECEDORES_CONTA)})`),
+    check("contas_identidades_sujeito", sql`btrim(${t.sujeito}) <> ''`),
+    index("contas_identidades_conta").on(t.contaId),
+  ],
+);
+
+/**
+ * Cada vez que a pessoa aceita ou retira as campanhas, uma linha. **Só se
+ * acrescenta, nunca se muda**: é a prova do consentimento (RGPD, art. 7.º, n.º 1)
+ * e da Lei 41/2004 para o email de marketing. Guarda o texto exato que a pessoa
+ * viu, porque «aceitou» sem dizer o quê não prova nada.
+ *
+ * Apagar a conta (direito ao apagamento) apaga também estas linhas, no mesmo
+ * lote: sem conta não há a quem mandar campanhas, e não fica nada por provar.
+ */
+export const consentimentosMarketing = pgTable(
+  "consentimentos_marketing",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    contaId: text("conta_id")
+      .notNull()
+      .references(() => contas.id),
+    aceitou: boolean("aceitou").notNull(),
+    /** O texto da caixa, tal como estava escrito. Vazio quando se retira pelo link. */
+    texto: text("texto").notNull(),
+    origem: text("origem").notNull(),
+    em: instante("em").notNull(),
+  },
+  (t) => [
+    check("consentimentos_marketing_origem", sql`${t.origem} in (${umDe(ORIGENS_CONSENTIMENTO)})`),
+    check("consentimentos_marketing_texto", sql`char_length(${t.texto}) <= 1000`),
+    /* Aceitar sem o texto do que se aceitou não é um consentimento que se prove. */
+    check("consentimentos_marketing_aceite_com_texto", sql`not ${t.aceitou} or btrim(${t.texto}) <> ''`),
+    index("consentimentos_marketing_conta").on(t.contaId, t.em),
+  ],
+);
+
 // ——— Os pedidos (`pedidos.md`, o contrato) ———
 
 /**
@@ -807,8 +911,12 @@ export const pedidos = pgTable(
     clienteEmail: text("cliente_email").notNull(),
     clienteTelefone: text("cliente_telefone").notNull(),
     clienteNif: text("cliente_nif"),
-    /** O id da conta Google, se o cliente tinha sessão. Sai da sessão, nunca do formulário. */
-    contaId: text("conta_id"),
+    /**
+     * A conta de cliente, se tinha sessão ao encomendar. Sai da sessão, nunca do
+     * formulário. Desde a migração `0024` aponta para `contas`; antes guardava o id
+     * do Google, e em produção nunca chegou a ter nenhum (a conta esteve suspensa).
+     */
+    contaId: text("conta_id").references(() => contas.id),
     observacoes: text("observacoes"),
     /** O que o cliente paga: **já com o desconto** (o subtotal é `total_cent + desconto_cent`). */
     totalCent: integer("total_cent").notNull(),
@@ -1057,6 +1165,11 @@ export const pedidos = pgTable(
     index("pedidos_criado_em_id").on(t.criadoEm, t.id),
     /* O histórico da conta e os possíveis duplicados. */
     index("pedidos_cliente_email").on(t.clienteEmail),
+    /* A conta encontra os pedidos pelo email, sem olhar a maiúsculas: o pedido
+       guarda o email como a pessoa o escreveu. */
+    index("pedidos_cliente_email_minusculas").on(sql`lower(${t.clienteEmail})`),
+    /* Os pedidos de uma conta, os mais recentes primeiro. */
+    index("pedidos_conta").on(t.contaId, t.criadoEm).where(sql`${t.contaId} is not null`),
     /* Os limites de criar pedidos (`robustez.md` › Limites): contam os pedidos
        ainda em curso — os `pendente` do Stripe e, com o pagamento na loja, os
        que esperam e os `confirmado` por levantar —, por isso os índices só os

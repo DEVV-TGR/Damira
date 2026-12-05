@@ -676,6 +676,16 @@ que fechar a #120 ou que puser as chaves, e esse PR reescreve este parágrafo e 
 regra 2. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
 Facebook e um código por email: a suspensão tem de lhe ser dita.
 
+⚠️ **A conta volta com histórico e campanhas** (decidido pelo Gonçalo a
+02/12): só quem tem conta vê a página com o estado e o histórico dos pedidos, e
+a conta guarda quem aceita receber campanhas por email. As tabelas vêm na
+migração `0024` (`base-de-dados.md` › As contas de cliente), e com ela o
+`pedidos.conta_id` passa a apontar para `contas`. ⚠️ **Por isso a conta já não
+se liga só com o `CONTA_SUSPENSA`**: com a sessão a levar o id do Google, todo o
+pedido de quem entrou era recusado. Liga-se no PR que grava a conta ao entrar.
+**Criar conta não é aceitar campanhas**: a caixa vem por marcar, e cada
+mudança fica registada com o texto que a pessoa viu (RGPD e Lei 41/2004).
+
 Três decisões que se desfazem sem querer:
 
 1. ⚠️ **A conta nunca é obrigatória para encomendar.** Não é preferência, é a
