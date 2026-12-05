@@ -44,9 +44,23 @@ export function FotoProduto({
   proporcao?: string;
   /** Na grelha a frase do espaço reservado iria repetir-se em cada cartão. */
   cartao?: boolean;
+  /** Só na página do produto: no cartão a foto não amplia (ver abaixo). */
   galeria?: GaleriaFotografias;
 }) {
   const t = useTranslations("produto");
+
+  if (foto && cartao) {
+    /* ⚠️ **No cartão, a foto não amplia: leva ao produto** (pedido da Andreia,
+       01/12). Quem clica numa foto do catálogo quer abrir o produto, e
+       abria-se a foto. Por isso aqui não há botão nem `z-10`: a imagem fica por
+       baixo da ligação do cartão (o `after:inset-0` do nome ou do «ver»), e o
+       clique é dela. Na página do produto a foto grande continua a ampliar. */
+    return (
+      <div style={{ aspectRatio: proporcao }} className="relative overflow-hidden rounded-2xl">
+        <Image src={foto} alt="" fill sizes={TAMANHOS_FOTO_CARTAO} className="object-cover" />
+      </div>
+    );
+  }
 
   if (foto) {
     /* ⚠️ **`next/image`, e nunca um `<img>` direto ao Blob.** A CSP da loja só
@@ -54,9 +68,9 @@ export function FotoProduto({
        a foto do Blob chega como `/_next/image`, que é a mesma origem — e já
        reduzida para a largura e a densidade de píxeis do ecrã. */
     return (
-      <div style={{ aspectRatio: proporcao }} className={`relative ${cartao ? "z-10" : ""}`}>
+      <div style={{ aspectRatio: proporcao }} className="relative">
         <AmpliarFotografia src={foto} alt={alt} galeria={galeria} className="relative block size-full overflow-hidden rounded-2xl">
-          <Image src={foto} alt="" fill sizes={cartao ? TAMANHOS_FOTO_CARTAO : TAMANHOS_PORMENOR} className="object-cover" />
+          <Image src={foto} alt="" fill sizes={TAMANHOS_PORMENOR} className="object-cover" />
         </AmpliarFotografia>
       </div>
     );

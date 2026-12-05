@@ -149,7 +149,7 @@ describe("o sabor escolhido", () => {
 
   it("vai para o servidor como escolha, e o email escreve-o colado ao artigo", () => {
     expect(linhasDoCesto([folhado("Alheira")])[0]).toMatchObject({ escolhas: ["Alheira"] });
-    const texto = cestoEmTexto([folhado("Alheira")], "pt", { semPreco: "—", estimativa: "Estimativa", aPartirDe: "A partir de" });
+    const texto = cestoEmTexto([folhado("Alheira")], "pt", { semPreco: "-", estimativa: "Estimativa", aPartirDe: "A partir de" });
     expect(texto).toContain("Folhados · Alheira");
   });
 

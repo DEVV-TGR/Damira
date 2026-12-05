@@ -121,10 +121,24 @@ Cada ponto leva:
 ### As prints
 
 - Tiram-se **do ramo do PR**, compilado (`npm run build`), com o servidor em
-  `npx next start -p 4500`. Com `LOJA_EM_TESTE=1` no build **e** no start, para
-  aparecerem a faixa e os prazos de exemplo, que é o que ela vai ver no ar.
-- Playwright com o Chromium em cache (ver o fim do `AGENTS.md`), 1440×900 e
-  390×844, `deviceScaleFactor: 2`, JPG a ~78 %, `timezoneId: 'Europe/Lisbon'`.
+  `npx next start -p 4500`. ⚠️ **Desde a abertura da loja (30/11) não se usa
+  `LOJA_EM_TESTE=1`**: o site no ar já não tem a faixa nem os prazos de exemplo,
+  e uma print com eles mostra à Andreia uma coisa que ela não vai ver. Um build
+  local também não tem a base de dados da loja, por isso as famílias e os
+  produtos saem de exemplo.
+- Para uma mudança só de desenho (tamanhos, espaços, cores), o mais fiel é tirar
+  o **antes** do site no ar e o **depois** pondo no mesmo site o CSS do PR
+  (`page.addStyleTag`): mostra as famílias e os produtos verdadeiros, lado a lado.
+  Diz-se no ponto do Progresso que o «Depois» é isso. ⚠️ **Só serve quando o
+  diff não mexe em `className`**: com o Tailwind, uma classe nova no JSX não
+  existe no HTML do site no ar, e o CSS do PR não lhe chega — o «Depois» sai
+  igual ao «Antes», ou a meio. Nesse caso, servidor local.
+- Mudanças só de telemóvel (abaixo dos 768 px) não precisam de print de
+  computador: diz-se no texto do ponto que no computador fica igual, depois de o
+  medir.
+- Playwright com o Chromium em cache (ver o fim do `AGENTS.md`), que funciona
+  em Linux e em macOS, 1440×900 e 390×844, `deviceScaleFactor: 2`, JPG a ~78 %,
+  `timezoneId: 'Europe/Lisbon'`.
 - **Ver as prints antes de as enviar.** A primeira do carrinho saiu sem o cartão
   aberto, e só se deu por isso a olhar para ela.
 - Não trocar o ramo de quem está a trabalhar só para tirar prints. Se o ramo do PR

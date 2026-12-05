@@ -60,7 +60,7 @@ export const ERROS_DA_IMPRESSORA: Record<string, string> = {
   EPTR_COVER_OPEN: "A tampa da impressora está aberta.",
   EPTR_REC_EMPTY: "A impressora está sem papel.",
   EX_TIMEOUT: "A impressora não respondeu a tempo.",
-  DeviceNotFound: "A impressora diz que não encontra o dispositivo «local_printer».",
+  DeviceNotFound: "A impressora diz que não encontra o dispositivo “local_printer”.",
   SchemaError: "A impressora não percebeu o talão (SchemaError).",
   "sem-ligacao-browser":
     "Não chegou à impressora. Confirmar que este aparelho está no WiFi da loja e que a impressora está ligada. Se for a primeira vez neste aparelho: o certificado da impressora aceite neste browser e a autorização de rede local dada ao Chrome (impressao.md).",

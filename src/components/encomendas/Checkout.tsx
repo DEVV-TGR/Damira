@@ -1,5 +1,7 @@
 "use client";
 
+import { encomendaAUnidade } from "@/lib/ao-peso";
+
 import { startTransition, useActionState, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -20,7 +22,7 @@ import { useHistorico } from "./ProvedorHistorico";
 import { chaveDaCompra, concluirCompra } from "@/lib/chave-compra";
 import { apagarTentativa, guardarTentativa, lerTentativa, podeEsvaziarCesto, type TentativaCompra } from "@/lib/tentativa-compra";
 import { DetalhesDoBolo } from "./DetalhesDoBolo";
-import { CAMPOS_MORADA, LIMITES_MORADA, MINIMO_ENTREGA_CENT, faltaParaEntregarCent, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
+import { CAMPOS_MORADA, ENTREGA_GRATIS_CENT, LIMITES_MORADA, MINIMO_ENTREGA_CENT, entregaGratis, faltaParaEntregarCent, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
 
 /**
  * # A página de compra
@@ -352,18 +354,19 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
           {cesto.map((item, i) => {
             const cotada = cotadas?.[i];
             const agora = cotada ? cotada.precoUnitarioCent : item.precoCent;
+            const emUnidades = cotada ? cotada.encomendaEm === "un" : encomendaAUnidade(item);
             const mudou = cotada && item.precoCent !== null && cotada.precoUnitarioCent !== null && cotada.precoUnitarioCent !== item.precoCent;
             return (
               <li key={item.id} className="py-3">
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <p className="min-w-0">
-                    <span className="tabular-nums text-tinta-suave">{quantidadeEmTexto(item, locale)}</span>{" "}
+                    <span className="tabular-nums text-tinta-suave">{quantidadeEmTexto({ ...item, encomendaEm: emUnidades ? "un" : "kg" }, locale)}</span>{" "}
                     <span className="font-semibold">{item.nome}</span>
                     {item.variante && <span className="text-tinta-suave"> · {item.variante}</span>}
                     {item.escolha && <span className="text-tinta-suave"> · {item.escolha}</span>}
                   </p>
                   <span className="shrink-0 tabular-nums">
-                    {agora === null ? tc("semPreco") : formatarCent(totalDaLinha(agora, item.quantidade), locale)}
+                    {emUnidades && agora !== null ? `${formatarCent(agora, locale)}/kg · ${tc("pesaNaLoja")}` : agora === null ? tc("semPreco") : cotada ? cotada.totalCent === null ? tc("semPreco") : formatarCent(cotada.totalCent, locale) : formatarCent(totalDaLinha(agora, item.quantidade), locale)}
                   </span>
                 </div>
                 <DetalhesDoBolo item={item} />
@@ -403,17 +406,25 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
         )}
         <p className="mt-2 flex items-baseline justify-between gap-4 border-t border-tinta/15 pt-4 font-semibold">
           <span>
-            {totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("total")}
+            {cesto.some(encomendaAUnidade) ? tc("totalComPreco") : totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("total")}
             {temProdutosAoKg && <span className="block text-sm font-normal text-tinta-suave">{tc("valorIndicativo")}</span>}
           </span>
           <span className="titulo-display text-2xl tabular-nums text-tijolo" aria-live="polite">
             {/* Só com artigos sob orçamento, «0,00 €» lia-se como um bolo de graça. */}
-            {totalCent === null ? "…" : totalCent === 0 && semPreco > 0 ? tc("semPreco") : formatarCent(totalCent, locale)}
+            {totalCent === null ? "…" : totalCent === 0 && semPreco === 0 && cesto.some(encomendaAUnidade) ? tc("porPesar") : totalCent === 0 && semPreco > 0 ? tc("semPreco") : formatarCent(totalCent, locale)}
           </span>
         </p>
-        {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{tc("avisoPeso")}</p>}
+        {cesto.some(encomendaAUnidade) && <p className="mt-2 text-sm text-tinta-suave">{tc("foraDoTotal")}</p>}
+            {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{tc("avisoPeso")}</p>}
         {/* As entregas mantêm o pagamento por transferência; os levantamentos pagam-se na loja. */}
-        <p className="mt-2 text-sm text-tinta-suave">{t(entrega ? "entrega.pagamento" : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
+        {/* Com 100 € em produtos já à vista, a entrega é grátis, e o servidor garante-o na resposta da
+            gerente (`planearResposta`): diz-se já. Com o bolo personalizado por orçar, o que falta só
+            soma, por isso a parte conhecida também chega. */}
+        <p className="mt-2 text-sm text-tinta-suave">
+          {t(entrega
+            ? cotacao?.ok && entregaGratis(cotacao.cotacao.subtotalCent) ? "entrega.pagamentoGratis" : "entrega.pagamento"
+            : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}
+        </p>
         {erros.cesto && <Erro>{erros.cesto}</Erro>}
       </aside>
 
@@ -457,6 +468,10 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                             {/* Só o mínimo, sem «faltam X» (o Tomás, 01/12): o cesto ao lado já diz o total. */}
                             {t("entrega.domicilioMinimo", { minimo })}
                           </span>
+                        )}
+                        {/* A Andreia: «visível, mas sem a incentivar» (F3). Uma frase, sem «faltam X». */}
+                        {modo === "domicilio" && (
+                          <span className="mt-1 block">{t("entrega.domicilioGratis", { valor: formatarCent(ENTREGA_GRATIS_CENT, locale) })}</span>
                         )}
                       </span>
                     </span>

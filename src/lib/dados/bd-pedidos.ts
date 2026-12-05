@@ -321,6 +321,8 @@ export async function lerPedidos(
           personalizacao: l.personalizacao,
           unidade: l.unidade,
           quantidade: l.quantidade,
+          /* Só quando há: um pedido lido é igual ao que se criou (e ao da fonte dos JSON). */
+          ...(l.unidades === null ? {} : { unidades: l.unidades }),
           precoUnitarioCent: l.precoUnitarioCent,
           totalCent: l.totalCent,
           notas: l.notas,

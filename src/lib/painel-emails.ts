@@ -84,7 +84,7 @@ export function razaoDaFalha(codigo: string | null): { texto: string; avisarDevP
     if (estado === 401 || estado === 403) return { texto: "O serviço de email recusou a conta da loja (chave ou domínio).", avisarDevPlus: true };
     if (estado === 429) return { texto: "Demasiados emails de uma vez: o serviço pediu para esperar.", avisarDevPlus: false };
     if (estado >= 500) return { texto: "O serviço de email estava com uma avaria.", avisarDevPlus: false };
-    return { texto: "O serviço de email recusou esta mensagem — muitas vezes, um endereço que não existe.", avisarDevPlus: false };
+    return { texto: "O serviço de email recusou esta mensagem - muitas vezes, um endereço que não existe.", avisarDevPlus: false };
   }
   return ERROS[codigo] ?? { texto: `Erro sem explicação (${codigo}).`, avisarDevPlus: true };
 }

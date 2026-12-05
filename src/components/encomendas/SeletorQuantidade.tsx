@@ -5,13 +5,14 @@ import { useTranslations } from "next-intl";
 import { quantidadeEmTexto } from "@/lib/cesto";
 import type { Locale } from "@/i18n/routing";
 
-export function SeletorQuantidade({ quantidade, minimo, passo, unidade, locale, aoMudar, bolos = false, desligado = false, ajuda, children }: {
+export function SeletorQuantidade({ quantidade, minimo, passo, unidade, encomendaEm, locale, aoMudar, bolos = false, desligado = false, ajuda, children }: {
   children: ReactNode;
   ajuda?: string;
   quantidade: number;
   minimo: number;
   passo: number;
   unidade: "un" | "kg";
+  encomendaEm?: "kg" | "un";
   locale: Locale;
   aoMudar: (quantidade: number) => void;
   bolos?: boolean;
@@ -31,7 +32,7 @@ export function SeletorQuantidade({ quantidade, minimo, passo, unidade, locale, 
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <div role="group" aria-labelledby={id} className="inline-flex shrink-0 items-center overflow-hidden rounded-full border border-tinta/25 bg-papel">
           <button type="button" className={botao} aria-label={t("menos")} disabled={desligado || quantidade <= minimo} onClick={() => mudar(-1)}>−</button>
-          <output aria-live="polite" className="min-w-12 border-x border-tinta/15 px-2 text-center font-semibold tabular-nums">{unidade === "kg" ? quantidadeEmTexto({ quantidade, unidade }, locale) : numero(quantidade)}</output>
+          <output aria-live="polite" className="min-w-12 border-x border-tinta/15 px-2 text-center font-semibold tabular-nums">{encomendaEm === "un" ? quantidadeEmTexto({ quantidade, unidade: "kg", encomendaEm }, locale) : unidade === "kg" ? quantidadeEmTexto({ quantidade, unidade }, locale) : numero(quantidade)}</output>
           <button type="button" className={botao} aria-label={t("mais")} disabled={desligado} onClick={() => mudar(1)}>+</button>
         </div>
         {children}

@@ -198,7 +198,7 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const emMinutos = (hora: string, podeSerMeiaNoite: boolean): number => {
   if (podeSerMeiaNoite && hora === "24:00") return 24 * 60;
-  if (!HORA.test(hora)) throw new RangeError(`Hora inválida: «${hora}».`);
+  if (!HORA.test(hora)) throw new RangeError(`Hora inválida: “${hora}”.`);
   const [h, m] = hora.split(":").map(Number);
   return h * 60 + m;
 };
@@ -237,7 +237,7 @@ const periodosEmMinutos = (
     .map(({ abre, fecha }) => {
       const periodo = { abre: emMinutos(abre, false), fecha: emMinutos(fecha, true) };
       if (periodo.fecha <= periodo.abre) {
-        throw new RangeError(`Intervalo que fecha antes de abrir: ${abre}–${fecha}.`);
+        throw new RangeError(`Intervalo que fecha antes de abrir: ${abre}-${fecha}.`);
       }
       return periodo;
     })

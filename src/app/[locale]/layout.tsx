@@ -58,7 +58,7 @@ export async function generateMetadata({
        justamente a parte que identifica a casa. O nome completo fica onde é
        identificação a sério — na descrição, nos dados estruturados e no
        copyright. */
-    title: { default: t("titulo"), template: `%s — ${marca("nomeCurto")}` },
+    title: { default: t("titulo"), template: `%s - ${marca("nomeCurto")}` },
     description: t("descricao"),
     /**
      * ⚠️ **A homepage não tinha `openGraph` nenhum**, e é o URL que mais se
@@ -116,7 +116,15 @@ export default async function LayoutIdioma({
   const nav = await getTranslations({ locale, namespace: "nav" });
 
   return (
-    <html lang={locale} className={`${caros.variable} site-publico`}>
+    /* ⚠️ **O `data-scroll-behavior="smooth"` não é decoração** (02/12). O
+       `globals.css` põe `scroll-behavior: smooth` no `<html>`, e desde o Next 16
+       o router deixou de o desligar ao mudar de página (ver
+       `node_modules/next/dist/docs/01-app/02-guides/upgrading/version-16.md`).
+       Sem o atributo, «Ver a carta vegan» (`/` → `/encomendas#vegan`) era uma
+       descida animada de 5000 px por uma página ainda a carregar: ficava a meio,
+       em «Da carta», ou nem saía do topo. Com ele, o salto entre páginas é
+       imediato; dentro da mesma página continua suave. */
+    <html lang={locale} className={`${caros.variable} site-publico`} data-scroll-behavior="smooth">
       <body>
         {/* ⚠️ **O provedor da conta envolve tudo, mas só monta o `next-auth`
             quando a conta está ligada.** Suspensa, não se faz pedido nenhum ao

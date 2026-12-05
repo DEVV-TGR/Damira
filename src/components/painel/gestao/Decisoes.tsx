@@ -21,7 +21,7 @@ import { BOTAO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, MENSAGENS } from "../balcao/c
 
 /* Sem pagamentos online, nenhum dinheiro sai: diz-se, para ninguém julgar o
    cliente reembolsado. */
-const NOTA_REEMBOLSO = "Até aos pagamentos online, o reembolso só fica registado — não sai dinheiro.";
+const NOTA_REEMBOLSO = "Até aos pagamentos online, o reembolso só fica registado - não sai dinheiro.";
 
 type Feito = (pedido: Pedido) => void;
 
@@ -179,7 +179,7 @@ export function Cancelar({ pedido, onFeito, onFechar, recusar = false }: {
           <legend className="text-sm font-semibold">Reembolso</legend>
           {(
             [
-              ["total", `Tudo — ${formatarCent(maximo, "pt")}`],
+              ["total", `Tudo - ${formatarCent(maximo, "pt")}`],
               ["parte", "Uma parte"],
               ["nada", "Nada"],
             ] as const

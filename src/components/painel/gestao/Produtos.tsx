@@ -53,12 +53,17 @@ export function Produtos({
   /* O que a gerente acabou de gravar entra já, com o que o servidor devolveu: a
      lista nova (`router.refresh`) chega um instante depois, e até lá um produto
      arquivado continuava na lista como se nada fosse. Quando ela chega, manda. */
-  const [locais, setLocais] = useState<{ base: Produto[]; porId: Record<string, Produto> }>({ base: doServidor, porId: {} });
-  if (locais.base !== doServidor) setLocais({ base: doServidor, porId: {} });
+  const [locais, setLocais] = useState<{ base: Produto[]; porId: Record<string, Produto>; eliminados: string[] }>({
+    base: doServidor,
+    porId: {},
+    eliminados: [],
+  });
+  if (locais.base !== doServidor) setLocais({ base: doServidor, porId: {}, eliminados: [] });
+  /* Um eliminado sai já da lista, sem esperar pela nova: o servidor já não o manda. */
   const produtos = [
     ...doServidor.map((p) => locais.porId[p.id] ?? p),
     ...Object.values(locais.porId).filter((p) => !doServidor.some((q) => q.id === p.id)),
-  ];
+  ].filter((p) => !locais.eliminados.includes(p.id));
   const contas = contarPorPreencher(produtos);
   const [vista, setVista] = useState<VistaProdutos>(vistaInicial);
   const [familiaId, setFamiliaId] = useState("");
@@ -123,12 +128,13 @@ export function Produtos({
         familias={familias}
         catalogo={produtos}
         onSujo={marcarSujo}
-        onFechar={(mensagem, gravado) => {
+        onFechar={(mensagem, gravado, eliminado) => {
           marcarSujo(false);
           setAEditar(gravado && !gravado.arquivado ? gravado.id : null);
           setVersao((v) => v + 1);
           setAviso(mensagem ?? null);
           if (gravado) setLocais((atual) => ({ ...atual, porId: { ...atual.porId, [gravado.id]: gravado } }));
+          if (eliminado) setLocais((atual) => ({ ...atual, eliminados: [...atual.eliminados, eliminado] }));
         }}
       />
     ) : null;
@@ -158,7 +164,7 @@ export function Produtos({
           role="alert"
           className="sticky top-2 z-20 mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-xl border-2 border-tijolo bg-papel px-4 py-3 shadow-lg sm:mx-6"
         >
-          <p className="mr-auto font-semibold">«{nomeAberto}» tem alterações por guardar.</p>
+          <p className="mr-auto font-semibold">“{nomeAberto}” tem alterações por guardar.</p>
           <button type="button" onClick={() => setTroca(null)} className={BOTAO_SECUNDARIO}>
             Continuar a editar
           </button>
@@ -227,7 +233,7 @@ export function Produtos({
           </div>
           <p className="mt-3 text-sm text-tinta-suave" aria-live="polite">
             {lista.length} {lista.length === 1 ? "produto" : "produtos"}
-            {procura.trim() && ` com «${procura.trim()}»`} · por ordem alfabética
+            {procura.trim() && ` com “${procura.trim()}”`} · por ordem alfabética
           </p>
           <ul className="mt-2 space-y-1 lg:max-h-[70vh] lg:overflow-y-auto lg:pr-1">
             {lista.map((p) => (
@@ -238,7 +244,7 @@ export function Produtos({
                   onClick={() => abrir(p.id)}
                   className={`flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-tijolo ${
                     aEditar === p.id ? "border-tijolo bg-tijolo/5" : "border-transparent hover:bg-tinta/5"
-                  }`}
+                  }${p.familiaOculta ? " opacity-55" : ""}`}
                 >
                   <span className="mr-auto min-w-0">
                     <strong className="block">{p.nome.pt}</strong>
@@ -254,7 +260,9 @@ export function Produtos({
                     {p.alergenios === null && <Etiqueta>alergénios</Etiqueta>}
                     {p.fotos.length === 0 && <Etiqueta>foto</Etiqueta>}
                     {p.tempoProducao === null && <Etiqueta>tempo</Etiqueta>}
-                    {(!p.aVendaOnline || p.foraDeVenda) && !p.arquivado && <Etiqueta escura>fora de venda</Etiqueta>}
+                    {/* Esbatido e com a etiqueta: a família tem o olhinho fechado (ponto 45). */}
+                    {p.familiaOculta && !p.arquivado && <Etiqueta escura>família oculta</Etiqueta>}
+                    {(!p.aVendaOnline || p.foraDeVenda) && !p.arquivado && !p.familiaOculta && <Etiqueta escura>fora de venda</Etiqueta>}
                   </span>
                 </button>
               </li>

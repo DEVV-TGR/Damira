@@ -47,25 +47,38 @@ export function MenuEncomendas({ actual, seccoes }: { actual: boolean; seccoes: 
   };
 
   return (
-    <div>
+    <div className="flex items-center">
+      {/* O nome leva à página e a setinha abre as secções (pedido da Andreia a
+          01/12). Antes o nome inteiro abria o menu, e quem queria só ir ao
+          catálogo tinha de passar por ele e escolher «Ver todos os produtos». */}
+      <Link
+        href="/encomendas"
+        aria-current={actual ? "page" : undefined}
+        className={`py-3.5 font-semibold uppercase ${
+          actual || aberto ? "text-tijolo" : "hover:text-tijolo"
+        } ${actual ? "underline decoration-tijolo decoration-2 underline-offset-[6px]" : ""}`}
+      >
+        {t("encomendas")}
+      </Link>
+      {/* O alvo vai até 44 px de altura pelo `.alvo-toque`; à largura, o
+          enchimento chega para o polegar sem empurrar o cabeçalho a 320 px. */}
       <button
         type="button"
         aria-haspopup="dialog"
         aria-expanded={aberto}
         aria-controls={idPainel}
-        aria-current={actual ? "page" : undefined}
+        aria-label={t("abrirSeccoes")}
         onClick={() => setAbertoEm(caminho)}
         onKeyDown={(evento) => {
           if (evento.key !== "ArrowDown") return;
           evento.preventDefault();
           setAbertoEm(caminho);
         }}
-        className={`flex items-center gap-1.5 py-3.5 font-semibold uppercase ${
+        className={`alvo-toque -mr-1.5 grid place-items-center px-1.5 py-3.5 ${
           actual || aberto ? "text-tijolo" : "hover:text-tijolo"
-        } ${actual ? "underline decoration-tijolo decoration-2 underline-offset-[6px]" : ""}`}
+        }`}
       >
-        {t("encomendas")}
-        <svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="hidden size-2.5 sm:block">
+        <svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="size-2.5">
           <path d="M2.5 4.5 6 8l3.5-3.5" />
         </svg>
       </button>

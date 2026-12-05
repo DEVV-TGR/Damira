@@ -2,8 +2,10 @@
 
 > Nos reels, a secção preenche o ecrã e a rolagem vertical percorre os cartões
 > na horizontal até soltar o palco. A pista e a posição fixa vêm do CSS desde
-> o primeiro desenho. O JavaScript desloca os cartões com uma transformação;
-> durante o gesto há um único contentor de rolagem, o da página.
+> o primeiro desenho. Com suporte a `ViewTimeline`, o browser conduz a
+> transformação pela rolagem nativa; o JavaScript só monta e mede ao redimensionar.
+> Sem essa API mantém-se a alternativa por eventos. Durante o gesto há um
+> único contentor de rolagem, o da página. Ver `docs/ROLAGEM-NATIVA.md`.
 > Com movimento reduzido ou JavaScript desligado, o carril é manual. No
 > computador, «Seguir» vem no fim da fila; no telemóvel fica por baixo.
 >
@@ -12,7 +14,7 @@
 > A ordem em vigor segue o comentário da Damira de 25/11/2026: Capa → Natal →
 > Bolos → Vegan → Catering → Galeria → Reels. A secção de cookies aguarda
 > conteúdo. As duas fotos de capa alternam a cada cinco segundos, as seis
-> fotos de Natal têm galeria própria e os sete Reels abrem no Instagram.
+> fotos de Natal têm galeria própria e os seis Reels abrem no Instagram.
 > A entrevista abaixo regista a versão anterior.
 >
 > Desde 01/12/2026 o Vegan e o Catering são **uma secção só**
@@ -532,3 +534,24 @@ vê hoje é isto:
   colado ao rodapé, também a tinta. Correr o arnês e **ler as capturas** antes de
   dar a página por boa.
 - **A morada e o horário vivem só no rodapé** desde que o colofão saiu.
+
+
+# CAPA FOLHA — aprovação de 03/12/2026
+
+A Andreia escolheu a proposta C, «Folha», para o telemóvel: fotografia em cima
+e folha clara sobreposta, texto à esquerda, quebra depois de «Tradição e
+inovação», «Encontro de gerações há 30 anos!» e «Tudo o que podes encontrar,
+sem hora marcada.». Só abaixo dos 768 px; no computador mantém-se a capa
+anterior, incluindo os textos. O inglês acompanha esta separação.
+
+Aprovou também o índice das famílias do catálogo em duas colunas no telemóvel
+(abaixo de `sm`); se a quantidade for ímpar, o último botão ocupa a linha toda.
+Os títulos mais pequenos no telemóvel (#246, revertido no #251 por ter
+entrado antes de aprovado) voltam a 04/12, por decisão do Gonçalo, no mesmo
+merge da capa. Na capa vale o tamanho da Folha: o bloco da tipografia em
+`cartaz.css` deixou de mexer no `.capa__titulo`.
+
+Verificações de 04/12: lint, build e testes, executados um de cada vez; arnês
+em computador, telemóvel, movimento reduzido e inglês; medições das duas rotas
+a 320, 340, 360, 375, 390 e 414 px, todas sem excesso horizontal. Capturas e
+limites da verificação em `docs/verificacoes/capa-folha-2026-12-04/README.md`.

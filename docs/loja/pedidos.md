@@ -182,7 +182,7 @@ em aberto (n.º 10).
 
 ⚠️ **Um produto sem preço pede sempre confirmação.** O bolo por medida não tem
 preço (`preco: null` é *sob orçamento*, nunca zero); não há maneira de o
-confirmar sem alguém dizer quanto custa. O servidor trata uma linha sem preço
+confirmar sem alguém dizer quanto custa. O servidor trata uma linha sem preço unitário
 como «necessita de confirmação», diga a caixa o que disser.
 
 ⚠️ **Basta um produto para o pedido inteiro esperar** (§1). Um cesto com um
@@ -488,6 +488,31 @@ casa; a 30/11 a Andreia tinha dito que não havia mínimo). As regras da conta:
 A resposta da gerente não o volta a conferir: quem fixa o preço de um bolo
 personalizado decide também se a entrega se faz.
 
+**A entrega grátis a partir de 100 € em produtos** (decidido a 02/12, ponto 37 do
+feedback da Andreia). As regras:
+
+- conta como o mínimo: o **subtotal a preço normal, antes do desconto**, sem a
+  taxa — um pedido de 100,00 € em produtos tem a entrega grátis, mesmo pagando
+  90,00 € com o desconto;
+- **decide-se na resposta da gerente**, com os preços que ela fixa nesse
+  momento, e não no checkout: o bolo personalizado não tem preço ao encomendar,
+  e dois bolos podem passar os 100 € só no orçamento. Uma revisão da proposta
+  volta a contar;
+- o `planearResposta` recusa uma taxa acima de zero (`dados-invalidos`, campo
+  `entrega`, sem gravar nada); o painel tranca o campo a «grátis» com a mesma
+  conta;
+- abaixo dos 100 € nada muda: a gerente põe a taxa, e pode pôr zero para
+  oferecer;
+- a entrega continua a passar pelo orçamento e pelo aceite, e os produtos
+  pagam-se por transferência como antes;
+- o checkout diz «Entrega grátis a partir de 100,00 €», sem «faltam X» (a
+  Andreia: «visível, mas sem a incentivar»); com 100 € já à vista no cesto, a nota
+  do pagamento diz que a entrega é grátis;
+- a proposta, os emails (T05, T07), o painel e o talão escrevem «grátis» em vez
+  de «0,00 €», e «(pedido a partir de 100,00 €)» quando foi esta regra;
+- o valor é `ENTREGA_GRATIS_CENT`, em `src/lib/entregas.ts`: mudá-lo é um deploy,
+  sem migração.
+
 **O orçamento** (#186, etapa 4, a fronteira, 29/11). A gerente responde a uma
 entrega com o `responderPedido` de sempre e mais `entrega: { custoCent, ate }`:
 o custo (um inteiro de 0 a 100 €; `0` é grátis) e, se propuser um intervalo, o
@@ -600,11 +625,30 @@ combinado antes do aceite.
 ⚠️ **Ao quilo, o valor é indicativo** (§2). O preço final calcula-se na loja,
 com o peso efetivo e o preço por quilo indicado no site. O site apresenta como
 **indicativo** o valor de um pedido com produtos ao quilo, no fim do pedido —
-mesmo depois de confirmado. Onde mais o diz, e se regista alguma coisa do peso:
-(em aberto: ver n.º 3).
+mesmo depois de confirmado. ⚠️ **O balcão nunca cobra a estimativa** (03/12): o
+talão e o cartão do balcão mostram o preço do quilo e o valor só do que não se
+pesa, com «pesar e cobrar pelo peso real» (`impressao.md`, `painel-balcao.md`).
+Não se regista o peso: o `totalCent` gravado continua a ser o estimado.
 
 ⚠️ **O browser manda ids e quantidades, nunca preços.** O total recalcula-se no
 servidor a partir da base de dados, sempre, mesmo que o cesto já mostre um.
+
+⚠️ **Um produto ao kg pode pedir-se em unidades**, por escolha da gerente
+(`encomendaEm`, por defeito `kg`). À unidade, o browser manda unidades inteiras,
+sem preços; mínimo e múltiplo contam unidades. Não se calcula peso nem estimativa
+de valor. A linha guarda `unidade: kg`, `quantidade` e `unidades` com a contagem,
+`precoUnitarioCent` com o preço do kg e `totalCent: null` — pesa-se na loja,
+nunca é grátis. Os pedidos antigos conservam os kg estimados que guardaram.
+
+O `totalCent` do pedido é só a soma conhecida, com desconto; estas linhas não
+entram no desconto, no mínimo da loja nem nos 20 € para entregar ou 100 € para
+entrega grátis. **Não são linhas sob orçamento e não obrigam a `por-confirmar`**:
+a confirmação da gerente só é exigida por um preço sob orçamento, pela caixa do
+produto ou pela entrega, como antes. Uma resposta ou um reagendamento também
+conserva este total por saber, sem inventar um orçamento para o peso.
+
+O cliente lê: «O preço final será calculado em loja, de acordo com o peso real
+do produto.» O talão mantém «Venda ao kg - pesar e cobrar pelo peso real».
 
 ⚠️ **Sem pagamento adiantado, quem não aparece não paga nada.** É o risco que a
 casa aceitou ao escrever «sem sinal nem pagamento antecipado» (§2). O que o

@@ -166,7 +166,7 @@ export function corpoDaCompra(pedido: {
 }): string {
   const { dados } = pedido;
   const porExtenso = (quando: Date) => format(quando, "EEEE, d 'de' MMMM 'às' HH:mm", { ...LISBOA, locale: pt });
-  const ou = (valor: string) => valor || "— (não indicado)";
+  const ou = (valor: string) => valor || "- (não indicado)";
   const seccao = (titulo: string, linhas: string[]) => ["", titulo.toUpperCase(), ...linhas];
 
   return [
@@ -175,14 +175,14 @@ export function corpoDaCompra(pedido: {
     `PEDIDO ${pedido.referencia}`,
     `Enviado pelo site: ${porExtenso(pedido.enviadoEm)} (hora de Lisboa)`,
     ...(pedido.modoDeTeste
-      ? ["⚠️ MODO DE TESTE — os prazos são de exemplo e não se cobrou nada."]
+      ? ["⚠️ MODO DE TESTE - os prazos são de exemplo e não se cobrou nada."]
       : []),
     ...seccao("Levantamento na loja", [
       pedido.levantamento
         ? pedido.aConfirmar
-          ? `${porExtenso(pedido.levantamento)} (hora de Lisboa) — HORA PRETENDIDA, a confirmar com o cliente`
+          ? `${porExtenso(pedido.levantamento)} (hora de Lisboa) - HORA PRETENDIDA, a confirmar com o cliente`
           : `${porExtenso(pedido.levantamento)} (hora de Lisboa)`
-        : `${pedido.data} — hora a combinar com o cliente`,
+        : `${pedido.data} - hora a combinar com o cliente`,
     ]),
     ...seccao("Cliente", [
       `Nome:      ${dados.nome}`,

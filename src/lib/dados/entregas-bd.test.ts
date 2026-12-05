@@ -27,8 +27,8 @@ import type { EntradaPedido } from "./tipos";
 const modelo = await catalogoDeTeste();
 afterAll(() => modelo.fechar());
 
-/* A segunda-feira dos testes dos pedidos (`pedidos-bd.test.ts`): o Kit Premium de
-   exemplo dá o primeiro levantamento na quarta às 7h30. */
+/* A segunda-feira dos testes dos pedidos (`pedidos-bd.test.ts`): o primeiro levantamento é na
+   quarta às 7h30. */
 const AGORA = new TZDate(2026, 9, 5, 10, 0, "Europe/Lisbon");
 const QUARTA_7H30 = new TZDate(2026, 9, 7, 7, 30, "Europe/Lisbon");
 
@@ -55,8 +55,12 @@ const MORADA = { rua: "Rua de Exemplo", porta: "12", codigoPostal: "4445-397", l
 let chaves = 0;
 const novaChave = () => `5a2c3d4e-2222-4333-8444-${String(++chaves).padStart(12, "0")}`;
 
+/* 30 brigadeiros são 36,00 € (32,40 € com o desconto): acima do mínimo de 20 € para entregar e
+   abaixo dos 100 € a partir dos quais a entrega é grátis, para a gerente poder pôr uma taxa. */
+const BRIGADEIROS = [{ produtoId: "brigadeiro", varianteId: "unica", quantidade: 30 }];
+
 const entrada = (alteracoes: Partial<EntradaPedido> = {}): EntradaPedido => ({
-  linhas: [{ produtoId: "festa-premium", varianteId: "20", quantidade: 1 }],
+  linhas: BRIGADEIROS,
   levantamentoEm: QUARTA_7H30.toISOString(),
   cliente: { nome: "Márcia de Teste", email: "teste@example.com", telefone: "+351912345678" },
   chaveIdempotencia: novaChave(),
@@ -93,7 +97,7 @@ const contexto = (geocodificar?: Geocodificar) => ({ agora: AGORA, ip: "203.0.11
 describe("criar uma entrega", () => {
   it("nasce por confirmar, a pagar por transferência, com o custo por saber e a distância medida", async () => {
     const { fonte, db } = await montar();
-    /* O Kit Premium não necessita de confirmação: num levantamento nascia confirmado. */
+    /* Os brigadeiros não necessitam de confirmação: num levantamento nasciam confirmados. */
     const resultado = await fonte.criarPedido(entrada(), contexto(mapaA(4321.6)));
     expect(resultado.ok).toBe(true);
     if (!resultado.ok) return;
@@ -136,7 +140,7 @@ describe("criar uma entrega", () => {
     expect(await db.select({ ocupadas: vagas.ocupadas }).from(vagas)).toEqual([{ ocupadas: 1 }]);
   });
 
-  it("a mesma chave devolve a entrega gravada, sem voltar ao mapa — mesmo com ele em baixo", async () => {
+  it("a mesma chave devolve a entrega gravada, sem voltar ao mapa - mesmo com ele em baixo", async () => {
     const { fonte, db } = await montar();
     const primeira = entrada();
     const mapa = mapaA(3000);
@@ -171,7 +175,7 @@ describe("criar uma entrega", () => {
     expect(await db.select().from(pedidos)).toHaveLength(0);
   });
 
-  it("só dentro do horário das entregas (7h00–19h00): às 19h30 levanta-se, mas não se entrega", async () => {
+  it("só dentro do horário das entregas (7h00-19h00): às 19h30 levanta-se, mas não se entrega", async () => {
     const { fonte, db } = await montar();
     const as = (hora: number, minutos: number) => new TZDate(2026, 9, 7, hora, minutos, "Europe/Lisbon").toISOString();
     const mapa = mapaA(1000);
@@ -340,6 +344,67 @@ describe("o orçamento da entrega (etapa 4)", () => {
     });
   });
 
+  describe("grátis a partir de 100 € em produtos (02/12)", () => {
+    /* 84 brigadeiros são 100,80 €. */
+    it("a gerente não cobra a entrega: uma taxa é recusada, sem gravar nada; zero passa", async () => {
+      const { fonte, db } = await montar();
+      const criada = await fonte.criarPedido(
+        entrada({ levantamentoEm: QUARTA_9H.toISOString(), linhas: [{ produtoId: "brigadeiro", varianteId: "unica", quantidade: 84 }] }),
+        contexto(mapaA(2500)),
+      );
+      if (!criada.ok) throw new Error("devia ter criado a entrega");
+      expect(await fonte.responderPedido(criada.pedido.id, orcamento(300), gerente)).toMatchObject({
+        ok: false,
+        erro: "dados-invalidos",
+        campos: ["entrega"],
+      });
+      expect(await modelosDe(db, criada.pedido.id)).toHaveLength(2);
+      expect(await fonte.responderPedido(criada.pedido.id, orcamento(0), gerente)).toMatchObject({
+        ok: true,
+        valor: { estado: "a-aguardar-aceite", entrega: { custoCent: 0 } },
+      });
+    });
+
+    /* O bolo personalizado não tem preço ao encomendar: a conta faz-se com o que a gerente fixa. */
+    async function comBolo() {
+      const montada = await montar();
+      const criada = await montada.fonte.criarPedido(
+        entrada({
+          levantamentoEm: new TZDate(2026, 9, 14, 9, 0, "Europe/Lisbon").toISOString(),
+          linhas: [{ produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE }],
+        }),
+        contexto(mapaA(2500)),
+      );
+      if (!criada.ok) throw new Error("devia ter criado a entrega do bolo");
+      return { ...montada, pedido: criada.pedido };
+    }
+    const comPreco = (precoUnitarioCent: number, custoCent: number) => ({
+      precos: [{ posicao: 0, precoUnitarioCent }],
+      levantamentoEm: null,
+      entrega: { custoCent, ate: null },
+    });
+
+    it("um bolo personalizado orçado em 100,00 € leva a entrega grátis, mesmo pagando 90 € com o desconto", async () => {
+      const { fonte, pedido } = await comBolo();
+      expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 500), gerente)).toMatchObject({
+        ok: false,
+        campos: ["entrega"],
+      });
+      expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 0), gerente)).toMatchObject({
+        ok: true,
+        valor: { totalCent: 9_000, descontoCent: 1_000, entrega: { custoCent: 0 } },
+      });
+    });
+
+    it("orçado em 99,99 €, a gerente põe a taxa como sempre", async () => {
+      const { fonte, pedido } = await comBolo();
+      expect(await fonte.responderPedido(pedido.id, comPreco(9_999, 500), gerente)).toMatchObject({
+        ok: true,
+        valor: { entrega: { custoCent: 500 } },
+      });
+    });
+  });
+
   it("mudar a hora não mexe nas vagas, nem encontra cheia a dos levantamentos", async () => {
     const { fonte, db, entrega } = await comEntrega();
     const antes = await vagasGravadas(db);
@@ -378,8 +443,8 @@ describe("o orçamento da entrega (etapa 4)", () => {
 
   it("um levantamento não leva custo de entrega", async () => {
     const { fonte, db } = await montar();
-    /* O Kit Premium a pedir confirmação, como no `pedidos-bd.test.ts`: o levantamento espera pela casa. */
-    await db.update(produtos).set({ pedeConfirmacao: true }).where(eq(produtos.id, "festa-premium"));
+    /* Os brigadeiros a pedir confirmação: o levantamento espera pela casa. */
+    await db.update(produtos).set({ pedeConfirmacao: true }).where(eq(produtos.id, "brigadeiro"));
     const levantamento = await fonte.criarPedido(entrada({ entrega: null }), contexto());
     if (!levantamento.ok || levantamento.pedido.estado !== "por-confirmar") throw new Error("o levantamento devia esperar pela casa");
     expect(await fonte.responderPedido(levantamento.pedido.id, orcamento(300), gerente)).toMatchObject({
@@ -526,7 +591,7 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
       });
     });
 
-    it("depois de entregue marca-se na mesma, sem o email «será entregue»", async () => {
+    it("depois de entregue marca-se na mesma, sem o email “será entregue”", async () => {
       const { fonte, db, entrega } = await aceite();
       expect(await fonte.marcarEntregue(entrega.id, false, balcao(AGORA))).toMatchObject({ ok: true, valor: { estado: "entregue" } });
       expect(await fonte.marcarTransferenciaRecebida(entrega.id, balcao(AGORA))).toMatchObject({

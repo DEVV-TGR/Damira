@@ -10,7 +10,8 @@
   },
   "nav": {
     "inicio": "Home",
-    "encomendas": "Orders",
+    "encomendas": "Catalogue",
+    "abrirSeccoes": "See the catalogue sections",
     "todosProdutos": "See all products",
     "voltarAtras": "Go back",
     "saltarParaConteudo": "Skip to content",
@@ -19,8 +20,11 @@
   "cartaz": {
     "capa": {
       "fotografia": "Gingerbread figure",
-      "olho": "Tradition and innovation — bringing generations together for 30 years.",
+      "olho": "Tradition and innovation",
+      "olhoDepois": "bringing generations together for 30 years.",
+      "olhoDepoisTelemovel": "Bringing generations together for 30 years!",
       "lede": "Drop in for any of these, no booking needed",
+      "ledeTelemovel": "Drop in for any of these, no booking needed.",
       "encomendar": "Order",
       "refeicoes": "Breakfast, brunch, lunch and afternoon snacks",
       "padaria": "Fresh bread and a wide range of pastries",
@@ -55,11 +59,9 @@
       "verMais": "See more",
       "legendas": {
         "montra": "Cakes and pastries lined up in the display.",
-        "boloFrutosVermelhos": "Layer cake decorated with berries.",
         "sortidoLaminado": "Assorted puff pastries with different toppings.",
         "bolachas": "Assorted cookies, some with chocolate chips.",
         "montraInterior": "The pastry display seen from the dining room.",
-        "boloCobertura": "Cake with light icing and pieces of red cake.",
         "paoSementes": "Small breads topped with different seeds.",
         "balcaoPao": "Bread shelves by the counter.",
         "sortidoPastelaria": "Assorted small cakes and pastries.",
@@ -72,8 +74,7 @@
         "natalBoloCobertura": "Round cake with white icing in front of Christmas decorations.",
         "natalMesa": "Christmas table with cakes and pastries.",
         "natalBoloFatia": "Golden cake with a slice cut beside the Christmas tree.",
-        "prateleirasPao": "Shelves with different kinds of bread at the bakery.",
-        "decoracaoBolo": "A cake being decorated by hand."
+        "prateleirasPao": "Shelves with different kinds of bread at the bakery."
       }
     },
     "reels": {
@@ -83,7 +84,6 @@
       "videos": {
         "natal": "Christmas",
         "cookies": "Cookie recipe",
-        "anaEPai": "Ana and her dad",
         "brunch": "Brunch",
         "croissants": "Croissants",
         "ermesinde": "Ermesinde",
@@ -111,7 +111,7 @@
       "numeral": "VIII",
       "olho": "Orders",
       "titulo": "From a dozen to a party of seventy",
-      "texto": "Party kits at a fixed price, made-to-order cakes, boxes for two — and seventy menu items you can take by the dozen or by the kilo.",
+      "texto": "Party kits at a fixed price, made-to-order cakes, boxes for two - and seventy menu items you can take by the dozen or by the kilo.",
       "pessoas": "{n} people",
       "desde": "from {preco}",
       "verFamilia": "View",
@@ -134,7 +134,7 @@
         }
       },
       "nota": "All of this needs notice. The quote is settled by phone or through the form.",
-      "ligacao": "See the orders page"
+      "ligacao": "See the catalogue"
     },
     "encomendar": {
       "numeral": "IX",
@@ -239,7 +239,7 @@
     }
   },
   "encomendas": {
-    "titulo": "Orders",
+    "titulo": "Catalogue",
     "intro": "From our family to yours",
     "festas": {
       "titulo": "Party Kits",
@@ -267,7 +267,7 @@
       "facilidadeTexto": "Choose your favourites and place your order in a few simple steps."
     },
     "formulario": {
-      "assunto": "Order enquiry — {nome}, {data}",
+      "assunto": "Order enquiry - {nome}, {data}",
       "enviar": "Send request",
       "aEnviar": "Sending…",
       "nota": "No payment, no automatic booking. Your order is confirmed only when we reply.",
@@ -284,7 +284,7 @@
         "data": "For which day",
         "email": "Email",
         "telefone": "Phone",
-        "umDosDois": "Either one will do — it is how we reply.",
+        "umDosDois": "Either one will do - it is how we reply.",
         "pessoas": "For how many people",
         "detalhe": "What you need",
         "detalhePlaceholder": "A chocolate cake with red berries, for 15 people, with the name “Matilde” on top.",
@@ -296,13 +296,13 @@
         "nome-curto": "Please write your name.",
         "data-invalida": "Please pick a date.",
         "data-passada": "That date has already passed.",
-        "sem-contacto": "Leave an email or a phone number — without one we cannot reply.",
+        "sem-contacto": "Leave an email or a phone number - without one we cannot reply.",
         "detalhe-curto": "Tell us a little more about what you need.",
-        "cesto-invalido": "Something in your basket has changed or is no longer available. Please check your basket and send it again — or give us a call.",
+        "cesto-invalido": "Something in your basket has changed or is no longer available. Please check your basket and send it again - or give us a call.",
         "consentimento": "We need this permission in order to reply to you.",
         "vaga-indisponivel": "That time is no longer available. Please choose another.",
-        "email-invalido": "Please enter a valid email — that's where your reference goes.",
-        "telefone-curto": "Please enter a phone number — we'll call if something needs sorting out.",
+        "email-invalido": "Please enter a valid email - that's where your reference goes.",
+        "telefone-curto": "Please enter a phone number - we'll call if something needs sorting out.",
         "nif-invalido": "The tax number has nine digits.",
         "telefone-invalido": "Please check the number: it doesn't look like a valid phone number for the country chosen.",
         "loja-em-pausa": "The shop is paused until {quando}: the kitchen is full. You can order from then.",
@@ -321,7 +321,7 @@
       },
       "sucesso": {
         "titulo": "Request sent.",
-        "texto": "We will reply with a quote and confirm the date. If it is urgent, call us — that is always faster."
+        "texto": "We will reply with a quote and confirm the date. If it is urgent, call us - that is always faster."
       },
       "semServico": {
         "titulo": "One step left.",
@@ -369,7 +369,7 @@
       "aPartirDe": "From",
       "semPreco": "Quoted on request",
       "valorIndicativo": "(indicative amount)",
-      "avisoPeso": "For products sold by the kg, the final amount will be determined after weighing in the shop.",
+      "avisoPeso": "The final price will be calculated in store, based on the actual weight of the product.",
       "avisoOrcamento": "Some items have no list price. The final figure comes with our reply.",
       "passos": {
         "leva": "What you want",
@@ -392,7 +392,11 @@
         "falta": "Choose the flavour first."
       },
       "escolherArtigo": "Choose {nome}",
-      "total": "Total"
+      "total": "Total",
+      "pesaNaLoja": "Weighed in store",
+      "foraDoTotal": "Products ordered by the piece and priced per kg are excluded from the total.",
+      "porPesar": "Calculated in store",
+      "totalComPreco": "Total priced products"
     },
     "procura": {
       "rotulo": "Search products",
@@ -426,7 +430,7 @@
       "falhaConsulta": "We couldn’t check the collection times.",
       "repetirConsulta": "Try again",
       "aCarregar": "Checking the times…",
-      "semVagas": "No times available in the next few days — call us:",
+      "semVagas": "No times available in the next few days - call us:",
       "mesAnterior": "Previous month",
       "mesSeguinte": "Next month",
       "legenda": "What the colours mean",
@@ -437,7 +441,7 @@
         "cheia": "Full"
       },
       "escolhidoAConfirmar": "Preferred time: {quando}. We'll confirm it with you.",
-      "escolhaAConfirmar": "Choose the day and time you'd like to collect — we'll confirm it with you.",
+      "escolhaAConfirmar": "Choose the day and time you'd like to collect - we'll confirm it with you.",
       "produtoBloqueado": "{produtos} is not available for collection on this day.",
       "produtosBloqueados": "{produtos} are not available for collection on this day.",
       "precisaMinimo": "To collect on {dia}, {produto} needs at least {quantidade}.",
@@ -445,7 +449,7 @@
       "ouOutroDia": "Or choose another day.",
       "outroDiaOuTirar": "{n, plural, one {Choose another day, or remove it from your order.} other {Choose another day, or remove them from your order.}}",
       "soAPartirDe": "{produto}: from {quantidade} on this day.",
-      "escolhaEntrega": "Choose the day and time you'd like it delivered — we'll confirm in the quote.",
+      "escolhaEntrega": "Choose the day and time you'd like it delivered - we'll confirm in the quote.",
       "escolhidoEntrega": "Requested delivery: {quando}. We'll confirm in the quote."
     },
     "compra": {
@@ -455,7 +459,7 @@
       "resumo": "Your order",
       "alterar": "Change the order",
       "precoMudou": "The price has changed: it was {antes}, now {agora}.",
-      "sobOrcamento": "Priced on request — we'll tell you the amount.",
+      "sobOrcamento": "Priced on request - we'll tell you the amount.",
       "semPagamento": "Payment is made in the shop when collecting your order",
       "semPagamentoBd": "Payment is made in the shop when collecting your order",
       "semHorasBd": "We can’t book a collection time online for this order right now. Call us and we’ll arrange it:",
@@ -463,8 +467,8 @@
       "observacoes": "Notes (optional)",
       "observacoesDica": "Allergies, the name to write on the cake, the ribbon colour…",
       "vazio": "Your order is empty.",
-      "vazioTexto": "Add whatever you like from the orders, then come back here.",
-      "irEncomendas": "See the orders",
+      "vazioTexto": "Add whatever you like from the catalogue, then come back here.",
+      "irEncomendas": "See the catalogue",
       "rever": "Review and order",
       "reverTexto": "Your favourites are already in the basket.",
       "reverConvite": "Let's finish your order!",
@@ -477,13 +481,15 @@
         "domicilio": "Home delivery",
         "domicilioAjuda": "We come to you! Daily deliveries from {abre} to {fecha}, within a {km} km radius, subject to a quote sent by email.",
         "domicilioMinimo": "For orders from {minimo}.",
+        "domicilioGratis": "Free delivery from {valor}.",
         "morada": "Delivery address",
         "rua": "Street",
         "porta": "Door number, floor",
         "codigoPostal": "Postcode",
         "localidade": "Town",
         "quando": "When would you like it delivered",
-        "pagamento": "You pay by bank transfer after accepting the quote. The delivery fee comes in the quote, and the transfer details follow by email."
+        "pagamento": "You pay by bank transfer after accepting the quote. The delivery fee comes in the quote, and the transfer details follow by email.",
+        "pagamentoGratis": "You pay by bank transfer after accepting the quote. Delivery is free, and the transfer details follow by email."
       }
     }
   },
@@ -491,7 +497,7 @@
     "titulo": "A cake your way",
     "texto": "The sponge, the filling, the topping, what goes on top, and what goes around it. That is {classica} choices on the classic line and {vegan} on the vegan one.",
     "soVegan": "Vegan line only",
-    "semPrecos": "The price of a custom cake depends on weight, filling, and decoration — we quote it by phone, with your request in front of us. Catalogue cakes do have prices, in the orders.",
+    "semPrecos": "The price of a custom cake depends on weight, filling, and decoration - we quote it by phone, with your request in front of us. The other cakes do have prices, in the catalogue.",
     "grupos": {
       "massas": "Sponges",
       "recheios": "Fillings",
@@ -503,11 +509,11 @@
   "metadata": {
     "imagemAlt": "The storefront of Confeitaria e Pão Quente Damira in Ermesinde, with the sign and the words “Histórias com sabor” painted on the glass.",
     "inicio": {
-      "titulo": "Confeitaria e Pão Quente Damira — Ermesinde, since 1996",
+      "titulo": "Confeitaria e Pão Quente Damira - Ermesinde, since 1996",
       "descricao": "Bakery, pastry shop, and kitchen in Ermesinde, Portugal. Fresh bread and a full counter every day, 7:30am to 8pm. Vegan pastries and savouries, party kits, and cakes to order."
     },
     "encomendas": {
-      "titulo": "Orders & parties",
+      "titulo": "Order catalogue",
       "descricao": "Party kits for 20, 40, or 70 people, custom decorated cakes, and boxes for special days, at Confeitaria e Pão Quente Damira in Ermesinde."
     },
     "privacidade": {
@@ -632,7 +638,7 @@
   },
   "historico": {
     "titulo": "Orders you have placed",
-    "apenasNesteBrowser": "These are the requests sent from this browser, kept only here. Anything you ordered by phone, or on another device, will not show up in this list — and clearing the site data erases it.",
+    "apenasNesteBrowser": "These are the requests sent from this browser, kept only here. Anything you ordered by phone, or on another device, will not show up in this list - and clearing the site data erases it.",
     "vazio": "You have not placed an order from here yet",
     "feitoEm": "Placed on {quando}",
     "para": "for {quando}",
@@ -663,7 +669,7 @@
       "horas": "{tempo, plural, one {# hour} other {# hours}}",
       "dias": "{tempo, plural, one {# day} other {# days}}"
     },
-    "voltar": "← All orders",
+    "voltar": "← Back to the catalogue",
     "familias": {
       "festa": "Party kit",
       "bolo": "Cake kit",
@@ -708,7 +714,7 @@
     "mensagem": "Message on the cake",
     "mensagemDica": "Happy birthday, Maria!",
     "observacoes": "Notes",
-    "observacoesDica": "Colour, allergies, pickup time — anything we should know.",
+    "observacoesDica": "Colour, allergies, pickup time - anything we should know.",
     "juntar": "Add to order",
     "juntado": "Added to order",
     "quantidade": {
@@ -725,6 +731,7 @@
     "avisoPreco": "This is the list price, not a bill. Delivery is not included and the final amount comes in our reply.",
     "descricaoGenerica": "{nome}, made to order at Confeitaria e Pão Quente Damira, in Ermesinde.",
     "porQuilo": " /kg",
+    "aoPeso": "The final price will be calculated in store, based on the actual weight of the product.",
     "cadaCurto": "ea.",
     "escolher": "Choose",
     "fotografias": "Product photos",
@@ -795,7 +802,7 @@
   "legal": {
     "olho": "Legal information",
     "atualizadaEm": "Last updated: {data}",
-    "apenasPortugues": "This page is only available in Portuguese, the language in which it was approved. If you have any questions, write to us at the address below — in English, if you prefer.",
+    "apenasPortugues": "This page is only available in Portuguese, the language in which it was approved. If you have any questions, write to us at the address below - in English, if you prefer.",
     "indice": "On this page",
     "contacto": "Any questions? Write to us at"
   },
@@ -863,6 +870,8 @@
       "data": "Home delivery",
       "morada": "Address:",
       "taxa": "Delivery fee",
+      "gratis": "Free",
+      "gratisAPartir": "Free (orders from {valor})",
       "novaHora": "New delivery time: {depois} (instead of {antes})",
       "novaData": "New delivery date: {depois} (instead of {antes})",
       "pagamentoTexto": "Once you accept the proposal, we will email you the details to pay by bank transfer.",

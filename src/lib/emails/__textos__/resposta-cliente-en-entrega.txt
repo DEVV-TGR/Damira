@@ -5,8 +5,8 @@ Hello Maria,
 We have an answer for your order! Please see the details of our proposal below and let us know whether you would like to go ahead.
 
 ORDER SUMMARY
-12 × Pastel de nata — €15.60
-1 × Bolo por medida — €45.00
+12 × Pastel de nata - €15.60
+1 × Bolo por medida - €45.00
 
 Delivery fee: €7.00
 Total: €67.60
@@ -24,7 +24,7 @@ Important: To go ahead with your order, you need to accept this proposal. Your o
 
 If you would rather not go ahead, you can decline the proposal at no cost.
 
-Order reference: DAM-0212-K7Q2 — please keep this reference in case you need to contact our team.
+Order reference: DAM-0212-K7Q2 - please keep this reference in case you need to contact our team.
 
 If you have any questions, please contact us on +351 229 730 939.
 

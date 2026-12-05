@@ -139,6 +139,11 @@ O único toque do dia a dia: **Entregue**.
   (`pedidos.md` › Os estados), e o cartão diz «A PAGAR NA LOJA · 129,00 €» em
   grande. Com o desconto da loja, «A PAGAR NA LOJA · 116,10 € · DESCONTO DE 10%
   INCLUÍDO»: o valor já vem descontado, e não se desconta outra vez ao cobrar.
+  ⚠️ **Com produtos ao kg** (03/12), o valor é só o do que não se pesa, e diz-se
+  o resto: «A PAGAR NA LOJA · 18,00 € · DESCONTO DE 10% INCLUÍDO + PRODUTOS AO KG
+  A PESAR · DESCONTO DE 10% A APLICAR AO VALOR PESADO». O total gravado traz a
+  estimativa do kg, e foi esse número que se cobrou em vez de pesar
+  (`cobrancaNaLoja`, a mesma conta do talão, `impressao.md`).
 - ⚠️ **Com dinheiro em falta, pergunta primeiro.** Se o pedido tem sinal, o toque
   abre «Recebeu os 12,50 € em falta?» antes de marcar. Entregar um bolo sem cobrar
   o resto é o erro mais caro que o balcão pode fazer, e o mais fácil numa hora de
@@ -175,6 +180,9 @@ novos, não cancela os pagos.
 ## Pausar a loja
 
 Para quando a cozinha está cheia: **30 min**, **1 h** ou **até amanhã**.
+
+- **Pausar pede confirmação** (pedido da Andreia, 02/12): o botão escolhe o
+  tempo, e só «Pausar», na faixa que aparece, a liga. Retomar não pede.
 
 - Com a loja em pausa não se criam pedidos. O site diz a que horas volta.
 - O balcão mostra no topo «Loja em pausa até 11:30 · Retomar agora».

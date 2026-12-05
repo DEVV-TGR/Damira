@@ -19,12 +19,17 @@
  * `process.env` é lido quando o site é construído, o que quer dizer que **ligar
  * a conta obriga a um novo *deploy***.
  */
+import type { FORNECEDORES_CONTA } from "@/lib/dados/tipos";
 
 const definida = (valor: string | undefined): boolean =>
   typeof valor === "string" && valor.trim().length > 0;
 
-/** Os fornecedores de identidade que o código conhece. */
-export type Fornecedor = "google" | "facebook";
+/**
+ * Os fornecedores de identidade. A lista vive em `FORNECEDORES_CONTA`, que o
+ * `CHECK` da base de dados usa: escrita duas vezes, separava-se no dia em que
+ * entrasse outro. O `import type` não leva o `tipos.ts` para o browser.
+ */
+export type Fornecedor = (typeof FORNECEDORES_CONTA)[number];
 
 /**
  * # ⚠️ A conta só liga com tudo o que ela precisa, e com o interruptor

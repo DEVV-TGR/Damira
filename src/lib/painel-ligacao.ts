@@ -30,4 +30,4 @@ const HORA_DE_LISBOA = new Intl.DateTimeFormat("pt-PT", {
 export const horaDeLisboa = (instante: Date): string => HORA_DE_LISBOA.format(instante);
 
 export const textoSemLigacao = (desde: Date): string =>
-  `Sem ligação desde as ${horaDeLisboa(desde)} — os pedidos novos não estão a aparecer`;
+  `Sem ligação desde as ${horaDeLisboa(desde)} - os pedidos novos não estão a aparecer`;

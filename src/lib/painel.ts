@@ -9,6 +9,7 @@ import type {
   Produto,
 } from "@/lib/dados/tipos";
 import { pagoOnline } from "@/lib/dados/tipos";
+import { descontoCent } from "@/lib/desconto";
 import { FUSO, inicioDaProducao } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 
@@ -284,10 +285,12 @@ export function organizarBalcao(
         continue;
       }
       if (diaDeLisboa(inicio) !== hoje) continue;
-      const chave = `${linha.produtoId}|${linha.varianteId}`;
+      const unidade = linha.unidades ? "un" : linha.unidade;
+      const quantidade = linha.unidades ?? linha.quantidade;
+      const chave = `${linha.produtoId}|${linha.varianteId}|${unidade}`;
       const atual = aProduzir.get(chave);
       if (atual) {
-        atual.quantidade += linha.quantidade;
+        atual.quantidade += quantidade;
         if (inicio.getTime() < atual.comecaAte.getTime()) atual.comecaAte = new Date(inicio.getTime());
         if (!atual.referencias.includes(pedido.referencia)) atual.referencias.push(pedido.referencia);
       } else {
@@ -296,8 +299,8 @@ export function organizarBalcao(
           varianteId: linha.varianteId,
           nome: linha.nome,
           variante: linha.variante,
-          unidade: linha.unidade,
-          quantidade: linha.quantidade,
+          unidade,
+          quantidade,
           comecaAte: new Date(inicio.getTime()),
           referencias: [pedido.referencia],
         });
@@ -404,6 +407,30 @@ export function avisosDosPedidos(
 // ——— O que o balcão mostra ———
 
 /**
+ * O que o balcão cobra de um pedido pago na loja **sem pesar nada** (`pedidos.md` ›
+ * Ao quilo). Com produtos ao kg, o `totalCent` do pedido traz o valor estimado deles,
+ * e a funcionária cobrou esse número em vez de pesar o bolo (contado pela Andreia a
+ * 03/12: encomendou-se 1 kg, cobrou-se 1 kg). Por isso, com produtos ao kg, o valor a cobrar
+ * é só o das outras linhas, com o desconto da loja feito sobre elas, e os produtos
+ * ao kg pesam-se e somam-se à parte.
+ *
+ * ⚠️ O desconto aqui faz-se sobre a parte fixa com a mesma conta do servidor
+ * (`descontoCent`), e pode diferir num cêntimo da fatia do `descontoCent` do pedido,
+ * que é sobre o subtotal inteiro. É uma ajuda ao balcão, não um valor gravado.
+ */
+export function cobrancaNaLoja(
+  pedido: Pick<Pedido, "totalCent" | "pagoOnlineCent"> & Partial<Pick<Pedido, "linhas" | "descontoPercentagem">>,
+): { aoKg: boolean; fixoCent: number } {
+  const linhas = pedido.linhas ?? [];
+  if (!linhas.some((linha) => linha.unidade === "kg")) {
+    return { aoKg: false, fixoCent: pedido.totalCent - pedido.pagoOnlineCent };
+  }
+  const subtotal = linhas.reduce((soma, l) => soma + (l.unidade === "kg" ? 0 : (l.totalCent ?? 0)), 0);
+  const fixo = subtotal - descontoCent(subtotal, pedido.descontoPercentagem ?? 0) - pedido.pagoOnlineCent;
+  return { aoKg: true, fixoCent: Math.max(0, fixo) };
+}
+
+/**
  * O estado do pagamento, em grande no cartão e no talão (`painel-balcao.md`):
  * `PAGO`, ou `SINAL PAGO · FALTA 12,50 €` com o Stripe; `A PAGAR NA LOJA · 129,00 €` num pedido
  * pago na loja (`impressao.md`), com `· PREÇO POR FIXAR` enquanto uma linha não tem preço — o total
@@ -416,11 +443,18 @@ export const rotuloPagamento = (
   pedido: Pick<Pedido, "totalCent" | "pagoOnlineCent"> &
     Partial<Pick<Pedido, "modoPagamento" | "linhas" | "descontoPercentagem" | "entrega">>,
 ): string => {
-  const porFixar = pedido.linhas?.some((linha) => linha.totalCent === null) ?? false;
+  const porFixar = pedido.linhas?.some((linha) => linha.precoUnitarioCent === null) ?? false;
   /* O total já tem o desconto da loja: diz-se, para o balcão não o descontar outra vez. */
   const desconto = pedido.descontoPercentagem ? ` · DESCONTO DE ${pedido.descontoPercentagem}% INCLUÍDO` : "";
   if (pedido.modoPagamento === "na-loja") {
-    return `A PAGAR NA LOJA · ${formatarCent(pedido.totalCent, "pt")}${desconto}${porFixar ? " · PREÇO POR FIXAR" : ""}`;
+    const { aoKg, fixoCent } = cobrancaNaLoja(pedido);
+    const semPreco = porFixar ? " · PREÇO POR FIXAR" : "";
+    if (aoKg) {
+      const noPeso = pedido.descontoPercentagem ? ` · DESCONTO DE ${pedido.descontoPercentagem}% A APLICAR AO VALOR PESADO` : "";
+      const fixo = fixoCent > 0 ? `${formatarCent(fixoCent, "pt")}${desconto} + ` : "";
+      return `A PAGAR NA LOJA · ${fixo}PRODUTOS AO KG A PESAR${noPeso}${semPreco}`;
+    }
+    return `A PAGAR NA LOJA · ${formatarCent(pedido.totalCent, "pt")}${desconto}${semPreco}`;
   }
   /* Uma entrega (#186): paga-se por transferência, e nunca ao balcão. Sem este ramo caía no do
      Stripe e aparecia «SINAL PAGO · FALTA» o total inteiro. Com o orçamento feito, o montante é o
@@ -556,8 +590,9 @@ export const ALERGENIOS_POR_DEFEITO = ["Glúten", "Ovos"] as const satisfies rea
  * as juntou.
  */
 export function entradaDoProduto(produto: Produto): EntradaProduto {
-  const { id: _id, arquivado: _a, foraDeVenda: _f, esgotadoNoDia: _e, tempoProducaoDeExemplo, ...entrada } = produto;
-  void [_id, _a, _f, _e];
+  /* A `familiaOculta` lê-se da família e não se grava no produto (ponto 45). */
+  const { id: _id, arquivado: _a, foraDeVenda: _f, esgotadoNoDia: _e, familiaOculta: _o, tempoProducaoDeExemplo, ...entrada } = produto;
+  void [_id, _a, _f, _e, _o];
   return tempoProducaoDeExemplo ? { ...entrada, tempoProducao: null } : entrada;
 }
 
@@ -582,8 +617,9 @@ export function filtrarProdutos(
   return produtos.filter((p) => {
     if (vista === "arquivados" ? !p.arquivado : p.arquivado) return false;
     if (vista === "por-preencher" && !porPreencher(p)) return false;
-    if (vista === "a-venda" && !(p.aVendaOnline && !p.foraDeVenda)) return false;
-    if (vista === "fora" && p.aVendaOnline && !p.foraDeVenda) return false;
+    /* Um de uma família oculta (ponto 45) não está à venda, esteja como estiver. */
+    if (vista === "a-venda" && !(p.aVendaOnline && !p.foraDeVenda && !p.familiaOculta)) return false;
+    if (vista === "fora" && p.aVendaOnline && !p.foraDeVenda && !p.familiaOculta) return false;
     if (categoriasPermitidas && (p.categoriaId == null || !categoriasPermitidas.has(p.categoriaId))) return false;
     return termo === "" || semAcentos(`${p.nome.pt} ${p.id}`).includes(termo);
   });

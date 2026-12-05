@@ -40,6 +40,8 @@ export function protegerPainel(fonte: FontePainel): FontePainel {
     arquivarProduto: exigirPapel(SO_GERENTE, (id: string, arquivado: boolean, ctx) =>
       fonte.arquivarProduto(id, arquivado, ctx),
     ),
+    /* De vez, e com as fotos: só a gerente (ponto 44). */
+    eliminarProduto: exigirPapel(SO_GERENTE, (id: string, ctx) => fonte.eliminarProduto(id, ctx)),
     marcarEsgotadoHoje: exigirPapel(EQUIPA, (id: string, esgotado: boolean, ctx) =>
       fonte.marcarEsgotadoHoje(id, esgotado, ctx),
     ),

@@ -138,7 +138,7 @@ export function dadosDoEmail(
       nome: l.nome,
       detalhe: [l.variante, ...l.escolhas, l.notas].filter(Boolean).join(" · ") || null,
       quantidade: l.quantidade, unidade: l.unidade, precoUnitCent: l.precoUnitarioCent,
-      totalCent: l.totalCent, aoQuilo: l.unidade === "kg",
+      totalCent: l.totalCent, aoQuilo: l.unidade === "kg", unidades: l.unidades ?? null,
       // O preço que a casa fixou na proposta: a proposta lista-o como mudança, e a loja vê-o sem
       // o unitário, que não foi o que o cliente pediu.
       ...(l.precoDaProposta ? { fixadoAgora: true } : {}),
@@ -147,7 +147,7 @@ export function dadosDoEmail(
     /* Os valores gravados no pedido, nunca recalculados: um email que sai depois de a loja
        desligar o desconto diz o desconto que o pedido teve. */
     descontoPercentagem: pedido.descontoPercentagem, descontoCent: pedido.descontoCent,
-    faltamPrecos: pedido.linhas.some(l => l.precoUnitarioCent === null || l.totalCent === null),
+    faltamPrecos: pedido.linhas.some(l => l.precoUnitarioCent === null),
     criadoEm: pedido.criadoEm, levantamentoEm: pedido.levantamentoEm,
     expiraEm: pedido.expiraEm ?? undefined, aceiteEm: pedido.aceiteEm ?? undefined,
     reagendadoEm: pedido.reagendadoEm ?? undefined,

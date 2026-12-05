@@ -91,7 +91,7 @@ describe("os instantes que o módulo devolve", () => {
     expect(levantamento.getHours()).toBe(11);
   });
 
-  it("e o toISOString escreve o desvio de Lisboa, não o Z — mesmo instante, outro texto", () => {
+  it("e o toISOString escreve o desvio de Lisboa, não o Z - mesmo instante, outro texto", () => {
     const levantamento = primeiroLevantamento([horas(6)], lisboa("2026-10-05 15:00"), BASE)!;
     expect(levantamento.toISOString()).toBe("2026-10-06T11:00:00.000+01:00");
     expect(utc(levantamento)).toBe("2026-10-06T10:00:00.000Z");
@@ -226,7 +226,7 @@ describe("dias fechados", () => {
 });
 
 describe("cesto com unidades misturadas", () => {
-  it("fica o mais tardio — aqui ganham as horas", () => {
+  it("fica o mais tardio - aqui ganham as horas", () => {
     const agora = lisboa("2026-10-05 15:00");
     // 1 dia → terça 07h00; 6 h → terça 11h00
     expect(emLisboa(primeiroLevantamento([dias(1), horas(6)], agora, BASE))).toBe(
@@ -234,7 +234,7 @@ describe("cesto com unidades misturadas", () => {
     );
   });
 
-  it("fica o mais tardio — aqui ganham os dias", () => {
+  it("fica o mais tardio - aqui ganham os dias", () => {
     const agora = lisboa("2026-10-05 15:00");
     // 2 h → segunda 17h00; 2 dias → quarta 07h00
     expect(emLisboa(primeiroLevantamento([horas(2), dias(2)], agora, BASE))).toBe(
@@ -377,7 +377,7 @@ describe("vagas", () => {
     expect(meioDia).toMatchObject({ hora: "12:00", ocupadas: 0, livre: true });
   });
 
-  it("«esgotado hoje» tira as vagas de hoje ao cesto inteiro, e só as de hoje", () => {
+  it("“esgotado hoje” tira as vagas de hoje ao cesto inteiro, e só as de hoje", () => {
     const agora = lisboa("2026-10-05 10:00");
     const semEsgotado = vagas([horas(0), horas(0)], agora, BASE);
     const comEsgotado = vagas([horas(0), horas(0, true)], agora, BASE);

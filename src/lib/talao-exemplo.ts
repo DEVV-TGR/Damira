@@ -57,7 +57,7 @@ const LINHAS_DO_BOLO: Pedido["linhas"] = [
     quantidade: 1,
     precoUnitarioCent: 6_500,
     totalCent: 6_500,
-    notas: "Escrever «Parabéns, Tomé!»",
+    notas: "Escrever “Parabéns, Tomé!”",
     precoDaProposta: true,
   },
 ];
@@ -76,7 +76,7 @@ export function pedidoDeExemplo(agora: Date, exemplo: Exemplo): Pedido {
       quantidade: 1,
       precoUnitarioCent: 18_500,
       totalCent: 18_500,
-      notas: "Escrever «Parabéns, Leonor!» no bolo",
+      notas: "Escrever “Parabéns, Leonor!” no bolo",
       ...SEM_PERSONALIZACAO,
     },
     {
@@ -129,7 +129,7 @@ export function pedidoDeExemplo(agora: Date, exemplo: Exemplo): Pedido {
     observacoes:
       exemplo === "bolo"
         ? null
-        : "Vem buscar a avó, que não sobe escadas — levar à porta, por favor. Pão de Ló sem açúcar à parte.",
+        : "Vem buscar a avó, que não sobe escadas - levar à porta, por favor. Pão de Ló sem açúcar à parte.",
     totalCent: desconto.totalCent,
     descontoPercentagem: desconto.descontoPercentagem,
     descontoCent: desconto.descontoCent,
@@ -141,7 +141,8 @@ export function pedidoDeExemplo(agora: Date, exemplo: Exemplo): Pedido {
           codigoPostal: "4000-000",
           localidade: "Porto",
           distanciaM: 3_200,
-          custoCent: 800,
+          /* 207,80 € em produtos: a partir de 100 € a entrega é grátis (`ENTREGA_GRATIS_CENT`). */
+          custoCent: 0,
           ate: asDuasEMeia(agora, 0, 16),
           transferenciaPrazo: null,
           transferenciaRecebidaEm: null,

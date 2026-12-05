@@ -93,7 +93,7 @@ describe("as vagas de um cesto", () => {
     expect(misto.ok && `${misto.vagas[0].data} ${misto.vagas[0].hora}`).toBe("2026-10-07 07:30");
   });
 
-  it("o «esgotado hoje» do balcão tira as horas de hoje ao calendário, e a confirmação recusa-as", async () => {
+  it("o “esgotado hoje” do balcão tira as horas de hoje ao calendário, e a confirmação recusa-as", async () => {
     /* Um artigo de uma hora, para haver horas no próprio dia. */
     const catalogo = CATALOGO_JSON.map((p) =>
       p.id === "bolo-de-cenoura" ? { ...p, tempoProducao: { unidade: "horas" as const, valor: 1 } } : p,
@@ -144,7 +144,7 @@ describe("confirmar a hora escolhida, ao enviar", () => {
     });
   });
 
-  it("sem dados, aceita uma hora da loja como a confirmar — e recusa uma fora do horário", async () => {
+  it("sem dados, aceita uma hora da loja como a confirmar - e recusa uma fora do horário", async () => {
     expect(await confirmarLevantamento(KIT, new Date("2026-10-06T09:00:00Z"), criarFonteJson(), AGORA)).toEqual({
       ok: true,
       aConfirmar: true,
@@ -182,7 +182,7 @@ describe("a afluência, em percentagem do limite", () => {
     expect(afluenciaDe(5, true, { ...casa, limitePorVaga: 8 })).toBe("muita");
   });
 
-  it("sem limite por vaga não há cores — percentagem de nada não quer dizer nada", () => {
+  it("sem limite por vaga não há cores - percentagem de nada não quer dizer nada", () => {
     expect(afluenciaDe(3, true, { ...casa, limitePorVaga: null })).toBeNull();
   });
 

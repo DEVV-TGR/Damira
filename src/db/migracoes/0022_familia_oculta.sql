@@ -1,0 +1,1 @@
+ALTER TABLE "familias" ADD COLUMN "oculta" boolean DEFAULT false NOT NULL;
