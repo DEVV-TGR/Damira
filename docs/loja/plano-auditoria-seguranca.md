@@ -12,8 +12,9 @@ Este documento define o trabalho a rever antes de iniciar a auditoria.
   separadamente a sua exposição atual.
 - Mapear as fronteiras entre visitante, cliente, balcão, gerente e integrações.
   Inventariar as rotas públicas e privadas e seguir os pedidos, moradas, fotos
-  e dados de pagamento através da Vercel, Neon, Blob, Resend, Sentry, Nominatim e
-  GitHub.
+  e dados de pagamento através da Vercel, Neon, Blob, Resend, Nominatim e GitHub.
+  O Sentry não está no projeto (não há `@sentry/*` no `package.json`): entra
+  na lista no dia em que for instalado.
 - Em produção, consultar apenas configuração autorizada e sinais públicos de
   funcionamento. Fazer os ensaios de falha em local ou num ambiente isolado de
   teste, com base, contas, pedidos e fotografias fictícios. Simular falhas de
@@ -34,10 +35,15 @@ Este documento define o trabalho a rever antes de iniciar a auditoria.
   [Cloudflare Security Audit](https://github.com/cloudflare/security-audit-skill) ·
   [OWASP ASVS 5.0](https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release) ·
   [Trail of Bits Differential Review](https://github.com/trailofbits/skills/blob/main/plugins/differential-review/skills/differential-review/SKILL.md)
-- Se a equipa usar AWS Audit Manager, registar aí as evidências tratadas,
-  mapeadas ao controlo correspondente. A evidência da Vercel, Neon, Resend e
-  GitHub vem da configuração e registos autorizados de cada serviço.
-  [Evidência manual no AWS Audit Manager](https://docs.aws.amazon.com/audit-manager/latest/userguide/upload-evidence.html)
+- As evidências ficam numa matriz do ASVS num ficheiro privado da equipa: o
+  AWS Audit Manager é demasiado para uma pastelaria. A evidência da Vercel,
+  Neon, Resend e GitHub vem da configuração e registos autorizados de cada
+  serviço.
+- O repositório é público, por isso dar o código a uma ferramenta não é o
+  risco; o risco é dar-lhe acesso a mais do que o código. **Antes de correr
+  qualquer skill ou repositório desta lista com acesso ao projeto, ler o
+  código**, como para qualquer dependência nova: ainda não se confirmou que
+  existem nem o que fazem.
 
 ## Ordem da auditoria
 
@@ -47,9 +53,34 @@ Este documento define o trabalho a rever antes de iniciar a auditoria.
 | Loja e pedidos | Validação dos dados do cesto, dinheiro em cêntimos, preços e descontos calculados no servidor, concorrência nas vagas, reenvios, transições de estado e validade dos links de proposta. |
 | Entregas e pagamentos | Taxa por orçamento, integridade do total, zona e horários, acesso aos dados bancários, confirmação da transferência e cancelamento. Rever também as fronteiras do Stripe que existam no código. |
 | Fotografias e integrações | Acesso, validação e retenção das fotos no Blob, fila e recuperação dos emails, geocodificação, ligação à impressora, limites de pedidos e falhas de serviços. |
-| Configuração e operação | Cabeçalhos, cache e CSP, separação entre ambientes, proteção do `main`, permissões do GitHub Actions, dependências, segredo por finalidade, dados que chegam ao Sentry, backups e restauro da Neon. |
+| Configuração e operação | Cabeçalhos, cache e CSP, separação entre ambientes, proteção do `main`, permissões do GitHub Actions, backups e restauro da Neon. |
 
-Começar por painel, links de proposta e dados dos pedidos. Para cada área,
+### As superfícies que temos de facto
+
+- **As server actions são endpoints públicos.** Cada `"use server"` aceita um
+  POST de qualquer pessoa, com quaisquer argumentos. Inventariar todas
+  (`grep -rn '"use server"' src`) e confirmar, em cada uma, o papel verificado
+  no servidor e o `zod` à entrada — a regra 8 do `AGENTS.md` testada a sério.
+- **O histórico do git, não só o código de hoje.** Procurar segredos em todos
+  os commits e branches, incluindo as antigas como a do Stripe (`gitleaks` ou
+  `trufflehog`).
+- **Os segredos com finalidade própria:** o que acontece aos links de proposta
+  em circulação se o `PROPOSTA_SEGREDO` for trocado; se a
+  `/api/tarefas/emails` recusa sem `CRON_SECRET`; o `AUTH_SECRET`.
+- **As fotografias do bolo personalizado no Blob:** se os URLs são públicos e
+  adivinháveis, e quanto tempo ficam depois do pedido. São fotografias de
+  clientes, às vezes de pessoas.
+- **Os limites de tentativas** no PIN do painel, no código por email (#120,
+  quando vier), no `/api/auth` e na criação de pedidos (`robustez.md` ›
+  Limites).
+- **`npm audit` e as versões das dependências.** O `next-auth` é
+  `^5.0.0-beta.32`: beta e com `^`. O lock segura a versão, mas um
+  `npm update` traz outra beta sem ninguém dar por isso.
+
+### Por onde começar
+
+A execução fica para depois de entrarem o #234 (conta) e o #213 (observações),
+para a auditoria olhar para o código que vai ficar. Começar por painel, links de proposta e dados dos pedidos. Para cada área,
 comparar o que o projeto especifica com o código e a configuração efetiva.
 Consultar [contrato dos pedidos](pedidos.md), [papéis e sessões](painel.md),
 [robustez](robustez.md) e [restauro](restauro.md).
