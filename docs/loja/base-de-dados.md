@@ -575,6 +575,7 @@ passa a lê-la).
 | `cliente_nome`, `cliente_email`, `cliente_telefone` | `text` | `cliente` — o telefone é obrigatório, em E.164 (`CHECK ^\+[1-9][0-9]{6,14}$`), como no `EsquemaCliente` |
 | `cliente_nif`, `conta_id` | `text` nulo | `cliente` |
 | `observacoes` | `text` nulo | `observacoes` |
+| `observacoes_da_loja` | `text` nulo, `CHECK pedidos_observacoes_da_loja` (não vazio, até 1000 caracteres) | `observacoesDaLoja`: a mensagem da gerente ao confirmar ou propor (migração `0024`, #213). Separada das `observacoes`, que são do cliente |
 | `total_cent`, `pago_online_cent` | `integer` `>= 0` | iguais — o `total_cent` é o que o cliente paga, **já com o desconto** |
 | `desconto_percentagem`, `desconto_cent` | `integer`, `0` por defeito, `CHECK pedidos_desconto` | o desconto da loja que o pedido teve (migração `0013`, 27/11) — ver abaixo |
 | `modo_pagamento` | `text` `CHECK` (`na-loja`, `total`, `sinal`, `transferencia`) | `modoPagamento` — o `total` e o `sinal` são do Stripe, e dormem; a `transferencia` é a das entregas (migração `0017`, 29/11) |

@@ -632,6 +632,17 @@ describe("um pedido recusa", () => {
     ).toBe("pedidos_cancelado_por");
   });
 
+  it("uma mensagem da loja vazia, só de espaços ou com mais de 1000 caracteres (#213)", async () => {
+    expect(await tenta({ observacoesDaLoja: "" })).toBe("pedidos_observacoes_da_loja");
+    expect(await tenta({ observacoesDaLoja: "  \n " })).toBe("pedidos_observacoes_da_loja");
+    expect(await tenta({ observacoesDaLoja: "a".repeat(1001) })).toBe("pedidos_observacoes_da_loja");
+  });
+
+  it("aceita a mensagem da loja no limite, com parágrafos", async () => {
+    await db.insert(pedidos).values({ ...PENDENTE, observacoesDaLoja: `Levante no balcão.\n\n${"a".repeat(980)}` });
+    await db.update(pedidos).set({ observacoesDaLoja: "a".repeat(1000) }).where(eq(pedidos.id, PENDENTE.id));
+  });
+
   it("um chegou tarde que nunca foi pago", async () => {
     expect(await tenta({ estado: "expirado", causaExpiracao: "sem-pagamento", chegouTarde: true })).toBe(
       "pedidos_chegou_tarde",
