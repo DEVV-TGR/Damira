@@ -450,6 +450,54 @@ describe("a resposta e o aceite deixam o email por enviar, na mesma instrução 
     expect(proposta.ok && proposta.valor).toMatchObject({ totalCent: 30400, descontoPercentagem: 20, descontoCent: 7600 });
   });
 
+  /* A mensagem da gerente (#213) vai no mesmo `UPDATE` que a resposta: gravada com ela, ou nada. */
+  it("confirmar com uma nota grava-a com a confirmação e põe um só email na fila", async () => {
+    const base = porConfirmar("a");
+    const { db, fonte } = await montar([{ ...base, linhas: [base.linhas[0]] }]);
+    const resposta = await fonte.responderPedido(u("a"), { precos: [], levantamentoEm: null, observacoesDaLoja: "Levante no balcão.\n\nObrigada." }, GERENTE);
+    expect(resposta.ok && resposta.valor).toMatchObject({ estado: "confirmado", observacoesDaLoja: "Levante no balcão.\n\nObrigada." });
+    const [gravado] = await db.select({ nota: pedidos.observacoesDaLoja, estado: pedidos.estado }).from(pedidos);
+    expect(gravado).toEqual({ nota: "Levante no balcão.\n\nObrigada.", estado: "confirmado" });
+    expect(await modelos(db)).toEqual(["confirmado-cliente → teste@example.com"]);
+  });
+
+  it("rever só a nota de uma proposta sobe a versão e põe outra proposta na fila; apagá-la grava null", async () => {
+    const { db, fonte } = await montar([porConfirmar("a")]);
+    await fonte.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null, observacoesDaLoja: "Decoração incluída." }, GERENTE);
+    const revista = await fonte.responderPedido(u("a"), { precos: [], levantamentoEm: null, observacoesDaLoja: "Decoração e velas incluídas." }, GERENTE);
+    expect(revista.ok && revista.valor).toMatchObject({ estado: "a-aguardar-aceite", propostaVersao: 2, observacoesDaLoja: "Decoração e velas incluídas." });
+    expect(await modelos(db)).toEqual(["resposta-cliente → teste@example.com", "resposta-cliente → teste@example.com"]);
+
+    const apagada = await fonte.responderPedido(u("a"), { precos: [], levantamentoEm: null, observacoesDaLoja: null }, GERENTE);
+    expect(apagada.ok && apagada.valor).toMatchObject({ propostaVersao: 3, observacoesDaLoja: null });
+    const [gravado] = await db.select({ nota: pedidos.observacoesDaLoja }).from(pedidos);
+    expect(gravado.nota).toBeNull();
+  });
+
+  it("duas respostas ao mesmo tempo gravam uma nota, uma versão e um email", async () => {
+    const { db, fonte } = await montar([porConfirmar("a")]);
+    const preco = { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null };
+    const resultados = await Promise.all([
+      fonte.responderPedido(u("a"), { ...preco, observacoesDaLoja: "Do tablet" }, GERENTE),
+      fonte.responderPedido(u("a"), { ...preco, observacoesDaLoja: "Do telemóvel" }, GERENTE),
+    ]);
+    expect(resultados.filter((r) => r.ok)).toHaveLength(1);
+    const vencedora = resultados.find((r) => r.ok);
+    const [gravado] = await db.select({ nota: pedidos.observacoesDaLoja, versao: pedidos.propostaVersao }).from(pedidos);
+    expect(gravado).toEqual({ nota: vencedora?.ok ? vencedora.valor.observacoesDaLoja : "", versao: 1 });
+    expect(await modelos(db)).toEqual(["resposta-cliente → teste@example.com"]);
+  });
+
+  it("uma resposta depois do prazo não grava a nota", async () => {
+    const { db, fonte } = await montar([{ ...porConfirmar("a"), expiraEm: lisboa(7, 9) }]);
+    const tarde = { ...GERENTE, agora: lisboa(7, 10) };
+    expect(await fonte.responderPedido(u("a"), { precos: [{ posicao: 1, precoUnitarioCent: 4500 }], levantamentoEm: null, observacoesDaLoja: "Tarde" }, tarde))
+      .toMatchObject({ ok: false, erro: "estado-mudou" });
+    const [gravado] = await db.select({ nota: pedidos.observacoesDaLoja }).from(pedidos);
+    expect(gravado.nota).toBeNull();
+    expect(await modelos(db)).toEqual([]);
+  });
+
   it("o “sim” do balcão deixa a confirmação ao cliente", async () => {
     const base = porConfirmar("a");
     const { db, fonte } = await montar([{ ...base, linhas: [base.linhas[0]] }]);

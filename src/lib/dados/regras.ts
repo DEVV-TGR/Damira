@@ -712,6 +712,8 @@ export const pedidoNovo = (
     cliente: { ...dados.cliente, contaId },
     linhas: conferido.linhas,
     observacoes: dados.observacoes,
+    /* A mensagem da loja só nasce com a resposta da gerente (#213). */
+    observacoesDaLoja: null,
     totalCent: conferido.totalCent,
     descontoPercentagem: conferido.descontoPercentagem,
     descontoCent: conferido.descontoCent,

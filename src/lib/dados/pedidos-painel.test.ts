@@ -1,7 +1,7 @@
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
 import { foiRecusado, porDevolverCent } from "@/lib/painel";
-import { fonteComPedidos, idDeTeste as u, NA_BASE_DE_DADOS, type CasaDeTeste } from "./fontes-de-teste";
+import { fonteComPedidos, idDeTeste as u, type CasaDeTeste } from "./fontes-de-teste";
 import { protegerPainel } from "./papeis";
 import type { ContextoPainel, FonteDeDados, Papel, Pedido } from "./tipos";
 
@@ -525,7 +525,7 @@ describe("a resposta da casa e o aceite do cliente (pedidos.md › O aceite do c
     expect(resposta.ok && resposta.valor).toMatchObject({ estado: "confirmado", confirmadoEm: AGORA, propostaVersao: 0 });
   });
 
-  describe.skipIf(NA_BASE_DE_DADOS)("observações da gerente — contrato provisório em JSON", () => {
+  describe("observações da gerente (#213)", () => {
     it("confirma com uma nota sem mudar as observações do cliente", async () => {
       const f = await fonte([naLoja("a", { estado: "por-confirmar", confirmadoEm: null,
         expiraEm: lisboa(8, 9), observacoes: "Sem velas" })]);
