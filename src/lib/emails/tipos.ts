@@ -66,6 +66,12 @@ export type DadosEmailPedido = {
   pedidoId?: string;
   canceladoPor?: "cliente" | "gerente";
   observacoes: string | null;
+  /**
+   * A mensagem da gerente ao confirmar ou propor (#213). Vai na proposta, na confirmação e no
+   * aceite, com o título «Observações da loja»; sem ela, o bloco não aparece. Nunca se mistura com
+   * as `observacoes`, que são do cliente, e não se traduz: segue na língua em que foi escrita.
+   */
+  observacoesDaLoja?: string | null;
   modoDeTeste: boolean;
   /**
    * O pedido **ainda não fica guardado**: existe só neste email à casa, como hoje

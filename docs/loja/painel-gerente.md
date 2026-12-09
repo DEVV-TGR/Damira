@@ -657,3 +657,17 @@ No detalhe de um pedido `por-confirmar`, o bloco **«Responder ao pedido»**:
 - **À espera do cliente**, o bloco deixa rever a proposta (o link antigo deixa de
   servir) e mostra **o link para o cliente**, com «Copiar», para o mandar por
   mensagem enquanto os emails não saem sozinhos.
+
+
+### Observações ao confirmar ou propor (30/11, ligadas a 09/12)
+
+O bloco «Responder ao pedido» tem «Observações para o cliente (opcional)», com
+até 1000 caracteres, a indicação de que segue no email e, por baixo, «Para mudar
+o que o cliente pediu, envie uma proposta»: num pedido por confirmar, a nota
+confirma sem o cliente aceitar nada. Serve qualquer produto, ao confirmar ou
+propor; a mensagem enviada aparece no cartão do pedido, separada das
+observações do cliente, e na página da proposta. Numa proposta pendente, mudar
+só a nota permite rever e reenviar, invalidando o link anterior; o botão
+inativo diz «Altere o preço, a hora (a taxa) ou as observações para rever». Não
+vai no talão: é para o cliente, não para a cozinha. Ver
+[`observacoes-da-loja.md`](observacoes-da-loja.md).

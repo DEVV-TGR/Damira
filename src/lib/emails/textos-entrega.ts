@@ -182,6 +182,9 @@ RESUMO DO PEDIDO
 
 {total}
 
+OBSERVAÇÕES DA LOJA
+{observacoesLoja}
+
 ENTREGA AO DOMICÍLIO
 {levantamento}
 Morada: {moradaEntrega}
@@ -212,6 +215,9 @@ PRODUTOS ENCOMENDADOS
 {linhas}
 
 {total}{blocoIndicativo}
+
+OBSERVAÇÕES DA LOJA
+{observacoesLoja}
 
 DADOS PARA PAGAMENTO
 Beneficiário: {beneficiario}
@@ -309,6 +315,9 @@ ORDER SUMMARY
 
 {total}
 
+NOTES FROM THE SHOP
+{observacoesLoja}
+
 HOME DELIVERY
 {levantamento}
 Address: {moradaEntrega}
@@ -338,6 +347,9 @@ PRODUCTS ORDERED
 {linhas}
 
 {total}{blocoIndicativo}
+
+NOTES FROM THE SHOP
+{observacoesLoja}
 
 PAYMENT DETAILS
 Beneficiary: {beneficiario}

@@ -329,6 +329,7 @@ export async function lerPedidos(
           precoDaProposta: l.precoDaProposta,
         })),
       observacoes: p.observacoes,
+      observacoesDaLoja: p.observacoesDaLoja,
       totalCent: p.totalCent,
       descontoPercentagem: p.descontoPercentagem,
       descontoCent: p.descontoCent,

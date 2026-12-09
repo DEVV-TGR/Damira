@@ -525,6 +525,63 @@ describe("a resposta da casa e o aceite do cliente (pedidos.md › O aceite do c
     expect(resposta.ok && resposta.valor).toMatchObject({ estado: "confirmado", confirmadoEm: AGORA, propostaVersao: 0 });
   });
 
+  describe("observações da gerente (#213)", () => {
+    it("confirma com uma nota sem mudar as observações do cliente", async () => {
+      const f = await fonte([naLoja("a", { estado: "por-confirmar", confirmadoEm: null,
+        expiraEm: lisboa(8, 9), observacoes: "Sem velas" })]);
+      const resposta = await f.responderPedido(u("a"), { ...SEM_NADA, observacoesDaLoja: "  Levante no balcão.\nObrigada.  " }, GERENTE);
+      expect(resposta.ok && resposta.valor).toMatchObject({ estado: "confirmado", propostaVersao: 0,
+        observacoes: "Sem velas", observacoesDaLoja: "Levante no balcão.\nObrigada." });
+      const relido = await f.pedidoDoPainel(u("a"), GERENTE);
+      expect(relido.ok && relido.valor.observacoesDaLoja).toBe("Levante no balcão.\nObrigada.");
+    });
+
+    it("guarda a nota com o orçamento de qualquer produto", async () => {
+      const f = await fonte([comBolo("a")]);
+      const resposta = await f.responderPedido(u("a"), { ...PRECO_DO_BOLO, observacoesDaLoja: "Decoração incluída." }, GERENTE);
+      expect(resposta.ok && resposta.valor).toMatchObject({ estado: "a-aguardar-aceite", propostaVersao: 1,
+        totalCent: 38000, observacoesDaLoja: "Decoração incluída." });
+    });
+
+    it("rever só a nota sobe a versão; omitir o campo mantém a mensagem", async () => {
+      const f = await fonte([comBolo("a")]);
+      await f.responderPedido(u("a"), { ...PRECO_DO_BOLO, observacoesDaLoja: "Primeira nota" }, GERENTE);
+      const revista = await f.responderPedido(u("a"), { ...SEM_NADA, observacoesDaLoja: "Nova nota" }, GERENTE);
+      expect(revista.ok && revista.valor).toMatchObject({ estado: "a-aguardar-aceite", propostaVersao: 2,
+        observacoesDaLoja: "Nova nota" });
+      const outra = await f.responderPedido(u("a"), { ...PRECO_DO_BOLO, precos: [{ posicao: 1, precoUnitarioCent: 4600 }] }, GERENTE);
+      expect(outra.ok && outra.valor).toMatchObject({ propostaVersao: 3, observacoesDaLoja: "Nova nota" });
+    });
+
+    it("apagar a nota numa revisão grava null e invalida a versão anterior", async () => {
+      const f = await fonte([comBolo("a")]);
+      await f.responderPedido(u("a"), { ...PRECO_DO_BOLO, observacoesDaLoja: "Primeira nota" }, GERENTE);
+      const resposta = await f.responderPedido(u("a"), { ...SEM_NADA, observacoesDaLoja: "   " }, GERENTE);
+      expect(resposta.ok && resposta.valor).toMatchObject({ propostaVersao: 2, observacoesDaLoja: null });
+    });
+
+    it("não reenvia uma proposta com a mesma nota", async () => {
+      const f = await fonte([comBolo("a")]);
+      await f.responderPedido(u("a"), { ...PRECO_DO_BOLO, observacoesDaLoja: "Nota" }, GERENTE);
+      expect(await f.responderPedido(u("a"), { ...SEM_NADA, observacoesDaLoja: " Nota " }, GERENTE))
+        .toMatchObject({ ok: false, erro: "dados-invalidos" });
+    });
+  });
+
+  it("o balcão não escreve observações, mesmo ao confirmar sem alterar preços", async () => {
+    const f = await fonte([naLoja("a", { estado: "por-confirmar", confirmadoEm: null, expiraEm: lisboa(8, 9) })]);
+    expect(await f.responderPedido(u("a"), { ...SEM_NADA, observacoesDaLoja: "Nota" }, BALCAO))
+      .toEqual({ ok: false, erro: "sem-permissao" });
+  });
+
+  it("recusa observações com mais de 1000 caracteres antes de responder", async () => {
+    const f = await fonte([comBolo("a")]);
+    expect(await f.responderPedido(u("a"), { ...PRECO_DO_BOLO, observacoesDaLoja: "a".repeat(1001) }, GERENTE))
+      .toMatchObject({ ok: false, erro: "dados-invalidos", campos: ["observacoesDaLoja"] });
+    const relido = await f.pedidoDoPainel(u("a"), GERENTE);
+    expect(relido.ok && relido.valor.estado).toBe("por-confirmar");
+  });
+
   it("não confirma com uma linha ainda sem preço", async () => {
     const f = await fonte([comBolo("a")]);
     expect(await f.responderPedido(u("a"), SEM_NADA, GERENTE)).toMatchObject({ ok: false, campos: ["precos"] });
