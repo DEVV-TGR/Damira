@@ -177,8 +177,17 @@ apaga o que a pessoa escreveu (`robustez.md` › Erros).
 ⚠️ **Desligado desde 09/12**: o desconto acabou, e `DESCONTO_PERCENTAGEM` está a
 `0`. A faixa e as linhas desapareceram, mas o código ficou todo para o caso de
 voltar: **ligar de novo é repor `10` em `src/lib/desconto.ts` e fazer deploy**.
-O resto desta secção descreve como funciona ligado. Os testes que assumem os
-10 % por defeito têm de passar a `0` ou a fixar a percentagem.
+O resto desta secção descreve como funciona ligado.
+
+⚠️ **Os pedidos feitos de 27/11 a 08/12 guardam os 10 %** e continuam a
+mostrá-los (talão, painel, proposta, emails); a resposta da gerente recalcula-os
+com a percentagem gravada. Por isso os testes dividem-se em dois: os de um
+**pedido novo** esperam desconto `0`, e os de um **pedido com o desconto
+gravado** põem os 10 % no próprio pedido de teste (`comDescontoGravado` no
+`talao.test.ts`, o bolo do `entregas-bd.test.ts`). Nunca com um mock global.
+Dois testes provavam que os mínimos (o da loja e os 20 € da entrega) se contam
+**antes** do desconto, o que com `0` não se vê: **ao religar, repor os valores
+que o comentário deles indica** (`dados.test.ts`, `entregas-bd.test.ts`).
 
 **Toda a loja está com 10 % de desconto, para toda a gente**, até a casa dizer
 que acabou. Não há códigos nem «primeiras N encomendas»: a Andreia faz
