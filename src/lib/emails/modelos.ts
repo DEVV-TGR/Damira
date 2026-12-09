@@ -26,6 +26,7 @@ export function escreverEmail(
   locale: Locale,
 ): { assunto: string; texto: string; html: string } {
   const entrega = dados.entrega;
+  const notaDaLoja = dados.observacoesDaLoja?.trim() || null;
   // O T07 pede dinheiro com um prazo que conta do aceite: sem aceite registado não há prazo que valha.
   if (entrega && modelo === "aceite-cliente" &&
     (dados.estado !== "confirmado" || !dados.aceiteEm || !Number.isFinite(+dados.aceiteEm))) {
@@ -164,6 +165,8 @@ export function escreverEmail(
     linhasLoja: () => linhas(true, true),
     linhasLembrete: () => linhas(true, false),
     observacoes: dados.observacoes || TEXTOS_LOJA.naoIndicado,
+    // Entra como valor, numa só passagem: chavetas ou HTML que a gerente escreva ficam texto.
+    observacoesLoja: () => obrigatorio(notaDaLoja ?? undefined, "observacoesDaLoja"),
     valor: () => aPagar() === 0 && dados.linhas.some(pesaNaLoja)
       ? lingua === "pt" ? "A calcular na loja" : "Calculated in store" : dinheiro(aPagar()),
     indicativo,
@@ -237,8 +240,13 @@ export function escreverEmail(
       return typeof valor === "function" ? valor() : valor;
     });
   }
-  const corpoModelo = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "gerente"
+  const corpoEscolhido = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "gerente"
     ? (textos.corpoGerente ?? textos.corpo) : textos.corpo;
+  /* Sem mensagem da gerente, o parágrafo inteiro sai (título incluído), e não fica um título
+     solto por cima de nada. Corta-se no modelo, antes de preencher: o texto e o HTML partem os
+     parágrafos do mesmo corpo. */
+  const corpoModelo = notaDaLoja ? corpoEscolhido
+    : corpoEscolhido.split("\n\n").filter((parte) => !parte.includes("{observacoesLoja}")).join("\n\n");
   // A encomenda que existe apenas por email não tem detalhe no painel.
   const corpo = loja && dados.pedidoId && !dados.soPorEmail
     ? `${corpoModelo}\n\n{linkPainel}`

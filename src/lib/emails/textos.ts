@@ -96,6 +96,9 @@ PRODUTOS ENCOMENDADOS
 {total}
 {pagar}{blocoIndicativo}
 
+OBSERVAÇÕES DA LOJA
+{observacoesLoja}
+
 {fila}
 
 {rodape}`,
@@ -113,6 +116,9 @@ RESUMO DO PEDIDO
 {linhas}
 
 {total}
+
+OBSERVAÇÕES DA LOJA
+{observacoesLoja}
 
 DATA DE LEVANTAMENTO
 {levantamento}
@@ -144,6 +150,9 @@ PRODUTOS ENCOMENDADOS
 
 {total}
 {pagar}{blocoIndicativo}
+
+OBSERVAÇÕES DA LOJA
+{observacoesLoja}
 
 {fila}
 
@@ -520,6 +529,9 @@ PRODUCTS ORDERED
 {total}
 {pagar}{blocoIndicativo}
 
+NOTES FROM THE SHOP
+{observacoesLoja}
+
 {fila}
 
 {rodape}`,
@@ -537,6 +549,9 @@ ORDER SUMMARY
 {linhas}
 
 {total}
+
+NOTES FROM THE SHOP
+{observacoesLoja}
 
 PICK-UP DATE
 {levantamento}
@@ -568,6 +583,9 @@ PRODUCTS ORDERED
 
 {total}
 {pagar}{blocoIndicativo}
+
+NOTES FROM THE SHOP
+{observacoesLoja}
 
 {fila}
 
