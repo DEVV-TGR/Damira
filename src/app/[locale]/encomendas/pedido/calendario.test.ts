@@ -42,7 +42,7 @@ describe("o calendário na página de compra", () => {
     expect(enviado.registo.data).toBe(vaga.data);
   });
 
-  it("em modo de teste, o email avisa logo no topo — sem dizer que o pedido não é verdadeiro", async () => {
+  it("em modo de teste, o email avisa logo no topo - sem dizer que o pedido não é verdadeiro", async () => {
     const { vagas } = await consultarCompra(LINHAS);
     if (!vagas.ok) throw new Error("devia haver vagas");
     const enviado = await enviar({ levantamento: vagas.vagas.find((v) => v.livre)!.inicio });

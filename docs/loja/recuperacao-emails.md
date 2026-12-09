@@ -1,8 +1,9 @@
 # Recuperação automática dos emails
 
 Implementação de 26/11/2026 (#149), no `main` desde 27/11. **Desligada por
-defeito e ainda não ativada em produção.** A ativação é uma operação separada
-(um PR com o `crons` no `vercel.json` e a flag, passo 6), com revisão do Gonçalo
+defeito.** A ativação é uma operação separada (um PR com o `crons` no
+`vercel.json` e a flag, passo 6; o PR é de 30/11, e só entra depois de a flag
+estar em Production), com revisão do Gonçalo
 na leitura interna de `src/lib/dados/bd-emails.ts` e na exceção operacional à
 regra 6. Não altera o esquema. **É um bloqueador do lançamento**: sem ela, uma
 falha recuperável só se repete quando outra ação chama o emissor.
@@ -35,11 +36,11 @@ HTTP. Reutiliza o emissor: reservas de dois minutos, ordem por pedido e
 destinatário, UUID da fila como chave do Resend, cinco tentativas e janela de 24 h.
 
 A expressão proposta, `17 * * * *`, chama-a ao minuto 17 de cada hora UTC; os
-intervalos são de uma hora também na mudança de hora de Lisboa. ⚠️ **Ainda não
-está no `vercel.json`**: a Vercel cria a tarefa no primeiro deploy de Production
-que a declara, mesmo com a recuperação desligada — seriam 24 chamadas falhadas
-por dia (401 ou 503) a habituar a equipa a ignorar o alerta que mais tarde conta.
-A entrada `crons` entra no PR de ativação, junto com a flag (passo 6).
+intervalos são de uma hora também na mudança de hora de Lisboa. Está no
+`vercel.json` desde o PR de ativação (30/11). ⚠️ **A flag vai antes do merge**:
+a Vercel cria a tarefa no primeiro deploy de Production que a declara, mesmo com
+a recuperação desligada — seriam 24 chamadas falhadas por dia (401 ou 503) a
+habituar a equipa a ignorar o alerta que mais tarde conta.
 Uma falha pode esperar **cerca de uma hora** até à próxima tentativa. Os
 2/4/8/16 minutos são esperas mínimas do emissor, não cadência prometida da tarefa.
 Sem novas falhas da plataforma, as cinco tentativas cabem em cerca de cinco

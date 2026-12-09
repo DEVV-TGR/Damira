@@ -23,7 +23,7 @@ export function enviadorDoResend(chave: string, remetente: string) {
       body: JSON.stringify({
         from: `${casa.nome} <${remetente}>`,
         to: [email],
-        subject: `${codigo} — o código para entrar no painel`,
+        subject: `${codigo} - o código para entrar no painel`,
         text:
           `O código para entrar no painel da ${casa.nome} é ${codigo}.\n\n` +
           "Vale 10 minutos e serve uma vez.\n\n" +

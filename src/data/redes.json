@@ -1,11 +1,10 @@
 {
   "reels": [
-    { "id": "natal", "url": "https://www.instagram.com/p/DTSSoQKCKX_/" },
-    { "id": "cookies", "url": "https://www.instagram.com/p/Df9YkhyxmUL/" },
-    { "id": "anaEPai", "url": "https://www.instagram.com/p/DV6ktqrAnS6/" },
-    { "id": "brunch", "url": "https://www.instagram.com/p/DfJu320JQsR/" },
-    { "id": "croissants", "url": "https://www.instagram.com/p/DdHCoSlIR5k/" },
-    { "id": "ermesinde", "url": "https://www.instagram.com/p/DXH82CUESgL/" },
-    { "id": "paoRustico", "url": "https://www.instagram.com/p/DTfvKf8CCJf/" }
+    { "id": "natal", "url": "https://www.instagram.com/p/DTSSoQKCKX_/", "capa": "/reels/natal.webp" },
+    { "id": "cookies", "url": "https://www.instagram.com/p/Df9YkhyxmUL/", "capa": "/reels/cookies.webp" },
+    { "id": "brunch", "url": "https://www.instagram.com/p/DfJu320JQsR/", "capa": "/reels/brunch.webp" },
+    { "id": "croissants", "url": "https://www.instagram.com/p/DdHCoSlIR5k/", "capa": "/reels/croissants.webp" },
+    { "id": "ermesinde", "url": "https://www.instagram.com/p/DXH82CUESgL/", "capa": "/reels/ermesinde.webp" },
+    { "id": "paoRustico", "url": "https://www.instagram.com/p/DTfvKf8CCJf/", "capa": "/reels/pao-rustico.webp" }
   ]
 }

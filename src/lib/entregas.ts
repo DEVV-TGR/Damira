@@ -28,6 +28,50 @@ export const CAMPOS_MORADA = [
  */
 export const HORARIO_ENTREGA = { abre: "07:00", fecha: "19:00" } as const;
 
+/**
+ * **O valor mínimo para entregar: 20 €** (o Tomás, a 01/12, a pedido da casa: ninguém leva
+ * uma cookie a casa). Substitui o «não há valor mínimo» de 30/11. Vale só para a entrega; o
+ * levantamento continua sem mínimo, a não ser o da loja (`valorMinimoCent`), que a gerente
+ * define no painel e é outra coisa.
+ *
+ * Vive aqui e não na base de dados pela mesma razão do raio (`RAIO_ENTREGA_M`): é uma regra
+ * da casa que muda raramente, e mudá-la é um deploy, sem migração. Está neste ficheiro e não
+ * no `zona-entrega.ts` porque o checkout também a lê, e o browser não importa o mapa.
+ */
+export const MINIMO_ENTREGA_CENT = 2_000;
+
+/**
+ * Quanto falta a um cesto para poder ser entregue, em cêntimos; `0` é que já pode.
+ *
+ * ⚠️ Conta o **subtotal, a preço normal, antes do desconto** — como o mínimo da loja: 21,60 €
+ * de produtos entregam-se, mesmo que se paguem 19,44 €. A taxa de entrega não conta.
+ *
+ * ⚠️ **Com uma linha por orçar, não falta nada.** O único produto assim é o bolo
+ * personalizado, que nunca sai por menos de 20 € (a casa, 01/12); e a parte conhecida não diz
+ * quanto o pedido vai custar. Quem decide é a gerente, ao orçamentar.
+ *
+ * Quem recusa é o servidor (`conferirPedido`); o checkout usa a mesma conta para desligar a
+ * opção antes de a pessoa escrever a morada (e diz só o mínimo, não quanto falta).
+ */
+export const faltaParaEntregarCent = ({ subtotalCent, semPreco }: { subtotalCent: number; semPreco: number }): number =>
+  semPreco > 0 ? 0 : Math.max(0, MINIMO_ENTREGA_CENT - subtotalCent);
+
+/**
+ * **A entrega é grátis a partir de 100 € em produtos** (a Andreia no F3, e o Tomás a 02/12).
+ * Conta como o mínimo de cima: o **subtotal a preço normal, antes do desconto**, sem a taxa.
+ *
+ * ⚠️ Não se decide no checkout, decide-se **quando a gerente responde**. Toda a entrega passa
+ * por ela, e só então o preço fica fechado: um bolo personalizado não tem preço quando se
+ * encomenda, e dois deles podem passar os 100 € só no orçamento. Por isso a regra vive no
+ * `planearResposta`, que recusa uma taxa acima de zero, e o painel tranca o campo.
+ *
+ * Abaixo dos 100 € nada muda: a gerente põe a taxa, e pode pôr zero se quiser oferecer.
+ */
+export const ENTREGA_GRATIS_CENT = 10_000;
+
+/** Se um pedido com este subtotal (a preço normal, antes do desconto) tem a entrega grátis. */
+export const entregaGratis = (subtotalCent: number): boolean => subtotalCent >= ENTREGA_GRATIS_CENT;
+
 /** Se uma hora «HH:mm» de Lisboa cabe no horário das entregas. */
 export const naHoraDeEntrega = (hora: string): boolean =>
   /^\d{2}:\d{2}$/.test(hora) && hora >= HORARIO_ENTREGA.abre && hora <= HORARIO_ENTREGA.fecha;

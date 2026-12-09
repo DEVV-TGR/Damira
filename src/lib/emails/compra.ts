@@ -1,3 +1,4 @@
+import { encomendaAUnidade } from "@/lib/ao-peso";
 import { casa } from "@/data/casa";
 import type { ItemCesto } from "@/lib/cesto";
 import { estimativa, totalDaLinha } from "@/lib/cesto";
@@ -62,14 +63,16 @@ export function emailDaCompraParaLoja(pedido: {
         ...(item.detalhes ?? []),
         ...(item.bolo?.fotosReferencia ?? []).map((foto, i) => `Foto de referência ${i + 1}: ${urlDaFotoDoBolo(foto)}`),
         item.bolo?.fotoImprimir ? `FOTO PARA IMPRIMIR NO BOLO: ${urlDaFotoDoBolo(item.bolo.fotoImprimir)}` : null,
-        item.notas ? `«${item.notas.replace(/\s+/g, " ").trim()}»` : null,
+        item.notas ? `“${item.notas.replace(/\s+/g, " ").trim()}”` : null,
       ]
         .filter(Boolean)
         .join(" · ") || null,
+      /* Sem estimar peso ou dinheiro; as unidades são o que a cozinha prepara. */
       quantidade: item.quantidade,
+      ...(encomendaAUnidade(item) ? { unidades: item.quantidade } : {}),
       unidade: item.unidade,
       precoUnitCent: item.precoCent,
-      totalCent: item.precoCent === null ? null : totalDaLinha(item.precoCent, item.quantidade),
+      totalCent: item.precoCent === null || encomendaAUnidade(item) ? null : totalDaLinha(item.precoCent, item.quantidade),
       aoQuilo: item.unidade === "kg",
     })),
     totalCent: valores.totalCent,
@@ -87,7 +90,7 @@ export function emailDaCompraParaLoja(pedido: {
     nome: casa.nome,
     morada: casa.morada,
     localidade: [casa.codigoPostal, casa.cidade].filter(Boolean).join(" ") || null,
-    telefone: casa.telefone ?? "—",
+    telefone: casa.telefone ?? "-",
   };
   return escreverEmail("criado-loja", dados, daCasa, "pt");
 }

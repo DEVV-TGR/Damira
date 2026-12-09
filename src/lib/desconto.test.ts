@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM, descontoCent } from "./desconto";
 
 describe("o desconto da loja", () => {
-  it("está ligado a 10 % (decidido a 27/11); desligar é pôr 0", () => {
-    expect(DESCONTO_PERCENTAGEM).toBe(10);
+  it("está desligado desde 09/12 (era 10 %, decidido a 27/11); ligar é repor 10", () => {
+    expect(DESCONTO_PERCENTAGEM).toBe(0);
   });
 
   it("arredonda ao cêntimo, com o meio cêntimo para cima", () => {
@@ -40,7 +40,7 @@ describe("o desconto da loja", () => {
     expect(aplicarDesconto(33500, 10)).toEqual({ subtotalCent: 33500, descontoPercentagem: 10, descontoCent: 3350, totalCent: 30150 });
   });
 
-  it("recusa dinheiro que não é cêntimos inteiros, e percentagens fora de 0–100", () => {
+  it("recusa dinheiro que não é cêntimos inteiros, e percentagens fora de 0-100", () => {
     expect(() => descontoCent(10.5, 10)).toThrow();
     expect(() => descontoCent(-1, 10)).toThrow();
     expect(() => descontoCent(100, 101)).toThrow();

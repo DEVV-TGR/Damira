@@ -39,7 +39,7 @@ describe("as opções do PDF da casa", () => {
     expect(OPCOES_BOLO.toppings).toHaveLength(32);
   });
 
-  it("a massa decide as coberturas: o Pão-de-Ló leva as «outras» (todas menos a Butter Cream e a Pasta de Açúcar)", () => {
+  it("a massa decide as coberturas: o Pão-de-Ló leva as “outras” (todas menos a Butter Cream e a Pasta de Açúcar)", () => {
     const pao = coberturasDaMassa(OPCOES_BOLO, "pao-de-lo").map((c) => c.id);
     expect(pao).toHaveLength(46);
     expect(pao).not.toContain("butter-cream");
@@ -206,7 +206,7 @@ describe("os toppings extra (26/11)", () => {
     expect(validarBolo(comExtras, bolo({ toppingsExtra: ["frutos-vermelhos-a-decorar"] }))).toBe("toppings-extra");
   });
 
-  it("só os que a gerente deixa ir a mais: o «Sem Topping» não vai", () => {
+  it("só os que a gerente deixa ir a mais: o “Sem Topping” não vai", () => {
     expect(validarBolo(comExtras, bolo({ toppingsExtra: ["sem-topping"] }))).toBe("toppings-extra");
   });
 

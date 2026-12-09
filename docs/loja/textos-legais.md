@@ -56,6 +56,16 @@ Nominatim para medir os 6 km. Não é subcontratante, e por isso entra na
 exceção da frase a seguir à lista. O Sentry fica na lista: entra no fim da
 semana de 30/11, e sai do texto se isso passar para mais tarde.
 
+**Acrescentado por nós a 01/12** (decidido pelo Tomás, a pedido da casa): na
+secção 3 das condições, «Entrega ao domicílio», o primeiro parágrafo passou a ser
+o valor mínimo de 20 € em produtos, a preço normal e sem o custo da entrega
+(`MINIMO_ENTREGA_CENT`, em `src/lib/entregas.ts`). A secção é texto da casa: a
+frase vai à advogada com o resto das condições.
+
+**Acrescentado por nós a 02/12** (ponto 37 do feedback da Andreia): no mesmo
+parágrafo, a entrega gratuita a partir de 100 € em produtos, a preço normal
+(`ENTREGA_GRATIS_CENT`). Também vai à advogada.
+
 A aprovação jurídica é da **política de privacidade**. As condições de
 encomenda não vieram nestes comentários. E a aprovação não resolve os
 pendentes técnicos da secção seguinte: a política continua a prometer coisas

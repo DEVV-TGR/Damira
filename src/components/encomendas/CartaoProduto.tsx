@@ -4,7 +4,7 @@ import type { Produto } from "@/lib/dados/tipos";
 import { formatarCent } from "@/lib/preco";
 import { caminhoDoProduto, fotoDe, nomeDe, precoMinimoCent, textoDeProcura } from "@/lib/vista";
 import type { Locale } from "@/i18n/routing";
-import { FotoProduto, galeriaDoProduto } from "./FotoProduto";
+import { FotoProduto } from "./FotoProduto";
 
 /**
  * Um produto numa grelha.
@@ -67,11 +67,11 @@ export function CartaoProduto({
       className="group relative flex h-full flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo"
       data-procura={textoDeProcura(produto)}
     >
-      <FotoProduto foto={fotoDe(produto)} alt={nome} proporcao="3 / 2" cartao galeria={galeriaDoProduto(produto.fotos, nome)} />
+      <FotoProduto foto={fotoDe(produto)} alt={nome} proporcao="3 / 2" cartao />
 
       <h3 className="mt-2.5 line-clamp-3 text-sm font-semibold leading-snug group-hover:text-tijolo">{nome}</h3>
       {produto.vegan && (
-        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-wider">
+        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wider">
           {t("vegan")}
         </span>
       )}
@@ -91,7 +91,7 @@ export function CartaoProduto({
         </p>
         <Link
           href={caminhoDoProduto(produto.id)}
-          aria-label={`${t("ver")} — ${nome}`}
+          aria-label={`${t("ver")} - ${nome}`}
           className="mt-1.5 inline-block text-xs font-semibold uppercase tracking-widest text-tijolo underline underline-offset-4 after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-tijolo"
         >
           {t("ver")}

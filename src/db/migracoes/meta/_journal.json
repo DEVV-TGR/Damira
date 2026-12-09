@@ -141,6 +141,41 @@
       "when": 1796030095796,
       "tag": "0019_alergenios_revistos",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796304089570,
+      "tag": "0020_produtos_eliminados",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796327999634,
+      "tag": "0021_peso_por_unidade",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796329929224,
+      "tag": "0022_familia_oculta",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796383206333,
+      "tag": "0023_encomenda_a_unidade",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796809814069,
+      "tag": "0024_observacoes_da_loja",
+      "breakpoints": true
     }
   ]
 }

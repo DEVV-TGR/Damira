@@ -40,7 +40,9 @@ const Texto = z.object({ pt: z.string().min(1), en: z.string().min(1).nullable()
 
 /** `iso.date` recusa também dias impossíveis, como 30 de fevereiro. */
 export const EsquemaDiasSemEncomenda = z.array(
-  z.object({ de: z.iso.date(), ate: z.iso.date() }).strict().refine(
+  /* O `minimo` é opcional e na unidade do produto: sem ele, nesses dias não se
+     encomenda; com ele, só a partir dessa quantidade. */
+  z.object({ de: z.iso.date(), ate: z.iso.date(), minimo: z.number().positive().max(1000).optional() }).strict().refine(
     ({ de, ate }) => de <= ate, { message: "O fim tem de ser igual ou posterior ao início.", path: ["ate"] },
   ),
 ).max(50).refine(
@@ -182,8 +184,10 @@ export const EsquemaProduto = z.object({
   categoria: z.string().nullable(),
   /** Os títulos dentro de uma categoria da ementa (`SeccaoEmenta`). */
   subcategoria: z.string().nullable(),
-  /** ⚠️ Em `kg`, o preço é ao quilo e a quantidade são quilos. */
+  /** Em `kg`, o preço é ao quilo; `encomendaEm` decide a quantidade pedida. */
   unidade: z.enum(["un", "kg"]),
+  /** Como se conta um produto ao kg, por defeito em kg; nunca altera o preço do kg. */
+  encomendaEm: z.enum(["kg", "un"]).optional(),
   /** Sempre pelo menos uma: um produto sem variantes tem a `"unica"`. */
   variantes: z.array(EsquemaVariante).min(1),
   /**
@@ -200,6 +204,12 @@ export const EsquemaProduto = z.object({
   /** `null` é **por preencher** — a casa ainda não o deu. Não se inventa. */
   tempoProducao: EsquemaTempoProducao.nullable(),
   tempoProducaoDeExemplo: z.literal(true).optional(),
+  /**
+   * A família do produto tem o olhinho fechado (ponto 45): **não se grava no
+   * produto**, lê-se da família. Para a loja é como se estivesse arquivado — não
+   * aparece, não tem página, e o cesto recusa-o —; o painel mostra-o esbatido.
+   */
+  familiaOculta: z.literal(true).optional(),
   diasSemEncomenda: EsquemaDiasSemEncomenda.default([]),
   quantidadeMinima: z.number().positive(),
   /** De quanto em quanto sobe, a partir do mínimo. À dúzia, de 6 em 6. */
@@ -235,8 +245,8 @@ export const EsquemaProduto = z.object({
     })
     .nullable(),
   /**
-   * «Apagar é arquivar» (`painel-gerente.md`): sai do site e do checkout, mas
-   * continua a existir, porque os pedidos antigos apontam para ele.
+   * «Arquivar» (`painel-gerente.md`): sai do site e do checkout, e fica no
+   * painel. Só um arquivado se pode eliminar (`eliminarProduto`).
    */
   arquivado: z.boolean(),
   /**
@@ -562,6 +572,8 @@ export type LinhaCotada = {
   produtoId: string;
   varianteId: string;
   quantidade: number;
+  /** Só presente na encomenda à unidade de um produto ao kg. */
+  encomendaEm?: "un";
   /** O preço **de agora**. Se o cesto guardou outro, o browser avisa. */
   precoUnitarioCent: number | null;
   totalCent: number | null;
@@ -713,11 +725,17 @@ export const EsquemaLinhaPedido = z.object({
   /** `null` nas linhas de antes da #88. */
   personalizacao: EsquemaPersonalizacao.nullable().default(null),
   unidade: z.enum(["un", "kg"]),
+  /** Em kg no modo ao quilo e nos pedidos antigos; contagem nas novas linhas à unidade sem total. */
   quantidade: z.number().positive(),
+  /**
+   * As unidades pedidas de um produto ao kg (03/12,
+   * `src/lib/ao-peso.ts`): o que a cozinha faz. `null`/ausente em tudo o resto.
+   */
+  unidades: z.number().int().positive().nullable().optional(),
   /**
    * `null` numa linha sem preço (o bolo por medida), até a gerente o fixar ao
    * responder. Nunca se soma como zero: o total do pedido é só a parte conhecida
-   * (`pedidos.md` › Dinheiro). Os dois sabem-se juntos ou nenhum.
+   * (`pedidos.md` › Dinheiro). Ao kg à unidade, o preço do kg é conhecido e só o total é nulo.
    */
   precoUnitarioCent: Cent.nullable(),
   totalCent: Cent.nullable(),
@@ -883,7 +901,8 @@ export type AvisoTratavel = (typeof AVISOS_TRATAVEIS)[number];
  * - `entrega-*`: a morada de uma entrega (`pedidos.md` › Entrega ao domicílio).
  *   `entrega-fora`, `entrega-inconclusiva` e `entrega-falha-servico` são os
  *   veredictos da zona (`src/lib/zona-entrega.ts`); `entrega-indisponivel` é não
- *   haver entregas — desligadas, ou sem base de dados onde as guardar. Em todos,
+ *   haver entregas — desligadas, ou sem base de dados onde as guardar;
+ *   `entrega-abaixo-do-minimo` é um cesto com menos de 20 € de produtos. Em todos,
  *   nada se grava, e o levantamento continua disponível.
  *
  * Não há erro para um artigo sem preço: desde o pagamento na loja, o pedido
@@ -904,7 +923,9 @@ export type ErroCriarPedido =
   | "entrega-inconclusiva"
   | "entrega-falha-servico"
   /** A hora pedida de uma entrega fora do horário das entregas (`HORARIO_ENTREGA`, em `src/lib/entregas.ts`). */
-  | "entrega-fora-de-horas";
+  | "entrega-fora-de-horas"
+  /** Uma entrega com menos de 20 € de produtos (`MINIMO_ENTREGA_CENT`, em `src/lib/entregas.ts`). */
+  | "entrega-abaixo-do-minimo";
 
 export type ResultadoCriarPedido =
   | { ok: true; pedido: Pedido }
@@ -969,7 +990,12 @@ export type Categoria = { id: string; nome: Texto; familiaId: string; seccoes: S
  * decorada, Boxes, Da carta, Natal… **Pela ordem da gerente**, as categorias
  * também, e sem as arquivadas. O `id` é a âncora da secção, e nunca muda.
  */
-export type Familia = { id: string; nome: Texto; categorias: Categoria[] };
+/**
+ * `oculta` é o «olhinho» fechado (ponto 45, migração `0022`): só o painel recebe
+ * famílias ocultas com produtos — a loja já não vê os produtos delas, e uma
+ * família sem produtos não chega à `/encomendas` (`familiasComProdutos`).
+ */
+export type Familia = { id: string; nome: Texto; categorias: Categoria[]; oculta?: true };
 
 type Texto = z.infer<typeof Texto>;
 
@@ -1003,6 +1029,8 @@ export const EsquemaFamilias = z
           .object({
             id: IdDoCatalogo.optional(),
             nome: NomeDaGerente,
+            /* O olhinho (ponto 45). Sem ele, fica como estava gravado. */
+            oculta: z.boolean().optional(),
             categorias: z
               .array(
                 z
@@ -1116,6 +1144,13 @@ export type ResultadoProposta =
   | { ok: false; erro: "nao-existe" }
   | { ok: false; erro: "estado-mudou"; pedido: Pedido };
 
+/**
+ * O que o `eliminarProduto` fez: `apagado` se saiu da base de dados, e o produto
+ * como estava — o nome para a mensagem, as fotos para apagar do Blob quando
+ * `apagado` (as de um marcado ficam, para o poder trazer de volta à mão).
+ */
+export type ProdutoEliminado = { apagado: boolean; produto: Produto };
+
 /** As escritas devolvem um resultado e nunca rebentam para o browser (`robustez.md`). */
 export type ResultadoPainel<T> =
   | { ok: true; valor: T }
@@ -1129,6 +1164,7 @@ export type ResultadoPainel<T> =
  */
 export const EsquemaEntradaProduto = EsquemaProduto.omit({
   tempoProducaoDeExemplo: true,
+  familiaOculta: true,
   id: true,
   arquivado: true,
   foraDeVenda: true,
@@ -1189,6 +1225,13 @@ export const EsquemaEntradaProduto = EsquemaProduto.omit({
     if (produto.familia === "ementa") {
       if (produto.carta === null) ctx.addIssue({ code: "custom", path: ["carta"], message: "em falta" });
       if (produto.categoria === null) ctx.addIssue({ code: "custom", path: ["categoria"], message: "em falta" });
+    }
+    /* À unidade, o mínimo e o passo contam peças inteiras, sem depender de um peso. */
+    if (produto.encomendaEm === "un" && produto.unidade !== "kg") {
+      ctx.addIssue({ code: "custom", path: ["encomendaEm"], message: "só ao kg" });
+    }
+    if (produto.encomendaEm === "un" && produto.unidade === "kg" && !(Number.isInteger(produto.quantidadeMinima) && Number.isInteger(produto.multiplo))) {
+      ctx.addIssue({ code: "custom", path: ["quantidadeMinima"], message: "em unidades inteiras" });
     }
     if ((produto.origem === "ementa") !== (produto.familia === "ementa")) {
       ctx.addIssue({ code: "custom", path: ["familia"], message: "não bate com a origem" });
@@ -1353,6 +1396,17 @@ export type FontePainel = {
   criarProduto(entrada: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;
   editarProduto(id: string, entrada: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;
   arquivarProduto(id: string, arquivado: boolean, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;
+  /**
+   * «Eliminar» (ponto 44 do feedback da Andreia, 03/12/2026): tira um produto
+   * **arquivado** de vez, também do painel. Só gerente. Se nada aponta para ele
+   * (nenhum pedido, nenhum kit), apaga-se de verdade — `apagado: true`, e as
+   * fotos dele ficam para quem chama apagar do Blob. Se já esteve num pedido,
+   * fica na base com `eliminado_em` e nenhuma leitura o devolve: um pedido nunca
+   * se perde (`base-de-dados.md` › a `0020`). Recusa (`dados-invalidos`) um que
+   * não esteja arquivado (`campos: ["arquivado"]`) ou que um kit ainda leve
+   * (`campos: ["kits"]`): é no kit que se tira. `nao-existe` num já eliminado.
+   */
+  eliminarProduto(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<ProdutoEliminado>>;
   /** Guarda o dia de Lisboa do `ctx.agora`, ou limpa com `false`. */
   marcarEsgotadoHoje(id: string, esgotado: boolean, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;
   tirarDeVenda(id: string, fora: boolean, ctx: ContextoPainel): Promise<ResultadoPainel<Produto>>;

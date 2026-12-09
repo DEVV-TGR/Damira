@@ -1,4 +1,5 @@
 import type { TipoPedido } from "@/lib/pedidos";
+import { encomendaAUnidade } from "@/lib/ao-peso";
 import { urlDaFotoDoBolo } from "@/lib/bolo-personalizado";
 import { EsquemaEscolhaBolo, type EscolhaBolo } from "@/lib/dados/tipos";
 import type { Locale } from "@/i18n/routing";
@@ -17,9 +18,9 @@ import { formatarCent } from "@/lib/preco";
  *
  * Três regras que isto respeita, e que um carrinho de loja normal não respeitaria:
  *
- * 1. **O total chama-se estimativa e nunca «total».** É a soma dos preços de
- *    tabela do que foi escolhido, e não uma conta a pagar: falta a entrega,
- *    faltam os acertos, e falta o que a casa disser.
+ * 1. **O cesto e o checkout mostram «Total»**, com «valor indicativo» e a nota
+ *    de pesagem apenas quando há produtos ao kg (ajuste da casa de 30/11).
+ *    Os artigos sem preço continuam identificados como sob orçamento.
  * 2. **Um artigo sem preço não vale zero — vale «sob orçamento».** Juntar um
  *    bolo por medida faz a estimativa passar a *a partir de*, porque somar zero
  *    a um bolo era anunciar que ele é grátis.
@@ -69,6 +70,8 @@ export type ItemCesto = {
    * a acontecer outra vez na interface.
    */
   unidade: "un" | "kg";
+  /** À unidade, conta peças sem estimar o peso nem o valor; o preço continua ao kg. */
+  encomendaEm?: "kg" | "un";
   /**
    * Quantidade mínima. Descer abaixo dela tira a linha do cesto.
    *
@@ -239,7 +242,7 @@ export function normalizarCesto(lido: unknown): ItemCesto[] {
   const items: ItemCesto[] = [];
   for (const bruto of lido) {
     if (typeof bruto !== "object" || bruto === null) continue;
-    const item = bruto as Partial<ItemCesto>;
+    const item = bruto as Partial<ItemCesto> & { pesoUnidadeG?: unknown };
     if (typeof item.id !== "string" || typeof item.nome !== "string") continue;
     const passo = typeof item.passo === "number" && item.passo > 0 ? item.passo : 1;
     const minimo =
@@ -260,6 +263,9 @@ export function normalizarCesto(lido: unknown): ItemCesto[] {
       pessoas: typeof item.pessoas === "number" ? item.pessoas : null,
       quantidade,
       unidade: item.unidade === "kg" ? "kg" : "un",
+      ...(item.unidade === "kg" && (item.encomendaEm === "un" || (typeof item.pesoUnidadeG === "number" && item.pesoUnidadeG > 0))
+        ? { encomendaEm: "un" as const }
+        : {}),
       minimo,
       passo,
       notas: typeof item.notas === "string" && item.notas.trim() ? item.notas : null,
@@ -321,11 +327,15 @@ const arredondar = (n: number): number => Math.round(n * 100) / 100;
  */
 export const totalArtigos = (cesto: ItemCesto[]): number => cesto.length;
 
-/** Como a quantidade se lê: «12 un» ou «1,5 kg». */
-export function quantidadeEmTexto(item: ItemCesto, locale: Locale): string {
+/** Como a quantidade se lê: «12×», «1,5 kg», ou «10 un. (≈ 250 g)» num produto ao kg à unidade. */
+export function quantidadeEmTexto(
+  item: Pick<ItemCesto, "quantidade" | "unidade"> & { encomendaEm?: "kg" | "un" },
+  locale: Locale,
+): string {
   const numero = new Intl.NumberFormat(locale === "pt" ? "pt-PT" : "en-GB", {
     maximumFractionDigits: 2,
   }).format(item.quantidade);
+  if (encomendaAUnidade(item)) return `${numero} ${locale === "pt" ? "un." : "pcs"}`;
   return item.unidade === "kg" ? `${numero} kg` : `${numero}×`;
 }
 
@@ -344,15 +354,13 @@ export function estimativa(cesto: ItemCesto[]): {
   let semPreco = 0;
   for (const item of cesto) {
     if (item.precoCent === null) semPreco += 1;
-    else somaCent += totalDaLinha(item.precoCent, item.quantidade);
+    else if (!encomendaAUnidade(item)) somaCent += totalDaLinha(item.precoCent, item.quantidade);
   }
   return { somaCent, semPreco };
 }
 
-/* Ao quilo, 1,5 kg a 1700 cêntimos são 2550: arredonda-se uma vez por linha, e
-   é a mesma conta que o `cotarCesto` faz no servidor. */
-export const totalDaLinha = (precoCent: number, quantidade: number): number =>
-  Math.round(precoCent * quantidade);
+/* Só para linhas com valor conhecido: um arredondamento por linha, como no servidor. */
+export const totalDaLinha = (precoCent: number, quantidade: number): number => Math.round(precoCent * quantidade);
 
 /**
  * O cesto escrito em texto, que é o que vai dentro do email.
@@ -378,11 +386,12 @@ export function cestoEmTexto(
     const comVariante = item.variante ? `${item.nome} (${item.variante})` : item.nome;
     /* O sabor colado ao artigo, como no talão — nunca nas notas. */
     const nome = item.escolha ? `${comVariante} · ${item.escolha}` : comVariante;
-    const preco =
-      item.precoCent === null
+    const preco = encomendaAUnidade(item) && item.precoCent !== null
+      ? `${formatarCent(item.precoCent, locale)}/kg · ${locale === "pt" ? "pesa-se na loja" : "weighed in store"}`
+      : item.precoCent === null
         ? rotulos.semPreco
         : formatarCent(totalDaLinha(item.precoCent, item.quantidade), locale);
-    const linha = `- ${quantidadeEmTexto(item, locale)} ${nome} — ${preco}`;
+    const linha = `- ${quantidadeEmTexto(item, locale)} ${nome} - ${preco}`;
     /* ⚠️ **As notas vão indentadas por baixo do artigo a que pertencem**, e não
        todas juntas no fim. Num pedido com três bolos, três mensagens em bloco no
        fim do email obrigam quem lê a adivinhar qual é de qual. */
@@ -464,3 +473,15 @@ export const pessoasSugeridas = (cesto: ItemCesto[]): number | null => {
 /** A quantidade a seguir, sem descer do mínimo nem passar por valores estranhos. */
 export const proximaQuantidade = (item: ItemCesto, delta: number): number =>
   arredondar(item.quantidade + delta * item.passo);
+
+/** Sem quantidade explícita, os cartões mantêm o mínimo / incremento de sempre.
+ * Na página, a quantidade escolhida soma-se inteira à configuração existente. */
+export function juntarAoCesto(cesto: ItemCesto[], item: Omit<ItemCesto, "quantidade">, quantidade?: number): ItemCesto[] {
+  const existente = cesto.find((linha) => linha.id === item.id);
+  const acrescentar = quantidade ?? (existente ? existente.passo : item.minimo);
+  return existente
+    ? cesto.map((linha) => linha.id === item.id
+      ? { ...linha, quantidade: arredondar(linha.quantidade + acrescentar) }
+      : linha)
+    : [...cesto, { ...item, quantidade: acrescentar }];
+}

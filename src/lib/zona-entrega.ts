@@ -39,8 +39,9 @@ export const RAIO_ENTREGA_M = 6000;
  * **O interruptor das entregas ao domicílio** (#186). Desligado, a compra recusa
  * qualquer pedido de entrega (`entrega-indisponivel`) e o levantamento continua.
  *
- * Ligado a 30/11, com o fluxo inteiro no `main` (#193) e a Andreia a dizer que não há
- * valor mínimo e que os textos estão aprovados. Mesmo ligado, o checkout só oferece a
+ * Ligado a 30/11, com o fluxo inteiro no `main` (#193) e os textos aprovados pela Andreia.
+ * Desde 01/12 só se entrega a partir de 20 € em produtos (`MINIMO_ENTREGA_CENT`, em
+ * `src/lib/entregas.ts`). Mesmo ligado, o checkout só oferece a
  * entrega com a base de dados (`pedido/page.tsx`). ⚠️ **Precisa do `ENTREGA_IBAN` e do
  * `ENTREGA_BENEFICIARIO` na Vercel**: sem eles o T07, o email com os dados da
  * transferência, falha, e o cliente aceita um orçamento que não sabe como pagar.

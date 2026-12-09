@@ -173,6 +173,12 @@ describe("cada regra recusa o que é para recusar", () => {
     ["um limite sem modo", { limiteQuantidade: 30 }, "produtos_limite_par"],
     ["um limite de zero", { limiteQuantidade: 0, limiteModo: "porDia" }, "produtos_limite"],
     ["um limite por semana", { limiteQuantidade: 30, limiteModo: "porSemana" }, "produtos_limite"],
+    ["eliminado sem estar arquivado", { eliminadoEm: new Date("2026-12-27T10:00:00Z") }, "produtos_eliminado_arquivado"],
+    ["encomenda em unidades sem preço ao kg", { encomendaEm: "un" }, "produtos_encomenda_em"],
+    ["encomenda numa medida desconhecida", { encomendaEm: "litro" }, "produtos_encomenda_em"],
+    ["peso por unidade num produto à unidade", { pesoUnidadeG: 25 }, "produtos_peso_unidade"],
+    ["peso por unidade de zero", { unidade: "kg", pesoUnidadeG: 0 }, "produtos_peso_unidade"],
+    ["peso por unidade acima de 100 kg", { unidade: "kg", pesoUnidadeG: 100_001 }, "produtos_peso_unidade"],
   ] as const)("produto: %s", async (_, mudanca, regra) => {
     expect(await recusado(db.insert(produtos).values({ ...NATA, ...mudanca }))).toBe(regra);
   });
@@ -303,6 +309,47 @@ describe("dias sem encomenda do produto", () => {
   it("recusa conteúdo que não seja uma lista", async () => {
     await db.insert(produtos).values(NATA);
     expect(await recusado(db.execute(sql`update produtos set dias_sem_encomenda = '{}'::jsonb where id = 'nata'`))).toBe("produtos_dias_sem_encomenda");
+  });
+});
+
+describe("o peso por unidade (03/12)", () => {
+  it("nasce vazio, e um produto ao kg aceita-o em gramas", async () => {
+    await db.insert(produtos).values([NATA, { ...NATA, id: "mini-salgados", unidade: "kg", quantidadeMinima: 10, multiplo: 5, pesoUnidadeG: 25 }]);
+    const lidos = await db.select({ id: produtos.id, peso: produtos.pesoUnidadeG }).from(produtos).orderBy(produtos.id);
+    expect(lidos).toEqual([{ id: "mini-salgados", peso: 25 }, { id: "nata", peso: null }]);
+  });
+
+  it("um produto com peso não passa a vender-se à unidade sem o perder", async () => {
+    await db.insert(produtos).values({ ...NATA, unidade: "kg", pesoUnidadeG: 25 });
+    expect(await recusado(db.update(produtos).set({ unidade: "un" }).where(eq(produtos.id, "nata")))).toBe("produtos_peso_unidade");
+  });
+});
+
+describe("produtos eliminados (ponto 44)", () => {
+  it("nascem por eliminar, também os arquivados", async () => {
+    await db.insert(produtos).values([NATA, { ...KIT, arquivado: true }]);
+    const lidos = await db.select({ eliminadoEm: produtos.eliminadoEm }).from(produtos);
+    expect(lidos.map((p) => p.eliminadoEm)).toEqual([null, null]);
+  });
+
+  it("um arquivado elimina-se, guarda o instante e volta atrás à mão", async () => {
+    const quando = new Date("2026-12-27T10:00:00Z");
+    await db.insert(produtos).values({ ...NATA, arquivado: true });
+    await db.update(produtos).set({ eliminadoEm: quando }).where(eq(produtos.id, "nata"));
+    const [eliminado] = await db.select().from(produtos).where(eq(produtos.id, "nata"));
+    expect(eliminado.eliminadoEm).toEqual(quando);
+    expect(eliminado.nomePt).toBe(NATA.nomePt);
+
+    await db.update(produtos).set({ eliminadoEm: null }).where(eq(produtos.id, "nata"));
+    const [recuperado] = await db.select().from(produtos).where(eq(produtos.id, "nata"));
+    expect(recuperado.eliminadoEm).toBeNull();
+  });
+
+  it("um eliminado não se desarquiva sem deixar de estar eliminado", async () => {
+    await db.insert(produtos).values({ ...NATA, arquivado: true, eliminadoEm: new Date("2026-12-27T10:00:00Z") });
+    expect(await recusado(db.update(produtos).set({ arquivado: false }).where(eq(produtos.id, "nata")))).toBe(
+      "produtos_eliminado_arquivado",
+    );
   });
 });
 

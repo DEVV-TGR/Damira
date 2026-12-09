@@ -340,3 +340,51 @@ describe("as secções (27/11)", () => {
     expect(produto?.seccaoId).toBeUndefined();
   });
 });
+
+describe("o olhinho: ocultar uma família (ponto 45, 03/12)", () => {
+  const comOlho = (arvore: Familia[], id: string, oculta: boolean | undefined) =>
+    comoEntrada(arvore).map((f) => (f.id === id && oculta !== undefined ? { ...f, oculta } : f));
+
+  it("a família e os produtos dela saem da loja, e não se encomendam; o painel vê-os marcados", async () => {
+    const f = await fonte();
+    const antes = await f.produtosDoPainel(GERENTE);
+    expect(antes.find((p) => p.id === "festa-premium")?.familiaOculta).toBeUndefined();
+
+    const arvore = await gravar(f, comOlho(await f.familias(), "festas", true));
+    expect(arvore.find((x) => x.id === "festas")?.oculta).toBe(true);
+    expect((await f.familias()).find((x) => x.id === "festas")?.oculta).toBe(true);
+
+    /* A loja: não aparece, não tem página, e o cesto recusa-o. */
+    expect((await f.listarProdutos({})).some((p) => p.id === "festa-premium")).toBe(false);
+    expect(await f.produtoPorId("festa-premium")).toBeNull();
+    const cotada = await f.cotarCesto([{ produtoId: "festa-premium", varianteId: "20", quantidade: 1 }]);
+    expect(cotada.ok && cotada.cotacao.linhas[0].erro).toBe("fora-de-venda");
+
+    /* O painel: continua lá, marcado, e o produto não mudou. */
+    const noPainel = (await f.produtosDoPainel(GERENTE)).find((p) => p.id === "festa-premium")!;
+    expect(noPainel).toMatchObject({ familiaOculta: true, arquivado: false });
+    expect((await f.listarProdutos({ incluirArquivados: true })).find((p) => p.id === "festa-premium")?.familiaOculta).toBe(true);
+    /* As outras famílias ficam como estavam. */
+    expect((await f.listarProdutos({})).some((p) => p.origem === "ementa")).toBe(true);
+  });
+
+  it("gravar sem o olhinho deixa-o como estava; abri-lo devolve tudo", async () => {
+    const f = await fonte();
+    await gravar(f, comOlho(await f.familias(), "festas", true));
+    /* Renomear outra coisa, sem mandar `oculta`, não reabre a família. */
+    await gravar(f, comOlho(await f.familias(), "festas", undefined));
+    expect((await f.familias()).find((x) => x.id === "festas")?.oculta).toBe(true);
+
+    await gravar(f, comOlho(await f.familias(), "festas", false));
+    expect((await f.familias()).find((x) => x.id === "festas")?.oculta).toBeUndefined();
+    expect(await f.produtoPorId("festa-premium")).not.toBeNull();
+    const cotada = await f.cotarCesto([{ produtoId: "festa-premium", varianteId: "20", quantidade: 1 }]);
+    expect(cotada.ok && cotada.cotacao.linhas[0].erro).toBeNull();
+  });
+
+  it("só a gerente mexe no olhinho", async () => {
+    const f = await fonte();
+    const entrada = { familias: comOlho(await f.familias(), "festas", true) };
+    expect(await f.guardarFamilias(entrada, BALCAO)).toMatchObject({ ok: false, erro: "sem-permissao" });
+  });
+});

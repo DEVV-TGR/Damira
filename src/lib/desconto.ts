@@ -1,6 +1,10 @@
 /**
  * O desconto da loja: **10 % em toda a loja, para toda a gente** (decidido pelo
- * Tomás a 27/11), até a casa dizer que acabou. Sem códigos e sem «primeiras
+ * Tomás a 27/11), até a casa dizer que acabou.
+ *
+ * ⚠️ **Está DESLIGADO desde 09/12** (`0`, em baixo): o desconto acabou. Todo o
+ * código fica de propósito — faixa, cálculo, linhas no cesto, emails, painel e
+ * talão —, e **voltar a ligá-lo é repor `10` e fazer deploy**. Sem códigos e sem «primeiras
  * encomendas»: a Andreia faz encomendas de teste, e isso não pode gastar descontos.
  *
  * ⚠️ **Desligar é pôr `0` aqui e fazer deploy.** A faixa e as linhas do desconto
@@ -13,7 +17,7 @@
  *
  * Sem dados nem `server-only`: o browser também a usa, só para mostrar.
  */
-export const DESCONTO_PERCENTAGEM: number = 10;
+export const DESCONTO_PERCENTAGEM: number = 0;
 
 /**
  * O desconto em cêntimos: a percentagem sobre o subtotal, arredondada ao cêntimo

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cestoEmTexto,
+  juntarAoCesto,
   estimativa,
   idComEscolha,
   idComPersonalizacao,
@@ -148,7 +149,7 @@ describe("o sabor escolhido", () => {
 
   it("vai para o servidor como escolha, e o email escreve-o colado ao artigo", () => {
     expect(linhasDoCesto([folhado("Alheira")])[0]).toMatchObject({ escolhas: ["Alheira"] });
-    const texto = cestoEmTexto([folhado("Alheira")], "pt", { semPreco: "—", estimativa: "Estimativa", aPartirDe: "A partir de" });
+    const texto = cestoEmTexto([folhado("Alheira")], "pt", { semPreco: "-", estimativa: "Estimativa", aPartirDe: "A partir de" });
     expect(texto).toContain("Folhados · Alheira");
   });
 
@@ -206,5 +207,34 @@ describe("a personalização (#88)", () => {
     /* E sobrevive ao `localStorage`, que qualquer pessoa edita. */
     expect(normalizarCesto(JSON.parse(JSON.stringify([item])))[0].personalizacao).toEqual(escolhido);
     expect(normalizarCesto([{ ...item, personalizacao: { variancias: "x" } }])[0].personalizacao).toBeNull();
+  });
+});
+
+describe("quantidade escolhida na página do produto", () => {
+  const produto = {
+    id: "exemplo", produtoId: "exemplo", varianteId: "unica", tipo: "outro" as const,
+    nome: "Produto de teste", variante: null, precoCent: 250, pessoas: null,
+    unidade: "un" as const, minimo: 12, passo: 6, notas: null,
+  };
+
+  it("junta toda a quantidade e soma-a numa repetição da mesma configuração", () => {
+    const primeiro = juntarAoCesto([], produto, 18);
+    expect(primeiro[0].quantidade).toBe(18);
+    expect(juntarAoCesto(primeiro, produto, 24)).toHaveLength(1);
+    expect(juntarAoCesto(primeiro, produto, 24)[0].quantidade).toBe(42);
+  });
+
+  it("mantém o mínimo e o incremento nos cartões sem quantidade explícita", () => {
+    const primeiro = juntarAoCesto([], produto);
+    expect(primeiro[0].quantidade).toBe(12);
+    expect(juntarAoCesto(primeiro, produto)[0].quantidade).toBe(18);
+  });
+
+  it("soma pesos fracionários e mantém configurações diferentes separadas", () => {
+    const bolo = { ...produto, unidade: "kg" as const, minimo: 1, passo: 0.5 };
+    const primeiro = juntarAoCesto([], bolo, 1.5);
+    expect(juntarAoCesto(primeiro, bolo, 2.5)[0].quantidade).toBe(4);
+    const diferente = juntarAoCesto(primeiro, { ...bolo, id: "outro-sabor" }, 2);
+    expect(diferente.map((linha) => linha.quantidade)).toEqual([1.5, 2]);
   });
 });

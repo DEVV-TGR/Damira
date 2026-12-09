@@ -35,14 +35,14 @@ const SEPARADORES: { id: Separador; rotulo: string }[] = [
 
 const AJUDA: Record<Separador, string> = {
   tamanhos:
-    "Opcional. Com tamanhos, o cliente escolhe um e vê o «a partir de». O preço final continua a ser seu, no pedido. Sem tamanhos, o bolo é só «sob orçamento».",
+    "Opcional. Com tamanhos, o cliente escolhe um e vê o “a partir de”. O preço final continua a ser seu, no pedido. Sem tamanhos, o bolo é só “sob orçamento”.",
   massas: "Marque as coberturas que faz com cada massa. O cliente só vê as coberturas marcadas na massa que escolheu.",
   coberturas:
-    "Uma cobertura nova entra desmarcada em todas as massas, recheios, «à volta» e toppings: marque-a onde a fizer.",
+    "Uma cobertura nova entra desmarcada em todas as massas, recheios, “à volta” e toppings: marque-a onde a fizer.",
   recheios: "Marque com que coberturas faz cada recheio.",
   aVolta: "Marque com que coberturas faz cada opção.",
   toppings:
-    "Marque com que coberturas faz cada topping. Um deles pode abrir a foto para imprimir (em «Fotos»). «Pode ir a mais» diz se o cliente o pode juntar como topping extra; o preço é indicativo e o total é dado no orçamento.",
+    "Marque com que coberturas faz cada topping. Um deles pode abrir a foto para imprimir (em “Fotos”). “Pode ir a mais” diz se o cliente o pode juntar como topping extra; o preço é indicativo e o total é dado no orçamento.",
   fotos: "As fotos que o cliente pode juntar ao bolo.",
 };
 
@@ -252,7 +252,7 @@ function Tabela({
               {comCoberturas &&
                 coberturas.map((c) => (
                   <th key={c.id || c.nome} className="px-2 py-2 text-center font-semibold">
-                    {c.nome || "—"}
+                    {c.nome || "-"}
                   </th>
                 ))}
               <th className="px-3 py-2 text-center font-semibold">Ligada</th>

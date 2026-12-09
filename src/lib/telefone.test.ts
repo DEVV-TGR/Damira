@@ -15,7 +15,7 @@ describe("o telefone, com o país", () => {
     expect(telefoneValido("+34 612 34 56 78", "PT")).toBe("+34612345678");
   });
 
-  it("o servidor recusa o que não é um telefone do país — também o que só tem o tamanho certo", () => {
+  it("o servidor recusa o que não é um telefone do país - também o que só tem o tamanho certo", () => {
     expect(telefoneValido("811 222 333", "PT")).toBeNull();
     expect(telefoneValido("91122233", "PT")).toBeNull();
     expect(telefoneValido("abc", "PT")).toBeNull();

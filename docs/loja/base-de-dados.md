@@ -59,7 +59,10 @@ o código que os testes provam é o mesmo que corre no site.
   sabe ler.
 - **Listas simples em `text[]`**. **Estruturas que só se mostram em `jsonb`**,
   validadas pelo esquema `zod` do contrato ao gravar e ao ler.
-- **Nada se apaga.** Produtos arquivam-se, pedidos nunca saem (`pedidos.md`).
+- **Quase nada se apaga.** Pedidos nunca saem (`pedidos.md`). Produtos
+  arquivam-se; um arquivado que a gerente **elimina** (ponto 44, `0020`) só se
+  apaga de verdade se nada aponta para ele — nenhum pedido, nenhum kit —, e
+  senão fica com `eliminado_em`, escondido de todas as leituras.
   As chaves estrangeiras não levam `ON DELETE CASCADE`.
 
 ## O catálogo
@@ -80,6 +83,7 @@ categoria.
 | `nome_pt`, `nome_en` | `text`, `text` nulo | as mesmas regras das categorias |
 | `posicao` | `integer >= 0` | a ordem da loja; sem `UNIQUE`, como nas categorias |
 | `arquivada` | `boolean`, `false` por defeito | |
+| `oculta` | `boolean`, `false` por defeito | o «olhinho» (ponto 45, migração `0022`): a família e os produtos dela saem do site e não se encomendam, sem nenhum produto mudar; no painel continua à vista |
 
 - ⚠️ **Não é a `produtos.familia`**, que decide o cartão e a página (pessoas
   num kit de festa, o configurador no bolo por medida). Essa fica.
@@ -300,6 +304,8 @@ já não tem volta.
 | `descricao_pt`, `descricao_en` | `text` nulo | `descricao` |
 | `carta`, `categoria`, `subcategoria` | `text` nulo | iguais |
 | `unidade` | `text` `CHECK` (`un`, `kg`) | `unidade` |
+| `encomenda_em` | `text NOT NULL`, default `kg`, `CHECK produtos_encomenda_em` | `encomendaEm`: `kg` ou `un`, este só com preço ao kg (`0023`) |
+| `peso_unidade_g` | `integer` nulo, `CHECK produtos_peso_unidade` (só ao kg, 1–100 000) | legado da `0021`, fora do contrato do produto e sem uso em pedidos novos desde a `0023` |
 | `escolhas` | `text[]` | ⚠️ a `0011` passa-as a variâncias, e a fronteira da #88 deixa de a ler; sai numa migração à parte |
 | `opcoes` | `jsonb`, `[]` por defeito | `opcoes` (#88): tirar, «sem queijo» |
 | `tempo_producao_unidade`, `tempo_producao_valor` | `text`, `numeric`, nulos | `tempoProducao` — `NULL` é «por preencher» |
@@ -313,7 +319,8 @@ já não tem volta.
 | `sinal_percent` | `integer` nulo, `CHECK` 1–100 | `sinalPercent` |
 | `limite_quantidade`, `limite_modo` | `integer`, `text` (`porDia`, `total`), nulos | `limite` |
 | `arquivado`, `fora_de_venda` | `boolean` | iguais |
-| `dias_sem_encomenda` | `jsonb NOT NULL`, `[]` por defeito, `CHECK produtos_dias_sem_encomenda` (lista) | intervalos inclusivos `{de, ate}` de dias de Lisboa em que este produto não se encomenda (migração `0014`) |
+| `eliminado_em` | `timestamptz` nulo, `CHECK produtos_eliminado_arquivado` (só com `arquivado`) | «Eliminar» no painel (ponto 44, migração `0020`); `NULL` é «não eliminado» |
+| `dias_sem_encomenda` | `jsonb NOT NULL`, `[]` por defeito, `CHECK produtos_dias_sem_encomenda` (lista) | intervalos inclusivos `{de, ate, minimo?}` de dias de Lisboa em que este produto não se encomenda (migração `0014`); com `minimo`, encomenda-se a partir dele, por linha (01/12/2026, sem migração: o `CHECK` só exige a lista) |
 | `esgotado_no_dia` | `date` nulo | o dia de Lisboa; amanhã já não vale |
 
 **O `id` é o próprio código, e não um número.** O contrato diz que ele nunca
@@ -339,6 +346,73 @@ Conferir as contagens antes e depois. **Aplicar antes de publicar o PR de esquem
 o ORM seleciona as colunas declaradas, e o build desse PR com base de dados já
 precisa da coluna. O código anterior em produção continua compatível. Não se
 aplicam migrações neste PR.
+
+A **0020 — produtos eliminados** (ponto 44 do feedback da Andreia, 03/12/2026)
+acrescenta `eliminado_em` e o `CHECK produtos_eliminado_arquivado`. A gerente
+quer tirar um produto de vez — no fim do Natal, o bolo-rei — e não só
+arquivá-lo. Mas um produto que já esteve num pedido **não se pode apagar**: as
+`linhas_pedido` apontam para ele, e um pedido nunca se perde. Por isso o
+«Eliminar» do painel faz uma de duas coisas:
+
+- **nunca foi encomendado** → apaga-se de verdade, com as variantes e as fotos;
+- **já foi encomendado** → fica na base com `eliminado_em` preenchido e some de
+  todo o lado: site, painel (arquivados incluídos), pesquisa, `sitemap.xml`. A
+  linha do pedido já guarda uma cópia do nome e do preço, e não precisa dele.
+
+O `CHECK` obriga um eliminado a estar também arquivado: a loja já esconde os
+arquivados, e uma leitura que se esqueça do `eliminado_em` não o põe à venda.
+Um instante e não um `boolean`, para se saber quando e o trazer de volta à mão
+(`eliminado_em = NULL`); o painel não tem «desfazer», porque o pedido é «de
+vez». Nasce `NULL` em todos os produtos: a migração não escreve nada.
+
+Ordem, a mesma da `0014`: PR de esquema → ramo de segurança `antes-0020` na
+Neon → aplicar no `desenvolvimento`, depois no `production` → merge do PR de
+esquema → PR da função.
+
+**A função** (`eliminarProduto`, em `src/lib/dados/bd.ts`):
+
+- **Quem esconde é o `lerProdutos`** (`src/db/catalogo.ts`), e não cada
+  chamada: junta `eliminado_em IS NULL` a qualquer condição. Loja, painel,
+  cesto, peças de um kit e `sitemap.xml` passam todos por ele.
+- **Recusa** (`dados-invalidos`) um que não esteja arquivado, e um que um kit
+  ainda leve, kits arquivados incluídos (`campos: ["kits"]`): é no kit que se
+  tira. Um kit **eliminado** que o leve não impede: o simples fica marcado.
+- **Apagar de verdade é um lote** que prende a linha (`SELECT … FOR UPDATE`) e
+  repete em cada `delete` a condição «arquivado e por eliminar»: se o produto
+  voltou ao site a meio, nada sai, nem as variantes. Apaga as ligações às
+  variâncias e aos extras (as peças ficam), os contadores de quantidades que
+  sobraram de pedidos de teste apagados, as variantes (o que levam vai em
+  cascata) e o produto. Se um pedido ou um kit passou a apontar para ele a
+  meio, a chave estrangeira recusa e o lote volta atrás (`estado-mudou`).
+- **As fotos** saem do Blob só quando o produto saiu da base, e só as que
+  nenhum outro produto mostra (`eliminar`, em `acoes-gestao.ts`). As de um
+  marcado ficam, para o poder trazer de volta à mão.
+- **O id de um marcado continua ocupado**: um produto novo com o mesmo nome
+  fica `bolo-rei-2`. O de um apagado fica livre.
+
+A **0021 — peso por unidade** guardou `produtos.peso_unidade_g` e
+`linhas_pedido.unidades`. A **0023 — encomenda à unidade**, pedida pela Andreia
+em 03/12, substitui a necessidade de pesar cada produto no editor:
+
+- `produtos.encomenda_em`: `kg` por defeito, ou `un` só quando `unidade = kg`.
+  A migração preenche **apenas esta coluna nova** com `un` onde já existe
+  `peso_unidade_g`. Não muda mínimos, passos, preços nem outros valores da casa.
+- As linhas já têm o necessário: `unidades`, `total_cent` nulo e o preço do kg.
+  O `CHECK linhas_pedido_precos` passa a permitir preço unitário conhecido e
+  total nulo **só ao kg com unidades**; recusa negativos, total sem preço e
+  preço sem total nos outros casos. Não se acrescenta coluna às linhas.
+- Nas novas linhas à unidade, `quantidade` e `unidades` são a contagem, sem peso
+  estimado. Os pedidos antigos mantêm os kg estimados e os totais de antes; a
+  apresentação distingue-os pelo total nulo (`quantidadeDaLinha`).
+- `pedidos_desconto` não muda: total e desconto são só da parte conhecida.
+  Estas linhas não são sob orçamento e podem integrar pedidos confirmados.
+- `peso_unidade_g` fica por compatibilidade, sem edição nem cálculos novos.
+  Apagá-la é outra migração e outro PR.
+
+**Aplicação pelo Gonçalo na consola Neon**, com ramo de segurança antes de cada
+base: aplicar a `0023` → merge do PR de esquema → merge do PR da função. Não
+fazer merge do esquema antes de aplicar: o ORM passa a ler a coluna nova.
+Nenhuma migração é aplicada à Neon durante a implementação ou os testes locais.
 
 ### `variantes`
 
@@ -501,6 +575,7 @@ passa a lê-la).
 | `cliente_nome`, `cliente_email`, `cliente_telefone` | `text` | `cliente` — o telefone é obrigatório, em E.164 (`CHECK ^\+[1-9][0-9]{6,14}$`), como no `EsquemaCliente` |
 | `cliente_nif`, `conta_id` | `text` nulo | `cliente` |
 | `observacoes` | `text` nulo | `observacoes` |
+| `observacoes_da_loja` | `text` nulo, `CHECK pedidos_observacoes_da_loja` (não vazio, até 1000 caracteres) | `observacoesDaLoja`: a mensagem da gerente ao confirmar ou propor (migração `0024`, #213). Separada das `observacoes`, que são do cliente |
 | `total_cent`, `pago_online_cent` | `integer` `>= 0` | iguais — o `total_cent` é o que o cliente paga, **já com o desconto** |
 | `desconto_percentagem`, `desconto_cent` | `integer`, `0` por defeito, `CHECK pedidos_desconto` | o desconto da loja que o pedido teve (migração `0013`, 27/11) — ver abaixo |
 | `modo_pagamento` | `text` `CHECK` (`na-loja`, `total`, `sinal`, `transferencia`) | `modoPagamento` — o `total` e o `sinal` são do Stripe, e dormem; a `transferencia` é a das entregas (migração `0017`, 29/11) |
@@ -659,7 +734,8 @@ de teste — o `LOJA_EM_TESTE` desse momento.
 | `escolhas` | `text[]` | **cópia** |
 | `unidade` | `text` | **cópia** |
 | `quantidade` | `numeric` `> 0` | `quantidade` |
-| `preco_unitario_cent`, `total_cent` | `integer` nulo, `>= 0` | o preço **desse dia**; `null` os dois numa linha sem preço (migração `0007`) |
+| `unidades` | `integer` nulo, `CHECK linhas_pedido_unidades` (só ao kg, `> 0`) | `unidades`: quantas unidades se pediram de um produto ao kg; a `quantidade` é a contagem nas linhas novas sem total (`0023`), e os kg estimados nas antigas (`0021`) |
+| `preco_unitario_cent`, `total_cent` | `integer` nulo, `>= 0` | o preço **desse dia**; `null` os dois sob orçamento (`0007`); só o total nulo ao kg à unidade (`0023`) |
 | `notas` | `text` nulo | `notas` |
 | `personalizacao` | `jsonb` nulo | **cópia** do que se escolheu (#88): variâncias, opções, extras, e num composto o grupo e o que levava; `NULL` nas linhas de antes |
 | `preco_da_proposta` | `boolean`, por defeito `false` | o preço foi fixado pela casa numa proposta, e não visto ao pedir; só com preço (migração `0009`) |
@@ -667,13 +743,14 @@ de teste — o `LOJA_EM_TESTE` desse momento.
 **Uma linha sem preço** — o bolo por medida — guarda o preço unitário e o total
 a `null` até a gerente os fixar ao responder (`pedidos.md` › O que o pedido
 guarda). O `CHECK` `linhas_pedido_precos` obriga a saberem-se os dois juntos ou
-nenhum. ⚠️ **Que um pedido `confirmado` não tenha linhas sem preço não o garante
+nenhum, exceto ao kg com unidades (`0023`): guarda o preço do kg, sem total. ⚠️ **Que um pedido `confirmado` não tenha linhas sem preço não o garante
 a base de dados**: é uma regra entre duas tabelas, e um `CHECK` só vê a linha.
-Garante-o o código, que só cria `confirmado` com todos os preços e só confirma
-depois de a gerente os fixar.
+Garante-o o código para os preços sob orçamento; as linhas ao kg com unidades
+e total por saber não são sob orçamento e não exigem essa confirmação.
 
 Chave primária `(pedido_id, posicao)`. A ligação a `produtos` é segura porque
-nenhum produto se apaga; e ⚠️ **nunca se lê o nome nem o preço através dela** —
+um produto que já esteve num pedido nunca se apaga — o «Eliminar» marca-o
+(`eliminado_em`) em vez de o apagar, e a chave estrangeira recusa o resto; e ⚠️ **nunca se lê o nome nem o preço através dela** —
 um pedido antigo diz o que se pagou nesse dia (`pedidos.md`).
 
 ### `reembolsos`

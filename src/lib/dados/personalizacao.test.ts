@@ -92,7 +92,7 @@ describe("um produto simples personalizado", () => {
     expect(p.extras[0].id).toBe("fatia-de-queijo");
   });
 
-  it("cobra o tamanho, mais a variância e os extras — e tirar não desconta", async () => {
+  it("cobra o tamanho, mais a variância e os extras - e tirar não desconta", async () => {
     const f = await fonte();
     await criado(f, cachorro());
     const linha = await cotada(f, {
@@ -252,7 +252,7 @@ describe("um produto composto", () => {
     });
     /* A americana custa mais no cachorro sozinho; dentro do kit, o preço é o do grupo. */
     expect(certa).toMatchObject({ erro: null, precoUnitarioCent: 2500 });
-    expect(certa.detalhe).toEqual(["10 × Cão quente — Americana"]);
+    expect(certa.detalhe).toEqual(["10 × Cão quente - Americana"]);
   });
 
   it("só leva produtos simples, e não leva opções nem extras", async () => {

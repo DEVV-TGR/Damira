@@ -96,6 +96,14 @@ export const familias = pgTable(
     /** A ordem da loja. Sem `UNIQUE`, pela mesma razão das categorias. */
     posicao: integer("posicao").notNull(),
     arquivada: boolean("arquivada").notNull().default(false),
+    /**
+     * O «olhinho» do painel (ponto 45 do feedback da Andreia, 03/12): a família e
+     * os produtos dela saem do site e deixam de se encomendar, como se estivessem
+     * arquivados, mas **nenhum produto muda**. Abrir o olhinho devolve tudo como
+     * estava, os arquivados de antes incluídos. No painel continua à vista,
+     * esbatida. Não é o `arquivada`, que tira a família também do painel.
+     */
+    oculta: boolean("oculta").notNull().default(false),
   },
   (t) => [
     check("familias_id_formato", sql`${t.id} ~ '^[a-z0-9-]+$'`),
@@ -248,8 +256,12 @@ export const produtos = pgTable(
     carta: text("carta"),
     categoria: text("categoria"),
     subcategoria: text("subcategoria"),
-    /** ⚠️ Em `kg`, o preço é ao quilo e a quantidade são quilos. */
+    /** Em `kg`, o preço é ao quilo; `encomendaEm` decide a quantidade pedida. */
     unidade: text("unidade").notNull(),
+    /** Legado da 0021: a 0023 mantém a coluna, mas nenhum pedido novo usa o peso. */
+    pesoUnidadeG: integer("peso_unidade_g"),
+    /** A quantidade pedida; o preço continua definido por `unidade`. */
+    encomendaEm: text("encomenda_em").notNull().default("kg"),
     escolhas: text("escolhas").array().notNull().default(sql`'{}'`),
     /**
      * As **opções** (#88): tirar — «sem queijo». São de cada produto e não se
@@ -288,6 +300,15 @@ export const produtos = pgTable(
     limiteModo: text("limite_modo"),
     /** «Apagar» no painel. Os pedidos antigos continuam a apontar para ele. */
     arquivado: boolean("arquivado").notNull().default(false),
+    /**
+     * «Eliminar» no painel (ponto 44 do feedback da Andreia, 03/12/2026): some de
+     * todo o lado, arquivados incluídos. Só fica na base um produto que já esteve
+     * num pedido — as `linhas_pedido` apontam para ele, e um pedido nunca se perde
+     * —; o que nunca foi encomendado apaga-se de verdade e nem chega aqui. Um
+     * instante e não um `boolean`: diz quando, para o trazer de volta à mão se
+     * alguém se enganar. Nasce `NULL` em todos: nenhum foi eliminado.
+     */
+    eliminadoEm: timestamp("eliminado_em", { withTimezone: true }),
     foraDeVenda: boolean("fora_de_venda").notNull().default(false),
     /** O dia de Lisboa em que o balcão o esgotou. Amanhã já não vale. */
     esgotadoNoDia: date("esgotado_no_dia", { mode: "string" }),
@@ -326,8 +347,18 @@ export const produtos = pgTable(
       "produtos_tempo_producao",
       sql`${t.tempoProducaoUnidade} in (${umDe(["horas", "dias"])}) and ${t.tempoProducaoValor} >= 0`,
     ),
+    check("produtos_encomenda_em", sql`${t.encomendaEm} in ('kg', 'un') and (${t.encomendaEm} = 'kg' or ${t.unidade} = 'kg')`),
     check("produtos_minimo_e_multiplo", sql`${t.quantidadeMinima} > 0 and ${t.multiplo} > 0`),
+    /* Só ao kg: à unidade, uma unidade já é a unidade. Até 100 kg, para um erro
+       de escrita (gramas por quilos) não passar despercebido. */
+    check(
+      "produtos_peso_unidade",
+      sql`${t.pesoUnidadeG} is null or (${t.unidade} = 'kg' and ${t.pesoUnidadeG} between 1 and 100000)`,
+    ),
     check("produtos_alergenios_revistos", sql`not ${t.alergeniosRevistos} or ${t.alergenios} is not null`),
+    /* Um eliminado é sempre também arquivado: a loja já esconde os arquivados, e
+       assim nenhuma leitura que se esqueça do `eliminado_em` o volta a pôr à venda. */
+    check("produtos_eliminado_arquivado", sql`${t.eliminadoEm} is null or ${t.arquivado}`),
     check("produtos_sinal", sql`${t.sinalPercent} between 1 and 100`),
     check("produtos_limite_par", sql`(${t.limiteQuantidade} is null) = (${t.limiteModo} is null)`),
     check(
@@ -779,6 +810,12 @@ export const pedidos = pgTable(
     /** O id da conta Google, se o cliente tinha sessão. Sai da sessão, nunca do formulário. */
     contaId: text("conta_id"),
     observacoes: text("observacoes"),
+    /**
+     * A mensagem da gerente para o cliente, ao confirmar ou propor (#213). Separada de
+     * `observacoes`, que são do cliente: misturá-las punha a casa a falar com a voz dele.
+     * Nula quando não há; a fronteira apara-a e grava `null` em vez de texto vazio.
+     */
+    observacoesDaLoja: text("observacoes_da_loja"),
     /** O que o cliente paga: **já com o desconto** (o subtotal é `total_cent + desconto_cent`). */
     totalCent: integer("total_cent").notNull(),
     /**
@@ -891,6 +928,13 @@ export const pedidos = pgTable(
     /* ⚠️ Fica de fora `pago_online_cent <= total_cent`: um montante que não bate
        ainda não tem regra (`pagamentos.md` › Em aberto, 8), e um `CHECK` que
        recusasse um pagamento recebido perdia um pedido pago. */
+    /* O mesmo limite da validação do servidor, para uma escrita que a contorne não gravar
+       um romance nem uma mensagem em branco. Com `[:space:]` e não `btrim`, que só tira
+       espaços e deixava passar uma mensagem feita só de mudanças de linha. */
+    check(
+      "pedidos_observacoes_da_loja",
+      sql`${t.observacoesDaLoja} is null or (${t.observacoesDaLoja} ~ '[^[:space:]]' and char_length(${t.observacoesDaLoja}) <= 1000)`,
+    ),
     check("pedidos_valores", sql`${t.totalCent} >= 0 and ${t.pagoOnlineCent} >= 0`),
     /* O desconto é sempre a conta da percentagem sobre o subtotal, arredondada ao
        cêntimo (meio cêntimo para cima) — a mesma de `src/lib/desconto.ts`. Quem muda
@@ -1048,7 +1092,8 @@ export const linhasPedido = pgTable(
       .references(() => pedidos.id),
     /** A ordem do cesto. */
     posicao: integer("posicao").notNull(),
-    /* Para o produto há chave estrangeira, porque nenhum produto se apaga. Para
+    /* Para o produto há chave estrangeira: um produto que esteve num pedido
+       nunca se apaga (o «Eliminar» marca-o, `eliminado_em`). Para
        a variante não: a gerente pode tirar um escalão, e o pedido de ontem
        continua a tê-lo. */
     produtoId: text("produto_id")
@@ -1061,6 +1106,12 @@ export const linhasPedido = pgTable(
     unidade: text("unidade").notNull(),
     /* `numeric`: ao quilo pede-se meio quilo. */
     quantidade: numeric("quantidade", { mode: "number" }).notNull(),
+    /**
+     * A contagem pedida. Com total nulo (0023), não há peso estimado e a quantidade
+     * também é a contagem; as linhas antigas conservam os kg e o total da 0021.
+     * A apresentação lê a cópia do pedido, nunca o produto atual.
+     */
+    unidades: integer("unidades"),
     /* `null` numa linha sem preço — o bolo por medida —, até a gerente o fixar
        ao responder (`pedidos.md` › O que o pedido guarda). Nunca zero: zero é
        «não custa nada», e `null` é «ainda não se sabe». */
@@ -1086,11 +1137,14 @@ export const linhasPedido = pgTable(
     check("linhas_pedido_posicao", sql`${t.posicao} >= 0`),
     check("linhas_pedido_unidade", sql`${t.unidade} in (${umDe(["un", "kg"])})`),
     check("linhas_pedido_quantidade", sql`${t.quantidade} > 0`),
-    /* Os dois juntos ou nenhum: um total sem preço unitário é meio preço fixado. */
+    check("linhas_pedido_unidades", sql`${t.unidades} is null or (${t.unidade} = 'kg' and ${t.unidades} > 0)`),
+    /* Ao kg pedido em unidades conhece-se o preço do kg, mas só na loja o peso. */
     check(
       "linhas_pedido_precos",
-      sql`(${t.precoUnitarioCent} is null) = (${t.totalCent} is null)
-        and (${t.precoUnitarioCent} is null or (${t.precoUnitarioCent} >= 0 and ${t.totalCent} >= 0))`,
+      sql`(${t.precoUnitarioCent} is null and ${t.totalCent} is null)
+        or (${t.precoUnitarioCent} is not null and ${t.precoUnitarioCent} >= 0
+          and ((${t.totalCent} is not null and ${t.totalCent} >= 0)
+            or (${t.totalCent} is null and ${t.unidade} = 'kg' and ${t.unidades} is not null)))`,
     ),
     /* Um preço da proposta é um preço: a casa não propõe «sem preço». */
     check("linhas_pedido_preco_da_proposta", sql`not ${t.precoDaProposta} or ${t.precoUnitarioCent} is not null`),

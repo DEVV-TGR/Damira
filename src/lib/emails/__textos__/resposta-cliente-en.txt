@@ -9,8 +9,8 @@ Bolo por medida: €45.00
 New pick-up time: 12:00 (instead of 10:30)
 
 ORDER SUMMARY
-12 × Pastel de nata — €15.60
-1 × Bolo por medida — €45.00
+12 × Pastel de nata - €15.60
+1 × Bolo por medida - €45.00
 
 Total: €60.60
 
@@ -27,7 +27,7 @@ Important: Your order will only be confirmed once you accept the proposal.
 
 If you would prefer not to go ahead, you can decline the proposal at no cost.
 
-Order reference: DAM-0212-K7Q2 — please keep this reference in case you need to contact our team.
+Order reference: DAM-0212-K7Q2 - please keep this reference in case you need to contact our team.
 
 If you have any questions, please contact us on +351 229 730 939.
 

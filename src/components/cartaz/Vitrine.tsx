@@ -2,21 +2,22 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { VitrineGrelha } from "./VitrineGrelha";
 
+/* ⚠️ A ordem segue o padrão de larguras do `VitrineGrelha` (larga, estreita,
+   estreita · estreita, larga, estreita): as seis à vista fecham duas filas.
+   A 02/12 saíram o red velvet, o de brigadeiros e os morangos a ser decorados,
+   que já estão na secção «Bolos comemorativos», e a ordem foi refeita. */
 const FOTOS = [
   { ficheiro: "bolachas", chave: "bolachas", larga: true },
   { ficheiro: "montra", chave: "montra" },
-  { ficheiro: "bolo-frutos-vermelhos", chave: "boloFrutosVermelhos" },
+  { ficheiro: "pao-sementes", chave: "paoSementes" },
   { ficheiro: "montra-interior", chave: "montraInterior" },
   { ficheiro: "sortido-laminado", chave: "sortidoLaminado", larga: true },
-  { ficheiro: "bolo-cobertura", chave: "boloCobertura" },
-  { ficheiro: "pao-sementes", chave: "paoSementes" },
-  { ficheiro: "balcao-pao", chave: "balcaoPao", larga: true },
   { ficheiro: "sortido-pastelaria", chave: "sortidoPastelaria" },
+  { ficheiro: "balcao-pao", chave: "balcaoPao", larga: true },
   { ficheiro: "tartelete", chave: "tartelete" },
   { ficheiro: "tabuleiro", chave: "tabuleiro" },
-  { ficheiro: "sala", chave: "sala", larga: true },
   { ficheiro: "prateleiras-pao", pasta: "fotos", chave: "prateleirasPao" },
-  { ficheiro: "decoracao-bolo", pasta: "fotos", chave: "decoracaoBolo" },
+  { ficheiro: "sala", chave: "sala", larga: true },
 ];
 
 const FOTOS_NATAL = [

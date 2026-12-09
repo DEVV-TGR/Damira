@@ -51,6 +51,7 @@ export async function itensDoServidor(
       pessoas: variante.pessoas,
       quantidade: linha.quantidade,
       unidade: produto.unidade,
+      encomendaEm: produto.encomendaEm,
       minimo: regra?.minimo ?? 1,
       passo: regra?.passo ?? 1,
       notas: lidas.data[i].notas || null,

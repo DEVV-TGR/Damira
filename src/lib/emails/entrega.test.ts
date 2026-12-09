@@ -52,6 +52,30 @@ describe("emails de entrega", () => {
     expect(html).toContain(formatarCent(6154, "pt"));
   });
 
+  it("a partir de 100 € em produtos diz que a entrega é grátis, e porquê, na proposta e no T07", () => {
+    const euros = (cent: number) => formatarCent(cent, "pt");
+    for (const modelo of ["resposta-cliente", "aceite-cliente"] as const) {
+      const dados = exemploEmail(modelo, "entrega");
+      // 100,00 € de produtos a preço normal: com o desconto paga 90,00 €, e a entrega não se cobra.
+      Object.assign(dados, { descontoPercentagem: 10, descontoCent: 1_000, totalCent: 9_000 });
+      dados.entrega!.taxaCent = 0;
+      const { texto } = escreverEmail(modelo, dados, CASA_EXEMPLO, "pt");
+      expect(texto).toContain(`Taxa de entrega: grátis (pedido a partir de ${euros(10_000)})`);
+      expect(texto).not.toContain(`Taxa de entrega: ${euros(0)}`);
+      expect(escreverEmail(modelo, dados, CASA_EXEMPLO, "en").texto).toContain(`Delivery fee: free (orders from ${formatarCent(10_000, "en")})`);
+    }
+    const t07 = exemploEmail("aceite-cliente", "entrega");
+    Object.assign(t07, { descontoPercentagem: 10, descontoCent: 1_000, totalCent: 9_000 });
+    t07.entrega!.taxaCent = 0;
+    expect(escreverEmail("aceite-cliente", t07, CASA_EXEMPLO, "pt").texto).toContain(`Montante: ${euros(9_000)}`);
+  });
+
+  it("abaixo dos 100 €, uma entrega que a gerente ofereceu diz só “grátis”", () => {
+    const dados = exemploEmail("resposta-cliente", "entrega");
+    dados.entrega!.taxaCent = 0;
+    expect(escreverEmail("resposta-cliente", dados, CASA_EXEMPLO, "pt").texto).toMatch(/Taxa de entrega: grátis\n/);
+  });
+
   it("escreve o intervalo da entrega, nas duas línguas", () => {
     const dados = exemploEmail("resposta-cliente", "entrega");
     expect(escreverEmail("resposta-cliente", dados, CASA_EXEMPLO, "pt").texto).toContain("entre as 12h00 e as 13h00");
@@ -76,7 +100,7 @@ describe("emails de entrega", () => {
     expect(email.texto).toContain("Prazo de pagamento: sexta-feira, 4 de dezembro de 2026, às 09h40");
   });
 
-  it("numa entrega com orçamento o total é o da transferência, sem «indicativo»", () => {
+  it("numa entrega com orçamento o total é o da transferência, sem “indicativo”", () => {
     const dados = exemploEmail("aceite-cliente", "entrega");
     dados.linhas[1] = { ...dados.linhas[1], aoQuilo: true, unidade: "kg", quantidade: 2, precoUnitCent: 2250 };
     const { texto, html } = escreverEmail("aceite-cliente", dados, CASA_EXEMPLO, "pt");
@@ -87,11 +111,11 @@ describe("emails de entrega", () => {
       linhas: dados.linhas, faltamPrecos: false }, CASA_EXEMPLO, "pt").texto).toContain("indicativo");
   });
 
-  it("o «pagamento recebido» confirma o valor pago com a taxa, e não existe sem entrega", () => {
+  it("o “pagamento recebido” confirma o valor pago com a taxa, e não existe sem entrega", () => {
     const dados = exemploEmail("transferencia-recebida-cliente");
     const { texto } = escreverEmail("transferencia-recebida-cliente", dados, CASA_EXEMPLO, "pt");
     expect(texto).toContain("será entregue na data e hora combinadas");
-    expect(texto).toContain(`Pagamento: Confirmado — ${formatarCent(5660, "pt")}`);
+    expect(texto).toContain(`Pagamento: Confirmado - ${formatarCent(5660, "pt")}`);
     delete dados.entrega;
     expect(() => escreverEmail("transferencia-recebida-cliente", dados, CASA_EXEMPLO, "pt")).toThrow("moradaEntrega");
   });
@@ -188,7 +212,7 @@ describe("o emissor numa entrega", () => {
     expect(dadosDoEmail(cancelada, aceite, { agora, modoDeTeste: false, conta })).toEqual({ saltar: "transferencia-fechada" });
   });
 
-  it("o «será entregue» não sai de uma entrega que já não está por entregar", () => {
+  it("o “será entregue” não sai de uma entrega que já não está por entregar", () => {
     const entregue = { ...entregaAceite(), estado: "entregue" as const };
     expect(dadosDoEmail(entregue, { ...linhaDeEmail(), modelo: "transferencia-recebida-cliente" }, { agora, modoDeTeste: false }))
       .toEqual({ saltar: "transferencia-fechada" });

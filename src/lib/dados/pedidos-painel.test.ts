@@ -91,7 +91,7 @@ const ids = (resultado: Awaited<ReturnType<FonteDeDados["listarPedidos"]>>) =>
   resultado.ok ? resultado.valor.pedidos.map((p) => p.id) : resultado;
 
 describe("quem vê os pedidos", () => {
-  it("só a gerente vê o «precisa de atenção»", async () => {
+  it("só a gerente vê o “precisa de atenção”", async () => {
     const f = await fonte([pedido("a", { chegouTarde: true })]);
     expect(await f.precisaDeAtencao(BALCAO)).toEqual({ ok: false, erro: "sem-permissao" });
     expect(await f.precisaDeAtencao(GERENTE)).toEqual({
@@ -100,7 +100,7 @@ describe("quem vê os pedidos", () => {
     });
   });
 
-  it("um papel que não existe não lê pedidos — têm nomes e telefones", async () => {
+  it("um papel que não existe não lê pedidos - têm nomes e telefones", async () => {
     const f = await fonte([pedido("a")]);
     const intruso = { papel: "cliente" as Papel, agora: AGORA };
     expect(await f.listarPedidos({}, intruso)).toEqual({ ok: false, erro: "sem-permissao" });
@@ -169,7 +169,7 @@ describe("listar e procurar", () => {
 });
 
 describe("entregar", () => {
-  it("um entregue continua a ocupar a vaga: o «desfazer» nunca esbarra no limite", async () => {
+  it("um entregue continua a ocupar a vaga: o “desfazer” nunca esbarra no limite", async () => {
     const f = await fonte([pedido("a")]);
     await f.marcarEntregue(u("a"), false, BALCAO);
     expect(await f.ocupacao(lisboa(8, 15), lisboa(8, 15))).toEqual([{ inicio: lisboa(8, 15), pedidos: 1 }]);

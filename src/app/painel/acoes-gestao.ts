@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import {
   arquivarProduto,
   cancelarPedido,
+  eliminarProduto,
   criarProduto,
   editarProduto,
   guardarDefinicoes,
@@ -161,7 +162,7 @@ export async function horasParaMudar(data: string, pedidoId: string, proposta = 
   const pedido = await pedidoDoPainel(pedidoId, ctx);
   if (!pedido.ok) return { horas: [], produtosBloqueados: [] };
   const { entrega, levantamentoEm, linhas } = pedido.valor;
-  return horasParaPedido(data, linhas.map(l => l.produtoId), dados, ctx.agora,
+  return horasParaPedido(data, linhas.map(l => ({ produtoId: l.produtoId, quantidade: l.quantidade })), dados, ctx.agora,
     entrega ? { inicio: levantamentoEm, ate: proposta ? null : entrega.ate } : undefined);
 }
 
@@ -198,10 +199,35 @@ export async function gravarProduto(id: string | null, entrada: unknown) {
   return resultado;
 }
 
-/** «Apagar» no painel. Os pedidos antigos continuam a apontar para ele. */
+/** «Arquivar» no painel: sai do site, fica no painel. Os pedidos antigos continuam a apontar para ele. */
 export async function arquivar(id: string, arquivado: boolean) {
   const resultado = await comSessao((ctx) => arquivarProduto(id, arquivado, ctx));
   if (resultado.ok) revalidatePath("/", "layout");
+  return resultado;
+}
+
+/**
+ * «Eliminar» um arquivado, de vez (ponto 44). Quem decide se pode, e se se apaga
+ * ou só se marca, é a fronteira. ⚠️ As fotos só saem do Blob quando o produto
+ * saiu da base (`apagado`), e depois de sair, nunca antes: as de um marcado
+ * ficam, para o poder trazer de volta à mão. Uma foto que outro produto ainda
+ * mostra (copiada, ou numa escolha ligada) fica também.
+ */
+export async function eliminar(id: string) {
+  const resultado = await comSessao((ctx) => eliminarProduto(id, ctx));
+  if (resultado.ok) {
+    revalidatePath("/", "layout");
+    const sairam = resultado.valor.apagado ? fotosQueSairam(resultado.valor.produto.fotos, []) : [];
+    if (sairam.length > 0) {
+      const emUso = new Set(
+        (await dados.listarProdutos({ incluirArquivados: true })).flatMap((p) => [
+          ...p.fotos,
+          ...p.variancias.flatMap((v) => v.escolhas.flatMap((e) => (e.foto ? [e.foto] : []))),
+        ]),
+      );
+      await apagarFotos(sairam.filter((foto) => !emUso.has(foto)));
+    }
+  }
   return resultado;
 }
 

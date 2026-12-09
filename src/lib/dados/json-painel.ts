@@ -44,7 +44,7 @@ import {
   REAGENDAVEIS,
 } from "./regras";
 import { categoriaDoProduto } from "@/db/categorias";
-import { arvoreDaLoja, categoriaDe, planearFamilias, type ArvoreGravada } from "./familias";
+import { arvoreDaLoja, categoriaDe, categoriasOcultas, comFamiliaOculta, planearFamilias, type ArvoreGravada } from "./familias";
 
 /**
  * # O painel sobre os JSON — em memória, como os pedidos
@@ -205,7 +205,9 @@ export function criarPainelJson(
     },
 
     async produtosDoPainel() {
-      return [...estado.porId.values()];
+      /* Marcados, para o painel os mostrar esbatidos (ponto 45). */
+      const ocultas = categoriasOcultas(estado.arvore);
+      return [...estado.porId.values()].map((produto) => comFamiliaOculta(produto, ocultas));
     },
 
     async criarProduto(entrada) {
@@ -271,6 +273,21 @@ export function criarPainelJson(
 
     async arquivarProduto(id, arquivado) {
       return alterar(id, { arquivado });
+    },
+
+    /* «Eliminar» (ponto 44), com as recusas da base de dados. Aqui não há chave
+       estrangeira: o produto sai do mapa nos dois casos, e os pedidos guardam a
+       cópia do nome. `apagado` diz o que a base de dados faria, para o painel e
+       as fotos se comportarem igual. */
+    async eliminarProduto(id) {
+      const atual = estado.porId.get(id);
+      if (!atual) return naoExiste;
+      if (!atual.arquivado) return { ok: false, erro: "dados-invalidos", campos: ["arquivado"] };
+      const emKit = [...estado.porId.values()].some((p) => p.variantes.some((v) => v.leva.some((l) => l.produtoId === id)));
+      if (emKit) return { ok: false, erro: "dados-invalidos", campos: ["kits"] };
+      const emPedido = [...estado.pedidos.values()].some((pedido) => pedido.linhas.some((l) => l.produtoId === id));
+      estado.porId.delete(id);
+      return { ok: true, valor: { apagado: !emPedido, produto: atual } };
     },
 
     async marcarEsgotadoHoje(id, esgotado, { agora }) {

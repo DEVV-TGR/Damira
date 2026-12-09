@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import {
   chaveDoCesto,
+  juntarAoCesto,
   normalizarCesto,
   proximaQuantidade,
   type ItemCesto,
@@ -15,10 +16,15 @@ type Contexto = {
   pronto: boolean;
   cestoAbertoEm: string | null;
   definirCestoAbertoEm: (caminho: string | null) => void;
-  juntar: (item: Omit<ItemCesto, "quantidade">) => void;
+  juntar: (item: Omit<ItemCesto, "quantidade">, quantidade?: number) => void;
   /** Substitui o cesto inteiro. É o que o botão de repetir um pedido usa. */
   repor: (itens: ItemCesto[]) => void;
   mudarQuantidade: (id: string, delta: number) => void;
+  /**
+   * Põe uma linha numa quantidade exata. É o «Passar para 2 kg» do calendário,
+   * num dia com mínimo; o valor já vem do servidor alinhado ao passo do produto.
+   */
+  definirQuantidade: (id: string, quantidade: number) => void;
   remover: (id: string) => void;
   esvaziar: () => void;
 };
@@ -66,24 +72,8 @@ export function CestoProvider({ children }: { children: React.ReactNode }) {
   });
 
   const juntar = useCallback(
-    (item: Omit<ItemCesto, "quantidade">) => {
-      setCesto((actual) => {
-        const existente = actual.find((i) => i.id === item.id);
-        /* Juntar duas vezes o mesmo kit soma a quantidade em vez de criar uma
-           segunda linha igual: duas linhas «Kit Médio, 40 pessoas» num pedido
-           obrigam quem o lê a somar de cabeça.
-           ⚠️ **E sobe um passo, não uma unidade.** Num artigo à dúzia, o segundo
-           toque leva de 12 a 18 e não a 13 — uma dúzia e um pastel não é uma
-           encomenda que a casa saiba fazer. */
-        if (existente) {
-          return actual.map((i) =>
-            i.id === item.id ? { ...i, quantidade: proximaQuantidade(i, 1) } : i,
-          );
-        }
-        /* ⚠️ **Entra no mínimo e não em um.** É a regra que separa a encomenda da
-           ida ao balcão: quem junta pastéis de nata junta uma dúzia. */
-        return [...actual, { ...item, quantidade: item.minimo }];
-      });
+    (item: Omit<ItemCesto, "quantidade">, quantidade?: number) => {
+      setCesto((actual) => juntarAoCesto(actual, item, quantidade));
     },
     [setCesto],
   );
@@ -116,6 +106,12 @@ export function CestoProvider({ children }: { children: React.ReactNode }) {
     [setCesto],
   );
 
+  const definirQuantidade = useCallback(
+    (id: string, quantidade: number) =>
+      setCesto((actual) => actual.map((i) => (i.id === id && quantidade >= i.minimo ? { ...i, quantidade } : i))),
+    [setCesto],
+  );
+
   const remover = useCallback(
     (id: string) => setCesto((actual) => actual.filter((i) => i.id !== id)),
     [setCesto],
@@ -124,8 +120,8 @@ export function CestoProvider({ children }: { children: React.ReactNode }) {
   const esvaziar = useCallback(() => setCesto([]), [setCesto]);
 
   const valor = useMemo(
-    () => ({ cesto, pronto, cestoAbertoEm, definirCestoAbertoEm, juntar, repor, mudarQuantidade, remover, esvaziar }),
-    [cesto, pronto, cestoAbertoEm, juntar, repor, mudarQuantidade, remover, esvaziar],
+    () => ({ cesto, pronto, cestoAbertoEm, definirCestoAbertoEm, juntar, repor, mudarQuantidade, definirQuantidade, remover, esvaziar }),
+    [cesto, pronto, cestoAbertoEm, juntar, repor, mudarQuantidade, definirQuantidade, remover, esvaziar],
   );
 
   return (

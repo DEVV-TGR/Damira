@@ -9,7 +9,9 @@ import { addDays, format, getDay } from "date-fns";
  *
  * Tal como «esgotado hoje», os dias sem encomenda de qualquer artigo tiram
  * esses dias ao cesto inteiro. Não mudam os tempos de produção nem os pedidos
- * existentes, e um kit só leva os seus próprios bloqueios.
+ * existentes, e um kit só leva os seus próprios bloqueios. Uma data com
+ * `minimo` só bloqueia a linha que fica abaixo dele (o bolo-rei, que nos dias
+ * de Natal só compensa a partir de 2 kg).
  *
  * ## ⚠️ Funções puras, e é isso que as torna úteis
  *
@@ -105,14 +107,36 @@ export const PREDEFINICOES = {
  */
 export type TempoProducao = { unidade: "horas" | "dias"; valor: number };
 
-/** Intervalo inclusivo de dias de Lisboa, escrito como `yyyy-MM-dd`. */
-export type DiasSemEncomenda = { de: string; ate: string };
+/**
+ * Intervalo inclusivo de dias de Lisboa, escrito como `yyyy-MM-dd`. Com
+ * `minimo` (na unidade do produto), o produto encomenda-se nesses dias a partir
+ * dessa quantidade; sem ele, não se encomenda.
+ */
+export type DiasSemEncomenda = { de: string; ate: string; minimo?: number };
 
 export type ArtigoDoCesto = {
   tempo: TempoProducao;
   /** «Esgotado hoje», do balcão: tira as vagas de hoje ao cesto inteiro. */
   esgotadoHoje?: boolean;
   diasSemEncomenda?: readonly DiasSemEncomenda[];
+  /**
+   * A quantidade da linha, para os dias com mínimo. ⚠️ Conta **por linha**:
+   * duas linhas de 1 kg são dois bolos de 1 kg, não um de 2. Sem ela, um dia
+   * com mínimo bloqueia.
+   */
+  quantidade?: number;
+};
+
+/* Há meios quilos: 0,5 três vezes não dá exatamente 1,5. */
+const EPSILON = 1e-9;
+
+/** O que uma linha precisa num dia: nada, uma quantidade maior, ou não se encomenda. */
+const bloqueioDaLinha = (artigo: ArtigoDoCesto, data: string): "livre" | "bloqueado" | number => {
+  const doDia = artigo.diasSemEncomenda?.filter(({ de, ate }) => de <= data && data <= ate) ?? [];
+  if (doDia.length === 0) return "livre";
+  if (doDia.some(d => d.minimo === undefined)) return "bloqueado";
+  const minimo = Math.max(...doDia.map(d => d.minimo!));
+  return (artigo.quantidade ?? 0) >= minimo - EPSILON ? "livre" : minimo;
 };
 
 /**
@@ -174,7 +198,7 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const emMinutos = (hora: string, podeSerMeiaNoite: boolean): number => {
   if (podeSerMeiaNoite && hora === "24:00") return 24 * 60;
-  if (!HORA.test(hora)) throw new RangeError(`Hora inválida: «${hora}».`);
+  if (!HORA.test(hora)) throw new RangeError(`Hora inválida: “${hora}”.`);
   const [h, m] = hora.split(":").map(Number);
   return h * 60 + m;
 };
@@ -213,7 +237,7 @@ const periodosEmMinutos = (
     .map(({ abre, fecha }) => {
       const periodo = { abre: emMinutos(abre, false), fecha: emMinutos(fecha, true) };
       if (periodo.fecha <= periodo.abre) {
-        throw new RangeError(`Intervalo que fecha antes de abrir: ${abre}–${fecha}.`);
+        throw new RangeError(`Intervalo que fecha antes de abrir: ${abre}-${fecha}.`);
       }
       return periodo;
     })
@@ -330,20 +354,30 @@ const vagasDoDia = (config: ConfiguracaoHorarios, data: Data) => {
   return lista;
 };
 
-/** Os índices preservam a ligação aos produtos, sem pôr nomes no motor. */
+/**
+ * Os índices preservam a ligação aos produtos, sem pôr nomes no motor.
+ * `artigos` são **todas** as linhas que tiram o dia; `minimos`, as que só o
+ * tiram por falta de quantidade, com o mínimo que lhes falta — o checkout
+ * oferece-se para as subir.
+ */
 export function diasSemEncomendaNoCalendario(
   cesto: readonly ArtigoDoCesto[],
   agora: Date,
   config: Pick<ConfiguracaoHorarios, "diasAFrente">,
-): { data: string; artigos: number[] }[] {
+): { data: string; artigos: number[]; minimos: { artigo: number; minimo: number }[] }[] {
   validarInteiro("Dias à frente", config.diasAFrente, 0);
   const ultimo = somarDias(dataDe(agora), config.diasAFrente);
-  const dias: { data: string; artigos: number[] }[] = [];
+  const dias: { data: string; artigos: number[]; minimos: { artigo: number; minimo: number }[] }[] = [];
   for (let data = dataDe(agora); data <= ultimo; data = somarDias(data, 1)) {
-    const artigos = cesto.flatMap((artigo, i) =>
-      artigo.diasSemEncomenda?.some(({ de, ate }) => de <= data && data <= ate) ? [i] : [],
-    );
-    if (artigos.length > 0) dias.push({ data, artigos });
+    const artigos: number[] = [];
+    const minimos: { artigo: number; minimo: number }[] = [];
+    cesto.forEach((artigo, i) => {
+      const bloqueio = bloqueioDaLinha(artigo, data);
+      if (bloqueio === "livre") return;
+      artigos.push(i);
+      if (typeof bloqueio === "number") minimos.push({ artigo: i, minimo: bloqueio });
+    });
+    if (artigos.length > 0) dias.push({ data, artigos, minimos });
   }
   return dias;
 }

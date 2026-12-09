@@ -1,5 +1,7 @@
 "use client";
 
+import { encomendaAUnidade } from "@/lib/ao-peso";
+
 import { startTransition, useActionState, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -12,7 +14,7 @@ import { CampoTelefone } from "./CampoTelefone";
 import { linhasDoCesto, quantidadeEmTexto, totalDaLinha, type ItemCesto } from "@/lib/cesto";
 import { itensGuardados } from "@/lib/historico";
 import { formatarCent } from "@/lib/preco";
-import type { ConsultaCompra, VagaDoCalendario } from "@/lib/vagas-servidor";
+import type { ConsultaCompra, DiaSemEncomendaDoCalendario, VagaDoCalendario } from "@/lib/vagas-servidor";
 import { mostrarEnvioDoPedido } from "@/components/espera/PassagemPublica";
 import { CalendarioLevantamento } from "./CalendarioLevantamento";
 import { useCesto } from "./CestoProvider";
@@ -20,7 +22,7 @@ import { useHistorico } from "./ProvedorHistorico";
 import { chaveDaCompra, concluirCompra } from "@/lib/chave-compra";
 import { apagarTentativa, guardarTentativa, lerTentativa, podeEsvaziarCesto, type TentativaCompra } from "@/lib/tentativa-compra";
 import { DetalhesDoBolo } from "./DetalhesDoBolo";
-import { CAMPOS_MORADA, LIMITES_MORADA, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
+import { CAMPOS_MORADA, ENTREGA_GRATIS_CENT, LIMITES_MORADA, MINIMO_ENTREGA_CENT, entregaGratis, faltaParaEntregarCent, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
 
 /**
  * # A página de compra
@@ -99,6 +101,9 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   const [aRecuperar, setARecuperar] = useState(false);
   const [tentativaLida, setTentativaLida] = useState(false);
   const [revisaoVagas, setRevisaoVagas] = useState(0);
+  /* O dia em que se carregou em «Passar para 2 kg»: a consulta refaz-se com a
+     quantidade nova, o calendário volta a montar, e deve abrir neste dia. */
+  const [diaPretendido, setDiaPretendido] = useState<string | null>(null);
   const [resultado, agir, aPendente] = useActionState(async (anterior: Resultado, dados: FormData): Promise<Resultado> => {
     try {
       const resposta = await enviarCompra(anterior, dados);
@@ -142,9 +147,22 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   const cesto = contexto?.cesto ?? SEM_CESTO;
   const pronto = contexto?.pronto ?? false;
   const comCesto = pronto && cesto.length > 0;
+  const temProdutosAoKg = cesto.some((item) => item.unidade === "kg");
   const linhas = useMemo(() => JSON.stringify(linhasDoCesto(cesto)), [cesto]);
 
   const { vagas, cotacao, falhaConsulta } = useConsultaCompra(linhas, comCesto, revisaoVagas);
+
+  /* As linhas vêm pelo índice do cesto que se consultou. Se o cesto mudou entretanto
+     e a posição já não é do mesmo produto, não se sobe nada: consulta-se outra vez. */
+  const subirParaOMinimo = (dia: string, aSubir: DiaSemEncomendaDoCalendario["aSubir"]) => {
+    if (!contexto) return;
+    if (aSubir.some((l) => cesto[l.linha]?.produtoId !== l.produtoId)) {
+      setRevisaoVagas((antes) => antes + 1);
+      return;
+    }
+    for (const l of aSubir) contexto.definirQuantidade(cesto[l.linha].id, l.quantidade);
+    setDiaPretendido(dia);
+  };
   /* ⚠️ **Com BD, uma hora «pretendida» não se pode gravar.** Sem a cozinha ou sem
      o tempo de um produto, o calendário oferece as horas da loja a confirmar,
      mas o `criarPedido` recusa-as (`indisponivel`): a pessoa escolhia, enviava e
@@ -198,7 +216,13 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   /* ⚠️ O campo `entrega` só vai no envio quando a pessoa escolheu a entrega: a ação recusa
      qualquer pedido que o traga, seja com que valor for, para uma entrega nunca cair num
      levantamento. Por isso é um campo escondido e não o valor de um botão de rádio. */
-  const entrega = entregas !== null && valor("entrega") === "sim";
+  /* O mínimo para entregar (20 €, 01/12): a conta do servidor (`faltaParaEntregarCent`), com a
+     cotação dele. Enquanto a cotação não chega não se desliga nada — o servidor confere ao
+     criar o pedido. Abaixo do mínimo a entrega sai, mesmo que já estivesse escolhida (tiraram
+     coisas do cesto): a opção fica à vista, desligada, a dizer o mínimo, e volta sozinha se
+     o cesto voltar a chegar lá. */
+  const faltaParaEntregar = cotacao?.ok ? faltaParaEntregarCent(cotacao.cotacao) : 0;
+  const entrega = entregas !== null && valor("entrega") === "sim" && faltaParaEntregar === 0;
   /* As horas de uma entrega são as do calendário que cabem no horário das entregas, todas
      livres e sem cores: uma entrega não ocupa vaga de levantamento, e uma loja cheia às
      10h00 não diz nada sobre levar um bolo a casa às 10h00 (`pedidos.md` › Entrega). O
@@ -330,18 +354,19 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
           {cesto.map((item, i) => {
             const cotada = cotadas?.[i];
             const agora = cotada ? cotada.precoUnitarioCent : item.precoCent;
+            const emUnidades = cotada ? cotada.encomendaEm === "un" : encomendaAUnidade(item);
             const mudou = cotada && item.precoCent !== null && cotada.precoUnitarioCent !== null && cotada.precoUnitarioCent !== item.precoCent;
             return (
               <li key={item.id} className="py-3">
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <p className="min-w-0">
-                    <span className="tabular-nums text-tinta-suave">{quantidadeEmTexto(item, locale)}</span>{" "}
+                    <span className="tabular-nums text-tinta-suave">{quantidadeEmTexto({ ...item, encomendaEm: emUnidades ? "un" : "kg" }, locale)}</span>{" "}
                     <span className="font-semibold">{item.nome}</span>
                     {item.variante && <span className="text-tinta-suave"> · {item.variante}</span>}
                     {item.escolha && <span className="text-tinta-suave"> · {item.escolha}</span>}
                   </p>
                   <span className="shrink-0 tabular-nums">
-                    {agora === null ? tc("semPreco") : formatarCent(totalDaLinha(agora, item.quantidade), locale)}
+                    {emUnidades && agora !== null ? `${formatarCent(agora, locale)}/kg · ${tc("pesaNaLoja")}` : agora === null ? tc("semPreco") : cotada ? cotada.totalCent === null ? tc("semPreco") : formatarCent(cotada.totalCent, locale) : formatarCent(totalDaLinha(agora, item.quantidade), locale)}
                   </span>
                 </div>
                 <DetalhesDoBolo item={item} />
@@ -380,15 +405,26 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
           </p>
         )}
         <p className="mt-2 flex items-baseline justify-between gap-4 border-t border-tinta/15 pt-4 font-semibold">
-          <span>{totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("estimativa")}</span>
+          <span>
+            {cesto.some(encomendaAUnidade) ? tc("totalComPreco") : totalCent === 0 && semPreco > 0 ? tc("total") : semPreco > 0 ? tc("aPartirDe") : tc("total")}
+            {temProdutosAoKg && <span className="block text-sm font-normal text-tinta-suave">{tc("valorIndicativo")}</span>}
+          </span>
           <span className="titulo-display text-2xl tabular-nums text-tijolo" aria-live="polite">
             {/* Só com artigos sob orçamento, «0,00 €» lia-se como um bolo de graça. */}
-            {totalCent === null ? "…" : totalCent === 0 && semPreco > 0 ? tc("semPreco") : formatarCent(totalCent, locale)}
+            {totalCent === null ? "…" : totalCent === 0 && semPreco === 0 && cesto.some(encomendaAUnidade) ? tc("porPesar") : totalCent === 0 && semPreco > 0 ? tc("semPreco") : formatarCent(totalCent, locale)}
           </span>
         </p>
-        {/* Com BD o pedido nasce confirmado (ou à espera da casa) e paga-se na
-            loja; o «confirmamos consigo o valor e a hora» só vale para o email. */}
-        <p className="mt-2 text-sm text-tinta-suave">{t(entrega ? "entrega.pagamento" : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}</p>
+        {cesto.some(encomendaAUnidade) && <p className="mt-2 text-sm text-tinta-suave">{tc("foraDoTotal")}</p>}
+            {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{tc("avisoPeso")}</p>}
+        {/* As entregas mantêm o pagamento por transferência; os levantamentos pagam-se na loja. */}
+        {/* Com 100 € em produtos já à vista, a entrega é grátis, e o servidor garante-o na resposta da
+            gerente (`planearResposta`): diz-se já. Com o bolo personalizado por orçar, o que falta só
+            soma, por isso a parte conhecida também chega. */}
+        <p className="mt-2 text-sm text-tinta-suave">
+          {t(entrega
+            ? cotacao?.ok && entregaGratis(cotacao.cotacao.subtotalCent) ? "entrega.pagamentoGratis" : "entrega.pagamento"
+            : comBaseDeDados ? "semPagamentoBd" : "semPagamento")}
+        </p>
         {erros.cesto && <Erro>{erros.cesto}</Erro>}
       </aside>
 
@@ -402,16 +438,19 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
             <div role="radiogroup" aria-labelledby={`${id}-modo`} className="grid gap-3 sm:grid-cols-2">
               {(["loja", "domicilio"] as const).map((modo) => {
                 const marcado = modo === "domicilio" ? entrega : !entrega;
+                const desligado = modo === "domicilio" && faltaParaEntregar > 0;
+                const minimo = formatarCent(MINIMO_ENTREGA_CENT, locale);
                 return (
                   <label
                     key={modo}
-                    className={`flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl border p-4 ${marcado ? "border-tinta" : "border-tinta/15"}`}
+                    className={`flex min-h-14 items-start gap-3 rounded-2xl border p-4 ${desligado ? "cursor-not-allowed border-dashed border-tinta/25" : "cursor-pointer"} ${marcado ? "border-tinta" : desligado ? "" : "border-tinta/15"}`}
                   >
                     <input
                       type="radio"
                       name={`${id}-modo`}
                       value={modo}
                       checked={marcado}
+                      disabled={desligado}
                       onChange={() => setCampos((antes) => ({ ...antes, entrega: modo === "domicilio" ? "sim" : "" }))}
                       aria-describedby={`${id}-${modo}-ajuda`}
                       className="mt-0.5 size-5 shrink-0 accent-tijolo"
@@ -420,14 +459,30 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                       <span className="font-semibold">{t(`entrega.${modo}`)}</span>
                       <span id={`${id}-${modo}-ajuda`} className="text-sm text-tinta-suave">
                         {modo === "domicilio"
-                          ? t("entrega.domicilioAjuda", { km: entregas.raioKm, ...horarioEntregaEmTexto(locale) })
+                          ? t("entrega.domicilioAjuda", { km: entregas.raioKm, ...horarioEntregaEmTexto(locale) }).replace(/h00/g, "h")
                           : t("entrega.lojaAjuda")}
+                        {/* Sem opacidade: tira contraste e não aparece em tabela nenhuma (armadilha 5).
+                            O «desligado» diz-se pela borda tracejada e pelo texto, não pela cor. */}
+                        {modo === "domicilio" && (
+                          <span className={`mt-1 block ${desligado ? "font-semibold text-tijolo" : ""}`}>
+                            {/* Só o mínimo, sem «faltam X» (o Tomás, 01/12): o cesto ao lado já diz o total. */}
+                            {t("entrega.domicilioMinimo", { minimo })}
+                          </span>
+                        )}
+                        {/* A Andreia: «visível, mas sem a incentivar» (F3). Uma frase, sem «faltam X». */}
+                        {modo === "domicilio" && (
+                          <span className="mt-1 block">{t("entrega.domicilioGratis", { valor: formatarCent(ENTREGA_GRATIS_CENT, locale) })}</span>
+                        )}
                       </span>
                     </span>
                   </label>
                 );
               })}
             </div>
+            {/* Um erro da entrega com a entrega já desligada (o cesto desceu do mínimo entre a
+                cotação e o envio) não tem morada ao pé de que aparecer: fica aqui. Só nesse caso:
+                quem escolheu «Levanto na loja» depois de uma morada fora da zona já não o vê. */}
+            {!entrega && faltaParaEntregar > 0 && erros.entrega && <Erro>{erros.entrega}</Erro>}
             {entrega && (
               <fieldset className="grid gap-5 sm:grid-cols-2">
                 <legend className="mb-4 text-sm font-semibold">{t("entrega.morada")}</legend>
@@ -441,7 +496,6 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                         nome={campo}
                         rotulo={t(`entrega.${nome}`)}
                         erro={erros[campo]}
-                        ajuda={nome === "porta" ? t("entrega.portaAjuda") : undefined}
                         obrigatorio={nome !== "porta"}
                         autoComplete={`shipping ${autoComplete}`}
                         maxLength={LIMITES_MORADA[nome]}
@@ -509,6 +563,8 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                 entrega={entrega}
                 escolhida={escolhidaValida?.inicio ?? null}
                 aoEscolher={setEscolhida}
+                aoSubir={subirParaOMinimo}
+                diaInicial={diaPretendido}
                 locale={locale}
                 telefone={telefone}
                 comTitulo={false}
@@ -557,7 +613,6 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
               pais={valor("pais", "PT")}
               numero={valor("telefone")}
               erro={erros.telefone}
-              ajuda={t("telefoneAjuda")}
               aoMudarPais={(pais) => setCampos((antes) => ({ ...antes, pais }))}
               aoMudarNumero={(telefone) => setCampos((antes) => ({ ...antes, telefone }))}
             />
@@ -566,7 +621,6 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
               nome="nif"
               rotulo={t("nif")}
               erro={erros.nif}
-              ajuda={t("nifAjuda")}
               inputMode="numeric"
               valor={valor("nif")}
               aoMudar={mudar("nif")}

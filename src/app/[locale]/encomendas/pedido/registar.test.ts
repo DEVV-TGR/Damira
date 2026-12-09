@@ -85,11 +85,11 @@ function enviar(campos: Record<string, string> = {}) {
 describe("o pedido do site na base de dados", () => {
   it("guarda antes de responder e devolve a referência, o dia de Lisboa e o total gravados", async () => {
     const resultado = await enviar({ nif: "123456789", observacoes: "Campainha da porta" });
-    expect(resultado).toMatchObject({ estado: "enviado", estadoPedido: "confirmado", registo: { totalCent: 30150, data: "2026-10-07", semPreco: 0 } });
+    expect(resultado).toMatchObject({ estado: "enviado", estadoPedido: "confirmado", registo: { totalCent: 33500, data: "2026-10-07", semPreco: 0 } });
     const [pedido] = await base.db.select().from(pedidos);
     expect(resultado).toMatchObject({ registo: { referencia: pedido.referencia } });
-    // Gravado com o desconto da loja: 335,00 € − 33,50 €.
-    expect(pedido).toMatchObject({ totalCent: 30150, descontoPercentagem: 10, descontoCent: 3350 });
+    // Gravado sem desconto: o da loja desligou a 09/12.
+    expect(pedido).toMatchObject({ totalCent: 33500, descontoPercentagem: 0, descontoCent: 0 });
     expect(pedido).toMatchObject({ estado: "confirmado", clienteTelefone: "+351912345678", clienteNif: "123456789", observacoes: "Campainha da porta", ip: "203.0.113.8", contaId: null, deTeste: true });
     expect(await base.db.select().from(emailsPorEnviar)).toHaveLength(2);
     expect(dependencias.avisar).toHaveBeenCalled();
@@ -122,7 +122,7 @@ describe("o pedido do site na base de dados", () => {
     expect((await base.db.select().from(vagas))[0].ocupadas).toBe(1);
   });
 
-  it("repetir um pedido que a loja entretanto cancelou diz o estado de agora, não «confirmado»", async () => {
+  it("repetir um pedido que a loja entretanto cancelou diz o estado de agora, não “confirmado”", async () => {
     await enviar();
     const [gravado] = await base.db.select().from(pedidos);
     expect(await dependencias.fonte!.cancelarPedido(gravado.id, 0, "gerente", { papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
@@ -178,7 +178,7 @@ describe("a entrega ao domicílio (#186)", () => {
     "entrega-codigoPostal": "4445-397", "entrega-localidade": "Ermesinde",
   };
 
-  it("desligada, recusa o pedido de entrega sem o gravar como levantamento — seja qual for o valor do campo", async () => {
+  it("desligada, recusa o pedido de entrega sem o gravar como levantamento - seja qual for o valor do campo", async () => {
     for (const valor of ["sim", "nao", ""]) {
       expect(await enviar({ ...MORADA, entrega: valor })).toEqual({
         estado: "erro", campos: { entrega: "De momento não é possível pedir entrega ao domicílio." },

@@ -450,17 +450,7 @@ describe("a resposta e o aceite deixam o email por enviar, na mesma instrução 
     expect(proposta.ok && proposta.valor).toMatchObject({ totalCent: 30400, descontoPercentagem: 20, descontoCent: 7600 });
   });
 
-  it("até a BD ser ligada, recusa a nota sem mudar o pedido nem enfileirar emails", async () => {
-    const base = porConfirmar("a");
-    const { db, fonte } = await montar([{ ...base, linhas: [base.linhas[0]] }]);
-    expect(await fonte.responderPedido(u("a"), { precos: [], levantamentoEm: null, observacoesDaLoja: "Nota" }, GERENTE))
-      .toEqual({ ok: false, erro: "indisponivel" });
-    const relido = await db.select({ estado: pedidos.estado }).from(pedidos);
-    expect(relido).toEqual([{ estado: "por-confirmar" }]);
-    expect(await modelos(db)).toEqual([]);
-  });
-
-  it("o «sim» do balcão deixa a confirmação ao cliente", async () => {
+  it("o “sim” do balcão deixa a confirmação ao cliente", async () => {
     const base = porConfirmar("a");
     const { db, fonte } = await montar([{ ...base, linhas: [base.linhas[0]] }]);
     expect((await fonte.responderPedido(u("a"), { precos: [], levantamentoEm: null }, BALCAO)).ok).toBe(true);

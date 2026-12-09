@@ -5,7 +5,7 @@ import { MINIMO_PESSOAS_BOLO } from "@/lib/dados/tipos";
 import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatarCent } from "@/lib/preco";
-import { idComNotas, REGRA_SIMPLES } from "@/lib/cesto";
+import { idComNotas, REGRA_SIMPLES, quantidadeEmTexto } from "@/lib/cesto";
 import {
   ativas,
   coberturasDaMassa,
@@ -20,6 +20,7 @@ import {
 import { FotoIlegivel, reduzirFoto } from "@/lib/reduzir-foto";
 import type { EscolhaBolo, OpcaoBolo, OpcoesBolo } from "@/lib/dados/tipos";
 import type { Locale } from "@/i18n/routing";
+import { SeletorQuantidade } from "./SeletorQuantidade";
 import { useCesto } from "./CestoProvider";
 
 /**
@@ -75,6 +76,7 @@ export function ConfiguradorBolo({
   const [erro, setErro] = useState<ErroBolo | null>(null);
   const [erroFoto, setErroFoto] = useState<string | null>(null);
   const [aEnviar, setAEnviar] = useState<"referencia" | "imprimir" | null>(null);
+  const [quantidade, setQuantidade] = useState(1);
   const [juntado, setJuntado] = useState(false);
 
   const rotulos: RotulosDoBolo = useMemo(
@@ -207,7 +209,7 @@ export function ConfiguradorBolo({
       escolha: null,
       bolo,
       detalhes: linhasDoBolo(opcoes, bolo, rotulos),
-    });
+    }, quantidade);
     setJuntado(true);
   };
 
@@ -485,18 +487,23 @@ export function ConfiguradorBolo({
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-6">
         <p className="titulo-display text-3xl tabular-nums text-tijolo">
           <span className="text-base normal-case">{t("sobOrcamento")}</span>
         </p>
-        <button
-          type="button"
-          onClick={juntar}
-          disabled={aEnviar !== null}
-          className="premivel alvo-toque inline-flex min-h-12 items-center gap-2 rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel disabled:opacity-60"
-        >
-          {juntado ? t("juntado") : t("juntar")}
-        </button>
+        <div className="mt-5">
+          <SeletorQuantidade quantidade={quantidade} {...REGRA_SIMPLES} locale={locale} bolos desligado={aEnviar !== null} aoMudar={(n) => { setQuantidade(n); mudou(); }}>
+            <button
+              type="button"
+              onClick={juntar}
+              disabled={aEnviar !== null}
+              className="premivel alvo-toque inline-flex min-h-12 min-w-44 flex-1 items-center justify-center gap-2 rounded-full bg-tijolo px-5 py-3 text-sm font-semibold uppercase tracking-widest text-papel disabled:opacity-60"
+            >
+              {juntado ? t("juntado") : t("juntar")}
+              {juntado && <span className="rounded-full bg-papel/25 px-2 py-0.5 tabular-nums">{quantidadeEmTexto({ quantidade, unidade: "un" }, locale)}</span>}
+            </button>
+          </SeletorQuantidade>
+        </div>
       </div>
       {erro && (
         <p role="alert" className="mt-3 text-sm font-semibold text-tijolo">

@@ -53,13 +53,13 @@ describe("enviarCompra: o email por secções, com os preços do servidor", () =
   it("o cesto adulterado no browser chega ao email com os preços do catálogo", async () => {
     const adulterado = linhasDoCesto(CESTO.map((item) => ({ ...item, precoCent: 1 })));
     const { corpo, registo } = await corpoDe({ linhas: JSON.stringify(adulterado) });
-    expect(corpo).toContain(`- 1× Kit Premium (20 pessoas) — ${formatarCent(33500, "pt")}`);
-    expect(corpo).toContain(`- 12× Bolo de Cenoura — ${formatarCent(3600, "pt")}`);
-    // O desconto da loja também sem base de dados: 371,00 € − 37,10 € = 333,90 €.
-    expect(corpo).toContain(`Subtotal: ${formatarCent(37100, "pt")}`);
-    expect(corpo).toContain(`Desconto (10%): −${formatarCent(3710, "pt")}`);
-    expect(corpo).toContain(`Estimativa: ${formatarCent(33390, "pt")}`);
-    expect(registo).toMatchObject({ totalCent: 33390, semPreco: 0, tipo: "outro", pessoas: 20, data: "2099-01-15" });
+    expect(corpo).toContain(`- 1× Kit Premium (20 pessoas) - ${formatarCent(33500, "pt")}`);
+    expect(corpo).toContain(`- 12× Bolo de Cenoura - ${formatarCent(3600, "pt")}`);
+    // Sem o desconto da loja (desligou a 09/12): nem subtotal nem desconto, só a estimativa.
+    expect(corpo).not.toContain("Subtotal:");
+    expect(corpo).not.toContain("Desconto");
+    expect(corpo).toContain(`Estimativa: ${formatarCent(37100, "pt")}`);
+    expect(registo).toMatchObject({ totalCent: 37100, semPreco: 0, tipo: "outro", pessoas: 20, data: "2099-01-15" });
   });
 
   it("começa pela referência, e tem as secções todas, pela ordem", async () => {
@@ -67,13 +67,13 @@ describe("enviarCompra: o email por secções, com os preços do servidor", () =
     expect(corpo.split("\n")[0]).toBe(`PEDIDO ${registo.referencia}`);
     const ordem = ["LEVANTAMENTO NA LOJA", "CLIENTE", "O QUE LEVA", "OBSERVAÇÕES", "PAGAMENTO"].map((s) => corpo.indexOf(s));
     expect(ordem.every((pos, i) => pos > 0 && (i === 0 || pos > ordem[i - 1]))).toBe(true);
-    expect(assunto).toBe(`Pedido ${registo.referencia} — Cliente de Teste · levantamento 2099-01-15`);
+    expect(assunto).toBe(`Pedido ${registo.referencia} - Cliente de Teste · levantamento 2099-01-15`);
   });
 
-  it("os opcionais vazios escrevem-se «—», e não desaparecem", async () => {
+  it("os opcionais vazios escrevem-se “-”, e não desaparecem", async () => {
     const { corpo } = await corpoDe();
-    expect(corpo).toContain("NIF:       — (não indicado)");
-    expect(corpo).toMatch(/OBSERVAÇÕES\n— \(não indicado\)/);
+    expect(corpo).toContain("NIF:       - (não indicado)");
+    expect(corpo).toMatch(/OBSERVAÇÕES\n- \(não indicado\)/);
   });
 
   it("os opcionais preenchidos vão como vieram", async () => {
@@ -83,7 +83,7 @@ describe("enviarCompra: o email por secções, com os preços do servidor", () =
   });
 
   it("sem calendário, a hora fica a combinar", async () => {
-    expect((await corpoDe()).corpo).toMatch(/LEVANTAMENTO NA LOJA\n2099-01-15 — hora a combinar com o cliente/);
+    expect((await corpoDe()).corpo).toMatch(/LEVANTAMENTO NA LOJA\n2099-01-15 - hora a combinar com o cliente/);
   });
 
   it("o telefone chega arrumado, com o indicativo do país", async () => {
@@ -97,7 +97,7 @@ describe("enviarCompra: o email por secções, com os preços do servidor", () =
 });
 
 describe("enviarCompra: com a loja em pausa", () => {
-  it("não segue, e diz até quando — a cozinha está cheia", async () => {
+  it("não segue, e diz até quando - a cozinha está cheia", async () => {
     const { pausarLoja } = await import("@/lib/dados");
     const gerente = { papel: "gerente" as const, agora: new Date() };
     await pausarLoja(new Date(Date.now() + 30 * 60_000), gerente);
@@ -155,8 +155,8 @@ describe("enviarCompra: sem dados da cozinha, a hora é pretendida", () => {
     /* Com hora, o email é o modelo `criado-loja` (#137): por confirmar, porque a
        hora é pretendida — e sem painel nem prazo, porque o pedido ainda não fica
        guardado. */
-    expect(assunto).toMatch(new RegExp(`^Pedido ${registo.referencia} — POR CONFIRMAR · Cliente de Teste · `));
-    expect(corpo).toMatch(/LEVANTAMENTO NA LOJA\n.* \(hora de Lisboa\) — pretendida/);
+    expect(assunto).toMatch(new RegExp(`^Pedido ${registo.referencia} - POR CONFIRMAR · Cliente de Teste · `));
+    expect(corpo).toMatch(/LEVANTAMENTO NA LOJA\n.* \(hora de Lisboa\) - pretendida/);
     expect(corpo).toContain("Este pedido ainda não fica no painel nem sai talão");
     expect(corpo).not.toContain("Responde-se no painel");
     expect(corpo).not.toContain("Responder até");

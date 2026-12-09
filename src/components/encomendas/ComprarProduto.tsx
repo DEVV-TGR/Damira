@@ -2,14 +2,16 @@
 
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
+import { encomendaAUnidade } from "@/lib/ao-peso";
 import { formatarCent } from "@/lib/preco";
-import { NADA_ESCOLHIDO, REGRA_SIMPLES, idComNotas, idComPersonalizacao, quantidadeEmTexto, type Escolhido } from "@/lib/cesto";
+import { NADA_ESCOLHIDO, REGRA_SIMPLES, idComNotas, idComPersonalizacao, quantidadeEmTexto, totalDaLinha, type Escolhido } from "@/lib/cesto";
 import type { DadosPersonalizacao } from "@/lib/vista";
 import type { TipoPedido } from "@/lib/pedidos";
 import type { Locale } from "@/i18n/routing";
+import { SeletorQuantidade } from "./SeletorQuantidade";
 import { useCesto } from "./CestoProvider";
 import { useMostrarFoto } from "./GaleriaProduto";
-import { acrescimoCent, completo, LevaDoGrupo, Personalizar, soDoGrupo, textoDe } from "./Personalizar";
+import { acrescimoCent, completo, LevaDoGrupo, perguntas, Personalizar, soDoGrupo, textoDe } from "./Personalizar";
 
 /**
  * Escolher, personalizar e juntar ao pedido — o fim de uma página de produto.
@@ -65,7 +67,7 @@ export function ComprarProduto({
    * ⚠️ **Os artigos da carta trazem regra própria**: uma dúzia de natas de 6 em
    * 6, um bolo ao quilo de meio em meio. Ver `encomendavel.ts`.
    */
-  regra?: { unidade: "un" | "kg"; minimo: number; passo: number };
+  regra?: { unidade: "un" | "kg"; minimo: number; passo: number; encomendaEm?: "kg" | "un" };
   /** A frase do mínimo, quando há um que não seja «uma unidade». */
   notaDaRegra?: string;
   /**
@@ -79,6 +81,9 @@ export function ComprarProduto({
   const contexto = useCesto();
   const campo = useId();
 
+  const [quantidade, setQuantidade] = useState(regra.minimo);
+  /* A escolha da gerente muda a contagem, nunca o preço do kg. */
+  const emUnidades = encomendaAUnidade(regra);
   const [indice, setIndice] = useState(0);
   const [escolhido, setEscolhido_] = useState<Escolhido>(NADA_ESCOLHIDO);
   const [falta, setFalta] = useState(false);
@@ -95,6 +100,10 @@ export function ComprarProduto({
 
   const variante = variantes[indice] ?? null;
   const varianteId = variante?.id ?? "unica";
+  const comTamanhosOuConteudo = variantes.length > 1 ||
+    (composto && (personalizavel.dentro[varianteId]?.length ?? 0) > 0);
+  const comPersonalizacao = perguntas(personalizavel, varianteId, composto, locale).length > 0 ||
+    (!composto && (personalizavel.opcoes.length > 0 || personalizavel.extras.length > 0));
   const rotuloDe = (v: OpcaoVariante) => v.rotulo ?? (v.pessoas !== null ? t("paraPessoas", { n: v.pessoas }) : v.id);
   const base = variante ? variante.precoCent : precoCent;
   /* Só para mostrar: quem cobra é o servidor (`cotarLinhas`). */
@@ -142,7 +151,7 @@ export function ComprarProduto({
       notas,
       escolha: textoDe(personalizavel, varianteId, composto, doGrupo, locale, (n) => tp("sem", { nome: n })),
       personalizacao: doGrupo,
-    });
+    }, quantidade);
     setJuntado(true);
   };
 
@@ -187,19 +196,22 @@ export function ComprarProduto({
 
       {composto && <LevaDoGrupo dados={personalizavel} varianteId={varianteId} locale={locale} />}
 
-      <div className={variantes.length > 1 || composto ? "mt-6" : ""}>
-        <Personalizar
-          dados={personalizavel}
-          varianteId={varianteId}
-          composto={composto}
-          valor={escolhido}
-          onMudar={mudarEscolhido}
-          locale={locale}
-          falta={falta}
-        />
-      </div>
+      {comPersonalizacao && (
+        <div className={comTamanhosOuConteudo ? "mt-6" : undefined}>
+          <Personalizar
+            dados={personalizavel}
+            varianteId={varianteId}
+            composto={composto}
+            valor={escolhido}
+            onMudar={mudarEscolhido}
+            locale={locale}
+            falta={falta}
+            unidade={regra.unidade}
+          />
+        </div>
+      )}
 
-      <div className="mt-6 grid gap-4">
+      <div className={`grid gap-4${comTamanhosOuConteudo || comPersonalizacao ? " mt-6" : ""}`}>
         {comMensagem && (
           <div>
             <label
@@ -244,51 +256,30 @@ export function ComprarProduto({
         </div>
       </div>
 
-      {/* ⚠️ **O mínimo aparece ao lado do botão e não em letra pequena no topo.**
-          É aqui que a pessoa decide juntar, e é aqui que precisa de saber que o
-          que vai juntar é uma dúzia e não um pastel. */}
-      {notaDaRegra && (
-        <p className="mt-5 text-sm font-semibold">{notaDaRegra}</p>
-      )}
-
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-6">
         <p className="titulo-display text-3xl tabular-nums text-tijolo">
-          {precoFinal === null ? (
-            <span className="text-base normal-case">{t("sobOrcamento")}</span>
-          ) : (
-            <>
-              {formatarCent(precoFinal, locale)}
-              {regra.unidade === "kg" && (
-                <span className="ml-1 text-base font-normal text-tinta-suave">
-                  {t("porQuilo")}
-                </span>
-              )}
-            </>
-          )}
+          {precoFinal === null ? <span className="text-base normal-case">{t("sobOrcamento")}</span> : emUnidades ? <>{formatarCent(precoFinal, locale)}{t("porQuilo")}</> : formatarCent(totalDaLinha(precoFinal, quantidade), locale)}
         </p>
-        <button
-          type="button"
-          onClick={juntar}
-          className="premivel alvo-toque inline-flex min-h-12 items-center gap-2 rounded-full bg-tijolo px-7 text-sm font-semibold uppercase tracking-widest text-papel"
-        >
-          {juntado ? t("juntado") : t("juntar")}
-          {/* Depois de juntar, quanto é que ficou lá: «12×», «1 kg». Um botão
-              que só muda de texto não diz se a quantidade é a que se esperava. */}
-          {juntado && (
-            <span className="rounded-full bg-papel/25 px-2 py-0.5 tabular-nums">
-              {quantidadeEmTexto(
-                { quantidade: regra.minimo, unidade: regra.unidade } as never,
-                locale,
-              )}
-            </span>
-          )}
-        </button>
+        {precoFinal !== null && !emUnidades && <p className="mt-1 text-sm tabular-nums text-tinta-suave">
+
+          {`${new Intl.NumberFormat(locale === "pt" ? "pt-PT" : "en-GB").format(quantidade)}${regra.unidade === "kg" ? " kg" : ""}`} × {formatarCent(precoFinal, locale)}{regra.unidade === "kg" ? t("porQuilo") : ` / ${t("cadaCurto")}`}
+        </p>}
+        {regra.unidade === "kg" && <p className="mt-1 text-sm text-tinta-suave">{t("aoPeso")}</p>}
+        {!composto && (personalizavel.opcoes.length > 0 || personalizavel.extras.length > 0) && <p className="mt-3 text-sm text-tinta-suave">{t("quantidade.mesmaConfiguracao")}</p>}
+        <div className="mt-5">
+          <SeletorQuantidade ajuda={notaDaRegra} quantidade={quantidade} {...regra} unidade={emUnidades ? "un" : regra.unidade} locale={locale} aoMudar={(n) => { setQuantidade(n); setJuntado(false); }}>
+            <button type="button" onClick={juntar} className="premivel alvo-toque inline-flex min-h-12 min-w-44 flex-1 items-center justify-center gap-2 rounded-full bg-tijolo px-5 py-3 text-sm font-semibold uppercase tracking-widest text-papel">
+              {juntado ? t("juntado") : t("juntar")}
+              {juntado && <span className="rounded-full bg-papel/25 px-2 py-0.5 tabular-nums">{quantidadeEmTexto({ quantidade, unidade: regra.unidade, encomendaEm: regra.encomendaEm }, locale)}</span>}
+            </button>
+          </SeletorQuantidade>
+        </div>
       </div>
 
       {/* ⚠️ **A estimativa continua a não ser uma conta a pagar.** É o mesmo
           aviso do cesto, repetido onde alguém vê um preço grande ao lado de um
           botão — que é onde ele mais se parece com um checkout. */}
-      <p className="mt-4 text-sm text-tinta-suave">{t("avisoPreco")}</p>
+      {!emUnidades && <p className="mt-4 text-sm text-tinta-suave">{t("avisoPreco")}</p>}
     </div>
   );
 }

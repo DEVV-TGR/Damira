@@ -480,8 +480,9 @@ emails com o ponto 5.
 
 **Feito (28/11):** a tarefa horária expira e lembra antes de enviar
 (`prepararTarefaHoraria`, em `bd-pedidos.ts`), com lembretes às 24 h e às 40 h.
-**Falta a ativação:** o `CRON_SECRET`, `EMAILS_RECUPERACAO_ATIVA=1`, o monitor com
-heartbeat e o `crons` no `vercel.json`, num PR próprio (`recuperacao-emails.md` ›
+**Ativação (30/11):** o `CRON_SECRET` e o monitor com heartbeat estão feitos
+(#189); o `crons` no `vercel.json` vai num PR próprio, que entra depois de
+`EMAILS_RECUPERACAO_ATIVA=1` estar em Production (`recuperacao-emails.md` ›
 Ativar).
 
 **Para o Sobral:**
@@ -568,8 +569,11 @@ reagendar. O T07 lê IBAN e beneficiário de `ENTREGA_IBAN` e
 `ENTREGA_BENEFICIARIO`.
 
 **Ligadas a 30/11**, depois dos cenários 13 e 14 em local contra a base de
-desenvolvimento. A Andreia respondeu que não há mínimo para entregar e aprovou
-os textos de entrega preparados pela equipa.
+desenvolvimento. A Andreia aprovou os textos de entrega preparados pela equipa.
+Respondeu também que não havia mínimo para entregar; **a 01/12 passou a haver**:
+20 € em produtos (`pedidos.md` › Entrega ao domicílio). E **a partir de 03/12 a
+entrega é grátis a partir de 100 € em produtos**, contado na resposta da gerente
+(o mesmo sítio).
 
 ### 9. Alterar produtos de um confirmado (T17) — decide o Gonçalo (Em aberto 6)
 
@@ -586,7 +590,8 @@ Ver C6.
 - A língua do pedido. O pedido não a guarda, e os emails saem sempre em português.
 - A aprovação final dos textos pela Andreia, mais a referência `#00001` contra a `DAM-…`.
 - **Links da proposta.** Na Preview usam o domínio do ambiente. Em produção
-  usam o domínio público configurado por `NEXT_PUBLIC_SITE_URL`.
+  usam o domínio público, `https://www.damira.pt` (03/12): o predefinido do
+  `src/lib/site.ts`, ou a `NEXT_PUBLIC_SITE_URL`, que lhe ganha.
 
 ## 7. Os cenários de teste, para os dois
 

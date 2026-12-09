@@ -91,7 +91,7 @@ describe("os instantes que o módulo devolve", () => {
     expect(levantamento.getHours()).toBe(11);
   });
 
-  it("e o toISOString escreve o desvio de Lisboa, não o Z — mesmo instante, outro texto", () => {
+  it("e o toISOString escreve o desvio de Lisboa, não o Z - mesmo instante, outro texto", () => {
     const levantamento = primeiroLevantamento([horas(6)], lisboa("2026-10-05 15:00"), BASE)!;
     expect(levantamento.toISOString()).toBe("2026-10-06T11:00:00.000+01:00");
     expect(utc(levantamento)).toBe("2026-10-06T10:00:00.000Z");
@@ -226,7 +226,7 @@ describe("dias fechados", () => {
 });
 
 describe("cesto com unidades misturadas", () => {
-  it("fica o mais tardio — aqui ganham as horas", () => {
+  it("fica o mais tardio - aqui ganham as horas", () => {
     const agora = lisboa("2026-10-05 15:00");
     // 1 dia → terça 07h00; 6 h → terça 11h00
     expect(emLisboa(primeiroLevantamento([dias(1), horas(6)], agora, BASE))).toBe(
@@ -234,7 +234,7 @@ describe("cesto com unidades misturadas", () => {
     );
   });
 
-  it("fica o mais tardio — aqui ganham os dias", () => {
+  it("fica o mais tardio - aqui ganham os dias", () => {
     const agora = lisboa("2026-10-05 15:00");
     // 2 h → segunda 17h00; 2 dias → quarta 07h00
     expect(emLisboa(primeiroLevantamento([horas(2), dias(2)], agora, BASE))).toBe(
@@ -377,7 +377,7 @@ describe("vagas", () => {
     expect(meioDia).toMatchObject({ hora: "12:00", ocupadas: 0, livre: true });
   });
 
-  it("«esgotado hoje» tira as vagas de hoje ao cesto inteiro, e só as de hoje", () => {
+  it("“esgotado hoje” tira as vagas de hoje ao cesto inteiro, e só as de hoje", () => {
     const agora = lisboa("2026-10-05 10:00");
     const semEsgotado = vagas([horas(0), horas(0)], agora, BASE);
     const comEsgotado = vagas([horas(0), horas(0, true)], agora, BASE);
@@ -562,9 +562,51 @@ describe("dias em que um produto não se encomenda", () => {
   it("lista só dias da janela, sem duplicar sobreposições e com índices dos artigos", () => {
     const outro = { ...horas(0), diasSemEncomenda: [{ de: "2026-10-06", ate: "2026-11-20" }, { de: "2026-10-06", ate: "2026-10-07" }] };
     expect(diasSemEncomendaNoCalendario([bloqueado, outro], agora, com({ diasAFrente: 2 }))).toEqual([
-      { data: "2026-10-05", artigos: [0] },
-      { data: "2026-10-06", artigos: [0, 1] },
-      { data: "2026-10-07", artigos: [0, 1] },
+      { data: "2026-10-05", artigos: [0], minimos: [] },
+      { data: "2026-10-06", artigos: [0, 1], minimos: [] },
+      { data: "2026-10-07", artigos: [0, 1], minimos: [] },
     ]);
+  });
+
+  describe("com um mínimo na data", () => {
+    const comMinimo = (quantidade: number, intervalos: ArtigoDoCesto["diasSemEncomenda"] = [{ de: "2026-10-07", ate: "2026-10-07", minimo: 2 }]): ArtigoDoCesto =>
+      ({ ...horas(0), quantidade, diasSemEncomenda: intervalos });
+
+    it("bloqueia abaixo do mínimo e liberta a partir dele", () => {
+      const as15 = lisboa("2026-10-07 15:00");
+      expect(validarLevantamento([comMinimo(1)], as15, agora, BASE)).toEqual({ ok: false, motivo: "indisponivel" });
+      expect(validarLevantamento([comMinimo(2)], as15, agora, BASE)).toEqual({ ok: true });
+      expect(validarLevantamento([comMinimo(1.999999999999)], as15, agora, BASE)).toEqual({ ok: true });
+    });
+
+    it("sem quantidade, uma data com mínimo bloqueia", () => {
+      const semQuantidade: ArtigoDoCesto = { ...horas(0), diasSemEncomenda: [{ de: "2026-10-07", ate: "2026-10-07", minimo: 2 }] };
+      expect(validarLevantamento([semQuantidade], lisboa("2026-10-07 15:00"), agora, BASE)).toEqual({ ok: false, motivo: "indisponivel" });
+    });
+
+    it("diz quais linhas só precisam de quantidade", () => {
+      expect(diasSemEncomendaNoCalendario([comMinimo(1)], agora, com({ diasAFrente: 3 }))).toEqual([
+        { data: "2026-10-07", artigos: [0], minimos: [{ artigo: 0, minimo: 2 }] },
+      ]);
+    });
+
+    it("conta por linha: duas linhas de 1 kg não fazem 2 kg", () => {
+      expect(diasSemEncomendaNoCalendario([comMinimo(1), comMinimo(1)], agora, com({ diasAFrente: 3 }))).toEqual([
+        { data: "2026-10-07", artigos: [0, 1], minimos: [{ artigo: 0, minimo: 2 }, { artigo: 1, minimo: 2 }] },
+      ]);
+    });
+
+    it("sobrepostas: vale o maior mínimo, e uma sem mínimo bloqueia de todo", () => {
+      const dois = { de: "2026-10-07", ate: "2026-10-07", minimo: 2 };
+      const tres = { de: "2026-10-06", ate: "2026-10-07", minimo: 3 };
+      expect(diasSemEncomendaNoCalendario([comMinimo(2, [dois, tres])], agora, com({ diasAFrente: 3 }))).toEqual([
+        { data: "2026-10-06", artigos: [0], minimos: [{ artigo: 0, minimo: 3 }] },
+        { data: "2026-10-07", artigos: [0], minimos: [{ artigo: 0, minimo: 3 }] },
+      ]);
+      const semMinimo = { de: "2026-10-07", ate: "2026-10-07" };
+      expect(diasSemEncomendaNoCalendario([comMinimo(5, [dois, semMinimo])], agora, com({ diasAFrente: 3 }))).toEqual([
+        { data: "2026-10-07", artigos: [0], minimos: [] },
+      ]);
+    });
   });
 });

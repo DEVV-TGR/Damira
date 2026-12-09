@@ -1,5 +1,7 @@
 "use client";
 
+import { encomendaAUnidade } from "@/lib/ao-peso";
+
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatarCent } from "@/lib/preco";
@@ -20,14 +22,8 @@ import { useCesto } from "./CestoProvider";
  * se perdeu. Por isso o aviso fica **por cima da lista**: depois dela chega
  * tarde, quando a pessoa já procurou e já se assustou.
  *
- * ## Porque aparece nas duas páginas
- *
- * Na conta, porque é onde se espera. E em `/encomendas`, porque é onde a pessoa
- * está quando lhe dá jeito: numa pastelaria, a pergunta mais frequente é *o
- * mesmo da outra vez*, e essa faz-se a caminho de encomendar e não a caminho de
- * consultar um perfil. ⚠️ E porque **sem chaves de autenticação não há página de
- * conta nenhuma** — se isto só vivesse lá, a funcionalidade não existia na
- * instalação que está no ar.
+ * O histórico fica na conta. Saiu de `/encomendas` a pedido da casa (01/12/2026),
+ * para o catálogo começar logo depois do cabeçalho.
  */
 export function ListaHistorico({
   locale,
@@ -157,7 +153,7 @@ export function ListaHistorico({
                 ))}
                 <li className="pt-1 font-semibold">
                   {pedido.semPreco > 0 ? t("aPartirDe") : t("estimado")}{" "}
-                  {formatarCent(pedido.estimativaCent, locale)}
+                  {pedido.estimativaCent === 0 && pedido.itens.some(encomendaAUnidade) ? locale === "pt" ? "A calcular na loja" : "Calculated in store" : formatarCent(pedido.estimativaCent, locale)}
                 </li>
               </ul>
             )}

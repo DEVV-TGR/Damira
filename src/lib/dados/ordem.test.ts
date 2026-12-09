@@ -66,7 +66,7 @@ describe("a ordem das categorias, como a gerente a deixa", () => {
     for (const categoria of usadas) expect(ordem.categorias).toContain(categoria);
   });
 
-  it("a gerente grava, e a seguir lê-se a ordem nova — sem mexer nas cartas nem nos títulos das bebidas", async () => {
+  it("a gerente grava, e a seguir lê-se a ordem nova - sem mexer nas cartas nem nos títulos das bebidas", async () => {
     const f = await fonte();
     const antes = await f.ordemDaEmenta();
     const resultado = await f.guardarOrdemCategorias({ categorias: NOVA }, GERENTE);
@@ -108,7 +108,7 @@ describe("a ordem das categorias, como a gerente a deixa", () => {
     lida.categorias.reverse();
     expect((await f.ordemDaEmenta()).categorias).toEqual(DO_IMPRESSO);
   });
-  it("um artigo não entra com uma categoria que não está na ordem — ficava órfão, fora da ementa", async () => {
+  it("um artigo não entra com uma categoria que não está na ordem - ficava órfão, fora da ementa", async () => {
     const f = await fonte();
     const sopa = (categoria: string) => ({
       origem: "ementa",

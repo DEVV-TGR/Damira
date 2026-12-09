@@ -37,7 +37,7 @@ function Compra({ locale }: { locale: Locale }) {
   const entregas = ENTREGAS_ATIVAS && process.env.DATABASE_URL ? { raioKm: RAIO_ENTREGA_M / 1000 } : null;
 
   return (
-    <div className="seccao">
+    <div className="seccao pagina-compra">
       <div className="envolvente">
         <Link
           href="/encomendas"
@@ -46,7 +46,6 @@ function Compra({ locale }: { locale: Locale }) {
           {tp("voltar")}
         </Link>
         <h1 className="titulo-display titulo-beta mt-6">{t("titulo")}</h1>
-        <p className="mt-3 max-w-[52ch] text-lg text-tinta-suave">{t(entregas ? "entrega.intro" : process.env.DATABASE_URL ? "introBd" : "intro")}</p>
         <div className="mt-10">
           <Checkout locale={locale} telefone={casa.telefone} comBaseDeDados={Boolean(process.env.DATABASE_URL)} entregas={entregas} />
         </div>

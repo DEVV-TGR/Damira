@@ -4,10 +4,12 @@
  * Não se fazem contas de dinheiro: o pedido guarda os valores do momento e o servidor dá os totais.
  * As datas usam Lisboa porque é aí que se prepara e levanta o pedido, independentemente do fuso do servidor.
  */
+import { quantidadeDaLinha, pesaNaLoja } from "@/lib/ao-peso";
 import { tz } from "@date-fns/tz";
 import { format } from "date-fns";
 import { enGB, pt } from "date-fns/locale";
 import type { Locale } from "@/i18n/routing";
+import { ENTREGA_GRATIS_CENT, entregaGratis } from "@/lib/entregas";
 import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 import { urlDosEmails } from "./endereco";
@@ -36,7 +38,7 @@ export function escreverEmail(
     "reagendado-cliente", "reagendado-loja", "alterado-cliente",
   ].includes(modelo) || (modelo === "criado-loja" && dados.estado === "confirmado");
   // Uma confirmação com montantes incompletos anuncia ao cliente um pedido que ainda não pode seguir.
-  if (exigePrecos && (dados.faltamPrecos || dados.linhas.some((linha) => linha.totalCent === null))) {
+  if (exigePrecos && (dados.faltamPrecos || dados.linhas.some((linha) => linha.precoUnitCent === null || (linha.totalCent === null && !pesaNaLoja(linha))))) {
     throw new Error(`${modelo}: um pedido confirmado tem de ter todas as linhas com preço.`);
   }
   const loja = modelo.endsWith("-loja");
@@ -90,19 +92,22 @@ export function escreverEmail(
     linha.detalhe ? `${linha.nome} (${linha.detalhe})` : linha.nome;
   const partesLinhas = (paraLoja: boolean, comUnitario: boolean) => dados.linhas.map((linha) => {
     const nome = nomeLinha(linha);
-    const quantidade = linha.unidade === "kg"
+    const quantidade = linha.unidade === "kg" && linha.unidades
+      ? quantidadeDaLinha(linha).replace("un.", lingua === "pt" ? "un." : "pcs")
+      : linha.unidade === "kg"
       ? `${new Intl.NumberFormat(lingua === "pt" ? "pt-PT" : "en-GB", { maximumFractionDigits: 20 }).format(linha.quantidade)} kg`
       : String(linha.quantidade);
     const unitario = linha.precoUnitCent === null ? null : dinheiro(linha.precoUnitCent);
     const inicio = `${quantidade} × ${nome}`;
+    if (linha.totalCent === null && linha.aoQuilo && linha.unidades && unitario !== null) return { nome: `${inicio} (${unitario}/kg)`, valor: lingua === "pt" ? "Pesa-se na loja" : "Weighed in store" };
     if (linha.totalCent === null) return { nome: inicio, valor: paraLoja ? TEXTOS_LOJA.semPreco : blocos.semPreco };
     const total = dinheiro(linha.totalCent);
     if (linha.aoQuilo && unitario !== null) return { nome: `${inicio} (${unitario}/kg)`, valor: total };
-    if (paraLoja && comUnitario && unitario !== null && !linha.fixadoAgora) return { nome: `${inicio} — ${unitario}`, valor: total };
+    if (paraLoja && comUnitario && unitario !== null && !linha.fixadoAgora) return { nome: `${inicio} - ${unitario}`, valor: total };
     return { nome: inicio, valor: total };
   });
   const linhas = (paraLoja: boolean, comUnitario: boolean) => partesLinhas(paraLoja, comUnitario)
-    .map((linha) => `${linha.nome} — ${linha.valor}`).join("\n");
+    .map((linha) => `${linha.nome} - ${linha.valor}`).join("\n");
   /* ⚠️ Numa entrega com orçamento, o total é o que o cliente transfere: não é «indicativo», nem leva
      a nota de que se acerta pelo peso. Com produtos ao quilo, a casa combina o valor final com o
      cliente antes do aceite (`pedidos.md` › O orçamento e o aceite), e o orçamento já o traz. O
@@ -123,7 +128,13 @@ export function escreverEmail(
     // Para a casa pôr a taxa: «A 3,2 km da loja, em linha reta.» Sem medida, a linha fica vazia.
     distanciaEntrega: () => entrega?.distanciaM === undefined ? "" : `A ${new Intl.NumberFormat("pt-PT", {
       minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(entrega.distanciaM / 1000)} km da loja, em linha reta.`,
-    taxaEntrega: () => dinheiro(taxaEntrega()),
+    taxaEntrega: () => {
+      const taxa = taxaEntrega();
+      if (taxa > 0) return dinheiro(taxa);
+      return entregaGratis(dados.totalCent + (dados.descontoCent ?? 0))
+        ? BLOCOS_ENTREGA[lingua].gratisAPartir.replace("{valor}", dinheiro(ENTREGA_GRATIS_CENT))
+        : BLOCOS_ENTREGA[lingua].gratis;
+    },
     // O montante da transferência: tem de haver taxa, mesmo que seja zero.
     montanteEntrega: () => dinheiro(dados.totalCent + taxaEntrega()),
     iban: () => obrigatorio(entrega?.conta?.iban.trim(), "iban"),
@@ -153,9 +164,10 @@ export function escreverEmail(
     linhasLoja: () => linhas(true, true),
     linhasLembrete: () => linhas(true, false),
     observacoes: dados.observacoes || TEXTOS_LOJA.naoIndicado,
-    valor: () => dinheiro(aPagar()),
+    valor: () => aPagar() === 0 && dados.linhas.some(pesaNaLoja)
+      ? lingua === "pt" ? "A calcular na loja" : "Calculated in store" : dinheiro(aPagar()),
     indicativo,
-    semPrecos: () => dados.linhas.filter((linha) => linha.totalCent === null)
+    semPrecos: () => dados.linhas.filter((linha) => linha.precoUnitCent === null)
       .map((linha) => nomeLinha(linha)).join(", "),
     // Sem o pedido guardado (`soPorEmail`) não há prazo, nem painel, nem talão, e nada o confirmou: o
     // assunto leva sempre a data, que é o que a casa procura, e o fim diz como se responde hoje.
@@ -186,7 +198,7 @@ export function escreverEmail(
     percentagem: String(dados.descontoPercentagem ?? 0),
     mudancas: () => {
       const precos = dados.linhas.filter((linha) => linha.fixadoAgora).map((linha) =>
-        `${nomeLinha(linha)}: ${linha.totalCent === null ? blocos.semPreco : dinheiro(linha.totalCent)}`);
+        `${nomeLinha(linha)}: ${pesaNaLoja(linha) && linha.precoUnitCent !== null ? `${dinheiro(linha.precoUnitCent)}/kg · ${lingua === "pt" ? "Pesa-se na loja" : "Weighed in store"}` : linha.totalCent === null ? blocos.semPreco : dinheiro(linha.totalCent)}`);
       const antes = dados.levantamentoAnteriorEm;
       // No mesmo dia basta a hora («12h00 (em vez das 10h30)»); noutro dia, a data inteira.
       if (antes) precos.push(mesmoDia(antes, dados.levantamentoEm)
@@ -203,6 +215,11 @@ export function escreverEmail(
    */
   function linhasAntesDoTotal(): { texto: string; destaque: boolean }[] {
     const linhas: { texto: string; destaque: boolean }[] = [];
+    if (dados.linhas.some(l => l.aoQuilo && l.unidades && l.totalCent === null && l.precoUnitCent !== null)) {
+      linhas.push({ texto: lingua === "pt"
+        ? "Os produtos pedidos à unidade que se pagam ao kg não estão incluídos no total."
+        : "Products ordered by the piece and priced per kg are excluded from the total.", destaque: false });
+    }
     if (dados.descontoPercentagem ?? 0) {
       if (dados.faltamPrecos) linhas.push({ texto: preencher(blocos.descontoAConfirmar), destaque: true });
       else if (dados.descontoCent ?? 0) {

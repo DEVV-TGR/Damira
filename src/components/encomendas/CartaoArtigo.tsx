@@ -14,7 +14,7 @@ import {
   variantesVisiveis,
 } from "@/lib/vista";
 import type { Locale } from "@/i18n/routing";
-import { FotoProduto, galeriaDoProduto } from "./FotoProduto";
+import { FotoProduto } from "./FotoProduto";
 import { BotaoJuntar } from "./BotaoJuntar";
 import { Link } from "@/i18n/navigation";
 
@@ -78,9 +78,9 @@ export function CartaoArtigo({
      botão (`focus-within`), para quem chega pelo teclado. */
   return (
     <li className="relative flex flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo" data-procura={textoDeProcura(artigo)}>
-      <FotoProduto foto={fotoDe(artigo)} alt={nome} proporcao="3 / 2" cartao galeria={galeriaDoProduto(artigo.fotos, nome)} />
-      {/* A ligação cobre o cartão. A ampliação da fotografia e os botões
-          ficam acima dela para responder ao clique separadamente. */}
+      <FotoProduto foto={fotoDe(artigo)} alt={nome} proporcao="3 / 2" cartao />
+      {/* A ligação cobre o cartão, a fotografia incluída (leva ao produto, não
+          amplia). Só os botões ficam acima dela, com o clique deles. */}
       <h4 className="mt-2.5 text-sm font-semibold leading-snug">
         <Link
           href={caminhoDoProduto(artigo.id)}
@@ -91,7 +91,7 @@ export function CartaoArtigo({
       </h4>
 
       {artigo.vegan && (
-        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-wider">
+        <span className="bloco-verde-texto mt-1.5 self-start rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold uppercase tracking-wider">
           {te("vegan")}
         </span>
       )}
@@ -109,7 +109,7 @@ export function CartaoArtigo({
                 <span className="text-xs text-tinta-suave">
                   {v.rotulo ? emLingua(v.rotulo, locale) : v.id}
                 </span>
-                {v.precoCent !== null && formatarCent(v.precoCent, locale)}
+                {v.precoCent !== null && <>{formatarCent(v.precoCent, locale)}{artigo.unidade === "kg" && te("porQuilo")}</>}
               </p>
               {regra && pedeEscolha && <Escolher nome={nome} id={artigo.id} />}
               {regra && !pedeEscolha && (
@@ -130,6 +130,7 @@ export function CartaoArtigo({
                     pessoas: null,
                     notas: null,
                     unidade: artigo.unidade,
+                    encomendaEm: artigo.encomendaEm,
                     minimo: regra.minimo,
                     passo: regra.passo,
                   }}
@@ -165,6 +166,8 @@ export function CartaoArtigo({
                 pessoas: null,
                 notas: null,
                 unidade: artigo.unidade,
+                /* Em unidades (03/12): o «+» junta o mínimo, em unidades. */
+                encomendaEm: artigo.encomendaEm,
                 minimo: regra.minimo,
                 passo: regra.passo,
               }}

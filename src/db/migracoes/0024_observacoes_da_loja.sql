@@ -1,0 +1,2 @@
+ALTER TABLE "pedidos" ADD COLUMN "observacoes_da_loja" text;--> statement-breakpoint
+ALTER TABLE "pedidos" ADD CONSTRAINT "pedidos_observacoes_da_loja" CHECK ("pedidos"."observacoes_da_loja" is null or ("pedidos"."observacoes_da_loja" ~ '[^[:space:]]' and char_length("pedidos"."observacoes_da_loja") <= 1000));

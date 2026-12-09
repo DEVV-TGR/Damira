@@ -19,7 +19,9 @@ de produtos, e pedidos em todo o resto. **Todos os produtos ficam por ordem alfa
 `/encomendas` — um produto novo entra logo no sítio dele. As famílias e as
 categorias seguem a ordem que a gerente escolhe (Famílias e categorias). **Levantam hoje** e **Próximos**
 aparecem à gerente em lista compacta (hora, referência, cliente, estado,
-total); «Ver pedido» abre o mesmo cartão do balcão, com o «Entregue». O balcão
+total). Em **Próximos**, cada dia de Lisboa tem um cabeçalho com a data e o
+número de pedidos desse dia. A contagem total aparece no topo. «Ver pedido»
+abre o mesmo cartão do balcão, com o «Entregue». O balcão
 continua com cartões grandes e separadores (`painel-balcao.md`).
 
 O catálogo é lista à esquerda e ficha à direita a partir de 1024 px; abaixo, a
@@ -51,7 +53,8 @@ alguma coisa lá, é onde o painel abre, e o menu «Loja» leva um ponto:
 - reembolsos que falharam e disputas abertas (ver `pagamentos.md`);
 - pagamentos que o webhook não entregou e a verificação periódica apanhou;
 - pedidos marcados para um dia que entretanto foi fechado (ver `horarios.md`);
-- produtos por preencher (ver abaixo).
+- produtos por preencher (ver abaixo). O aviso inteiro abre Produtos › Por
+  preencher (pedido da Andreia, 02/12).
 
 **Cada aviso traz as suas decisões** — um aviso que só se lê não resolve nada
 (pedido do cliente a 04/10). O que ela decide tira-o da lista, e o facto fica
@@ -368,28 +371,66 @@ vem ligado. As quebras de linha das descrições aparecem na ficha do produto.
    checkout, se o preço mudou, o cliente vê «o preço deste artigo mudou» antes
    de pagar — nunca descobre no extrato.
 
+### Ao quilo, encomendado à unidade (03/12)
+
+A Andreia recusou o campo «Peso de uma unidade»: pesar todo o catálogo complicava
+criar produtos. No separador **Encomenda**, só nos produtos com preço ao kg, a
+gerente escolhe com dois botões: **À unidade / Ao quilo**. Por defeito, Ao quilo.
+O preço continua ao kg, em Preços e tamanhos.
+
+À unidade, o mínimo e o «de quanto em quanto» são unidades inteiras. Ao mudar
+a forma de contar, voltam a 1 (passo 0,5 ao kg) para a gerente os preencher.
+Não há peso nem estimativa de valor. No cliente, no painel, no email e no talão
+escrevem-se as unidades e o preço do kg; pesa-se na loja. A frase do cliente é:
+«O preço final será calculado em loja, de acordo com o peso real do produto.»
+
+O total destas linhas fica por saber e não entra no total conhecido, no desconto,
+no mínimo da loja nem nos limites de entrega. Não obriga à confirmação da casa.
+O comportamento Ao quilo mantém-se. O campo de peso sai do editor; a coluna
+`peso_unidade_g` fica até outra migração, e os pedidos antigos conservam-se.
+
 ### Dias em que não se encomenda
 
 No editor, junto de «À venda online»: intervalos «De» e «Até» (vazio = o mesmo
-dia), «Juntar» e «Tirar». Os passados dizem «já passou». Só mudam ao gravar;
-o servidor valida até 50 intervalos, datas reais e ordenadas, sem repetidos.
+dia), um «Mínimo nestes dias» opcional, na unidade do produto, e «Juntar»,
+«Editar» (muda o mínimo de uma data já posta) e «Tirar». Os passados dizem «já
+passou». Só mudam ao gravar; o servidor valida até 50 intervalos, datas reais e
+ordenadas, sem repetidos, e um mínimo positivo. Um mínimo vazio ou inválido
+grava a data sem mínimo, e a linha diz «não se encomenda».
 O campo continua nos produtos arquivados ou fora de venda. É **do produto**:
 um kit não herda os dias dos simples que leva, como nos tempos e esgotados.
 
-O produto continua no site com uma nota; os dias bloqueados ficam indisponíveis
-no calendário da compra, com os nomes. Os pedidos já existentes **não mudam**,
+O produto continua no site com uma nota; os dias sem mínimo ficam indisponíveis
+no calendário da compra, com os nomes. Num dia com mínimo (o bolo-rei no
+Natal, só a partir de 2 kg), só a linha abaixo dele bloqueia, e o checkout
+oferece «Passar para 2 kg» (`horarios.md`). Os pedidos já existentes **não mudam**,
 e este campo **não cria avisos em «Precisa de atenção»**.
 
 Ao mudar o levantamento ou responder com outra hora, a gerente vê «Este dia está
 bloqueado para: … Pode marcar na mesma.». A leitura é do servidor, pelos produtos
-do pedido, e **não impede gravar**: a gerente conhece a cozinha. Mantêm-se as
+e quantidades do pedido (uma linha acima do mínimo do dia não entra no aviso), e **não impede gravar**: a gerente conhece a cozinha. Mantêm-se as
 horas da loja, sem tempos de produção, e a verificação do papel no servidor.
 
-### ⚠️ Apagar é arquivar
+### ⚠️ Arquivar e eliminar
 
-«Arquivar» (no separador Geral, com dois toques) tira o produto de todo o lado, mas não o apaga da base de dados: os
-pedidos antigos continuam a apontar para ele. Um produto apagado a sério deixava
-pedidos pagos a referir uma coisa que não existe.
+«Arquivar» (no separador Geral, com dois toques) tira o produto do site, mas
+fica no painel, em «Arquivados», e volta com «Voltar a pôr no site».
+
+**«Eliminar»** (ponto 44 do feedback da Andreia, 03/12/2026) aparece só num
+arquivado, ao lado de «Voltar a pôr no site», também com dois toques («Eliminar
+de vez»). Tira-o também do painel, e não se desfaz no painel. Por baixo, uma de
+duas (`base-de-dados.md` › a `0020`):
+
+- **nunca foi encomendado** → apaga-se de verdade, com as fotos;
+- **já foi encomendado** → fica na base, escondido de todas as leituras: os
+  pedidos antigos apontam para ele, e um produto apagado a sério deixava
+  pedidos pagos a referir uma coisa que não existe. A mensagem diz «Os pedidos
+  antigos continuam a mostrá-lo.»
+
+Não se elimina um produto que um kit ainda leve, mesmo arquivado: o painel diz
+em que kits está, e é no kit que se tira. ⚠️ O `sitemap.xml` só se refaz no
+deploy seguinte — já era assim com o «Arquivar» —, mas a página do produto
+eliminado dá logo 404.
 
 ### Famílias, categorias e secções
 
@@ -452,7 +493,8 @@ sítio só, em três níveis — **Família › Categoria › Secção** (decidi
   num kit de festa, o configurador no bolo por medida — e no editor junta-se à
   `origem` num campo só, **«Tipo de cartão»** (Artigo da carta, Kit de festa,
   Kit de bolo, Box, Os nossos Bolos). Um bolo de Natal pode ser um «Kit de bolo»
-  na família «Natal».
+  na família «Natal». **Um produto novo começa em «Artigo da carta»** (pedido
+  da Andreia, 02/12), com a primeira carta e a primeira categoria do impresso.
 - **Alfabética é a portuguesa** (`localeCompare` com `pt`, em
   `src/lib/ordenar.ts`): «Éclair» vem antes de «Tosta», e «Pão» antes de
   «pastel». Ordena-se pelo nome português também na página inglesa.
@@ -463,6 +505,23 @@ sítio só, em três níveis — **Família › Categoria › Secção** (decidi
 - A ordem das categorias de antes (`casa.ordem_ementa`, `guardarOrdemCategorias`)
   continua na fronteira, sem ecrã: ainda ordena os artigos que o
   `listarProdutos` devolve, mas a `/encomendas` já não a usa para desenhar.
+
+#### O olhinho: ocultar uma família (ponto 45, 03/12)
+
+Cada família tem um **olhinho** ao lado das setas. Fechado (e gravado):
+
+- a família **sai do site**, e os produtos dela comportam-se como **arquivados**:
+  não aparecem, a página deles deixa de existir e o servidor recusa-os no cesto;
+- **nenhum produto muda** — o «arquivado» de cada um fica como estava —, e abrir
+  o olhinho devolve tudo ao que era. É para o fim do Natal: esconde-se a família
+  inteira de uma vez, em vez de arquivar produto a produto;
+- no painel a família **continua à vista, esbatida**, com o tracejado e a frase
+  «Oculta: não aparece no site». Os produtos dela, em Produtos, ficam esbatidos e
+  com a etiqueta **«família oculta»**, e não contam como «à venda».
+
+Lê-se da família e não se grava no produto (`familias.oculta`, migração `0022`;
+o produto traz `familiaOculta`, só na leitura). Gravar a árvore sem mandar o
+olhinho deixa-o como estava. Só a gerente.
 
 ### Bolos personalizados
 
@@ -528,7 +587,10 @@ do site oferece, e nada que a gerente não tenha escrito lá.
 ## Pedidos
 
 Numa entrega, **Responder** pede a taxa em euros (0 para entrega grátis) e,
-se a casa combinar um intervalo, a hora a que termina. A gerente vê no botão
+se a casa combinar um intervalo, a hora a que termina. **Com 100 € ou mais em
+produtos** (antes do desconto, com os preços que ela está a fixar) o campo
+desaparece e diz «Taxa de entrega: grátis»: o servidor recusa outra taxa
+(`pedidos.md` › A entrega grátis). A gerente vê no botão
 o total dos produtos com desconto mais a taxa. O orçamento segue para o
 cliente aceitar. A proposta e o reagendamento conferem a janela de entrega
 das 7h00 às 19h00, em Lisboa, sem consultar a ocupação das vagas de
