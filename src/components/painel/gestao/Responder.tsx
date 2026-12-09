@@ -127,9 +127,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
         ...(mudouObservacoes ? { observacoesDaLoja } : {}),
       });
       if (!resultado.ok) {
-        setErro(resultado.erro === "indisponivel" && mudouObservacoes
-          ? "O envio com observações ainda não está disponível. O texto fica aqui para tentar mais tarde."
-          : MENSAGENS[resultado.erro]);
+        setErro(MENSAGENS[resultado.erro]);
         if (resultado.erro === "estado-mudou") router.refresh();
         return;
       }
@@ -149,7 +147,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
       : propoe && totalNovo !== null
       ? `${aguarda ? "Rever a proposta" : "Enviar a proposta"} · ${formatarCent(totalNovo, "pt")}${pedido.descontoPercentagem > 0 ? ` (com ${pedido.descontoPercentagem}% de desconto)` : ""}`
       : aguarda
-        ? "Altere a proposta para a reenviar"
+        ? (entrega ? "Altere o preço, a hora, a taxa ou as observações para rever" : "Altere o preço, a hora ou as observações para rever")
         : entrega ? "Enviar a proposta" : "Confirmar o pedido";
 
   if (expirou) {
@@ -304,9 +302,14 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
         <p id={`${idObservacoes}-ajuda`} className="mt-1 text-sm text-tinta-suave">
           Seguem no email da proposta ou da confirmação.
         </p>
+        {/* Num por-confirmar, uma nota confirma sem o cliente aceitar nada: «não temos chocolate,
+            vai de baunilha» ficava confirmado sem ele saber. Trocar produtos é uma proposta. */}
+        <p id={`${idObservacoes}-troca`} className="mt-1 text-sm text-tinta-suave">
+          Para mudar o que o cliente pediu, envie uma proposta.
+        </p>
         <textarea
           id={idObservacoes}
-          aria-describedby={`${idObservacoes}-ajuda ${idObservacoes}-contagem`}
+          aria-describedby={`${idObservacoes}-ajuda ${idObservacoes}-troca ${idObservacoes}-contagem`}
           value={observacoes}
           onChange={(e) => setObservacoes(e.target.value)}
           maxLength={1000}

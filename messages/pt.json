@@ -752,6 +752,7 @@
     "novaData": "Nova data de levantamento: {depois} (em vez de {antes})",
     "resumo": "Resumo do pedido",
     "total": "Total",
+    "observacoesDaLoja": "Observações da loja",
     "dataLevantamento": "Data de levantamento",
     "naLoja": "Na loja:",
     "pagamento": "Pagamento:",

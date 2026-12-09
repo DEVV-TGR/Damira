@@ -200,14 +200,16 @@ cesto em dois pedidos.
   valor de uma linha sem preço, o custo de uma entrega. Mudar a hora segue
   «Mudar o levantamento», que é dela.
 
-**Observações da gerente (30/11, integração por concluir):** a resposta passa a
-aceitar `observacoesDaLoja`, opcional, até 1000 caracteres, separado das notas do
-cliente. Só a gerente escreve; segue no email e fica no pedido. Uma nota
-informativa, sem preço nem hora novos, não exige aceite adicional numa confirmação.
-Rever só o texto de uma proposta pendente cria nova versão e invalida o link
-anterior. O frontend e a fonte JSON estão preparados; a BD recusa o campo até
-serem ligadas a gravação e os emails. Contrato e tarefas em
-[`observacoes-da-loja.md`](observacoes-da-loja.md).
+**Observações da gerente (30/11, ligadas a 09/12, #213):** a resposta aceita
+`observacoesDaLoja`, opcional, até 1000 caracteres, separado das notas do
+cliente (`pedidos.observacoes_da_loja`, migração `0024`). Só a gerente escreve;
+grava-se no mesmo `UPDATE` da resposta, segue nos emails da proposta, da
+confirmação e do aceite, e aparece na página da proposta, por baixo do total.
+Uma nota informativa, sem preço nem hora novos, confirma um `por-confirmar` sem
+aceite: ⚠️ por isso **trocar produtos não se faz pela nota** — o painel diz, por
+baixo do campo, para enviar uma proposta. Rever só o texto de uma proposta
+pendente cria nova versão e invalida o link anterior. Não vai no talão. Contrato
+em [`observacoes-da-loja.md`](observacoes-da-loja.md).
 
 Na confirmação, a gerente escreve, quando há:
 

@@ -901,8 +901,9 @@ export function planearResposta(
     orcamento !== null &&
     (orcamento.custoCent !== pedido.entrega?.custoCent ||
       (orcamento.ate?.getTime() ?? null) !== (pedido.entrega?.ate?.getTime() ?? null));
-  /* Rever só a mensagem de uma proposta também invalida o link antigo. Numa confirmação
-     inicial, uma nota informativa não altera o preço nem a hora que o cliente já aceitou. */
+  /* Rever só a mensagem de uma proposta também invalida o link antigo. Num `por-confirmar`, uma
+     nota informativa confirma sem proposta: não muda o preço nem a hora que o cliente pediu. O que
+     mude o pedido vai pelos campos próprios (e o painel di-lo por baixo da nota). */
   const propoe = entrada.precos.length > 0 || novaHora || novoOrcamento || (pedido.estado === "a-aguardar-aceite" && mudouObservacoes);
   /* Um «sim» só confirma o que ainda esperava pela casa; responder outra vez a uma proposta sem
      mudar nada não é uma resposta. */

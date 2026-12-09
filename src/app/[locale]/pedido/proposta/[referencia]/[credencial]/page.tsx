@@ -219,6 +219,14 @@ export default async function PaginaProposta({ params }: { params: Promise<Param
             } : null}
             aPagarCent={aPagar}
           />
+          {/* A mensagem da gerente (#213), por baixo do total: é uma condição da proposta, e o
+              cliente aceita aqui, não no email. Na língua em que ela a escreveu. */}
+          {pedido.observacoesDaLoja && (
+            <section className="mt-6">
+              <h2 className="text-xs font-semibold uppercase tracking-widest text-tinta-suave">{t("observacoesDaLoja")}</h2>
+              <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{pedido.observacoesDaLoja}</p>
+            </section>
+          )}
           {caixaDaData}
 
           <p className="mt-6">

@@ -2,8 +2,9 @@
 
 Pedido de 30/11/2026: a gerente pode escrever observações opcionais ao confirmar
 uma encomenda ou enviar uma proposta, para qualquer produto. O texto fica na
-base de dados e segue no email ao cliente. Não se pediu que aparecesse na página
-pública da proposta.
+base de dados, segue no email ao cliente e aparece na página da proposta, por
+baixo do total (decidido a 06/12: o cliente aceita na página, e uma nota como «o
+preço inclui a decoração» é uma condição da proposta).
 
 ## Contrato decidido
 
@@ -23,89 +24,52 @@ pública da proposta.
   no painel, sem substituir as notas do cliente. Esta funcionalidade não é um
   histórico de mensagens nem permite editar notas de pedidos já confirmados.
 
-## Implementado neste PR — Gonçalo
+## Decisões de 06/12 (revisão do Sobral, respostas do Gonçalo)
 
-- `Responder`: campo «Observações para o cliente (opcional)», indicação de que
-  vai no email, contagem, limite e bloqueio durante o envio. Campo controlado;
-  uma recusa do servidor mantém o texto. Reabrir lê a nota recebida do servidor.
-- `PedidoCartao`: consulta da mensagem sob «Observações da loja para o cliente»,
-  com parágrafos e quebra de palavras longas.
-- Contrato em `tipos.ts`, plano comum em `regras.ts` e implementação provisória
-  em `json-painel.ts`, sem migração nem alterações às tabelas.
-- Testes da validação, permissões, confirmação, revisão e remoção da nota.
-- Proteção transitória em `bd-painel-pedidos.ts`: se vier o campo, a BD devolve
-  `indisponivel` (ou `sem-permissao` para o balcão), sem mudar o pedido nem criar
-  emails. **Não retirar antes de a gravação e o emissor estarem ligados.**
+- A nota aparece **na página da proposta**, por baixo do total.
+- Num `por-confirmar`, a nota confirma sem aceite. Para não servir de atalho a
+  uma troca que o cliente não aceitou, o painel diz por baixo do campo: «Para
+  mudar o que o cliente pediu, envie uma proposta». Não há botão «enviar como
+  proposta» só com a nota.
+- O botão inativo de uma proposta à espera diz o que se pode mudar: «Altere o
+  preço, a hora, a taxa ou as observações para rever» (sem a taxa num
+  levantamento).
+- **A nota não vai no talão**: é para o cliente, não para a cozinha.
 
-**Estado: preparação de frontend e contrato. Não está funcional com a BD nem
-com emails reais. O PR fica em rascunho até a integração do Sobral.** Os prints
-usam dados fictícios e a fonte JSON em memória; não provam persistência em BD
-nem envio de emails. Sem o campo, os fluxos anteriores continuam a funcionar.
+## Como está ligado (09/12)
 
-## Por implementar — Sobral
+- **Esquema** num PR só (#258): `pedidos.observacoes_da_loja`, `text` nulo, com
+  `CHECK pedidos_observacoes_da_loja` (não em branco, até 1000 caracteres).
+- **Gravar:** `observacoesDaLoja` passa de `EsquemaResposta` a `planearResposta`
+  e grava-se no mesmo `UPDATE` condicional da confirmação e da proposta, com o
+  email na fila na mesma instrução. Saiu a recusa transitória da fonte BD.
+- **Ler:** `lerPedidos` devolve-a; um pedido novo nasce com `null` nas duas
+  fontes.
+- **Emails:** `resposta-cliente`, `confirmado-cliente` e `aceite-cliente` (também
+  os de entrega) levam o bloco «Observações da loja» / «Notes from the shop»,
+  depois do total. Sem nota, o parágrafo inteiro sai e o email fica igual ao de
+  antes. A nota entra como valor, numa só passagem: HTML e chavetas que a
+  gerente escreva ficam texto. Os emails da loja não a levam.
+- **Página da proposta:** a nota por baixo do total, com os parágrafos.
 
-### 1. Migração própria e leitura
+## Provas
 
-Criar um PR só de esquema, como exige `base-de-dados.md`:
-
-- `pedidos.observacoes_da_loja`, `text` nullable, sem preencher dados existentes;
-- limite de 1000 caracteres também na BD (compatível com a validação do servidor);
-- campo correspondente em `src/db/esquema.ts`;
-- ler em `lerPedidos` (`bd-pedidos.ts`) e devolver `observacoesDaLoja`, incluindo
-  na confirmação e na releitura; atualizar o montador dos testes da BD;
-- não alterar o catálogo nem dados da gerente; antes de migrar `production`,
-  criar o ramo de segurança previsto nas regras do projeto.
-
-A propriedade do pedido é opcional neste PR para aceitar leituras antigas.
-Depois de todas as fontes e fixtures terem o campo, pode passar a nullable
-obrigatória. Ausência continua a ser tratada como `null` no frontend.
-
-### 2. Escrita atómica e concorrência
-
-- Retirar a recusa transitória só com a migração aplicada e o emissor preparado.
-- Passar `observacoesDaLoja` de `EsquemaResposta` para `planearResposta`:
-  `planearResposta(pedido, { ...lido.data, levantamentoEm: datas.levantamentoEm, entrega: datas.entrega }, papel, agora)`.
-- Gravar `plano.observacoesDaLoja` no mesmo `UPDATE` condicional da confirmação
-  **e** da proposta/revisão; a fila do email continua na mesma transação.
-- Manter as condições de estado, versão, hora e prazo e a invalidação do link
-  nas revisões só de texto. Não criar uma escrita separada para a mensagem.
-- Campo omitido mantém a mensagem; limpeza explícita grava `null`. A permissão
-  específica já está no plano comum: uma nota não pode vir do balcão.
-
-### 3. Emails
-
-- Transportar `pedido.observacoesDaLoja` em `dadosDoEmail` (`emissor.ts`) para
-  `DadosEmailPedido` e os modelos de texto simples e HTML.
-- Incluir a mensagem em `resposta-cliente` e `confirmado-cliente`. Conservar
-  também em `aceite-cliente` (confirmação depois do aceite), para o cliente não
-  perder as instruções. Omitir o bloco quando não há texto.
-- Título «Observações da loja» em PT e equivalente EN; a mensagem da gerente
-  mantém a língua em que foi escrita, sem tradução automática.
-- Escapar HTML e preservar parágrafos. Não interpretar HTML nem marcadores de
-  template escritos pela gerente. Não misturar com as observações do cliente.
-- A proposta continua a sair só na versão em vigor: rever apenas texto também
-  substitui o email anterior e o respetivo link. Reutilizar os critérios existentes
-  de `proposta-substituida`/`proposta-fechada`, sem novos despertadores ou cadências.
-- Manter `enviarDepois()` depois da escrita, sem envios diretos do formulário.
-
-### 4. Provas antes de dar como concluído
-
-- Converter os cinco testes JSON desta funcionalidade em testes contra ambas
-  as fontes, retirando o `describe.skipIf(NA_BASE_DE_DADOS)`.
-- Substituir o teste da recusa transitória por testes BD de gravação e releitura
-  na confirmação, orçamento e revisão só da nota, incluindo remover a nota.
-- Confirmar que duas respostas concorrentes só gravam uma versão/mensagem/email;
-  que uma resposta expirada não grava mensagem; e que o balcão não escreve.
-- Testar emails PT/EN, com/sem nota, várias linhas, texto com HTML e marcadores
-  de template, repetição do envio e proposta substituída só por alteração do texto.
-- Executar `npm run lint`, `npm run build`, `npm test`.
+- Os testes do contrato correm nas duas fontes (JSON e PGlite).
+- Na BD: a nota grava-se com a confirmação e põe um só email na fila; rever só
+  a nota sobe a versão e põe outra proposta na fila (a antiga sai como
+  `proposta-substituida`); apagá-la grava `null`; duas respostas ao mesmo tempo
+  gravam uma nota, uma versão e um email; uma resposta fora do prazo não grava
+  nada.
+- Nos emails: PT e EN, com e sem nota, parágrafos, HTML e marcadores escritos
+  pela gerente, entrega, e o emissor a levar a nota como o pedido a tem agora.
 
 ## Capturas
 
 Capturas do componente implementado, com dados fictícios. O exemplo de
 confirmação usa um bolo de chocolate com preço conhecido; o de proposta usa o
 bolo personalizado com o preço a fixar. A fixture de confirmação usada só no
-servidor local de capturas não faz parte do PR.
+servidor local de capturas não faz parte do PR. ⚠️ São de 30/11: ainda não
+têm a linha «Para mudar o que o cliente pediu, envie uma proposta».
 
 | Situação | Captura |
 | --- | --- |
@@ -114,20 +78,3 @@ servidor local de capturas não faz parte do PR.
 | Confirmar, telemóvel de 390 px | [Ver](observacoes-da-loja/03-confirmar-telemovel.png) |
 | Enviar proposta, telemóvel de 390 px | [Ver](observacoes-da-loja/04-proposta-telemovel.png) |
 | Confirmar, tablet de 768 px | [Ver](observacoes-da-loja/05-confirmar-tablet.png) |
-
-## Validação desta preparação
-
-- Lint passou na cópia do PR sobre o `main` de 30/11.
-- `npm run build` passou (Turbopack, tipos e validação dos JSON); o build com
-  webpack também passou. As dependências da cópia de verificação foram colocadas
-  localmente porque o Turbopack recusa ligações simbólicas para fora da raiz.
-- Suite completa: **82 ficheiros, 1914 testes passaram; 46 ignorados**, incluindo
-  os cinco cenários reservados à fonte JSON nesta funcionalidade. Houve avisos
-  `TimeoutOverflowWarning` durante a suite, sem testes falhados.
-- Inspeção visual a 1440, 768 e 390 px; sem transbordo horizontal no tablet e
-  no telemóvel. Prints dos dois botões ativos e do campo preenchido.
-- Os testes da fonte verificam guardar/reler, rever/remover, limites e permissão;
-  os prints não afirmam persistência em BD ou entrega de email.
-- A revisão com o Claude pedida pelo `AGENTS.md` foi tentada, mas ficou
-  indisponível por limite semanal da conta. **Pendente antes de tirar o PR de
-  rascunho**, além da revisão/integração do Sobral.
