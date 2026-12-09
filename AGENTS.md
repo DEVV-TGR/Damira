@@ -174,6 +174,12 @@ apaga o que a pessoa escreveu (`robustez.md` › Erros).
 
 ### O desconto da loja — 10 % em toda a loja (decidido a 27/11)
 
+⚠️ **Desligado desde 09/12**: o desconto acabou, e `DESCONTO_PERCENTAGEM` está a
+`0`. A faixa e as linhas desapareceram, mas o código ficou todo para o caso de
+voltar: **ligar de novo é repor `10` em `src/lib/desconto.ts` e fazer deploy**.
+O resto desta secção descreve como funciona ligado. Os testes que assumem os
+10 % por defeito têm de passar a `0` ou a fixar a percentagem.
+
 **Toda a loja está com 10 % de desconto, para toda a gente**, até a casa dizer
 que acabou. Não há códigos nem «primeiras N encomendas»: a Andreia faz
 encomendas de teste, e isso não pode gastar descontos. Os produtos mostram o
