@@ -349,7 +349,7 @@ guardar. Nos produtos com escolhas, a ficha avisa que a informação pode
 variar consoante as opções. Alterar uma variante, uma opção, um extra ou a
 composição de um kit também desmarca a revisão. Se a gerente alterar uma peça
 partilhada, os outros produtos ligados a ela ficam por rever; quando muda as
-opções globais do bolo por medida, a revisão desse bolo também se retira.
+opções globais dos bolos, a revisão de todos os produtos «Os nossos Bolos» também se retira, incluindo os arquivados.
 
 ### Por preencher
 
@@ -522,6 +522,23 @@ Cada família tem um **olhinho** ao lado das setas. Fechado (e gravado):
 Lê-se da família e não se grava no produto (`familias.oculta`, migração `0022`;
 o produto traz `familiaOculta`, só na leitura). Gravar a árvore sem mandar o
 olhinho deixa-o como estava. Só a gerente.
+
+### Vários produtos «Os nossos Bolos» (10/12)
+
+No separador **Geral**, com este Tipo de cartão, aparecem dois campos com ajuda:
+**Bolo personalizável** (Sim/Não, por defeito Sim) e **Cobertura** (Todas,
+Pasta de Açúcar, Butter Cream, Outra - sem Pasta de Açúcar nem Butter Cream).
+«Todas» mantém o comportamento anterior. As duas coberturas fixas vêm escolhidas
+no site; as massas só aparecem se forem compatíveis. O campo Cobertura
+esconde-se com «Não» e grava `null`.
+
+**Provisório, a confirmar com a Andreia:** «Não» pede o bolo da fotografia,
+só com pessoas, fotos, mensagem e observações, sempre sob orçamento.
+Cada produto tem nome, fotos e descrição próprios e as combinações são
+partilhadas em **Produtos › Bolos personalizados**, como antes.
+Mudar estes campos desmarca os alergénios revistos do produto. O preço oculto
+não impede criar um bolo novo; todos estes produtos gravam como simples, com
+variante única sob orçamento e sem peças dos produtos comuns.
 
 ### Bolos personalizados
 

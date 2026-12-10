@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { arquivar, eliminar, gravarProduto } from "@/app/painel/acoes-gestao";
 import { DiasSemEncomenda } from "./DiasSemEncomenda";
 import type { EntradaProduto, Familia, OrdemEmenta, Produto } from "@/lib/dados/tipos";
-import { ALERGENIOS_POR_DEFEITO, ALERGENIOS_UE, entradaDoProduto, paraCent } from "@/lib/painel";
+import { ALERGENIOS_POR_DEFEITO, ALERGENIOS_UE, entradaDoProduto, paraCent, precoDaVarianteNoEditor } from "@/lib/painel";
 import { Ajuda, Rotulo } from "../Ajuda";
 import { ExemploLoja } from "../ExemploLoja";
 import { BOTAO, BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, MENSAGENS } from "../balcao/comum";
@@ -92,6 +92,8 @@ const CAMPOS: Record<string, { nome: string; em: Separador }> = {
   categoriaId: { nome: "a categoria", em: "geral" },
   seccaoId: { nome: "a secção", em: "geral" },
   familia: { nome: "o tipo de cartão", em: "geral" },
+  boloPersonalizavel: { nome: "se o bolo é personalizável", em: "geral" },
+  boloCobertura: { nome: "a cobertura do bolo", em: "geral" },
   variantes: { nome: "os tamanhos, os grupos e os preços", em: "precos" },
   tipo: { nome: "o tipo de produto", em: "geral" },
   variancias: { nome: "as variâncias", em: "variancias" },
@@ -122,6 +124,8 @@ const CARTOES: Record<EntradaProduto["familia"], string> = {
 const novoProduto = (ordem: OrdemEmenta): EntradaProduto => ({
   origem: "ementa",
   familia: "ementa",
+  boloPersonalizavel: true,
+  boloCobertura: null,
   tipo: "simples",
   nome: { pt: "", en: null },
   descricao: null,
@@ -293,15 +297,15 @@ export function EditorProduto({
       /* Sem categoria, o produto não tinha sítio na loja: escolhe-se antes de gravar. */
       if (!e.categoriaId) return falhar("Escolha a categoria onde o produto aparece na loja.", ["geral"]);
       /* Os preços escrevem-se em euros e guardam-se em cêntimos inteiros (regra 2). */
-      const lidas = variantes.map((v) => ({ v, cent: v.sobOrcamento ? null : paraCent(v.preco) }));
-      if (lidas.some(({ v, cent }) => !v.sobOrcamento && cent === null)) {
+      const lidas = variantes.map((v) => ({ v, preco: precoDaVarianteNoEditor(e.familia, v.preco, v.sobOrcamento) }));
+      if (lidas.some(({ preco }) => !preco.ok)) {
         return falhar("Confira os preços: em euros, como 12 ou 12,50 - ou marque “sob orçamento”.", ["precos"]);
       }
-      if (lidas.every(({ v }) => !v.ativa)) {
+      if (e.familia !== "medida" && lidas.every(({ v }) => !v.ativa)) {
         return falhar(`Deixe pelo menos ${composto ? "um grupo disponível" : "um tamanho disponível"}.`, ["precos"]);
       }
       const leva = variantes.map((v) => v.leva.map((l) => ({ produtoId: l.produtoId, quantidade: quantidadeDoForm(l.quantidade) })));
-      if (composto && leva.flat().some((l) => l.quantidade === "invalida")) {
+      if (e.familia !== "medida" && composto && leva.flat().some((l) => l.quantidade === "invalida")) {
         return falhar("Confira as quantidades dos grupos: um número, ou vazio para “sem quantidade”.", ["precos"]);
       }
       /* O composto não leva variâncias, opções nem extras: o que ficou no rascunho
@@ -318,7 +322,7 @@ export function EditorProduto({
           ),
         })),
       };
-      const lidasPecas = composto ? null : pecasDoForm(semFotosTiradas);
+      const lidasPecas = composto || e.familia === "medida" ? null : pecasDoForm(semFotosTiradas);
       if (lidasPecas && !lidasPecas.ok) return falhar(lidasPecas.texto, [lidasPecas.em]);
       if (modoAlergenios === "lista" && (e.alergenios ?? []).length === 0) {
         return falhar("Marque pelo menos um alergénio, ou escolha “sem alergénios”.", ["alergenios"]);
@@ -330,11 +334,17 @@ export function EditorProduto({
         ...e,
         nome: { pt: e.nome.pt.trim(), en: e.nome.en?.trim() || null },
         descricao: e.descricao?.pt.trim() ? { pt: e.descricao.pt.trim(), en: e.descricao.en?.trim() || null } : null,
-        variantes: lidas.map(({ v, cent }) => ({
+        tipo: e.familia === "medida" ? "simples" : e.tipo,
+        boloPersonalizavel: e.familia === "medida" ? (e.boloPersonalizavel ?? true) : true,
+        boloCobertura: e.familia === "medida" && e.boloPersonalizavel !== false ? (e.boloCobertura ?? null) : null,
+        variantes: e.familia === "medida" ? [{
+          ...(produto?.variantes.some((v) => v.id === "unica") ? { id: "unica" } : {}),
+          rotulo: null, pessoas: null, precoCent: null, composicao: [], ativa: true, leva: [],
+        }] : lidas.map(({ v, preco }) => ({
           ...(v.id ? { id: v.id } : {}),
           rotulo: v.rotulo.trim() ? { pt: v.rotulo.trim(), en: null } : null,
           pessoas: e.familia === "festa" && v.pessoas ? Number(v.pessoas) : null,
-          precoCent: cent,
+          precoCent: preco.ok ? preco.cent : null,
           composicao: v.composicao,
           ativa: v.ativa,
           leva: composto ? (leva[variantes.indexOf(v)] as { produtoId: string; quantidade: number | null }[]) : [],
@@ -539,7 +549,8 @@ export function EditorProduto({
                             carta: e.carta ?? ordem.cartas[0] ?? null,
                             categoria: e.categoria ?? ordem.categorias[0] ?? null,
                           }
-                        : { origem: "encomendas", familia, carta: null, categoria: null, subcategoria: null },
+                        : { origem: "encomendas", familia, carta: null, categoria: null, subcategoria: null,
+                            ...(familia === "medida" ? { tipo: "simples" } : { boloPersonalizavel: true, boloCobertura: null }) },
                     );
                   }}
                   className={campo}
@@ -553,7 +564,39 @@ export function EditorProduto({
               </div>
             </div>
 
-            <fieldset>
+            {e.familia === "medida" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <fieldset>
+                  <legend>
+                    <Rotulo htmlFor={`${ids}-personalizavel-sim`} ajuda="Sim: o cliente escolhe as combinações do bolo. Não: pede o bolo da fotografia, indicando pessoas, fotos, mensagem e observações.">
+                      Bolo personalizável
+                    </Rotulo>
+                  </legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {([true, false] as const).map((sim) => (
+                      <label key={String(sim)} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-tijolo ${(e.boloPersonalizavel !== false) === sim ? "border-tijolo bg-tijolo/5 font-semibold" : "border-tinta/20"}`}>
+                        <input id={`${ids}-personalizavel-${sim ? "sim" : "nao"}`} name={`${ids}-personalizavel`} type="radio" checked={(e.boloPersonalizavel !== false) === sim}
+                          onChange={() => mudar({ boloPersonalizavel: sim, ...(!sim ? { boloCobertura: null } : {}) })} className="size-4 accent-tijolo" />
+                        {sim ? "Sim" : "Não"}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                {e.boloPersonalizavel !== false && <div>
+                  <Rotulo htmlFor={`${ids}-bolo-cobertura`} ajuda="Limita as combinações às compatíveis com esta cobertura. Pasta de Açúcar e Butter Cream ficam escolhidas no site.">
+                    Cobertura
+                  </Rotulo>
+                  <select id={`${ids}-bolo-cobertura`} value={e.boloCobertura ?? ""} onChange={(ev) => mudar({ boloCobertura: (ev.target.value || null) as EntradaProduto["boloCobertura"] })} className={campo}>
+                    <option value="">Todas</option>
+                    <option value="pasta-de-acucar">Pasta de Açúcar</option>
+                    <option value="butter-cream">Butter Cream</option>
+                    <option value="outra">Outra - sem Pasta de Açúcar nem Butter Cream</option>
+                  </select>
+                </div>}
+              </div>
+            )}
+
+            {e.familia !== "medida" && <fieldset>
               <legend className="flex items-center gap-1.5 text-sm font-semibold">
                 Tipo de produto
                 <Ajuda titulo="Tipo de produto">
@@ -587,7 +630,7 @@ export function EditorProduto({
               {!composto && variantes.some((v) => v.leva.length > 0) && (
                 <p className="mt-2 text-sm text-tijolo">Um simples não leva produtos: o que os grupos levam sai ao guardar.</p>
               )}
-            </fieldset>
+            </fieldset>}
 
             {/* ⚠️ **Onde o produto aparece na loja: Categoria e Secção, e mais
                 nada** (27/11). Antes eram cinco campos (Como se vende, Secção,

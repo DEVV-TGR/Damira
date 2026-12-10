@@ -487,7 +487,7 @@ pública, os alergénios aparecem abaixo da descrição depois de a gerente os
 confirmar em **Alergénios revistos para publicar** e guardar. Mudar a lista,
 editar a descrição, as variantes ou as peças do produto desmarca essa confirmação.
 Uma alteração a uma peça partilhada retira-a dos outros produtos ligados, e
-mudar as opções do bolo por medida retira-a nesse bolo. Fora os valores de
+mudar as opções dos bolos retira-a em todos os produtos `medida`, arquivados incluídos. Mudar `boloPersonalizavel` ou `boloCobertura` retira-a no próprio produto. Fora os valores de
 partida, **nada se deduz** da descrição ("tem queijo, logo tem lactose").
 
 ⚠️ **O vegan marca-o a casa, nunca o site.** Desde a edição de produtos (#40) a
@@ -664,16 +664,22 @@ não se encomenda (`aVendaOnline: false`: as bebidas, os pratos, a pausa) não
 chega à `/encomendas`, não tem página e não ganha botão em lado nenhum: um galão
 com um botão de encomendar era prometer um serviço que a casa não tem.
 
-⚠️ **O bolo por medida não vem do JSON.** Não é um produto de catálogo, é uma
-conversa: não tem preço e o que se escolhe são massas e recheios. Entra na lista
-para ter página e cartão, com `preco: null`, que é *sob orçamento* e não zero.
-Desde 26/11 (#51) chama-se **«Bolo personalizado»** no site (o id continua
-`bolo-por-medida`, que está nos cestos) e a página é o **configurador**
-(`ConfiguradorBolo`): as opções vêm pela fronteira (`opcoesDoBolo`) — as que a
-gerente gravou (tabela `opcoes_bolo`, #152) ou, até lá, o
-`bolos-personalizados.json`, o PDF da casa —, e as regras de combinação vivem em
-`src/lib/bolo-personalizado.ts`, as mesmas no browser e no servidor. O
-`bolos.json` antigo fica só para os textos da página inicial.
+⚠️ **Há vários produtos «Os nossos Bolos» (`familia: "medida"`).** O
+`bolo-por-medida` continua com todas as coberturas e conserva os links existentes.
+A gerente pode criar outros com nome, descrição e fotos próprios, reutilizando
+as opções de `opcoesDoBolo` (tabela `opcoes_bolo` ou `bolos-personalizados.json`).
+No Geral, `boloPersonalizavel` começa a `true`; `boloCobertura` pode ser `null`
+(todas), `pasta-de-acucar`, `butter-cream` ou `outra`. As duas fixas vêm escolhidas;
+«Outra» exclui-as. As massas e a validação seguem a mesma regra pura em
+`src/lib/bolo-personalizado.ts`, e o servidor usa a restrição do produto gravado.
+Todos têm variante única sem preço: `null` é *sob orçamento*, nunca zero.
+
+**Provisório, a confirmar com a Andreia:** com «Bolo personalizável: Não» pede-se
+o bolo da fotografia, só com número de pessoas, fotos (autorização incluída),
+mensagem e observações. A cobertura grava `null`, os cinco ids da escolha vão a
+`null` e não há toppings extra. Ver `docs/loja/bolos-personalizados.md` › Vários
+bolos, por cobertura (10/12). O `bolos.json` antigo fica só para os textos da
+página inicial.
 
 ## A conta de cliente, e as três regras que a seguram
 
@@ -693,7 +699,7 @@ Facebook e um código por email: a suspensão tem de lhe ser dita.
 
 ⚠️ **A conta volta com o histórico** (decidido pelo Gonçalo a 02/12): só quem
 tem conta vê a página com o estado e o histórico dos pedidos. As tabelas vêm na
-migração `0025` (`base-de-dados.md` › As contas de cliente), e com ela o
+migração `0026` (`base-de-dados.md` › As contas de cliente), e com ela o
 `pedidos.conta_id` passa a apontar para `contas`. ⚠️ **Por isso a conta já não
 se liga só com o `CONTA_SUSPENSA`**: com a sessão a levar o id do Google, todo o
 pedido de quem entrou era recusado. Liga-se no PR que grava a conta ao entrar.

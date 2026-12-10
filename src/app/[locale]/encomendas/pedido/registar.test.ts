@@ -132,7 +132,7 @@ describe("o pedido do site na base de dados", () => {
 
   it("não aceita preços nem identidade ou IP vindos do formulário", async () => {
     dependencias.modoConta = "fornecedores";
-    /* O id da sessão é o de uma conta gravada: desde a 0025, o pedido aponta para `contas`. */
+    /* O id da sessão é o de uma conta gravada: desde a 0026, o pedido aponta para `contas`. */
     await base.db.insert(contas).values({ id: "pessoa-autenticada", email: "pessoa@exemplo.pt", criadaEm: AGORA, ultimaEntradaEm: AGORA });
     dependencias.sessao = { user: { id: "pessoa-autenticada" } };
     expect(await enviar({ contaId: "outra-pessoa", ip: "outro-ip" })).toMatchObject({ estado: "enviado" });

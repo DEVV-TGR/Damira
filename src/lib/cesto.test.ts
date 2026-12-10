@@ -1,3 +1,4 @@
+import { BOLO_DE_TESTE } from "@/lib/dados/fontes-de-teste";
 import { describe, expect, it } from "vitest";
 import {
   cestoEmTexto,
@@ -237,4 +238,15 @@ describe("quantidade escolhida na página do produto", () => {
     const diferente = juntarAoCesto(primeiro, { ...bolo, id: "outro-sabor" }, 2);
     expect(diferente.map((linha) => linha.quantidade)).toEqual([1.5, 2]);
   });
+});
+
+
+it("lê bolos antigos e bolos da fotografia sem perder a escolha guardada", () => {
+  for (const bolo of [BOLO_DE_TESTE, { ...BOLO_DE_TESTE, massaId: null, coberturaId: null, recheioId: null, aVoltaId: null, toppingId: null, toppingsExtra: [] }]) {
+    const [lido] = normalizarCesto([{ id: "bolo-da-casa:unica", nome: "Bolo da casa", precoCent: null, bolo, detalhes: ["Número de pessoas: 4"] }]);
+    expect(lido.bolo).toEqual(bolo);
+    const [linha] = linhasDoCesto([lido]);
+    expect("bolo" in linha ? linha.bolo : null).toEqual(bolo);
+    expect(lido.detalhes).toEqual(["Número de pessoas: 4"]);
+  }
 });

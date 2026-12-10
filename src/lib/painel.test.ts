@@ -19,6 +19,7 @@ import {
   intervaloDeDias,
   novidades,
   paraCent,
+  precoDaVarianteNoEditor,
   organizarBalcao,
   rotuloPagamento,
   cobrancaNaLoja,
@@ -581,3 +582,14 @@ describe("os produtos, na gestão", () => {
   });
 });
 
+
+
+describe("o preço oculto de um segundo bolo no editor", () => {
+  it("um produto novo sem preço e sem a caixa sob orçamento grava como bolo", () => {
+    expect(precoDaVarianteNoEditor("medida", "", false)).toEqual({ ok: true, cent: null });
+    // O preço escrito antes de trocar o tipo de cartão também não se cobra no bolo.
+    expect(precoDaVarianteNoEditor("medida", "12,50", false)).toEqual({ ok: true, cent: null });
+    expect(precoDaVarianteNoEditor("ementa", "", false)).toEqual({ ok: false });
+    expect(precoDaVarianteNoEditor("ementa", "12,50", false)).toEqual({ ok: true, cent: 1250 });
+  });
+});

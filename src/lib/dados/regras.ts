@@ -209,7 +209,7 @@ function cotarUma(
   const ehBolo = produto.familia === "medida";
   if (ehBolo) {
     const pecas = (linha.escolhas?.length ?? 0) + (linha.variancias?.length ?? 0) + (linha.opcoes?.length ?? 0) + (linha.extras?.length ?? 0);
-    if (pecas > 0 || !linha.bolo || !opcoesBolo || validarBolo(opcoesBolo, linha.bolo) !== null) return falha("bolo-invalido");
+    if (pecas > 0 || !linha.bolo || !opcoesBolo || validarBolo(opcoesBolo, linha.bolo, produto.boloCobertura, produto.boloPersonalizavel) !== null) return falha("bolo-invalido");
   } else if (linha.bolo) {
     return falha("bolo-invalido");
   }
@@ -407,7 +407,7 @@ export function prepararProduto(
   catalogo: readonly Produto[],
   atual: Produto | null,
 ):
-  | { ok: true; campos: Pick<Produto, "variantes" | "variancias" | "opcoes" | "extras"> }
+  | { ok: true; campos: Pick<Produto, "variantes" | "variancias" | "opcoes" | "extras"> & Partial<Pick<Produto, "tipo" | "alergeniosRevistos">> }
   | { ok: false; resultado: ResultadoPainel<never> } {
   const recusa = (campo: string) => ({
     ok: false as const,
@@ -418,6 +418,20 @@ export function prepararProduto(
      na entrada sai. */
   const existentes = new Set(atual?.variantes.map((v) => v.id) ?? []);
   if (lido.variantes.some((v) => v.id !== undefined && !existentes.has(v.id))) return recusa("variantes");
+  const mudouBolo = atual && (atual.boloPersonalizavel !== lido.boloPersonalizavel || atual.boloCobertura !== lido.boloCobertura);
+  if (lido.familia === "medida") {
+    // Os campos ocultos do editor não podem dar preço ou peças a um bolo sob orçamento.
+    /* A variante de um bolo que já existia conserva o id: os cestos guardados
+       apontam para ele, e trocá-lo dava `variante-desconhecida` a quem já
+       tinha o bolo no cesto. */
+    const varianteId = (atual?.familia === "medida" ? atual.variantes[0]?.id : undefined) ?? "unica";
+    return { ok: true, campos: {
+      tipo: "simples",
+      variantes: [{ id: varianteId, rotulo: null, pessoas: null, precoCent: null, composicao: [], ativa: true, leva: [] }],
+      variancias: [], opcoes: [], extras: [],
+      ...(mudouBolo ? { alergeniosRevistos: false } : {}),
+    } };
+  }
   const porId = new Map(catalogo.map((p) => [p.id, p]));
   /* Um simples que está num kit não passa a composto: ficava um kit dentro de
      um kit. Tira-se primeiro do kit (`painel-gerente.md`). */
@@ -427,7 +441,7 @@ export function prepararProduto(
   const extras = new Set(catalogo.flatMap((p) => p.extras.map((e) => e.id)));
   const pecas = pecasComIds(lido, { variancias: (id) => variancias.has(id), extras: (id) => extras.has(id) });
   if (!pecas.ok) return recusa(pecas.campo);
-  return { ok: true, campos: { variantes: comIds(lido.variantes), ...pecas.pecas } };
+  return { ok: true, campos: { variantes: comIds(lido.variantes), ...pecas.pecas, ...(mudouBolo ? { alergeniosRevistos: false } : {}) } };
 }
 
 /**
