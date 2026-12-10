@@ -669,7 +669,7 @@ Entrar com o Google existe desde setembro de 2026 (`next-auth` v5, em
 encomendas, e a lista de quem aceita campanhas por email** (decidido pelo
 Gonçalo). Só quem tem conta vê essa página; quem encomenda sem conta segue o
 pedido pelos emails, como sempre. Ao entrar, grava-se a conta
-(`src/lib/contas/`, migração `0024`, `base-de-dados.md` › As contas de cliente),
+(`src/lib/contas/`, migração `0025`, `base-de-dados.md` › As contas de cliente),
 e o id da sessão passa a ser o da conta: é ele que vai no `pedidos.conta_id`.
 
 ⚠️ **Liga-se com quatro variáveis, e com nenhuma a menos** (`conta.ts`):

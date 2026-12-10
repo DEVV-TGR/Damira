@@ -913,11 +913,17 @@ export const pedidos = pgTable(
     clienteNif: text("cliente_nif"),
     /**
      * A conta de cliente, se tinha sessão ao encomendar. Sai da sessão, nunca do
-     * formulário. Desde a migração `0024` aponta para `contas`; antes guardava o id
+     * formulário. Desde a migração `0025` aponta para `contas`; antes guardava o id
      * do Google, e em produção nunca chegou a ter nenhum (a conta esteve suspensa).
      */
     contaId: text("conta_id").references(() => contas.id),
     observacoes: text("observacoes"),
+    /**
+     * A mensagem da gerente para o cliente, ao confirmar ou propor (#213). Separada de
+     * `observacoes`, que são do cliente: misturá-las punha a casa a falar com a voz dele.
+     * Nula quando não há; a fronteira apara-a e grava `null` em vez de texto vazio.
+     */
+    observacoesDaLoja: text("observacoes_da_loja"),
     /** O que o cliente paga: **já com o desconto** (o subtotal é `total_cent + desconto_cent`). */
     totalCent: integer("total_cent").notNull(),
     /**
@@ -1030,6 +1036,13 @@ export const pedidos = pgTable(
     /* ⚠️ Fica de fora `pago_online_cent <= total_cent`: um montante que não bate
        ainda não tem regra (`pagamentos.md` › Em aberto, 8), e um `CHECK` que
        recusasse um pagamento recebido perdia um pedido pago. */
+    /* O mesmo limite da validação do servidor, para uma escrita que a contorne não gravar
+       um romance nem uma mensagem em branco. Com `[:space:]` e não `btrim`, que só tira
+       espaços e deixava passar uma mensagem feita só de mudanças de linha. */
+    check(
+      "pedidos_observacoes_da_loja",
+      sql`${t.observacoesDaLoja} is null or (${t.observacoesDaLoja} ~ '[^[:space:]]' and char_length(${t.observacoesDaLoja}) <= 1000)`,
+    ),
     check("pedidos_valores", sql`${t.totalCent} >= 0 and ${t.pagoOnlineCent} >= 0`),
     /* O desconto é sempre a conta da percentagem sobre o subtotal, arredondada ao
        cêntimo (meio cêntimo para cima) — a mesma de `src/lib/desconto.ts`. Quem muda

@@ -152,7 +152,7 @@ export function dadosDoEmail(
     expiraEm: pedido.expiraEm ?? undefined, aceiteEm: pedido.aceiteEm ?? undefined,
     reagendadoEm: pedido.reagendadoEm ?? undefined,
     canceladoPor: pedido.canceladoPor ?? undefined,
-    observacoes: pedido.observacoes, modoDeTeste,
+    observacoes: pedido.observacoes, observacoesDaLoja: pedido.observacoesDaLoja ?? null, modoDeTeste,
     ...(pedido.entrega ? {
       entrega: {
         morada: moradaNumaLinha(pedido.entrega), distanciaM: pedido.entrega.distanciaM,

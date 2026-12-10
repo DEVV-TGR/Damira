@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM, descontoCent } from "./desconto";
 
 describe("o desconto da loja", () => {
-  it("está ligado a 10 % (decidido a 27/11); desligar é pôr 0", () => {
-    expect(DESCONTO_PERCENTAGEM).toBe(10);
+  it("está desligado desde 09/12 (era 10 %, decidido a 27/11); ligar é repor 10", () => {
+    expect(DESCONTO_PERCENTAGEM).toBe(0);
   });
 
   it("arredonda ao cêntimo, com o meio cêntimo para cima", () => {

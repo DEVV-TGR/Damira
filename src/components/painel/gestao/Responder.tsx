@@ -2,7 +2,7 @@
 
 import { quantidadeComVezes, pesaNaLoja } from "@/lib/ao-peso";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { horasParaMudar, linkDaProposta, responder } from "@/app/painel/acoes-gestao";
 import { podeCancelar } from "@/lib/dados/regras";
 import type { Pedido } from "@/lib/dados/tipos";
@@ -29,6 +29,8 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   const router = useRouter();
   const [aEnviar, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
+  const idObservacoes = useId();
+  const [observacoes, setObservacoes] = useState(pedido.observacoesDaLoja ?? "");
   /* Os preços em texto, por posição: o que a gerente escreve, como o lê («45» ou «45,50»). */
   const [precos, setPrecos] = useState<Record<number, string>>(() =>
     Object.fromEntries(
@@ -95,6 +97,8 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
      valor do botão é o que o cliente paga. */
   const totalProdutos = aplicarDesconto(subtotalNovo, pedido.descontoPercentagem).totalCent;
   const novaHora = mudarHora && hora !== null ? hora : null;
+  const observacoesDaLoja = observacoes.trim() || null;
+  const mudouObservacoes = observacoesDaLoja !== (pedido.observacoesDaLoja ?? null);
   const inicio = novaHora ? new Date(novaHora) : pedido.levantamentoEm;
   /* A partir de 100 € em produtos, antes do desconto, a entrega é grátis (`ENTREGA_GRATIS_CENT`):
      o campo tranca-se a zero, porque o servidor recusa outra taxa. Conta com os preços que ela
@@ -107,7 +111,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   const novoOrcamento = entrega !== null && (
     taxaCent !== entrega.custoCent || (ate?.getTime() ?? null) !== (entrega.ate?.getTime() ?? null)
   );
-  const propoe = fixados.length > 0 || novaHora !== null || novoOrcamento;
+  const propoe = fixados.length > 0 || novaHora !== null || novoOrcamento || (aguarda && mudouObservacoes);
   const totalNovo = totalAPagarCent({
     totalCent: totalProdutos,
     entrega: entrega && { custoCent: taxaValida ? taxaCent : null },
@@ -120,6 +124,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
         precos: fixados.map(({ posicao, cent }) => ({ posicao, precoUnitarioCent: cent! })),
         levantamentoEm: novaHora,
         entrega: entrega && taxaCent !== null ? { custoCent: taxaCent, ate: ate?.toISOString() ?? null } : null,
+        ...(mudouObservacoes ? { observacoesDaLoja } : {}),
       });
       if (!resultado.ok) {
         setErro(MENSAGENS[resultado.erro]);
@@ -142,7 +147,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
       : propoe && totalNovo !== null
       ? `${aguarda ? "Rever a proposta" : "Enviar a proposta"} · ${formatarCent(totalNovo, "pt")}${pedido.descontoPercentagem > 0 ? ` (com ${pedido.descontoPercentagem}% de desconto)` : ""}`
       : aguarda
-        ? (entrega ? "Altere a taxa, o preço ou o horário para rever" : "Mude o preço ou a hora para rever")
+        ? (entrega ? "Altere o preço, a hora, a taxa ou as observações para rever" : "Altere o preço, a hora ou as observações para rever")
         : entrega ? "Enviar a proposta" : "Confirmar o pedido";
 
   if (expirou) {
@@ -290,6 +295,32 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
           )}
         </fieldset>
       )}
+      <div className="mt-5">
+        <label htmlFor={idObservacoes} className="block text-sm font-semibold">
+          Observações para o cliente <span className="font-normal text-tinta-suave">(opcional)</span>
+        </label>
+        <p id={`${idObservacoes}-ajuda`} className="mt-1 text-sm text-tinta-suave">
+          Seguem no email da proposta ou da confirmação.
+        </p>
+        {/* Num por-confirmar, uma nota confirma sem o cliente aceitar nada: «não temos chocolate,
+            vai de baunilha» ficava confirmado sem ele saber. Trocar produtos é uma proposta. */}
+        <p id={`${idObservacoes}-troca`} className="mt-1 text-sm text-tinta-suave">
+          Para mudar o que o cliente pediu, envie uma proposta.
+        </p>
+        <textarea
+          id={idObservacoes}
+          aria-describedby={`${idObservacoes}-ajuda ${idObservacoes}-troca ${idObservacoes}-contagem`}
+          value={observacoes}
+          onChange={(e) => setObservacoes(e.target.value)}
+          maxLength={1000}
+          rows={4}
+          disabled={aEnviar}
+          className="mt-2 block w-full resize-y rounded-xl border border-tinta/20 bg-papel px-3 py-3 text-sm leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo disabled:opacity-60"
+        />
+        <p id={`${idObservacoes}-contagem`} className="mt-1 text-right text-xs tabular-nums text-tinta-suave">
+          {observacoes.length}/1000 caracteres
+        </p>
+      </div>
 
       {faltam.length > 0 && (
         <p className="mt-3 text-sm text-tinta-suave">Falta o preço de {faltam.map((f) => f.linha.nome).join(", ")}.</p>

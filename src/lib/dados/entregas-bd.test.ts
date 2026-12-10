@@ -193,7 +193,7 @@ describe("criar uma entrega", () => {
   });
 
   describe("o mínimo de 20 € para entregar (01/12)", () => {
-    /* 12 brigadeiros são 14,40 €; 18 são 21,60 €, que com o desconto de 10 % se pagam a 19,44 €. */
+    /* 12 brigadeiros são 14,40 €; 18 são 21,60 €. */
     const brigadeiros = (quantidade: number) => [{ produtoId: "brigadeiro", varianteId: "unica", quantidade }];
     const QUARTA_SEGUINTE_7H30 = new TZDate(2026, 9, 14, 7, 30, "Europe/Lisbon").toISOString();
 
@@ -214,10 +214,14 @@ describe("criar uma entrega", () => {
       expect((await fonte.criarPedido(entrada({ linhas: brigadeiros(12), entrega: null }), contexto())).ok).toBe(true);
     });
 
-    it("conta o preço normal, antes do desconto: 21,60 € entregam-se, mesmo pagando 19,44 €", async () => {
+    it("conta o subtotal: 21,60 € entregam-se", async () => {
+      /* ⚠️ Com o desconto ligado (10 %, de 27/11 a 08/12) este teste provava que o mínimo se
+         conta ANTES do desconto: os 21,60 € pagavam-se a 19,44 € e entregavam-se na mesma. Com o
+         desconto desligado essa diferença não se vê; ao religá-lo, repor o total de 1944 e o
+         desconto de 216. */
       const { fonte } = await montar();
       const resultado = await fonte.criarPedido(entrada({ linhas: brigadeiros(18) }), contexto(mapaA(1000)));
-      expect(resultado.ok && resultado.pedido).toMatchObject({ totalCent: 1944, descontoCent: 216 });
+      expect(resultado.ok && resultado.pedido).toMatchObject({ totalCent: 2160, descontoCent: 0 });
     });
 
     it("com o bolo personalizado no cesto passa: o preço é sob orçamento", async () => {
@@ -384,8 +388,23 @@ describe("o orçamento da entrega (etapa 4)", () => {
       entrega: { custoCent, ate: null },
     });
 
-    it("um bolo personalizado orçado em 100,00 € leva a entrega grátis, mesmo pagando 90 € com o desconto", async () => {
+    it("um bolo personalizado orçado em 100,00 € leva a entrega grátis", async () => {
       const { fonte, pedido } = await comBolo();
+      expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 500), gerente)).toMatchObject({
+        ok: false,
+        campos: ["entrega"],
+      });
+      expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 0), gerente)).toMatchObject({
+        ok: true,
+        valor: { totalCent: 10_000, descontoCent: 0, entrega: { custoCent: 0 } },
+      });
+    });
+
+    it("feito com o desconto (27/11 a 08/12), leva a entrega grátis mesmo pagando 90 €", async () => {
+      /* Um pedido desses dias guarda os 10 % (`desconto_percentagem`), e a resposta da gerente
+         recalcula-os mesmo com o desconto da loja desligado. Sem preço ainda, o desconto é 0. */
+      const { fonte, db, pedido } = await comBolo();
+      await db.update(pedidos).set({ descontoPercentagem: 10 }).where(eq(pedidos.id, pedido.id));
       expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 500), gerente)).toMatchObject({
         ok: false,
         campos: ["entrega"],

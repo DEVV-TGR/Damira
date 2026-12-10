@@ -1,5 +1,5 @@
 {
-  "id": "232e8b4d-5857-4d0a-8d94-ea7203af5627",
+  "id": "127fed42-844e-49aa-941e-37fdf282cdc7",
   "prevId": "0a9dbe38-af08-47a8-9d99-79eeb23fb726",
   "version": "7",
   "dialect": "postgresql",
@@ -310,294 +310,6 @@
         "codigos_gerente_tentativas": {
           "name": "codigos_gerente_tentativas",
           "value": "\"codigos_gerente\".\"tentativas\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.consentimentos_marketing": {
-      "name": "consentimentos_marketing",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "conta_id": {
-          "name": "conta_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "aceitou": {
-          "name": "aceitou",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "texto": {
-          "name": "texto",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origem": {
-          "name": "origem",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "em": {
-          "name": "em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "consentimentos_marketing_conta": {
-          "name": "consentimentos_marketing_conta",
-          "columns": [
-            {
-              "expression": "conta_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "em",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "consentimentos_marketing_conta_id_contas_id_fk": {
-          "name": "consentimentos_marketing_conta_id_contas_id_fk",
-          "tableFrom": "consentimentos_marketing",
-          "tableTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "consentimentos_marketing_origem": {
-          "name": "consentimentos_marketing_origem",
-          "value": "\"consentimentos_marketing\".\"origem\" in ('criar-conta', 'conta', 'sair-da-lista')"
-        },
-        "consentimentos_marketing_texto": {
-          "name": "consentimentos_marketing_texto",
-          "value": "char_length(\"consentimentos_marketing\".\"texto\") <= 1000"
-        },
-        "consentimentos_marketing_aceite_com_texto": {
-          "name": "consentimentos_marketing_aceite_com_texto",
-          "value": "not \"consentimentos_marketing\".\"aceitou\" or btrim(\"consentimentos_marketing\".\"texto\") <> ''"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.contas": {
-      "name": "contas",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()::text"
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nome": {
-          "name": "nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "criada_em": {
-          "name": "criada_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ultima_entrada_em": {
-          "name": "ultima_entrada_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "marketing_aceite_em": {
-          "name": "marketing_aceite_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "contas_email_unico": {
-          "name": "contas_email_unico",
-          "columns": [
-            {
-              "expression": "email",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "contas_marketing": {
-          "name": "contas_marketing",
-          "columns": [
-            {
-              "expression": "marketing_aceite_em",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"contas\".\"marketing_aceite_em\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "contas_email_normalizado": {
-          "name": "contas_email_normalizado",
-          "value": "\"contas\".\"email\" = lower(btrim(\"contas\".\"email\")) and \"contas\".\"email\" like '%_@_%'"
-        },
-        "contas_nome": {
-          "name": "contas_nome",
-          "value": "\"contas\".\"nome\" is null or (btrim(\"contas\".\"nome\") <> '' and char_length(\"contas\".\"nome\") <= 120)"
-        },
-        "contas_datas": {
-          "name": "contas_datas",
-          "value": "\"contas\".\"ultima_entrada_em\" >= \"contas\".\"criada_em\""
-        },
-        "contas_marketing": {
-          "name": "contas_marketing",
-          "value": "\"contas\".\"marketing_aceite_em\" is null or \"contas\".\"marketing_aceite_em\" >= \"contas\".\"criada_em\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.contas_identidades": {
-      "name": "contas_identidades",
-      "schema": "",
-      "columns": {
-        "fornecedor": {
-          "name": "fornecedor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sujeito": {
-          "name": "sujeito",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "conta_id": {
-          "name": "conta_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email_verificado": {
-          "name": "email_verificado",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "criada_em": {
-          "name": "criada_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "contas_identidades_conta": {
-          "name": "contas_identidades_conta",
-          "columns": [
-            {
-              "expression": "conta_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "contas_identidades_conta_id_contas_id_fk": {
-          "name": "contas_identidades_conta_id_contas_id_fk",
-          "tableFrom": "contas_identidades",
-          "tableTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "contas_identidades_fornecedor_sujeito_pk": {
-          "name": "contas_identidades_fornecedor_sujeito_pk",
-          "columns": [
-            "fornecedor",
-            "sujeito"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "contas_identidades_fornecedor": {
-          "name": "contas_identidades_fornecedor",
-          "value": "\"contas_identidades\".\"fornecedor\" in ('google', 'facebook')"
-        },
-        "contas_identidades_sujeito": {
-          "name": "contas_identidades_sujeito",
-          "value": "btrim(\"contas_identidades\".\"sujeito\") <> ''"
         }
       },
       "isRLSEnabled": false
@@ -1316,6 +1028,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "observacoes_da_loja": {
+          "name": "observacoes_da_loja",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "total_cent": {
           "name": "total_cent",
           "type": "integer",
@@ -1532,43 +1250,6 @@
           "method": "btree",
           "with": {}
         },
-        "pedidos_cliente_email_minusculas": {
-          "name": "pedidos_cliente_email_minusculas",
-          "columns": [
-            {
-              "expression": "lower(\"cliente_email\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "pedidos_conta": {
-          "name": "pedidos_conta",
-          "columns": [
-            {
-              "expression": "conta_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "criado_em",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"pedidos\".\"conta_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "pedidos_em_curso_por_ip": {
           "name": "pedidos_em_curso_por_ip",
           "columns": [
@@ -1602,21 +1283,7 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "pedidos_conta_id_contas_id_fk": {
-          "name": "pedidos_conta_id_contas_id_fk",
-          "tableFrom": "pedidos",
-          "tableTo": "contas",
-          "columnsFrom": [
-            "conta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "pedidos_referencia_unique": {
@@ -1677,6 +1344,10 @@
         "pedidos_na_loja_sem_online": {
           "name": "pedidos_na_loja_sem_online",
           "value": "\"pedidos\".\"modo_pagamento\" in ('total', 'sinal') or \"pedidos\".\"pago_online_cent\" = 0"
+        },
+        "pedidos_observacoes_da_loja": {
+          "name": "pedidos_observacoes_da_loja",
+          "value": "\"pedidos\".\"observacoes_da_loja\" is null or (\"pedidos\".\"observacoes_da_loja\" ~ '[^[:space:]]' and char_length(\"pedidos\".\"observacoes_da_loja\") <= 1000)"
         },
         "pedidos_valores": {
           "name": "pedidos_valores",

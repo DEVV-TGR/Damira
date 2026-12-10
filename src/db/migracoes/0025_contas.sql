@@ -10,7 +10,7 @@
 -- CONSTRAINT falhava por causa deles.
 -- O código em produção ainda não lê estas tabelas, e com a conta suspensa nenhum
 -- pedido leva conta_id: pode aplicar-se antes do PR que liga a entrada.
--- Antes de aplicar no production, criar o ramo de segurança antes-0024;
+-- Antes de aplicar no production, criar o ramo de segurança antes-0025;
 -- aplicar primeiro no desenvolvimento e depois no production.
 CREATE TABLE "consentimentos_marketing" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

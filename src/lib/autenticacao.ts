@@ -8,7 +8,7 @@ import type { FornecedorConta } from "./contas/tipos";
 /**
  * # Entrar com o Google ou o Facebook
  *
- * ## A sessão é um JWT; a conta, desde a `0024`, vive na base de dados
+ * ## A sessão é um JWT; a conta, desde a `0025`, vive na base de dados
  *
  * A sessão é um **JWT assinado num cookie**, que é o que o `next-auth` faz
  * quando não lhe damos um adaptador. Não há tabela de sessões.
@@ -18,7 +18,7 @@ import type { FornecedorConta } from "./contas/tipos";
  * (`base-de-dados.md` › As contas de cliente). Por isso, **ao entrar, grava-se a
  * conta** (`contasCliente.entrar`), e o `sub` da sessão passa a ser **o id da
  * conta**, e não o do Google. É esse id que vai no `pedidos.conta_id`, que
- * aponta para `contas` desde a migração `0024`: com o id do Google, a base de
+ * aponta para `contas` desde a migração `0025`: com o id do Google, a base de
  * dados recusava o pedido.
  *
  * ⚠️ **Só entra quem tem o email confirmado pelo Google.** A conta mostra os
