@@ -15,7 +15,8 @@
     "todosProdutos": "See all products",
     "voltarAtras": "Go back",
     "saltarParaConteudo": "Skip to content",
-    "mudarIdioma": "Português"
+    "mudarIdioma": "Português",
+    "perguntas": "FAQ"
   },
   "cartaz": {
     "capa": {
@@ -523,6 +524,10 @@
     "condicoes": {
       "titulo": "Ordering terms",
       "descricao": "How ordering works at Confeitaria e Pão Quente Damira: confirmation, pickup and payment in store, delivery, changes and cancellations."
+    },
+    "perguntas": {
+      "titulo": "Frequently asked questions",
+      "descricao": "Answers from Confeitaria e Pão Quente Damira about online orders, custom cakes, allergens, party kits, pickup, delivery, payment and cancellations."
     }
   },
   "rodape": {
@@ -841,5 +846,11 @@
     "mais": "More {nome}",
     "leva": "Includes",
     "juntar": "Customise"
+  },
+  "perguntas": {
+    "subtitulo": "What people ask us most",
+    "introducao": "About orders, cakes and delivery. Tap a question to see the answer.",
+    "temas": "Topics",
+    "apenasPortugues": "The answers on this page are only available in Portuguese, as written by the shop. If you have any questions, write to us at the address below - in English, if you prefer."
   }
 }

@@ -434,8 +434,11 @@ pretendida: quem a fixa é o orçamento (§3).
 
 - **A zona:** os 6 km da porta da loja (ver «A zona», abaixo), com a Maia no
   limite como está — o raio decide.
-- **O custo:** não vai para o site. A gerente põe a taxa em cada orçamento (é o
-  `entrega.custoCent` da resposta).
+- **O custo:** a gerente põe a taxa em cada orçamento (é o
+  `entrega.custoCent` da resposta); o site não a calcula. ⚠️ Desde 08/12 a
+  página de perguntas frequentes diz a base que a casa usa, **1,10 € por km**
+  (texto da Andreia, `src/lib/perguntas-frequentes.ts`). Se a base mudar, muda
+  lá.
 - **Quando:** **todos os dias, das 7h00 às 19h00** (`HORARIO_ENTREGA`, em
   `src/lib/entregas.ts`). As 19h00 contam.
 - **Quantas:** não há máximo por dia. A casa aceita os pedidos de entrega e gere-os
