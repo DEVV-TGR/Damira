@@ -12,9 +12,8 @@ import { FORNECEDORES } from "./conta";
  * quando não lhe damos um adaptador. Não há tabela de sessões.
  *
  * ⚠️ **O dia em que a casa quis histórico chegou** (02/12/2026): a conta passa a
- * mostrar os pedidos e o estado de cada um, e a guardar quem aceita receber
- * campanhas. As tabelas `contas`, `contas_identidades` e
- * `consentimentos_marketing` existem desde a migração `0025`, mas **este
+ * mostrar os pedidos e o estado de cada um. As tabelas `contas` e
+ * `contas_identidades` existem desde a migração `0025`, mas **este
  * ficheiro ainda não as usa**: o PR que liga a entrada grava a conta ao entrar e
  * põe o id dela na sessão, em vez do id do Google (`base-de-dados.md` › As
  * contas de cliente). Até lá, a conta continua suspensa (`CONTA_SUSPENSA`).

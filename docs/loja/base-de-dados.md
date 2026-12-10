@@ -1041,14 +1041,18 @@ em `ligar-a-neon.md` › A entrada no painel.
 Decidido pelo Gonçalo a 02/12: a conta volta, e **só quem tem conta vê a página
 com o estado e o histórico dos pedidos**. Quem encomenda sem conta segue o pedido
 pelos emails, como sempre, e a conta continua a nunca ser obrigatória
-(`AGENTS.md` › A conta de cliente, regra 1). A conta também guarda quem aceita
-receber campanhas por email.
+(`AGENTS.md` › A conta de cliente, regra 1).
+
+⚠️ **As campanhas por email não estão aqui** (decidido a 10/12): estão
+orçamentadas à parte e a casa ainda não as escolheu. Quando entrarem, trazem a
+sua migração: o estado de agora na conta e o registo de cada consentimento, com
+o texto exato que a pessoa viu (RGPD, art. 7.º, e Lei 41/2004), que só se
+acrescenta.
 
 | Tabela | O que guarda |
 |---|---|
-| `contas` | `id` (texto, gerado pela base), `email` (único, em minúsculas), `nome`, `criada_em`, `ultima_entrada_em`, `marketing_aceite_em` |
+| `contas` | `id` (texto, gerado pela base), `email` (único, em minúsculas), `nome`, `criada_em`, `ultima_entrada_em` |
 | `contas_identidades` | `(fornecedor, sujeito)` (chave), `conta_id`, `email_verificado`, `criada_em` |
-| `consentimentos_marketing` | `id`, `conta_id`, `aceitou`, `texto`, `origem`, `em` |
 
 E `pedidos.conta_id` passa a apontar para `contas.id`.
 
@@ -1063,18 +1067,8 @@ E `pedidos.conta_id` passa a apontar para `contas.id`.
   confirmado**, os feitos sem sessão com o mesmo email
   (`pedidos_cliente_email_minusculas`, porque o pedido guarda o email como a
   pessoa o escreveu).
-- ⚠️ **Criar conta não é aceitar campanhas.** O RGPD (art. 7.º) e a Lei 41/2004
-  pedem consentimento prévio e expresso, e que se possa provar. Por isso:
-  - a caixa vem **por marcar**;
-  - `contas.marketing_aceite_em` é o estado de agora (é o que a lista de envio
-    lê); retirar volta a `NULL`;
-  - `consentimentos_marketing` regista **cada** mudança, com o texto exato da
-    caixa e de onde veio (`criar-conta`, `conta`, `sair-da-lista`). **Só se
-    acrescenta.** Aceitar sem texto é recusado (`CHECK`);
-  - cada campanha leva um link para sair da lista, que grava uma linha
-    `sair-da-lista`.
 - **Apagar a conta** (direito ao apagamento) é um lote: tira o `conta_id` dos
-  pedidos, e apaga os consentimentos, as identidades e a conta. Os pedidos ficam,
+  pedidos, e apaga as identidades e a conta. Os pedidos ficam,
   porque **um pedido nunca se apaga** (`pedidos.md`) e guarda o cliente como
   fotografia do momento. As chaves estrangeiras não têm `ON DELETE CASCADE`, de
   propósito: apagar uma conta com pedidos sem os desligar primeiro é recusado.
@@ -1118,9 +1112,7 @@ Os de `robustez.md` › Consultas, e mais nenhum:
 - `pedidos(cliente_email)` — o histórico e os possíveis duplicados
 - `pedidos(lower(cliente_email))` e `pedidos(conta_id, criado_em)` parcial, só os
   com conta — a página da conta (`0025`)
-- `contas(email)`, único; `contas(marketing_aceite_em)` parcial, só quem aceitou
-  — a lista de envio; `contas_identidades(conta_id)`;
-  `consentimentos_marketing(conta_id, em)`
+- `contas(email)`, único; `contas_identidades(conta_id)`
 - `pedidos(ip)` e `pedidos(cliente_email)` parciais, só os em curso (`ESTADOS_EM_CURSO`) — os limites
 - `linhas_pedido(pedido_id)` — é o princípio da chave primária, não precisa de outro
 - `reembolsos(pedido_id)` — a soma do `reembolsadoCent` e a lista do painel

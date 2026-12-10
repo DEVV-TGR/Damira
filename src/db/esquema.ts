@@ -31,7 +31,6 @@ import {
   FORMATO_TELEFONE,
   FORNECEDORES_CONTA,
   type GrupoComposicao,
-  ORIGENS_CONSENTIMENTO,
   MODOS_ONLINE,
   type Personalizacao,
   TIPOS_PRODUTO,
@@ -759,13 +758,6 @@ export const contas = pgTable(
     nome: text("nome"),
     criadaEm: instante("criada_em").notNull(),
     ultimaEntradaEm: instante("ultima_entrada_em").notNull(),
-    /**
-     * Desde quando aceita receber campanhas; `null` é «não aceita». Retirar
-     * volta a `null`. O registo de cada mudança, com o texto que a pessoa viu,
-     * está em `consentimentos_marketing`: isto é só o estado de agora, para a
-     * lista de envio se ler sem percorrer o histórico.
-     */
-    marketingAceiteEm: instante("marketing_aceite_em"),
   },
   (t) => [
     /* Um email com maiúsculas noutra linha era outra conta para a mesma pessoa,
@@ -774,9 +766,6 @@ export const contas = pgTable(
     uniqueIndex("contas_email_unico").on(t.email),
     check("contas_nome", sql`${t.nome} is null or (btrim(${t.nome}) <> '' and char_length(${t.nome}) <= 120)`),
     check("contas_datas", sql`${t.ultimaEntradaEm} >= ${t.criadaEm}`),
-    check("contas_marketing", sql`${t.marketingAceiteEm} is null or ${t.marketingAceiteEm} >= ${t.criadaEm}`),
-    /* A lista de quem recebe campanhas. */
-    index("contas_marketing").on(t.marketingAceiteEm).where(sql`${t.marketingAceiteEm} is not null`),
   ],
 );
 
@@ -804,37 +793,6 @@ export const contasIdentidades = pgTable(
     check("contas_identidades_fornecedor", sql`${t.fornecedor} in (${umDe(FORNECEDORES_CONTA)})`),
     check("contas_identidades_sujeito", sql`btrim(${t.sujeito}) <> ''`),
     index("contas_identidades_conta").on(t.contaId),
-  ],
-);
-
-/**
- * Cada vez que a pessoa aceita ou retira as campanhas, uma linha. **Só se
- * acrescenta, nunca se muda**: é a prova do consentimento (RGPD, art. 7.º, n.º 1)
- * e da Lei 41/2004 para o email de marketing. Guarda o texto exato que a pessoa
- * viu, porque «aceitou» sem dizer o quê não prova nada.
- *
- * Apagar a conta (direito ao apagamento) apaga também estas linhas, no mesmo
- * lote: sem conta não há a quem mandar campanhas, e não fica nada por provar.
- */
-export const consentimentosMarketing = pgTable(
-  "consentimentos_marketing",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    contaId: text("conta_id")
-      .notNull()
-      .references(() => contas.id),
-    aceitou: boolean("aceitou").notNull(),
-    /** O texto da caixa, tal como estava escrito. Vazio quando se retira pelo link. */
-    texto: text("texto").notNull(),
-    origem: text("origem").notNull(),
-    em: instante("em").notNull(),
-  },
-  (t) => [
-    check("consentimentos_marketing_origem", sql`${t.origem} in (${umDe(ORIGENS_CONSENTIMENTO)})`),
-    check("consentimentos_marketing_texto", sql`char_length(${t.texto}) <= 1000`),
-    /* Aceitar sem o texto do que se aceitou não é um consentimento que se prove. */
-    check("consentimentos_marketing_aceite_com_texto", sql`not ${t.aceitou} or btrim(${t.texto}) <> ''`),
-    index("consentimentos_marketing_conta").on(t.contaId, t.em),
   ],
 );
 

@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
-import { consentimentosMarketing, contas, contasIdentidades, pedidos } from "./esquema";
+import { contas, contasIdentidades, pedidos } from "./esquema";
 import { baseDeTeste, recusado } from "./teste";
 
 /**
@@ -38,8 +38,6 @@ const CONTA = {
   ultimaEntradaEm: CRIADA,
 } satisfies typeof contas.$inferInsert;
 
-const TEXTO_CAIXA = "Quero receber novidades e campanhas da Damira por email.";
-
 async function criarConta(mudanca: Partial<typeof contas.$inferInsert> = {}) {
   const [conta] = await db.insert(contas).values({ ...CONTA, ...mudanca }).returning();
   return conta;
@@ -64,10 +62,9 @@ const PEDIDO = {
 } satisfies typeof pedidos.$inferInsert;
 
 describe("as contas: o que é válido entra", () => {
-  it("uma conta nasce com um id da base de dados e sem campanhas", async () => {
+  it("uma conta nasce com um id da base de dados", async () => {
     const conta = await criarConta();
     expect(conta.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(conta.marketingAceiteEm).toBeNull();
   });
 
   it("a mesma conta entra pelo Google e pelo Facebook", async () => {
@@ -77,16 +74,6 @@ describe("as contas: o que é válido entra", () => {
       { fornecedor: "facebook", sujeito: "1234567890", contaId: conta.id, emailVerificado: true, criadaEm: CRIADA },
     ]);
     expect(await db.select().from(contasIdentidades).where(eq(contasIdentidades.contaId, conta.id))).toHaveLength(2);
-  });
-
-  it("aceitar e retirar as campanhas ficam os dois registados, com o texto que se viu", async () => {
-    const conta = await criarConta();
-    await db.insert(consentimentosMarketing).values([
-      { contaId: conta.id, aceitou: true, texto: TEXTO_CAIXA, origem: "criar-conta", em: CRIADA },
-      { contaId: conta.id, aceitou: false, texto: "", origem: "sair-da-lista", em: new Date("2026-12-10T10:00:00Z") },
-    ]);
-    const registo = await db.select().from(consentimentosMarketing).where(eq(consentimentosMarketing.contaId, conta.id));
-    expect(registo.map((r) => r.aceitou).sort()).toEqual([false, true]);
   });
 
   it("um pedido aponta para a conta, e encontra-se pelo email sem olhar a maiúsculas", async () => {
@@ -112,7 +99,6 @@ describe("as contas: cada regra recusa o que é para recusar", () => {
     ["um email sem arroba", { email: "cliente.example.com" }, "contas_email_normalizado"],
     ["um nome em branco", { nome: "   " }, "contas_nome"],
     ["uma última entrada antes de a conta existir", { ultimaEntradaEm: ANTES }, "contas_datas"],
-    ["campanhas aceites antes de a conta existir", { marketingAceiteEm: ANTES }, "contas_marketing"],
   ] as const)("conta: %s", async (_, mudanca, regra) => {
     expect(await recusa(db.insert(contas).values({ ...CONTA, ...mudanca }))).toBe(regra);
   });
@@ -144,23 +130,6 @@ describe("as contas: cada regra recusa o que é para recusar", () => {
   it("identidade: de uma conta que não existe", async () => {
     const identidade = { fornecedor: "google", sujeito: "123", contaId: "nao-existe", emailVerificado: true, criadaEm: CRIADA };
     expect(await recusa(db.insert(contasIdentidades).values(identidade))).toBe("contas_identidades_conta_id_contas_id_fk");
-  });
-
-  it.each([
-    ["aceitar sem o texto do que se aceitou", { aceitou: true, texto: " " }, "consentimentos_marketing_aceite_com_texto"],
-    ["uma origem que não existe", { origem: "importado" }, "consentimentos_marketing_origem"],
-    ["um texto comprido demais", { texto: "a".repeat(1001) }, "consentimentos_marketing_texto"],
-  ] as const)("consentimento: %s", async (_, mudanca, regra) => {
-    const conta = await criarConta();
-    const consentimento = { contaId: conta.id, aceitou: true, texto: TEXTO_CAIXA, origem: "conta", em: CRIADA, ...mudanca };
-    expect(await recusa(db.insert(consentimentosMarketing).values(consentimento))).toBe(regra);
-  });
-
-  it("consentimento: de uma conta que não existe", async () => {
-    const consentimento = { contaId: "nao-existe", aceitou: true, texto: TEXTO_CAIXA, origem: "conta", em: CRIADA };
-    expect(await recusa(db.insert(consentimentosMarketing).values(consentimento))).toBe(
-      "consentimentos_marketing_conta_id_contas_id_fk",
-    );
   });
 
   it("pedido: com uma conta que não existe", async () => {
