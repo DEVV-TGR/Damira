@@ -66,8 +66,9 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
     }
     const cabecalhos = await headers();
     const ip = cabecalhos.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
-    /* A demonstração é localStorage, não identidade. Só a sessão assinada pode
-       associar pedidos a uma conta; o checkout continua a aceitar visitantes. */
+    /* Só a sessão assinada associa o pedido a uma conta; o checkout continua a
+       aceitar visitantes. Uma sessão cuja conta já não existe não impede o pedido:
+       a fonte grava-o sem conta (`inserirSeDentroDosLimites`). */
     const sessao = MODO_CONTA === "fornecedores" ? await (await import("@/lib/autenticacao")).auth() : null;
     const agora = new Date();
     /* O mapa só entra com uma entrega, e só pelo contexto: quem mede a distância é a fronteira

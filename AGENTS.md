@@ -59,6 +59,7 @@ dela** — e o `pedidos.md`, que é o contrato de que todos dependem.
 | **Restaurar a base de dados, passo a passo** | `restauro.md` |
 | Base de dados: tabelas, contadores, migração | `base-de-dados.md` |
 | **Ligar a Neon: o que falta fazer e confirmar com a conta** | `ligar-a-neon.md` |
+| **Ligar o Google à conta de cliente, passo a passo** | `ligar-o-google.md` |
 
 ### As regras que não se negociam
 
@@ -173,21 +174,6 @@ reinício automático do `<form action>` do React 19: um erro do servidor nunca
 apaga o que a pessoa escreveu (`robustez.md` › Erros).
 
 ### O desconto da loja — 10 % em toda a loja (decidido a 27/11)
-
-⚠️ **Desligado desde 09/12**: o desconto acabou, e `DESCONTO_PERCENTAGEM` está a
-`0`. A faixa e as linhas desapareceram, mas o código ficou todo para o caso de
-voltar: **ligar de novo é repor `10` em `src/lib/desconto.ts` e fazer deploy**.
-O resto desta secção descreve como funciona ligado.
-
-⚠️ **Os pedidos feitos de 27/11 a 08/12 guardam os 10 %** e continuam a
-mostrá-los (talão, painel, proposta, emails); a resposta da gerente recalcula-os
-com a percentagem gravada. Por isso os testes dividem-se em dois: os de um
-**pedido novo** esperam desconto `0`, e os de um **pedido com o desconto
-gravado** põem os 10 % no próprio pedido de teste (`comDescontoGravado` no
-`talao.test.ts`, o bolo do `entregas-bd.test.ts`). Nunca com um mock global.
-Dois testes provavam que os mínimos (o da loja e os 20 € da entrega) se contam
-**antes** do desconto, o que com `0` não se vê: **ao religar, repor os valores
-que o comentário deles indica** (`dados.test.ts`, `entregas-bd.test.ts`).
 
 **Toda a loja está com 10 % de desconto, para toda a gente**, até a casa dizer
 que acabou. Não há códigos nem «primeiras N encomendas»: a Andreia faz
@@ -309,8 +295,8 @@ que as torna falsas:
 
 - **«O modelo de dados — quatro ficheiros»** — no PR que passa o catálogo para a
   base de dados.
-- **«A conta de cliente», regras 2 e 3** — no PR que volta a ligar a conta
-  (`CONTA_SUSPENSA = false`) e no que passa o histórico para o servidor.
+- ~~«A conta de cliente», regras 2 e 3~~ — reescritas no PR que passou o
+  histórico para o servidor (02/12).
 - ~~«Os artigos da carta não têm página»~~ — reescrita no PR da #88 que lhes
   deu página (decidido a 26/11).
 - ~~O `vegan: true` só na carta vegan e os mínimos por categoria em
@@ -487,7 +473,7 @@ pública, os alergénios aparecem abaixo da descrição depois de a gerente os
 confirmar em **Alergénios revistos para publicar** e guardar. Mudar a lista,
 editar a descrição, as variantes ou as peças do produto desmarca essa confirmação.
 Uma alteração a uma peça partilhada retira-a dos outros produtos ligados, e
-mudar as opções dos bolos retira-a em todos os produtos `medida`, arquivados incluídos. Mudar `boloPersonalizavel` ou `boloCobertura` retira-a no próprio produto. Fora os valores de
+mudar as opções do bolo por medida retira-a nesse bolo. Fora os valores de
 partida, **nada se deduz** da descrição ("tem queijo, logo tem lactose").
 
 ⚠️ **O vegan marca-o a casa, nunca o site.** Desde a edição de produtos (#40) a
@@ -664,49 +650,36 @@ não se encomenda (`aVendaOnline: false`: as bebidas, os pratos, a pausa) não
 chega à `/encomendas`, não tem página e não ganha botão em lado nenhum: um galão
 com um botão de encomendar era prometer um serviço que a casa não tem.
 
-⚠️ **Há vários produtos «Os nossos Bolos» (`familia: "medida"`).** O
-`bolo-por-medida` continua com todas as coberturas e conserva os links existentes.
-A gerente pode criar outros com nome, descrição e fotos próprios, reutilizando
-as opções de `opcoesDoBolo` (tabela `opcoes_bolo` ou `bolos-personalizados.json`).
-No Geral, `boloPersonalizavel` começa a `true`; `boloCobertura` pode ser `null`
-(todas), `pasta-de-acucar`, `butter-cream` ou `outra`. As duas fixas vêm escolhidas;
-«Outra» exclui-as. As massas e a validação seguem a mesma regra pura em
-`src/lib/bolo-personalizado.ts`, e o servidor usa a restrição do produto gravado.
-Todos têm variante única sem preço: `null` é *sob orçamento*, nunca zero.
-
-**Provisório, a confirmar com a Andreia:** com «Bolo personalizável: Não» pede-se
-o bolo da fotografia, só com número de pessoas, fotos (autorização incluída),
-mensagem e observações. A cobertura grava `null`, os cinco ids da escolha vão a
-`null` e não há toppings extra. Ver `docs/loja/bolos-personalizados.md` › Vários
-bolos, por cobertura (10/12). O `bolos.json` antigo fica só para os textos da
-página inicial.
+⚠️ **O bolo por medida não vem do JSON.** Não é um produto de catálogo, é uma
+conversa: não tem preço e o que se escolhe são massas e recheios. Entra na lista
+para ter página e cartão, com `preco: null`, que é *sob orçamento* e não zero.
+Desde 26/11 (#51) chama-se **«Bolo personalizado»** no site (o id continua
+`bolo-por-medida`, que está nos cestos) e a página é o **configurador**
+(`ConfiguradorBolo`): as opções vêm pela fronteira (`opcoesDoBolo`) — as que a
+gerente gravou (tabela `opcoes_bolo`, #152) ou, até lá, o
+`bolos-personalizados.json`, o PDF da casa —, e as regras de combinação vivem em
+`src/lib/bolo-personalizado.ts`, as mesmas no browser e no servidor. O
+`bolos.json` antigo fica só para os textos da página inicial.
 
 ## A conta de cliente, e as três regras que a seguram
 
-Entrar com o Google ou o Facebook existe desde setembro de 2026 (`next-auth` v5,
-em `src/lib/autenticacao.ts`).
+Entrar com o Google existe desde setembro de 2026 (`next-auth` v5, em
+`src/lib/autenticacao.ts`). Esteve suspensa desde a abertura (29/11/2026).
 
-⚠️ **Desde 29/11/2026 a conta está suspensa** (`CONTA_SUSPENSA`, em
-`src/lib/conta.ts`): a loja abre sem o botão «Entrar», sem `/entrar` e sem
-`/conta`, e sem fornecedores na rota `/api/auth`, mesmo com as chaves postas. O
-código fica todo. Saiu porque a demonstração não pode ir para o ar (regra 2), o
-código por email (#120) não chegou a tempo e o Google e o Facebook pedem a
-política de privacidade, que está com a advogada (#52). A lista dos pedidos
-feitos neste browser continua na `/encomendas` (regra 3). Volta a ligar-se no PR
-que fechar a #120 ou que puser as chaves, e esse PR reescreve este parágrafo e a
-regra 2. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
-Facebook e um código por email: a suspensão tem de lhe ser dita.
+⚠️ **Desde 02/12/2026 a conta é a página do estado e do histórico das
+encomendas** (decidido pelo Gonçalo). Só quem tem conta vê essa página; quem encomenda sem conta segue o
+pedido pelos emails, como sempre. Ao entrar, grava-se a conta
+(`src/lib/contas/`, migração `0026`, `base-de-dados.md` › As contas de cliente),
+e o id da sessão passa a ser o da conta: é ele que vai no `pedidos.conta_id`.
 
-⚠️ **A conta volta com o histórico** (decidido pelo Gonçalo a 02/12): só quem
-tem conta vê a página com o estado e o histórico dos pedidos. As tabelas vêm na
-migração `0026` (`base-de-dados.md` › As contas de cliente), e com ela o
-`pedidos.conta_id` passa a apontar para `contas`. ⚠️ **Por isso a conta já não
-se liga só com o `CONTA_SUSPENSA`**: com a sessão a levar o id do Google, todo o
-pedido de quem entrou era recusado. Liga-se no PR que grava a conta ao entrar.
-⚠️ **As campanhas por email não fazem parte da conta** (decidido pelo Gonçalo
-a 10/12): estão orçamentadas à parte e a casa ainda não as escolheu. Quando
-entrarem, trazem a sua migração (o consentimento, com o texto que a pessoa viu,
-RGPD e Lei 41/2004) e a caixa na conta, que vem sempre por marcar.
+⚠️ **Liga-se com quatro variáveis, e com nenhuma a menos** (`conta.ts`):
+`CONTA_CLIENTE=1` (o interruptor), `DATABASE_URL`, `AUTH_SECRET` e as chaves do
+Google. ⚠️ **O interruptor só se liga depois de a política de privacidade falar
+da conta** (#52): hoje diz que não há conta, e o Google pede o
+link dela. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
+Facebook e um código por email: **o Facebook e o código ficam para depois**. O
+Facebook não diz se o email vem confirmado, e só se entra com um email
+confirmado (regra 3).
 
 Três decisões que se desfazem sem querer:
 
@@ -714,26 +687,29 @@ Três decisões que se desfazem sem querer:
    linha: obrigar alguém a registar-se para pedir um bolo de anos numa
    pastelaria de bairro é pôr um balcão à frente da porta. Se algum caminho
    passar a exigir sessão, está errado.
-2. ⚠️ **Sem chaves, a conta não desliga: passa a demonstração.** Isto mudou em
-   setembro de 2026 e é a decisão que mais surpreende quem chega. Antes,
-   `CONTA_ATIVA` era `false` sem chaves e a conta não existia — o que quer dizer
-   que **na única instalação que estava no ar a funcionalidade não existia**, nem
-   para o cliente que a devia avaliar. Hoje o `MODO_CONTA` é `demonstracao`:
-   escreve-se nome e email e fica no `localStorage`.
-   **O que a impede de ser uma mentira é o aviso**, na entrada e na conta. Não se
-   apaga. E é um **bloqueador de lançamento**: ou entram chaves, ou a conta sai
-   — e saiu, suspensa, na abertura (ver acima).
-   O `SessionProvider` continua a não ser montado nesse modo, e continua a valer
+2. ⚠️ **Sem o que a conta precisa, a conta não existe: não há demonstração.**
+   Até 02/12, sem chaves, a conta corria em demonstração no `localStorage`. Saiu:
+   uma conta que mostra histórico não o pode inventar no browser. Falte uma das
+   quatro variáveis, a conta fica suspensa, sem botão, com `/entrar` e `/conta`
+   a dar 404. O `SessionProvider` não é montado nesse modo, e continua a valer
    **nunca importar o `autenticacao.ts` num componente de cliente** — o
    `conta.ts` existe para ser o lado seguro dessa fronteira.
-3. ⚠️ **O histórico é do browser e não da casa, e a lista diz isso por cima de
-   si própria.** Os pedidos feitos com `DATABASE_URL` ficam na base de dados,
-   mas esta lista ainda lê o armazenamento do browser; a sessão continua num
-   JWT. Quem pediu no telemóvel não vê esse pedido no
-   computador. **Essa ressalva não se apaga** enquanto o histórico não for do
-   servidor — um histórico que parece completo e não é vale menos do que nenhum,
-   porque quem não encontra lá o pedido conclui que ele se perdeu. Ver
-   `historico.ts` e `ListaHistorico.tsx`.
+3. ⚠️ **O histórico é do servidor, e só com o email confirmado.** A página da
+   conta lê os pedidos no servidor, com a sessão verificada e nunca em cache
+   (regra 7): os que têm o `conta_id` dela e os feitos sem sessão com o mesmo
+   email. Por isso **só se entra com um email que o Google confirma**
+   (`email_verified`): com um email por confirmar, qualquer pessoa via os
+   pedidos de outra. A frase que dizia por cima da lista que só aparecem os
+   pedidos desse email saiu a pedido da Andreia (03/12). A lista antiga do browser (`historico.ts`, `ListaHistorico.tsx`) já não
+   aparece na conta; o checkout ainda a grava, e sai num PR à parte. A conta
+   mostra as 50 encomendas mais recentes, e chegando lá diz que são essas.
+
+⚠️ **As campanhas por email não fazem parte da conta** (decidido pelo Gonçalo
+a 10/12): estão orçamentadas à parte e a casa ainda não as escolheu. Quando
+entrarem, trazem a sua migração e a pergunta na conta. **Criar conta nunca é
+aceitar campanhas** (RGPD e Lei 41/2004): a pergunta vem por marcar, com o
+«não» ao mesmo peso do «sim», e cada resposta fica registada com o texto que a
+pessoa viu, escrito pelo servidor.
 
 E uma peça que não é da conta mas nasceu com ela: **a referência do pedido**
 (`DAM-0309-4F7K`) é gerada **no servidor**, vai no assunto do email e volta no

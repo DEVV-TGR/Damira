@@ -1,14 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { signIn } from "next-auth/react";
-import { useRouter } from "@/i18n/navigation";
-import type { Fornecedor, ModoConta } from "@/lib/conta";
-import { useConta } from "./ProvedorConta";
+import type { Fornecedor } from "@/lib/conta";
+import { BOTAO_SECUNDARIO } from "./botoes";
 
 /**
- * A entrada, nos dois modos.
+ * A entrada: um botão por fornecedor (hoje, só o Google).
  *
  * ## ⚠️ Para onde se volta depois de entrar
  *
@@ -16,6 +15,8 @@ import { useConta } from "./ProvedorConta";
  * gancho obrigava a página a ter uma fronteira de `Suspense` à volta para
  * continuar a ser gerada no `build` — uma complicação inteira para ler um
  * parâmetro que só interessa quando alguém carrega no botão.
+ *
+ * Sem `?voltar=`, vai-se para a conta: é lá que estão as encomendas.
  *
  * E é validado: só se aceita um caminho que comece por uma barra e não por duas.
  * ⚠️ Sem isso, `?voltar=https://outro-sitio` fazia deste botão um
@@ -25,34 +26,36 @@ import { useConta } from "./ProvedorConta";
 const CAMINHO_SEGURO = /^\/(?!\/)/;
 
 function paraOndeVoltar(): string {
-  if (typeof window === "undefined") return "/encomendas";
+  if (typeof window === "undefined") return "/conta";
   const pedido = new URLSearchParams(window.location.search).get("voltar");
-  return pedido && CAMINHO_SEGURO.test(pedido) ? pedido : "/encomendas";
+  return pedido && CAMINHO_SEGURO.test(pedido) ? pedido : "/conta";
 }
 
-export function Entrada({
-  modo,
-  fornecedores,
-}: {
-  modo: ModoConta;
-  fornecedores: Fornecedor[];
-}) {
-  return modo === "fornecedores" ? (
-    <ComFornecedores fornecedores={fornecedores} />
-  ) : (
-    <EmDemonstracao />
-  );
-}
+/* O endereço não muda enquanto a página está aberta: não há nada a que assinar. */
+const semAssinatura = () => () => {};
 
-function ComFornecedores({ fornecedores }: { fornecedores: Fornecedor[] }) {
+export function Entrada({ fornecedores }: { fornecedores: Fornecedor[] }) {
   const t = useTranslations("conta");
-  /* Qual deles está a meio, para desligar os dois e mostrar em qual se carregou.
-     Um botão que não reage durante os dois segundos da redirecção é um botão em
-     que se carrega outra vez. */
+  /* Qual deles está a meio, para desligar os botões e mostrar em qual se
+     carregou. Um botão que não reage durante os dois segundos da redirecção é
+     um botão em que se carrega outra vez. */
   const [aEntrar, setAEntrar] = useState<Fornecedor | null>(null);
+  /* O `next-auth` volta aqui com `?error=` quando a entrada é recusada — sobretudo
+     um email que o Google não confirmou. Lido depois de montar, pela mesma razão
+     do `voltar`. */
+  const recusada = useSyncExternalStore(
+    semAssinatura,
+    () => new URLSearchParams(window.location.search).has("error"),
+    () => false,
+  );
 
   return (
     <div className="grid gap-3">
+      {recusada && (
+        <p role="alert" className="rounded-xl border border-tijolo/30 bg-tijolo/5 px-5 py-4 text-sm">
+          {t("recusada")}
+        </p>
+      )}
       {fornecedores.map((fornecedor) => (
         <button
           key={fornecedor}
@@ -62,97 +65,11 @@ function ComFornecedores({ fornecedores }: { fornecedores: Fornecedor[] }) {
             setAEntrar(fornecedor);
             void signIn(fornecedor, { callbackUrl: paraOndeVoltar() });
           }}
-          className="premivel alvo-toque flex min-h-14 items-center justify-center gap-3 rounded-full border-2 border-tinta px-6 font-semibold hover:bg-tinta hover:text-papel disabled:opacity-60"
+          className={`${BOTAO_SECUNDARIO} w-full`}
         >
           {aEntrar === fornecedor ? t("aEntrar") : t(`entrarCom.${fornecedor}`)}
         </button>
       ))}
     </div>
-  );
-}
-
-/**
- * Entrar ou criar conta, em demonstração.
- *
- * ## ⚠️ Um só botão para entrar **e** criar
- *
- * Não há registo separado porque não há nada para registar: escreve-se um nome e
- * um email e a conta passa a existir neste browser. É por isso que o botão diz
- * *entrar ou criar conta* — dois botões obrigavam a pessoa a escolher entre duas
- * coisas que fazem exactamente o mesmo.
- *
- * ## ⚠️ O aviso não é letra pequena
- *
- * Fica **por cima** dos campos, antes de alguém escrever seja o que for. Um ecrã
- * que pede um email e só depois explica que não autentica ninguém já recolheu o
- * email. Ver `conta.ts` para a razão de este modo existir.
- */
-function EmDemonstracao() {
-  const t = useTranslations("conta");
-  const { entrarEmDemonstracao } = useConta();
-  const router = useRouter();
-  const id = useId();
-  const [nome, setNome] = useState("");
-  const [email, setEmail] = useState("");
-
-  const pronto = nome.trim().length >= 2 && email.includes("@");
-
-  return (
-    <form
-      onSubmit={(evento) => {
-        evento.preventDefault();
-        if (!pronto || !entrarEmDemonstracao) return;
-        entrarEmDemonstracao(nome, email);
-        router.push(paraOndeVoltar());
-      }}
-      className="grid gap-5"
-    >
-      <p className="rounded-xl border border-tijolo/30 bg-tijolo/5 px-5 py-4 text-sm">
-        {t("demonstracao.aviso")}
-      </p>
-
-      <div>
-        <label
-          htmlFor={`${id}-nome`}
-          className="text-xs font-semibold uppercase tracking-widest text-tinta-suave"
-        >
-          {t("nome")}
-        </label>
-        <input
-          id={`${id}-nome`}
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          autoComplete="name"
-          required
-          className="mt-2 w-full rounded-xl border border-tinta/25 bg-papel px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo"
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor={`${id}-email`}
-          className="text-xs font-semibold uppercase tracking-widest text-tinta-suave"
-        >
-          {t("email")}
-        </label>
-        <input
-          id={`${id}-email`}
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-          required
-          className="mt-2 w-full rounded-xl border border-tinta/25 bg-papel px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tijolo"
-        />
-      </div>
-
-      <button
-        type="submit"
-        disabled={!pronto}
-        className="premivel alvo-toque flex min-h-14 items-center justify-center rounded-full bg-tijolo px-6 font-semibold uppercase tracking-widest text-papel disabled:opacity-50"
-      >
-        {t("demonstracao.entrar")}
-      </button>
-    </form>
   );
 }

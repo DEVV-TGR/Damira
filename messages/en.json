@@ -546,31 +546,86 @@
   "conta": {
     "olho": "Your account",
     "entrar": "Sign in",
-    "entrarTitulo": "Sign in and skip the typing",
-    "entrarTexto": "An account does two small things: your order arrives with your name and email already filled in, and what you pick stays yours on a shared phone. You do not need one to order.",
+    "entrarTitulo": "All your orders in one place",
+    "entrarTexto": "Follow the status of your orders and see your order history, anytime and on any device.",
     "entrarCom": {
       "google": "Continue with Google",
       "facebook": "Continue with Facebook"
     },
     "aEntrar": "Opening…",
-    "semConta": "Rather not sign in?",
-    "semContaLigacao": "Order anyway",
-    "privacidade": "From Google or Facebook we receive only your name, your email and your photo. We ask for nothing else, we post nothing on your behalf, and we pass it to no one.",
+    "semConta": "Rather order without an account?",
+    "semContaLigacao": "Continue without an account",
+    "privacidade": "We only use the name and email of your Google account to identify and show your orders.",
     "aMinhaConta": "My account",
     "aCarregar": "Loading…",
-    "naoEntrou": "You have not signed in on this browser yet.",
+    "naoEntrou": "Sign in to see the status and history of your orders.",
     "ola": "Hello, {nome}",
     "nome": "Name",
     "email": "Email",
-    "paraQueServe": "This is what we fill into your order so you do not have to type it every time. You can change it on the form before sending.",
     "encomendar": "Go to orders",
     "sair": "Sign out",
     "preencherDica": "Rather not type this every time?",
     "preencherLigacao": "Sign in to your account",
-    "demonstracao": {
-      "aviso": "In this demo the account works only in this browser: there is no sign-up, no password, and nothing is sent anywhere. It is here to show you how it would look.",
-      "entrar": "Sign in or create account",
-      "naConta": "This is a demo account and it lives only in this browser."
+    "recusada": "We could not sign you in. We only accept an email confirmed by Google.",
+    "pedidos": {
+      "titulo": "Your orders",
+      "maisRecentes": "Showing your {n} most recent orders.",
+      "vazio": "There are no orders with this email yet.",
+      "aDecorrer": "In progress",
+      "anteriores": "Earlier",
+      "feitoEm": "Placed on {quando}",
+      "levantamento": "Pickup: {quando}",
+      "entrega": "Delivery: {quando}",
+      "total": "Total",
+      "indicativo": "estimated",
+      "porOrcamentar": "To be quoted",
+      "verProposta": "See the quote and reply",
+      "estados": {
+        "a-espera-de-orcamento": {
+          "rotulo": "Waiting for a quote",
+          "texto": "The shop is preparing the quote for your order. You will get it by email."
+        },
+        "a-espera-de-confirmacao": {
+          "rotulo": "Waiting for confirmation",
+          "texto": "The shop is looking at your order. You will get an email once it is confirmed."
+        },
+        "proposta": {
+          "rotulo": "Awaiting your reply",
+          "texto": "The shop has emailed you a quote. Accept or decline it before the deadline."
+        },
+        "aguarda-transferencia": {
+          "rotulo": "Awaiting transfer",
+          "texto": "It is confirmed. The bank transfer is still missing, with the details we emailed you."
+        },
+        "confirmado": {
+          "rotulo": "Confirmed",
+          "texto": "It is all set. See you on the day."
+        },
+        "entregue": {
+          "rotulo": "Delivered",
+          "texto": "Thank you for your order."
+        },
+        "expirado": {
+          "rotulo": "Expired",
+          "texto": "This order did not get a reply in time and will not go ahead."
+        },
+        "recusado": {
+          "rotulo": "Declined",
+          "texto": "The shop could not accept this order."
+        },
+        "cancelado": {
+          "rotulo": "Cancelled",
+          "texto": "This order was cancelled."
+        },
+        "por-pagar": {
+          "rotulo": "Awaiting payment",
+          "texto": "The order is waiting for payment."
+        }
+      },
+      "abrir": "Show the order",
+      "fechar": "Close the order",
+      "desconto": "Discount ({n}%)",
+      "custoEntrega": "Home delivery"
     }
   },
   "historico": {

@@ -14,7 +14,7 @@ const dependencias = vi.hoisted(() => ({
   avisar: vi.fn(),
   enviarDepois: vi.fn(),
   sessao: null as { user: { id: string } } | null,
-  modoConta: "demonstracao" as string,
+  modoConta: "suspensa" as string,
   entregasAtivas: false,
   geocodificar: vi.fn(),
 }));
@@ -56,7 +56,7 @@ beforeEach(async () => {
   dependencias.avisar.mockReset();
   dependencias.enviarDepois.mockReset();
   dependencias.sessao = null;
-  dependencias.modoConta = "demonstracao";
+  dependencias.modoConta = "suspensa";
   dependencias.entregasAtivas = false;
   /* A porta da loja: 0 m, dentro do raio. */
   dependencias.geocodificar.mockReset().mockResolvedValue({
@@ -139,6 +139,15 @@ describe("o pedido do site na base de dados", () => {
     expect((await base.db.select().from(pedidos))[0]).toMatchObject({ contaId: "pessoa-autenticada", ip: "203.0.113.8" });
     expect(await enviar({ chaveIdempotencia: "201367d6-6175-4a11-b501-64230f950b0a", linhas: JSON.stringify([{ produtoId: "festa-premium", varianteId: "20", quantidade: 1, precoCent: 1 }]) })).toMatchObject({ estado: "erro" });
     expect(await base.db.select().from(pedidos)).toHaveLength(1);
+  });
+
+  it("uma sessão cuja conta já não existe não impede a encomenda: o pedido entra sem conta", async () => {
+    /* Uma conta apagada com o cookie ainda válido, ou um cookie de antes da 0026
+       com o id do Google: a chave estrangeira recusava o pedido inteiro. */
+    dependencias.modoConta = "fornecedores";
+    dependencias.sessao = { user: { id: "109876543210" } };
+    expect(await enviar()).toMatchObject({ estado: "enviado" });
+    expect(await base.db.select().from(pedidos)).toEqual([expect.objectContaining({ contaId: null })]);
   });
 
   it.each<Record<string, string>>([

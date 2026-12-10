@@ -604,6 +604,13 @@ function decidirPropostaBd(db: BaseDeDados) {
  * curso do mesmo IP e menos de 3 do mesmo email (`robustez.md` › Limites),
  * contados pelos índices parciais na própria instrução. Fora deles não insere
  * nada, e a instrução seguinte do lote — as linhas — falha por isso.
+ *
+ * ⚠️ **O `conta_id` só entra se a conta existir.** A sessão é um JWT que dura
+ * 30 dias e não volta a ler a conta: uma conta apagada, ou um cookie de antes da
+ * `0026` (com o id do Google), traziam um id que a chave estrangeira recusava, e
+ * a pessoa ficava sem conseguir encomendar. Uma conta que não existe fica `NULL`
+ * e o pedido entra (regra 1 da conta: nunca impede uma encomenda), sem mais uma
+ * ida à base de dados.
  */
 function inserirSeDentroDosLimites(
   db: BaseDeDados,
@@ -623,7 +630,8 @@ function inserirSeDentroDosLimites(
     select
       ${pedido.id}::uuid, ${pedido.referencia}, ${pedido.estado},
       ${pedido.criadoEm.toISOString()}::timestamptz, ${pedido.levantamentoEm.toISOString()}::timestamptz,
-      ${cliente.nome}, ${cliente.email}, ${cliente.telefone}, ${cliente.nif}::text, ${cliente.contaId}::text,
+      ${cliente.nome}, ${cliente.email}, ${cliente.telefone}, ${cliente.nif}::text,
+      (select id from contas where id = ${cliente.contaId}::text),
       ${pedido.observacoes}::text, ${pedido.totalCent}::integer,
       ${pedido.descontoPercentagem}::integer, ${pedido.descontoCent}::integer, ${pedido.modoPagamento},
       ${chave}::uuid, ${ip}::text, ${textoDeProcura(cliente.nome, pedido.referencia)}, ${deTeste}::boolean,

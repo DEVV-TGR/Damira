@@ -1092,12 +1092,26 @@ E `pedidos.conta_id` passa a apontar para `contas.id`.
   (conferido a 02/12, a conta esteve suspensa; volta a conferir-se logo antes de
   aplicar, porque a frase vai no cabeçalho do SQL); no `desenvolvimento` pode haver
   ids antigos do Google. Um `VALIDATE CONSTRAINT` só depois de os tirar de lá.
-- ⚠️ **A conta já não se liga só com o `CONTA_SUSPENSA`.** Hoje a sessão leva o
-  id do Google; com a ligação, o pedido de quem entrou era recusado. O PR que
-  liga a entrada grava a conta ao entrar e põe o id dela na sessão, no mesmo PR.
+- **Entrar grava a conta numa instrução só** (`src/lib/contas/bd.ts`): pela
+  identidade (o `sub` do Google não muda se a pessoa mudar de email), senão pelo
+  email, senão cria-a, com `ON CONFLICT`. Duas entradas ao mesmo tempo dão uma
+  conta só. O id da sessão passa a ser o da conta, e é ele que vai no
+  `pedidos.conta_id` (`autenticacao.ts`).
+- ⚠️ **O email da conta acompanha o do fornecedor.** Quem entra por uma identidade
+  conhecida fica com o email confirmado de agora, se nenhuma outra conta o tiver
+  (se tiver, fica o antigo e diz-se no log, só com o id). Preso ao antigo, a conta
+  não via os pedidos feitos sem sessão com o novo, e o endereço antigo, se um dia
+  passasse a outra pessoa, juntava-a a esta conta e mostrava-lhe os pedidos dela.
+- ⚠️ **Uma sessão cuja conta já não existe não impede uma encomenda.** O JWT dura
+  30 dias e não volta a ler a conta; o `criarPedido` grava
+  `(select id from contas where id = …)`, e uma conta apagada, ou um cookie de
+  antes da `0026`, deixa o pedido sem conta em vez de o recusar.
+- **Hoje só se entra com o Google**, que diz se o email está confirmado. Um email
+  por confirmar é recusado antes de se gravar seja o que for.
 
-Prova-se em `src/db/esquema-contas.test.ts`. A migração só cria: não escreve nem
-muda nenhum valor que já exista.
+As tabelas provam-se em `src/db/esquema-contas.test.ts`, a fonte em
+`src/lib/contas/bd.test.ts`. A migração só cria: não escreve nem muda nenhum
+valor que já exista.
 
 ## O Stripe
 
