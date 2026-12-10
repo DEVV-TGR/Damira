@@ -158,11 +158,17 @@ export const EsquemaExtra = z.object({
 export const TIPOS_PRODUTO = ["simples", "composto"] as const;
 export type TipoProduto = (typeof TIPOS_PRODUTO)[number];
 
+export const EsquemaCoberturaDoBolo = z.enum(["pasta-de-acucar", "butter-cream", "outra"]).nullable();
+export type CoberturaDoBolo = z.infer<typeof EsquemaCoberturaDoBolo>;
+
 export const EsquemaProduto = z.object({
   /** Vai para o URL. Único em todo o catálogo, ementa e encomendas juntas. */
   id: z.string().regex(/^[a-z0-9-]+$/),
   origem: z.enum(["ementa", "encomendas"]),
   familia: z.enum(["ementa", "festa", "bolo", "box", "medida"]),
+  /** Sem restrição mantém o configurador dos produtos e cestos antigos. */
+  boloPersonalizavel: z.boolean().default(true),
+  boloCobertura: EsquemaCoberturaDoBolo.default(null),
   nome: Texto,
   descricao: Texto.nullable(),
   /**
@@ -393,11 +399,11 @@ export const EsquemaEscolhaBolo = z
     tamanhoId: IdOpcao.nullable().optional(),
     // A ausência deixa ler cestos antigos; só se pode pedir com o número indicado.
     pessoas: z.number().int().min(MINIMO_PESSOAS_BOLO).optional(),
-    massaId: IdOpcao,
-    coberturaId: IdOpcao,
-    recheioId: IdOpcao,
-    aVoltaId: IdOpcao,
-    toppingId: IdOpcao,
+    massaId: IdOpcao.nullable(),
+    coberturaId: IdOpcao.nullable(),
+    recheioId: IdOpcao.nullable(),
+    aVoltaId: IdOpcao.nullable(),
+    toppingId: IdOpcao.nullable(),
     /** Os toppings a mais. Vazio nos cestos de antes de 26/11. */
     toppingsExtra: z.array(IdOpcao).max(5).default([]),
     fotosReferencia: z.array(z.string().regex(FORMATO_FOTO_BOLO)).max(3),
@@ -1240,7 +1246,12 @@ export const EsquemaEntradaProduto = EsquemaProduto.omit({
     if (new Set(ids).size !== ids.length) {
       ctx.addIssue({ code: "custom", path: ["variantes"], message: "id repetido" });
     }
-  });
+  })
+  .transform((produto) => ({
+    ...produto,
+    boloPersonalizavel: produto.familia === "medida" ? produto.boloPersonalizavel : true,
+    boloCobertura: produto.familia === "medida" && produto.boloPersonalizavel ? produto.boloCobertura : null,
+  }));
 
 export type EntradaProduto = z.input<typeof EsquemaEntradaProduto>;
 

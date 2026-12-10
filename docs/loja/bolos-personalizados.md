@@ -21,6 +21,48 @@ nada a meio: os bolos personalizados, com a foto de referência e a foto para
 imprimir no bolo, têm de estar prontos antes de abrir — já não ficam escondidos
 da venda à espera de a casa decidir.
 
+## Vários bolos, por cobertura (10/12)
+
+A gerente cria vários produtos «Os nossos Bolos» (`familia: medida`), cada um
+com nome, descrição e fotografias próprios, reutilizando as mesmas opções e
+compatibilidades de **Produtos › Bolos personalizados**. Não se duplicam tabelas.
+No Geral escolhe **Bolo personalizável** (Sim/Não) e **Cobertura**:
+
+- **Todas** (`null`): o comportamento do `bolo-por-medida`, que fica igual;
+- **Pasta de Açúcar** ou **Butter Cream**: só massas compatíveis com essa
+  cobertura ativa; ela vem escolhida e aparece como informação, sem seletor;
+- **Outra**: todas as coberturas compatíveis com a massa, exceto essas duas.
+
+As massas sem cobertura permitida não aparecem. Os recheios, «à volta», toppings
+e toppings extra continuam a depender da cobertura. A restrição usa os ids
+estáveis, mesmo que a gerente mude os nomes. O servidor valida contra **o produto
+gravado**, nunca contra uma regra enviada pelo cliente.
+
+**Bolo personalizável: Não — interpretação provisória, a confirmar com a
+Andreia:** encomenda-se o bolo da fotografia, sem escolhas de massa, cobertura,
+recheio, «à volta» ou toppings. Mantêm-se o número de pessoas (mínimo 4), fotos
+de referência, foto para imprimir com autorização, mensagem e observações.
+A Cobertura esconde-se no painel e grava `null`. Os cinco ids vão a `null` e os
+toppings extra vazios; o servidor recusa escolhas nesses campos. A apresentação
+guarda só «Número de pessoas: N», as fotos e as notas que vierem. Os emails e
+a proposta mostram o bolo como mostravam os outros: sem links novos para as
+fotos (ficou fora deste PR, decidido a 10/12).
+
+Todos estes bolos continuam **sob orçamento**, em pedidos **por confirmar**.
+Ao gravar um `medida`, o servidor conserva uma variante `unica` sem preço,
+como simples e sem peças da personalização comum. O editor não valida o preço
+oculto: era isso que impedia criar outro bolo, pois um produto novo começava
+com preço vazio e «sob orçamento» desligado. As duas fontes já permitiam vários
+ids; a procura do primeiro `medida` no `exemplo.ts` só escolhe um pedido de
+exemplo e não limita o catálogo.
+
+Mudar as opções globais desmarca os alergénios revistos em **todos** os `medida`,
+arquivados incluídos. Mudar a cobertura ou se um bolo é personalizável desmarca
+os dele, também no servidor. Nos outros tipos de cartão, os campos gravam sempre
+`true` e `null`. Os links da página inicial e da pré-visualização das opções
+continuam no `bolo-por-medida`. O esquema é a migração `0025`, aplicada antes da
+função (`base-de-dados.md`).
+
 ## Quantidade na página do bolo (01/12/2026)
 
 O seletor de quantidade fica no fim do configurador, junto a «Juntar ao pedido».

@@ -596,6 +596,14 @@ export function entradaDoProduto(produto: Produto): EntradaProduto {
   return tempoProducaoDeExemplo ? { ...entrada, tempoProducao: null } : entrada;
 }
 
+/** O preço oculto de um bolo nunca impede gravar: o orçamento é dado no pedido. */
+export function precoDaVarianteNoEditor(familia: Produto["familia"], preco: string, sobOrcamento: boolean):
+  { ok: true; cent: number | null } | { ok: false } {
+  if (familia === "medida" || sobOrcamento) return { ok: true, cent: null };
+  const cent = paraCent(preco);
+  return cent === null ? { ok: false } : { ok: true, cent };
+}
+
 export type VistaProdutos = "todos" | "por-preencher" | "a-venda" | "fora" | "arquivados";
 
 const semAcentos = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();

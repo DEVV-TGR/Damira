@@ -320,8 +320,9 @@ export function criarPainelJson(
          com as que leu, e o servidor confere o bolo contra as de agora. */
       estado.opcoesBolo = lido.data;
       if (mudou) {
-        const bolo = estado.porId.get("bolo-por-medida");
-        if (bolo) estado.porId.set(bolo.id, { ...bolo, alergeniosRevistos: false });
+        for (const bolo of estado.porId.values()) {
+          if (bolo.familia === "medida") estado.porId.set(bolo.id, { ...bolo, alergeniosRevistos: false });
+        }
       }
       return { ok: true, valor: estado.opcoesBolo };
     },
