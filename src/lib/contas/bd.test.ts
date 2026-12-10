@@ -1,7 +1,5 @@
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { contas, contasIdentidades, linhasPedido, pedidos, produtos } from "@/db/esquema";
-import { loteEmTransacao } from "@/db/lote";
 import { baseDeTeste } from "@/db/teste";
 import { criarContasBd } from "./bd";
 import type { IdentidadeAoEntrar } from "./tipos";
@@ -15,7 +13,7 @@ import type { IdentidadeAoEntrar } from "./tipos";
  */
 
 const { db, cliente } = await baseDeTeste();
-const fonte = criarContasBd(db, loteEmTransacao(db));
+const fonte = criarContasBd(db);
 
 afterAll(() => cliente.close());
 /* Um pedido tem de ter uma linha, e a linha aponta para um produto: um só, para todos. */

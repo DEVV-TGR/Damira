@@ -22,8 +22,7 @@ export function contasDoAmbiente(
 ): FonteContas | null {
   const endereco = ambiente.DATABASE_URL?.trim();
   if (!endereco) return null;
-  const { db, emLote } = ligarBaseDeDados(endereco);
-  return criarContasBd(db, emLote);
+  return criarContasBd(ligarBaseDeDados(endereco).db);
 }
 
 export const contasCliente: FonteContas | null = contasDoAmbiente();

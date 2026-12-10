@@ -1,7 +1,6 @@
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { BaseDeDados } from "@/db/catalogo";
 import { contas, pedidos } from "@/db/esquema";
-import type { ExecutarLote } from "@/db/lote";
 import { lerPedidos } from "@/lib/dados/bd-pedidos";
 import type { Conta, FonteContas, IdentidadeAoEntrar } from "./tipos";
 
@@ -29,7 +28,7 @@ const nomeGravavel = (nome: string | null): string | null => {
   return limpo === "" ? null : limpo.slice(0, 120);
 };
 
-export function criarContasBd(db: BaseDeDados, emLote: ExecutarLote): FonteContas {
+export function criarContasBd(db: BaseDeDados): FonteContas {
   async function conta(id: string): Promise<Conta | null> {
     const [linha] = await db
       .select({
