@@ -14,8 +14,8 @@ import type { FornecedorConta } from "./contas/tipos";
  * quando não lhe damos um adaptador. Não há tabela de sessões.
  *
  * ⚠️ **O dia em que a casa quis histórico chegou** (02/12/2026): a conta mostra
- * os pedidos e o estado de cada um, e guarda quem aceita receber campanhas
- * (`base-de-dados.md` › As contas de cliente). Por isso, **ao entrar, grava-se a
+ * os pedidos e o estado de cada um (`base-de-dados.md` › As contas de
+ * cliente). Por isso, **ao entrar, grava-se a
  * conta** (`contasCliente.entrar`), e o `sub` da sessão passa a ser **o id da
  * conta**, e não o do Google. É esse id que vai no `pedidos.conta_id`, que
  * aponta para `contas` desde a migração `0025`: com o id do Google, a base de

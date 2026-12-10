@@ -16,8 +16,7 @@ import { BOTAO_SECUNDARIO } from "./botoes";
  * continuar a ser gerada no `build` — uma complicação inteira para ler um
  * parâmetro que só interessa quando alguém carrega no botão.
  *
- * Sem `?voltar=`, vai-se para a conta: é lá que quem acabou de a criar responde
- * à pergunta das campanhas.
+ * Sem `?voltar=`, vai-se para a conta: é lá que estão as encomendas.
  *
  * E é validado: só se aceita um caminho que comece por uma barra e não por duas.
  * ⚠️ Sem isso, `?voltar=https://outro-sitio` fazia deste botão um

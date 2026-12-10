@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { consentimentosMarketing, contas, contasIdentidades, linhasPedido, pedidos, produtos } from "@/db/esquema";
+import { contas, contasIdentidades, linhasPedido, pedidos, produtos } from "@/db/esquema";
 import { loteEmTransacao } from "@/db/lote";
 import { baseDeTeste } from "@/db/teste";
 import { criarContasBd } from "./bd";
@@ -11,7 +11,7 @@ import type { IdentidadeAoEntrar } from "./tipos";
  *
  * Num PGlite com as migrações verdadeiras. O que as tabelas recusam prova-se no
  * `src/db/esquema-contas.test.ts`; aqui prova-se o que a fonte faz com elas:
- * entrar, encontrar os pedidos e registar as campanhas.
+ * entrar e encontrar os pedidos.
  */
 
 const { db, cliente } = await baseDeTeste();
@@ -31,7 +31,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await cliente.exec(`
-    delete from linhas_pedido; delete from pedidos; delete from consentimentos_marketing;
+    delete from linhas_pedido; delete from pedidos;
     delete from contas_identidades; delete from contas;`);
 });
 
@@ -86,7 +86,7 @@ describe("entrar", () => {
   it("a primeira vez cria a conta, com o email em minúsculas, e diz que é nova", async () => {
     const { conta, nova } = await entrar();
     expect(nova).toBe(true);
-    expect(conta).toMatchObject({ email: "cliente@example.com", nome: "Cliente de Teste", marketingAceiteEm: null, respondeuCampanhas: false });
+    expect(conta).toMatchObject({ email: "cliente@example.com", nome: "Cliente de Teste" });
     expect(await db.select().from(contasIdentidades)).toEqual([
       expect.objectContaining({ fornecedor: "google", sujeito: GOOGLE.sujeito, contaId: conta.id, emailVerificado: true }),
     ]);
@@ -192,35 +192,5 @@ describe("os pedidos da conta", () => {
     const { conta } = await entrar();
     for (const dia of [1, 2, 3]) await pedido("cliente@example.com", null, new Date(`2026-12-0${dia}T10:00:00Z`));
     expect(await fonte.pedidos(conta, 2)).toHaveLength(2);
-  });
-});
-
-describe("as campanhas", () => {
-  const TEXTO = "Quero receber novidades e campanhas da Damira por email.";
-
-  it("aceitar grava a data e o registo com o texto que se viu", async () => {
-    const { conta } = await entrar();
-    const depois = await fonte.mudarCampanhas(conta.id, { aceitar: true, texto: TEXTO, origem: "criar-conta" }, AGORA);
-    expect(depois).toMatchObject({ marketingAceiteEm: AGORA, respondeuCampanhas: true });
-    expect(await db.select().from(consentimentosMarketing)).toEqual([
-      expect.objectContaining({ contaId: conta.id, aceitou: true, texto: TEXTO, origem: "criar-conta", em: AGORA }),
-    ]);
-  });
-
-  it("dizer que não também conta como resposta, e não aceita nada", async () => {
-    const { conta } = await entrar();
-    const depois = await fonte.mudarCampanhas(conta.id, { aceitar: false, texto: TEXTO, origem: "criar-conta" }, AGORA);
-    expect(depois).toMatchObject({ marketingAceiteEm: null, respondeuCampanhas: true });
-  });
-
-  it("aceitar outra vez guarda a data do primeiro sim; retirar apaga-a e fica no registo", async () => {
-    const { conta } = await entrar();
-    await fonte.mudarCampanhas(conta.id, { aceitar: true, texto: TEXTO, origem: "criar-conta" }, AGORA);
-    const outraVez = await fonte.mudarCampanhas(conta.id, { aceitar: true, texto: TEXTO, origem: "conta" }, DEPOIS);
-    expect(outraVez?.marketingAceiteEm).toEqual(AGORA);
-    const retirado = await fonte.mudarCampanhas(conta.id, { aceitar: false, texto: "", origem: "conta" }, DEPOIS);
-    expect(retirado?.marketingAceiteEm).toBeNull();
-    const registo = await db.select().from(consentimentosMarketing).where(eq(consentimentosMarketing.contaId, conta.id));
-    expect(registo.map((r) => r.aceitou)).toEqual([true, true, false]);
   });
 });

@@ -39,15 +39,16 @@ Antes de dar trabalho por pronto, correr **`npm run lint`, `npm run build` e
 | `/encomendas` | índice: cartões dos doze produtos, **70 artigos «Do dia a dia» por encomenda**, cesto, histórico e pedido |
 | `/encomendas/<produto>` | uma página por produto — fotografia, o que leva, escalão, personalização e juntar ao pedido |
 | `/entrar` | entrar com o Google — ⚠️ **404 com a conta suspensa** (ver abaixo) |
-| `/conta` | o estado e o histórico das encomendas, e as campanhas por email — idem |
+| `/conta` | o estado e o histórico das encomendas — idem |
 
 Em inglês, as mesmas com prefixo `/en`. O português não leva prefixo
 (`localePrefix: "as-needed"`).
 
 ## A conta de cliente
 
-A conta mostra o estado e o histórico das encomendas e guarda quem aceita
-receber campanhas por email (02/12/2026). Funciona num destes dois modos
+A conta mostra o estado e o histórico das encomendas (02/12/2026). As
+campanhas por email não fazem parte dela: estão orçamentadas à parte (10/12).
+Funciona num destes dois modos
 (`src/lib/conta.ts`):
 
 | Modo | Quando | O que é |

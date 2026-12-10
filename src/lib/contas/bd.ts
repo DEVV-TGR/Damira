@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { BaseDeDados } from "@/db/catalogo";
-import { consentimentosMarketing, contas, pedidos } from "@/db/esquema";
+import { contas, pedidos } from "@/db/esquema";
 import type { ExecutarLote } from "@/db/lote";
 import { lerPedidos } from "@/lib/dados/bd-pedidos";
 import type { Conta, FonteContas, IdentidadeAoEntrar } from "./tipos";
@@ -37,13 +37,6 @@ export function criarContasBd(db: BaseDeDados, emLote: ExecutarLote): FonteConta
         email: contas.email,
         nome: contas.nome,
         criadaEm: contas.criadaEm,
-        marketingAceiteEm: contas.marketingAceiteEm,
-        /* ⚠️ Escrito à mão, com os nomes das tabelas: o Drizzle tira o nome da
-           tabela às colunas dentro de um `select` simples, e o `"id"` da
-           subconsulta passava a ser o do consentimento. */
-        respondeuCampanhas: sql<boolean>`exists (
-          select 1 from consentimentos_marketing c where c.conta_id = "contas"."id"
-        )`,
       })
       .from(contas)
       .where(eq(contas.id, id));
@@ -127,17 +120,5 @@ export function criarContasBd(db: BaseDeDados, emLote: ExecutarLote): FonteConta
       );
     },
 
-    async mudarCampanhas(contaId, { aceitar, texto, origem }, agora) {
-      /* Duas instruções independentes, no mesmo lote: o registo e o estado de agora
-         entram os dois ou nenhum. Aceitar outra vez guarda a data do primeiro sim. */
-      await emLote((d) => [
-        d.insert(consentimentosMarketing).values({ contaId, aceitou: aceitar, texto, origem, em: agora }),
-        d
-          .update(contas)
-          .set({ marketingAceiteEm: aceitar ? sql`coalesce(${contas.marketingAceiteEm}, ${agora.toISOString()}::timestamptz)` : null })
-          .where(eq(contas.id, contaId)),
-      ]);
-      return conta(contaId);
-    },
   };
 }

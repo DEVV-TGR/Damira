@@ -12,7 +12,6 @@ import { FUSO } from "@/lib/horarios";
 import { formatarCent } from "@/lib/preco";
 import { BotaoSair } from "./BotaoSair";
 import { BOTAO_PRINCIPAL } from "./botoes";
-import { CaixaCampanhas } from "./CaixaCampanhas";
 import { ListaEncomendas, type EncomendaVista } from "./ListaEncomendas";
 
 /**
@@ -105,10 +104,6 @@ export async function PainelConta({
             <p className="titulo-display text-xs uppercase tracking-[0.3em] text-tijolo">{t("olho")}</p>
             <h1 className="titulo-display titulo-beta mt-4">{primeiro ? t("ola", { nome: primeiro }) : t("aMinhaConta")}</h1>
             <p className="mt-3 break-all text-tinta-suave">{conta.email}</p>
-
-            <div className="mt-8">
-              <CaixaCampanhas aceite={conta.marketingAceiteEm !== null} respondeu={conta.respondeuCampanhas} locale={locale} />
-            </div>
           </div>
 
           <section aria-labelledby="encomendas-titulo" className="mt-12">

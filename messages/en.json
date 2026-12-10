@@ -626,18 +626,6 @@
       "fechar": "Close the order",
       "desconto": "Discount ({n}%)",
       "custoEntrega": "Home delivery"
-    },
-    "campanhas": {
-      "titulo": "News from Damira",
-      "pergunta": "I want to receive news and offers from Damira by email.",
-      "explicacao": "You can stop whenever you like, here or with the link in each email.",
-      "sim": "Yes, please",
-      "nao": "No, thanks",
-      "aceite": "You receive news from Damira by email.",
-      "naoAceite": "You do not receive news by email.",
-      "aceitar": "Start receiving",
-      "retirar": "Stop receiving",
-      "erro": "We could not save this. Please try again."
     }
   },
   "historico": {

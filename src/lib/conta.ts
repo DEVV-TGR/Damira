@@ -34,15 +34,14 @@ export type Fornecedor = (typeof FORNECEDORES_CONTA)[number];
 /**
  * # ⚠️ A conta só liga com tudo o que ela precisa, e com o interruptor
  *
- * Esteve suspensa desde a abertura (29/11/2026). Volta com histórico e
- * campanhas (decidido a 02/12, `base-de-dados.md` › As contas de cliente), e
+ * Esteve suspensa desde a abertura (29/11/2026). Volta com o histórico
+ * (decidido a 02/12, `base-de-dados.md` › As contas de cliente), e
  * liga-se quando **as quatro** coisas estão na Vercel:
  *
  * - **`CONTA_CLIENTE=1`**, o interruptor. É ele que deixa pôr as chaves sem a
  *   conta aparecer no site antes de a política de privacidade falar dela (#52):
  *   o Google pede o link dessa política, e ela ainda diz que não há conta;
- * - **`DATABASE_URL`**: a conta lê os pedidos e grava as campanhas na base de
- *   dados. ⚠️ Sem ela não há conta nenhuma — a demonstração no browser, que
+ * - **`DATABASE_URL`**: a conta grava-se e lê os pedidos na base de dados. ⚠️ Sem ela não há conta nenhuma — a demonstração no browser, que
  *   havia antes, **saiu**: não sabia dos pedidos, e uma conta que mostra
  *   histórico não pode inventar um;
  * - **`AUTH_SECRET`**, que assina o cookie da sessão;

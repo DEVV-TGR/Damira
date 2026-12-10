@@ -626,18 +626,6 @@
       "fechar": "Fechar a encomenda",
       "desconto": "Desconto ({n} %)",
       "custoEntrega": "Entrega ao domicílio"
-    },
-    "campanhas": {
-      "titulo": "Novidades da Damira",
-      "pergunta": "Quero receber novidades e campanhas da Damira por email.",
-      "explicacao": "Pode deixar de receber quando quiser, aqui ou no link de cada email.",
-      "sim": "Quero receber",
-      "nao": "Não, obrigado",
-      "aceite": "Recebe as novidades da Damira por email.",
-      "naoAceite": "Não recebe novidades por email.",
-      "aceitar": "Quero receber",
-      "retirar": "Deixar de receber",
-      "erro": "Não foi possível guardar. Tente outra vez."
     }
   },
   "historico": {

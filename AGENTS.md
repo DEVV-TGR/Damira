@@ -666,8 +666,7 @@ Entrar com o Google existe desde setembro de 2026 (`next-auth` v5, em
 `src/lib/autenticacao.ts`). Esteve suspensa desde a abertura (29/11/2026).
 
 ⚠️ **Desde 02/12/2026 a conta é a página do estado e do histórico das
-encomendas, e a lista de quem aceita campanhas por email** (decidido pelo
-Gonçalo). Só quem tem conta vê essa página; quem encomenda sem conta segue o
+encomendas** (decidido pelo Gonçalo). Só quem tem conta vê essa página; quem encomenda sem conta segue o
 pedido pelos emails, como sempre. Ao entrar, grava-se a conta
 (`src/lib/contas/`, migração `0025`, `base-de-dados.md` › As contas de cliente),
 e o id da sessão passa a ser o da conta: é ele que vai no `pedidos.conta_id`.
@@ -675,7 +674,7 @@ e o id da sessão passa a ser o da conta: é ele que vai no `pedidos.conta_id`.
 ⚠️ **Liga-se com quatro variáveis, e com nenhuma a menos** (`conta.ts`):
 `CONTA_CLIENTE=1` (o interruptor), `DATABASE_URL`, `AUTH_SECRET` e as chaves do
 Google. ⚠️ **O interruptor só se liga depois de a política de privacidade falar
-da conta e das campanhas** (#52): hoje diz que não há conta, e o Google pede o
+da conta** (#52): hoje diz que não há conta, e o Google pede o
 link dela. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
 Facebook e um código por email: **o Facebook e o código ficam para depois**. O
 Facebook não diz se o email vem confirmado, e só se entra com um email
@@ -699,15 +698,17 @@ Três decisões que se desfazem sem querer:
    (regra 7): os que têm o `conta_id` dela e os feitos sem sessão com o mesmo
    email. Por isso **só se entra com um email que o Google confirma**
    (`email_verified`): com um email por confirmar, qualquer pessoa via os
-   pedidos de outra. E a página diz por cima da lista que mostra os pedidos
-   desse email, para quem encomendou com outro perceber porque não o vê. A
-   lista antiga do browser (`historico.ts`, `ListaHistorico.tsx`) já não
+   pedidos de outra. A frase que dizia por cima da lista que só aparecem os
+   pedidos desse email saiu a pedido da Andreia (03/12). A lista antiga do browser (`historico.ts`, `ListaHistorico.tsx`) já não
    aparece na conta; o checkout ainda a grava, e sai num PR à parte. A conta
    mostra as 50 encomendas mais recentes, e chegando lá diz que são essas.
 
-⚠️ **Criar conta não é aceitar campanhas** (RGPD e Lei 41/2004): a pergunta
-vem logo na conta, com o «não» ao mesmo peso do «sim», e cada resposta fica
-registada com o texto que a pessoa viu, escrito pelo servidor.
+⚠️ **As campanhas por email não fazem parte da conta** (decidido pelo Gonçalo
+a 10/12): estão orçamentadas à parte e a casa ainda não as escolheu. Quando
+entrarem, trazem a sua migração e a pergunta na conta. **Criar conta nunca é
+aceitar campanhas** (RGPD e Lei 41/2004): a pergunta vem por marcar, com o
+«não» ao mesmo peso do «sim», e cada resposta fica registada com o texto que a
+pessoa viu, escrito pelo servidor.
 
 E uma peça que não é da conta mas nasceu com ela: **a referência do pedido**
 (`DAM-0309-4F7K`) é gerada **no servidor**, vai no assunto do email e volta no

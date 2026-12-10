@@ -1,4 +1,4 @@
-import type { FORNECEDORES_CONTA, ORIGENS_CONSENTIMENTO, Pedido } from "@/lib/dados/tipos";
+import type { FORNECEDORES_CONTA, Pedido } from "@/lib/dados/tipos";
 
 /**
  * # As contas de cliente: o contrato
@@ -9,7 +9,6 @@ import type { FORNECEDORES_CONTA, ORIGENS_CONSENTIMENTO, Pedido } from "@/lib/da
  */
 
 export type FornecedorConta = (typeof FORNECEDORES_CONTA)[number];
-export type OrigemConsentimento = (typeof ORIGENS_CONSENTIMENTO)[number];
 
 /** O que o fornecedor (o Google) diz de quem acabou de entrar. */
 export type IdentidadeAoEntrar = {
@@ -27,13 +26,6 @@ export type Conta = {
   email: string;
   nome: string | null;
   criadaEm: Date;
-  /** Desde quando aceita receber campanhas; `null` é «não aceita». */
-  marketingAceiteEm: Date | null;
-  /**
-   * Se a pessoa já respondeu à pergunta das campanhas, para um sim ou para um
-   * não. Enquanto não respondeu, a página da conta faz a pergunta logo em cima.
-   */
-  respondeuCampanhas: boolean;
 };
 
 /**
@@ -55,13 +47,4 @@ export type FonteContas = {
    * dela, e os feitos sem sessão com o mesmo email.
    */
   pedidos(conta: Pick<Conta, "id" | "email">, limite: number): Promise<Pedido[]>;
-  /**
-   * Aceita ou retira as campanhas. Grava sempre uma linha no registo, com o
-   * texto que a pessoa viu, mesmo que o estado já fosse esse.
-   */
-  mudarCampanhas(
-    contaId: string,
-    mudanca: { aceitar: boolean; texto: string; origem: OrigemConsentimento },
-    agora: Date,
-  ): Promise<Conta | null>;
 };
