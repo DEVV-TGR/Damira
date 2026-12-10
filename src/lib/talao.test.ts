@@ -384,3 +384,17 @@ describe("o envio pelo portátil só vai para a rede local", () => {
     },
   );
 });
+
+
+it("o bolo da fotografia só imprime pessoas, notas e avisos das fotos", () => {
+  const pedido = pedidoDeExemplo(QUINTA, "hoje");
+  pedido.linhas = [{ ...pedido.linhas[0], variante: null, escolhas: ["Número de pessoas: 8"], notas: "Parabéns", personalizacao: {
+    variancias: [], opcoes: [], extras: [], leva: [],
+    bolo: { fotos: { referencia: ["bolos/11111111-1111-4111-8111-111111111111.webp"], imprimir: "bolos/22222222-2222-4222-8222-222222222222.jpg" } },
+  } }];
+  const texto = corrido(talaoDoPedido(pedido, { agora: QUINTA, fundo: "bloco" }));
+  expect(texto).toContain("Número de pessoas: 8");
+  expect(texto).toContain("FOTO PARA IMPRIMIR NO BOLO");
+  expect(texto).toContain("1 foto de referência");
+  expect(texto).not.toMatch(/Massa:|Cobertura:|Recheio:|Topping:/);
+});

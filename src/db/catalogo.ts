@@ -62,6 +62,8 @@ export function colunasEditaveis(produto: Produto) {
   return {
     origem: produto.origem,
     familia: produto.familia,
+    boloPersonalizavel: produto.boloPersonalizavel,
+    boloCobertura: produto.boloCobertura,
     /* A que a gerente escolheu (26/11); sem ela, sai da família, da carta e da
        categoria, como desde a #124. */
     categoriaId: produto.categoriaId ?? categoriaDoProduto(produto).id,
@@ -241,6 +243,8 @@ export function linhasParaProduto(
     id: linha.id,
     origem: linha.origem,
     familia: linha.familia,
+    boloPersonalizavel: linha.boloPersonalizavel,
+    boloCobertura: linha.boloCobertura,
     categoriaId: linha.categoriaId,
     /* Só quando há: sem secção é a ausência, como nos JSON — e um produto lido
        continua igual ao que se gravou. */

@@ -1,5 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
+import { precoDaVarianteNoEditor } from "@/lib/painel";
 import { fonteDeExemplo } from "./exemplo";
 import { fonteDaBaseDeDados, NA_BASE_DE_DADOS, BOLO_DE_TESTE } from "./fontes-de-teste";
 import { CATALOGO_JSON, CONFIGURACAO_JSON } from "./json";
@@ -376,15 +377,18 @@ describe("“Necessita de confirmação da loja” (11/11)", () => {
      deixa a caixa como a gerente a deixou. */
   it("dar um preço a um produto sem preço, ou tirá-lo, sem tocar na caixa, grava-se e não a muda", async () => {
     const f = await fonte();
-    const medida = (await f.produtoPorId("bolo-por-medida"))!;
+    // O bolo configurável é sempre sob orçamento; esta regra é dos produtos comuns.
+    const criado = await f.criarProduto(novoBolo({ pedeConfirmacao: true, variantes: [{ rotulo: null, pessoas: null, precoCent: null, composicao: [] }] }), GERENTE);
+    if (!criado.ok) throw new Error("não criou o produto");
+    const medida = criado.valor;
     const comPreco = await f.editarProduto(
-      "bolo-por-medida",
+      medida.id,
       { ...paraEntrada(medida), alergenios: [], variantes: [{ ...medida.variantes[0], precoCent: 4000 }] },
       GERENTE,
     );
     expect(comPreco.ok && comPreco.valor.variantes[0].precoCent).toBe(4000);
     expect(comPreco.ok && comPreco.valor.pedeConfirmacao).toBe(true);
-    expect((await precoDe(f, "bolo-por-medida", "unica")).totalCent).toBe(4000);
+    expect((await precoDe(f, medida.id, "unica")).totalCent).toBe(4000);
 
     const premium = (await f.produtoPorId("festa-premium"))!;
     const semPreco = await f.editarProduto(
@@ -547,5 +551,105 @@ describe("dias sem encomenda no editor", () => {
     const f = await fonte();
     const resultado = await f.criarProduto(novoBolo({ diasSemEncomenda }), GERENTE);
     expect(resultado).toMatchObject({ ok: false, erro: "dados-invalidos", campos: ["diasSemEncomenda"] });
+  });
+});
+
+
+describe("vários Os nossos Bolos, nas duas fontes", () => {
+  it("cria um segundo bolo com o preço oculto vazio e encomenda-o", async () => {
+    const f = await fonte();
+    const preco = precoDaVarianteNoEditor("medida", "", false);
+    expect(preco).toEqual({ ok: true, cent: null });
+    const criado = await f.criarProduto(novoBolo({
+      familia: "medida", nome: { pt: "Bolo Butter Cream", en: null },
+      boloCobertura: "butter-cream",
+      variantes: [{ rotulo: null, pessoas: null, precoCent: preco.ok ? preco.cent : null, composicao: [] }],
+    }), GERENTE);
+    expect(criado.ok).toBe(true);
+    if (!criado.ok) throw new Error("não criou o segundo bolo");
+    expect((await f.listarProdutos({ familia: "medida" })).map((p) => p.id)).toEqual(expect.arrayContaining(["bolo-por-medida", criado.valor.id]));
+    expect(await f.produtoPorId(criado.valor.id)).toMatchObject({ boloPersonalizavel: true, boloCobertura: "butter-cream", variantes: [{ id: "unica", precoCent: null }] });
+    const linha = { produtoId: criado.valor.id, varianteId: "unica", quantidade: 2, bolo: BOLO_DE_TESTE };
+    const cotacao = await f.cotarCesto([linha]);
+    expect(cotacao.ok && cotacao.cotacao).toMatchObject({ valida: true, linhas: [{ erro: null, precoUnitarioCent: null, totalCent: null }] });
+    const entrada = { ...pedido(criado.valor.id, new TZDate(2026, 9, 14, 15, 0, "Europe/Lisbon").toISOString()), linhas: [linha] };
+    const comprado = await f.criarPedido(entrada, CONTEXTO_PEDIDO);
+    expect(comprado.ok).toBe(true);
+    if (!comprado.ok) throw new Error(comprado.erro);
+    expect(comprado.pedido).toMatchObject({ estado: "por-confirmar", linhas: [{ produtoId: criado.valor.id, quantidade: 2, precoUnitarioCent: null }] });
+    expect(comprado.pedido.linhas[0].escolhas).toContain("Cobertura: Butter Cream");
+    expect(await f.pedidoPorReferencia(comprado.pedido.referencia)).toMatchObject({ id: comprado.pedido.id });
+  });
+
+  it("a restrição gravada recusa Butter Cream num bolo Pasta de Açúcar", async () => {
+    const f = await fonte();
+    const criado = await f.criarProduto(novoBolo({ familia: "medida", boloCobertura: "pasta-de-acucar" }), GERENTE);
+    if (!criado.ok) throw new Error("não criou o bolo");
+    // Mesmo que um preço viesse do separador oculto, o bolo continua sob orçamento.
+    expect(criado.valor.variantes[0].precoCent).toBeNull();
+    const linha = { produtoId: criado.valor.id, varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE };
+    const cotacao = await f.cotarCesto([linha]);
+    expect(cotacao.ok && cotacao.cotacao.linhas[0].erro).toBe("bolo-invalido");
+    const compra = await f.criarPedido({ ...pedido(criado.valor.id, amanhaAs(15)), linhas: [linha] }, CONTEXTO_PEDIDO);
+    expect(compra).toMatchObject({ ok: false });
+    // O browser não pode enviar outra regra dentro da escolha.
+    expect(await f.cotarCesto([{ ...linha, bolo: { ...BOLO_DE_TESTE, boloCobertura: "butter-cream" } }])).toMatchObject({ ok: false, erro: "dados-invalidos" });
+  });
+
+  it("o não personalizável guarda só pessoas, fotos e notas, e continua por confirmar", async () => {
+    const f = await fonte();
+    const criado = await f.criarProduto(novoBolo({ familia: "medida", boloPersonalizavel: false, boloCobertura: "butter-cream" }), GERENTE);
+    if (!criado.ok) throw new Error("não criou o bolo");
+    expect(criado.valor.boloCobertura).toBeNull();
+    const fotos = ["bolos/11111111-1111-4111-8111-111111111111.webp", "bolos/22222222-2222-4222-8222-222222222222.jpg"];
+    const linha = { produtoId: criado.valor.id, varianteId: "unica", quantidade: 1, notas: "Mensagem: Parabéns", bolo: {
+      ...BOLO_DE_TESTE, massaId: null, coberturaId: null, recheioId: null, aVoltaId: null, toppingId: null,
+      fotosReferencia: [fotos[0]], fotoImprimir: fotos[1], autorizaFoto: true,
+    } };
+    const cotacao = await f.cotarCesto([linha]);
+    expect(cotacao.ok && cotacao.cotacao.linhas[0]).toMatchObject({ erro: null, detalhe: ["Número de pessoas: 4"] });
+    const comprado = await f.criarPedido({ ...pedido(criado.valor.id, new TZDate(2026, 9, 14, 15, 0, "Europe/Lisbon").toISOString()), linhas: [linha] }, CONTEXTO_PEDIDO);
+    expect(comprado.ok).toBe(true);
+    if (!comprado.ok) throw new Error(comprado.erro);
+    expect(comprado.pedido).toMatchObject({ estado: "por-confirmar", linhas: [{ escolhas: ["Número de pessoas: 4"], notas: "Mensagem: Parabéns", personalizacao: { bolo: { fotos: { referencia: [fotos[0]], imprimir: fotos[1] } } } }] });
+    const adulterado = await f.cotarCesto([{ ...linha, bolo: BOLO_DE_TESTE }]);
+    expect(adulterado.ok && adulterado.cotacao.linhas[0].erro).toBe("bolo-invalido");
+  });
+
+  it("num produto de outra família grava sempre true e null", async () => {
+    const f = await fonte();
+    const criado = await f.criarProduto(novoBolo({ boloPersonalizavel: false, boloCobertura: "outra" }), GERENTE);
+    expect(criado.ok && criado.valor).toMatchObject({ boloPersonalizavel: true, boloCobertura: null });
+  });
+
+  it("mudar as opções desmarca todos os medida, incluindo os arquivados, e só esses", async () => {
+    const f = await fonte();
+    const bolos: string[] = [];
+    for (const boloPersonalizavel of [true, false]) {
+      const criado = await f.criarProduto(novoBolo({ familia: "medida", boloPersonalizavel, alergeniosRevistos: true }), GERENTE);
+      if (!criado.ok) throw new Error("não criou o bolo");
+      bolos.push(criado.valor.id);
+    }
+    await f.arquivarProduto(bolos[1], true, GERENTE);
+    const simples = await f.criarProduto(novoBolo({ alergeniosRevistos: true }), GERENTE);
+    if (!simples.ok) throw new Error("não criou o simples");
+    const opcoes = await f.opcoesDoBolo();
+    await f.guardarOpcoesDoBolo(opcoes, GERENTE);
+    expect((await f.produtoPorId(bolos[0]))?.alergeniosRevistos).toBe(true);
+    await f.guardarOpcoesDoBolo({ ...opcoes, massas: opcoes.massas.map((m, i) => i ? m : { ...m, nome: "Nome revisto" }) }, GERENTE);
+    const painel = await f.produtosDoPainel(GERENTE);
+    expect(painel.filter((p) => bolos.includes(p.id)).every((p) => p.alergeniosRevistos === false)).toBe(true);
+    expect((await f.produtoPorId(simples.valor.id))?.alergeniosRevistos).toBe(true);
+  });
+
+  it.each([{ boloCobertura: "butter-cream" as const }, { boloPersonalizavel: false }])("mudar a regra do próprio bolo desmarca a revisão: %j", async (mudanca) => {
+    const f = await fonte();
+    const criado = await f.criarProduto(novoBolo({ familia: "medida", alergeniosRevistos: true }), GERENTE);
+    if (!criado.ok) throw new Error("não criou o bolo");
+    const editado = await f.editarProduto(criado.valor.id, { ...paraEntrada(criado.valor), ...mudanca, alergeniosRevistos: true }, GERENTE);
+    expect(editado.ok && editado.valor.alergeniosRevistos).toBe(false);
+    if (!editado.ok) throw new Error("não editou o bolo");
+    const revisto = await f.editarProduto(editado.valor.id, { ...paraEntrada(editado.valor), alergeniosRevistos: true }, GERENTE);
+    expect(revisto.ok && revisto.valor.alergeniosRevistos).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { MINIMO_PESSOAS_BOLO, type EntradaBolo, type OpcaoBolo, type OpcaoComCoberturas, type OpcoesBolo } from "@/lib/dados/tipos";
+import { MINIMO_PESSOAS_BOLO, type CoberturaDoBolo, type EntradaBolo, type OpcaoBolo, type OpcaoComCoberturas, type OpcoesBolo } from "@/lib/dados/tipos";
 import { URL_SITE } from "@/lib/site";
 
 /**
@@ -27,6 +27,20 @@ export function coberturasDaMassa(opcoes: OpcoesBolo, massaId: string | null): O
   const massa = opcoes.massas.find((m) => m.id === massaId && m.ativa);
   if (!massa) return [];
   return ativas(opcoes.coberturas).filter((c) => massa.coberturas.includes(c.id));
+}
+
+/** A restrição do produto junta-se à compatibilidade da casa, nunca a substitui. */
+export function coberturasPermitidas(opcoes: OpcoesBolo, massaId: string | null, coberturaDoProduto: CoberturaDoBolo): OpcaoBolo[] {
+  return coberturasDaMassa(opcoes, massaId).filter((c) =>
+    coberturaDoProduto === null || (coberturaDoProduto === "outra"
+      ? c.id !== "pasta-de-acucar" && c.id !== "butter-cream"
+      : c.id === coberturaDoProduto),
+  );
+}
+
+/** Uma massa sem cobertura possível deixava o cliente preso no passo seguinte. */
+export function massasPermitidas(opcoes: OpcoesBolo, coberturaDoProduto: CoberturaDoBolo): OpcaoComCoberturas[] {
+  return ativas(opcoes.massas).filter((m) => coberturasPermitidas(opcoes, m.id, coberturaDoProduto).length > 0);
 }
 
 /** As opções de uma lista que vão com esta cobertura. */
@@ -86,23 +100,38 @@ export type ErroBolo =
  * ⚠️ **Uma opção desligada é recusada** mesmo que o cesto a tenha guardado ontem:
  * a casa deixou de a fazer.
  */
-export function validarBolo(opcoes: OpcoesBolo, escolha: EntradaBolo): ErroBolo | null {
+export function validarBolo(
+  opcoes: OpcoesBolo,
+  escolha: EntradaBolo,
+  coberturaDoProduto: CoberturaDoBolo = null,
+  personalizavel = true,
+): ErroBolo | null {
   if (escolha.pessoas === undefined || !Number.isSafeInteger(escolha.pessoas) || escolha.pessoas < MINIMO_PESSOAS_BOLO) {
     return "pessoas";
   }
-  if (!opcoes.massas.some((m) => m.id === escolha.massaId && m.ativa)) return "massa";
-  if (!coberturasDaMassa(opcoes, escolha.massaId).some((c) => c.id === escolha.coberturaId)) return "cobertura";
-  if (!comCobertura(opcoes.recheios, escolha.coberturaId).some((o) => o.id === escolha.recheioId)) return "recheio";
-  if (!comCobertura(opcoes.aVolta, escolha.coberturaId).some((o) => o.id === escolha.aVoltaId)) return "a-volta";
-  if (!comCobertura(opcoes.toppings, escolha.coberturaId).some((o) => o.id === escolha.toppingId)) return "topping";
-  const extra = escolha.toppingsExtra ?? [];
-  const possiveis = toppingsExtraPossiveis(opcoes, escolha.coberturaId, escolha.toppingId);
-  if (
-    extra.length > opcoes.toppingsExtra.maximo ||
-    new Set(extra).size !== extra.length ||
-    extra.some((id) => !possiveis.some((t) => t.id === id))
-  ) {
-    return "toppings-extra";
+  if (!personalizavel) {
+    // O bolo da fotografia não aceita escolhas escondidas num cesto antigo ou adulterado.
+    if (escolha.massaId !== null) return "massa";
+    if (escolha.coberturaId !== null) return "cobertura";
+    if (escolha.recheioId !== null) return "recheio";
+    if (escolha.aVoltaId !== null) return "a-volta";
+    if (escolha.toppingId !== null) return "topping";
+    if ((escolha.toppingsExtra ?? []).length > 0) return "toppings-extra";
+  } else {
+    if (!massasPermitidas(opcoes, coberturaDoProduto).some((m) => m.id === escolha.massaId)) return "massa";
+    if (!coberturasPermitidas(opcoes, escolha.massaId, coberturaDoProduto).some((c) => c.id === escolha.coberturaId)) return "cobertura";
+    if (!comCobertura(opcoes.recheios, escolha.coberturaId).some((o) => o.id === escolha.recheioId)) return "recheio";
+    if (!comCobertura(opcoes.aVolta, escolha.coberturaId).some((o) => o.id === escolha.aVoltaId)) return "a-volta";
+    if (!comCobertura(opcoes.toppings, escolha.coberturaId).some((o) => o.id === escolha.toppingId)) return "topping";
+    const extra = escolha.toppingsExtra ?? [];
+    const possiveis = toppingsExtraPossiveis(opcoes, escolha.coberturaId, escolha.toppingId);
+    if (
+      extra.length > opcoes.toppingsExtra.maximo ||
+      new Set(extra).size !== extra.length ||
+      extra.some((id) => !possiveis.some((t) => t.id === id))
+    ) {
+      return "toppings-extra";
+    }
   }
 
   const referencia = escolha.fotosReferencia;

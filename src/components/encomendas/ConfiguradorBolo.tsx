@@ -7,8 +7,8 @@ import { useTranslations } from "next-intl";
 import { formatarCent } from "@/lib/preco";
 import { idComNotas, REGRA_SIMPLES, quantidadeEmTexto } from "@/lib/cesto";
 import {
-  ativas,
-  coberturasDaMassa,
+  coberturasPermitidas,
+  massasPermitidas,
   comCobertura,
   imprimeFoto,
   linhasDoBolo,
@@ -18,7 +18,7 @@ import {
   type RotulosDoBolo,
 } from "@/lib/bolo-personalizado";
 import { FotoIlegivel, reduzirFoto } from "@/lib/reduzir-foto";
-import type { EscolhaBolo, OpcaoBolo, OpcoesBolo } from "@/lib/dados/tipos";
+import type { CoberturaDoBolo, EscolhaBolo, OpcaoBolo, OpcoesBolo } from "@/lib/dados/tipos";
 import type { Locale } from "@/i18n/routing";
 import { SeletorQuantidade } from "./SeletorQuantidade";
 import { useCesto } from "./CestoProvider";
@@ -50,20 +50,25 @@ export function ConfiguradorBolo({
   produtoId,
   nome,
   locale,
+  boloPersonalizavel = true,
+  boloCobertura = null,
 }: {
   opcoes: OpcoesBolo;
   produtoId: string;
   nome: string;
   locale: Locale;
+  boloPersonalizavel?: boolean;
+  boloCobertura?: CoberturaDoBolo;
 }) {
   const t = useTranslations("produto");
   const tb = useTranslations("produto.bolo");
   const contexto = useCesto();
   const campo = useId();
 
+  const coberturaFixa = boloPersonalizavel && (boloCobertura === "pasta-de-acucar" || boloCobertura === "butter-cream") ? boloCobertura : null;
   const [pessoas, setPessoas] = useState("");
   const [massaId, setMassaId] = useState<string | null>(null);
-  const [coberturaId, setCoberturaId] = useState<string | null>(null);
+  const [coberturaId, setCoberturaId] = useState<string | null>(coberturaFixa);
   const [recheioId, setRecheioId] = useState<string | null>(null);
   const [aVoltaId, setAVoltaId] = useState<string | null>(null);
   const [toppingId, setToppingId] = useState<string | null>(null);
@@ -92,7 +97,7 @@ export function ConfiguradorBolo({
     [tb],
   );
 
-  const coberturas = coberturasDaMassa(opcoes, massaId);
+  const coberturas = coberturasPermitidas(opcoes, massaId, boloCobertura);
   const recheios = comCobertura(opcoes.recheios, coberturaId);
   const aVolta = comCobertura(opcoes.aVolta, coberturaId);
   const toppings = comCobertura(opcoes.toppings, coberturaId);
@@ -114,8 +119,8 @@ export function ConfiguradorBolo({
      escondido. Com uma cobertura só, escolhe-se sozinha. */
   const escolherMassa = (id: string | null) => {
     setMassaId(id);
-    const possiveis = coberturasDaMassa(opcoes, id);
-    const fica = possiveis.some((c) => c.id === coberturaId) ? coberturaId : possiveis.length === 1 ? possiveis[0].id : null;
+    const possiveis = coberturasPermitidas(opcoes, id, boloCobertura);
+    const fica = coberturaFixa ?? (possiveis.some((c) => c.id === coberturaId) ? coberturaId : possiveis.length === 1 ? possiveis[0].id : null);
     escolherCobertura(fica);
   };
   const escolherCobertura = (id: string | null) => {
@@ -171,22 +176,22 @@ export function ConfiguradorBolo({
       .join("\n") || null;
 
   const juntar = () => {
-    /* Os campos por escolher vão como `""`, que nenhuma opção tem: o
-       `validarBolo` diz qual falta, pela ordem do configurador. */
+    /* `null` distingue o bolo da fotografia; num personalizável o validador
+       recusa o primeiro campo que ainda esteja por escolher. */
     const bolo: EscolhaBolo = {
       pessoas: /^\d+$/.test(pessoas) ? Number(pessoas) : undefined,
-      massaId: massaId ?? "",
-      coberturaId: coberturaId ?? "",
-      recheioId: recheioId ?? "",
-      aVoltaId: aVoltaId ?? "",
-      toppingId: toppingId ?? "",
-      toppingsExtra: extras,
+      massaId: boloPersonalizavel ? massaId : null,
+      coberturaId: boloPersonalizavel ? coberturaId : null,
+      recheioId: boloPersonalizavel ? recheioId : null,
+      aVoltaId: boloPersonalizavel ? aVoltaId : null,
+      toppingId: boloPersonalizavel ? toppingId : null,
+      toppingsExtra: boloPersonalizavel ? extras : [],
       fotosReferencia: referencia.map((f) => f.caminho),
       fotoImprimir: imprimir?.caminho ?? null,
       /* A autorização vai com a foto, seja qual for o topping. */
       autorizaFoto: imprimir !== null && autoriza,
     };
-    const problema = validarBolo(opcoes, bolo);
+    const problema = validarBolo(opcoes, bolo, boloCobertura, boloPersonalizavel);
     if (problema) {
       setErro(problema);
       if (problema === "pessoas") document.getElementById(`${campo}-pessoas`)?.focus();
@@ -244,22 +249,27 @@ export function ConfiguradorBolo({
           </p>
         </div>
 
+        {boloPersonalizavel && <>
         <Lista
           htmlId={`${campo}-massa`}
           escolher={tb("escolher")}
           classe={`${caixa} ${marcado("massa")}`}
           rotulo={tb("passos.massa")}
-          lista={ativas(opcoes.massas)}
+          lista={massasPermitidas(opcoes, boloCobertura)}
           valor={massaId}
           aoMudar={(id) => {
             escolherMassa(id);
             mudou();
           }}
           desligada={false}
-          ajuda={massaId ? tb("quantasCoberturas", { n: coberturas.length }) : null}
+          ajuda={massaId && !coberturaFixa ? tb("quantasCoberturas", { n: coberturas.length }) : null}
         />
 
-        <Lista
+        {coberturaFixa ? (
+          <p className="text-sm"><span className={rotuloCampo}>{tb("passos.cobertura")}:</span>{" "}
+            {opcoes.coberturas.find((c) => c.id === coberturaFixa)?.nome}
+          </p>
+        ) : <Lista
           htmlId={`${campo}-cobertura`}
           escolher={tb("escolher")}
           classe={`${caixa} ${marcado("cobertura")}`}
@@ -269,7 +279,7 @@ export function ConfiguradorBolo({
           aoMudar={escolherCobertura}
           desligada={coberturas.length === 0}
           ajuda={coberturas.length === 0 ? tb("primeiroMassa") : null}
-        />
+        />}
 
         {(
           [
@@ -355,6 +365,8 @@ export function ConfiguradorBolo({
             </div>
           </fieldset>
         )}
+
+        </>}
 
         {opcoes.fotos.referenciaMaximo > 0 && (
           <fieldset className={`rounded-2xl ${marcado("fotos-referencia")}`}>

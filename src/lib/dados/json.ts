@@ -109,6 +109,8 @@ const daEmenta = (artigo: Artigo): SemConfirmacao => {
     id: artigo.id,
     origem: "ementa",
     familia: "ementa",
+    boloPersonalizavel: true,
+    boloCobertura: null,
     nome: { pt: artigo.nome, en: artigo.nomeEn },
     descricao: artigo.descricao,
     carta: artigo.carta,
@@ -215,6 +217,8 @@ const daEncomenda = (produto: ProdutoDasEncomendas): SemConfirmacao => {
     id: produto.id,
     origem: "encomendas",
     familia: produto.familia,
+    boloPersonalizavel: true,
+    boloCobertura: null,
     nome: medida
       ? { pt: mensagensPt.produto.medida.nome, en: mensagensEn.produto.medida.nome }
       : { pt: produto.nome("pt"), en: produto.nome("en") },

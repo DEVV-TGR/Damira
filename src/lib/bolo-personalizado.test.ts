@@ -4,6 +4,8 @@ import { criarFonteJson } from "@/lib/dados/json";
 import type { EntradaBolo, OpcoesBolo } from "@/lib/dados/tipos";
 import {
   coberturasDaMassa,
+  coberturasPermitidas,
+  massasPermitidas,
   comCobertura,
   linhasDoBolo,
   ROTULOS_PT,
@@ -246,5 +248,57 @@ describe("o bolo personalizado não leva peças da #88 (26/11)", () => {
       const r = await criarFonteJson().cotarCesto([{ ...base, ...pecas }]);
       expect(r.ok && r.cotacao.linhas[0].erro).toBe("bolo-invalido");
     }
+  });
+});
+
+
+describe("a cobertura própria de cada produto", () => {
+  it.each(["pasta-de-acucar", "butter-cream"] as const)("fixa %s sem perder as compatibilidades", (cobertura) => {
+    expect(coberturasPermitidas(OPCOES_BOLO, "red-velvet", cobertura).map((c) => c.id)).toEqual([cobertura]);
+    expect(coberturasPermitidas(OPCOES_BOLO, "pao-de-lo", cobertura)).toEqual([]);
+    expect(massasPermitidas(OPCOES_BOLO, cobertura).some((m) => m.id === "pao-de-lo")).toBe(false);
+    expect(validarBolo(OPCOES_BOLO, bolo({ massaId: "pao-de-lo" }), cobertura)).toBe("massa");
+    const desligada = { ...OPCOES_BOLO, coberturas: OPCOES_BOLO.coberturas.map((c) => ({ ...c, ativa: c.id !== cobertura })) };
+    expect(massasPermitidas(desligada, cobertura)).toEqual([]);
+  });
+
+  it("Outra exclui as duas coberturas especiais; null mantém todas", () => {
+    const outras = coberturasPermitidas(OPCOES_BOLO, "red-velvet", "outra");
+    expect(outras).toHaveLength(46);
+    expect(outras.some((c) => c.id === "pasta-de-acucar" || c.id === "butter-cream")).toBe(false);
+    expect(coberturasPermitidas(OPCOES_BOLO, "red-velvet", null)).toEqual(coberturasDaMassa(OPCOES_BOLO, "red-velvet"));
+    expect(massasPermitidas(OPCOES_BOLO, "outra").some((m) => m.id === "pao-de-lo")).toBe(true);
+    expect(validarBolo(OPCOES_BOLO, bolo(), "outra")).toBe("cobertura");
+    expect(validarBolo(OPCOES_BOLO, bolo(), "pasta-de-acucar")).toBe("cobertura");
+    expect(validarBolo(OPCOES_BOLO, bolo(), "butter-cream")).toBeNull();
+    expect(validarBolo(OPCOES_BOLO, bolo(), null)).toBeNull();
+  });
+
+  it("uma massa sem cobertura ativa sai mesmo sem restrição", () => {
+    const opcoes = { ...OPCOES_BOLO, coberturas: OPCOES_BOLO.coberturas.map((c) => ({ ...c, ativa: false })) };
+    expect(massasPermitidas(opcoes, null)).toEqual([]);
+    expect(validarBolo(opcoes, bolo())).toBe("massa");
+  });
+});
+
+describe("o bolo da fotografia, não personalizável", () => {
+  const daFoto = (): EntradaBolo => bolo({ massaId: null, coberturaId: null, recheioId: null, aVoltaId: null, toppingId: null, toppingsExtra: [] });
+  it("aceita só pessoas e fotos e não escreve escolhas vazias", () => {
+    expect(validarBolo(OPCOES_BOLO, daFoto(), null, false)).toBeNull();
+    expect(linhasDoBolo(OPCOES_BOLO, daFoto(), ROTULOS_PT)).toEqual(["Número de pessoas: 4"]);
+    expect(validarBolo(OPCOES_BOLO, daFoto(), null, true)).toBe("massa");
+  });
+  it.each([
+    ["massaId", "massa"], ["coberturaId", "cobertura"], ["recheioId", "recheio"],
+    ["aVoltaId", "a-volta"], ["toppingId", "topping"],
+  ] as const)("recusa %s preenchido", (campo, erro) => {
+    expect(validarBolo(OPCOES_BOLO, { ...daFoto(), [campo]: bolo()[campo] }, null, false)).toBe(erro);
+  });
+  it("mantém o mínimo de pessoas, as regras das fotos e a autorização", () => {
+    expect(validarBolo(OPCOES_BOLO, { ...daFoto(), pessoas: 3 }, null, false)).toBe("pessoas");
+    expect(validarBolo(OPCOES_BOLO, { ...daFoto(), toppingsExtra: ["pintarolas"] }, null, false)).toBe("toppings-extra");
+    expect(validarBolo(OPCOES_BOLO, { ...daFoto(), fotoImprimir: FOTO_A }, null, false)).toBe("autorizacao");
+    expect(validarBolo(OPCOES_BOLO, { ...daFoto(), fotosReferencia: [FOTO_A], fotoImprimir: FOTO_B, autorizaFoto: true }, null, false)).toBeNull();
+    expect(validarBolo(OPCOES_BOLO, { ...daFoto(), fotosReferencia: [FOTO_A], fotoImprimir: FOTO_A, autorizaFoto: true }, null, false)).toBe("foto-imprimir");
   });
 });
