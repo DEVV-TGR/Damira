@@ -59,6 +59,7 @@ dela** — e o `pedidos.md`, que é o contrato de que todos dependem.
 | **Restaurar a base de dados, passo a passo** | `restauro.md` |
 | Base de dados: tabelas, contadores, migração | `base-de-dados.md` |
 | **Ligar a Neon: o que falta fazer e confirmar com a conta** | `ligar-a-neon.md` |
+| **Ligar o Google à conta de cliente, passo a passo** | `ligar-o-google.md` |
 
 ### As regras que não se negociam
 
