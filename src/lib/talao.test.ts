@@ -18,6 +18,18 @@ const semKg = (pedido: Pedido): Pedido => {
   const { descontoCent, totalCent } = aplicarDesconto(linhas.reduce((s, l) => s + (l.totalCent ?? 0), 0), pedido.descontoPercentagem);
   return { ...pedido, linhas, descontoCent, totalCent };
 };
+/**
+ * O desconto da loja esteve ligado a 10 % de 27/11 a 08/12/2026 e está desligado desde
+ * 09/12 (`src/lib/desconto.ts`). Um pedido novo, como os do `pedidoDeExemplo`, já não o
+ * tem; os pedidos feitos nesses dias guardam-no (`desconto_percentagem`) e o talão deles
+ * continua a mostrá-lo. É esse caso que isto monta.
+ */
+const DESCONTO_DE_27_11 = 10;
+const comDescontoGravado = (pedido: Pedido): Pedido => {
+  const subtotal = pedido.linhas.reduce((s, l) => s + (l.totalCent ?? 0), 0);
+  const { descontoPercentagem, descontoCent, totalCent } = aplicarDesconto(subtotal, DESCONTO_DE_27_11);
+  return { ...pedido, descontoPercentagem, descontoCent, totalCent };
+};
 
 describe("o talão de um pedido para hoje", () => {
   const pedido = pedidoDeExemplo(QUINTA, "hoje");
@@ -54,9 +66,8 @@ describe("o talão de um pedido para hoje", () => {
   it("diz que se paga na loja, e quanto, em linhas grandes", () => {
     const i = talao.findIndex((l) => l.texto.trim() === "A PAGAR NA LOJA");
     expect(talao[i].grande).toBe(true);
-    /* 207,80 € sem o bolo ao kg, com os 10 % da loja: o valor a cobrar já vem
-       descontado, e o bolo pesa-se à parte. */
-    expect(talao[i + 1].texto.trim()).toBe("187,02 €");
+    /* 207,80 € sem o bolo ao kg, que se pesa à parte. Sem desconto: desligou a 09/12. */
+    expect(talao[i + 1].texto.trim()).toBe("207,80 €");
     expect(talao[i + 2].texto.trim()).toBe("+ PRODUTOS AO KG");
   });
 
@@ -75,13 +86,13 @@ describe("o talão de um pedido para hoje", () => {
 
   it("o total em cêntimos chega ao papel sem espaço inquebrável", () => {
     const total = talao.find((l) => l.texto.startsWith("TOTAL"))!;
-    expect(total.texto).toMatch(/ 187,02 €$/);
+    expect(total.texto).toMatch(/ 207,80 €$/);
     expect(total.texto).not.toMatch(/ /);
   });
 });
 
-describe("o desconto da loja", () => {
-  const talao = talaoDoPedido(semKg(pedidoDeExemplo(QUINTA, "hoje")), { agora: QUINTA, fundo: "bloco" });
+describe("um pedido feito com o desconto da loja (27/11 a 08/12)", () => {
+  const talao = talaoDoPedido(comDescontoGravado(semKg(pedidoDeExemplo(QUINTA, "hoje"))), { agora: QUINTA, fundo: "bloco" });
 
   it("mostra o subtotal e o desconto antes do total, para o balcão não o descontar outra vez", () => {
     const t = textos(talao);
@@ -94,8 +105,9 @@ describe("o desconto da loja", () => {
     expect(desconto).toBeLessThan(total);
   });
 
-  it("sem desconto, não há linhas de subtotal nem de desconto", () => {
-    const pedido = { ...pedidoDeExemplo(QUINTA, "hoje"), descontoCent: 0, descontoPercentagem: 0, totalCent: 23_330 };
+  it("um pedido de hoje, sem desconto, não tem linhas de subtotal nem de desconto", () => {
+    const pedido = pedidoDeExemplo(QUINTA, "hoje");
+    expect(pedido.descontoPercentagem).toBe(0);
     const t = corrido(talaoDoPedido(pedido, { agora: QUINTA, fundo: "bloco" }));
     expect(t).not.toContain("Subtotal");
     expect(t).not.toContain("Desconto");
@@ -129,7 +141,8 @@ describe("os produtos ao kg (pedido da Andreia, 03/12)", () => {
   });
 
   it("o total estimado nunca chega ao papel: nem o subtotal, nem o total com o kg", () => {
-    const tudo = corrido(talao);
+    /* Num pedido com o desconto gravado, que é o que tem subtotal para mostrar. */
+    const tudo = corrido(talaoDoPedido(comDescontoGravado(pedido), { agora: QUINTA, fundo: "bloco" }));
     expect(tudo).not.toContain("233,30 €");
     expect(tudo).not.toContain("209,97 €");
     expect(tudo).not.toContain("Subtotal");
@@ -202,11 +215,11 @@ describe("a entrega ao domicílio", () => {
   it("a partir de 100 € em produtos, a entrega sai «grátis» e não soma nada", () => {
     const t = textos(talao);
     expect(t.find((l) => l.startsWith("Entrega "))).toMatch(/ grátis$/);
-    expect(t.find((l) => l.startsWith("TOTAL"))).toMatch(/ 187,02 €$/);
+    expect(t.find((l) => l.startsWith("TOTAL"))).toMatch(/ 207,80 €$/);
   });
 
-  it("soma a taxa ao total, sem lhe aplicar o desconto", () => {
-    const comTaxa = { ...pedido, entrega: { ...pedido.entrega!, custoCent: 800 } };
+  it("soma a taxa ao total, sem lhe aplicar o desconto (num pedido com o desconto gravado)", () => {
+    const comTaxa = { ...comDescontoGravado(pedido), entrega: { ...pedido.entrega!, custoCent: 800 } };
     const t = textos(talaoDoPedido(comTaxa, { agora: QUINTA, fundo: "bloco" }));
     expect(t.find((l) => l.startsWith("Entrega ") && l.endsWith("€"))).toMatch(/8,00 €$/);
     /* 185 € + 22,80 € = 207,80 €; menos 10 % = 187,02 €; mais 8 € de entrega. */
@@ -215,7 +228,7 @@ describe("a entrega ao domicílio", () => {
 
   it("diz que a transferência está por receber, e nunca «a pagar na loja»", () => {
     const tudo = corrido(talao);
-    expect(tudo).toContain("TRANSFERÊNCIA POR RECEBER 187,02 €");
+    expect(tudo).toContain("TRANSFERÊNCIA POR RECEBER 207,80 €");
     expect(tudo).not.toContain("A PAGAR NA LOJA");
   });
 

@@ -807,6 +807,10 @@ export const EsquemaPedido = z.object({
   cliente: EsquemaCliente.extend({ contaId: z.string().nullable() }),
   linhas: z.array(EsquemaLinhaPedido).min(1),
   observacoes: z.string().nullable(),
+  /** Mensagem da gerente para o cliente, separada das notas que ele escreveu ao pedir.
+   * Opcional durante a ligação da BD; uma leitura antiga equivale a `null`.
+   */
+  observacoesDaLoja: z.string().trim().max(1000).nullable().optional(),
   /**
    * O que o cliente paga, **já com o desconto da loja**: o subtotal é
    * `totalCent + descontoCent` (`src/lib/desconto.ts`, migração `0013`).
@@ -1102,6 +1106,8 @@ export type ErroPainel =
  * preço que o cliente viu ao pedir não se muda por aqui.
  */
 export const EsquemaResposta = z.object({
+  /** Ausente mantém a mensagem; `null` ou texto vazio retira-a. Só a gerente escreve. */
+  observacoesDaLoja: z.string().trim().max(1000).nullable().optional(),
   precos: z
     /* Um teto de 10 000 € por unidade: um zero a mais por engano, vezes a quantidade, passava do
        `integer` do Postgres e rebentava ao gravar, em vez de ser recusado como dado inválido. */

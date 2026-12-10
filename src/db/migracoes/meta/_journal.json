@@ -173,8 +173,15 @@
     {
       "idx": 24,
       "version": "7",
-      "when": 1796492185769,
-      "tag": "0024_contas",
+      "when": 1796809814069,
+      "tag": "0024_observacoes_da_loja",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796929318619,
+      "tag": "0025_contas",
       "breakpoints": true
     }
   ]

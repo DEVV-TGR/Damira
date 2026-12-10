@@ -224,6 +224,23 @@ it("no modo escuro, a data aclara e nenhum texto fica com a cor do fundo", () =>
   expect(html).toMatch(/<div class="data" style="[^"]*color:#923D38;/);
 });
 
+it("a faixa do logótipo fica tijolo nos clientes que invertem as cores, e o botão não", () => {
+  const { html } = escreverEmail("resposta-cliente", exemploEmail("resposta-cliente"), CASA_EXEMPLO, "pt");
+  // Um background-image não se inverte: inline, e num <style> próprio, que o Gmail do Android lê.
+  expect(html).toMatch(/<td class="topo"[^>]*style="[^"]*background-color:#923D38;background-image:linear-gradient\(#923D38,#923D38\);/);
+  const blocos = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((bloco) => bloco[1]);
+  expect(blocos[0]).toContain(".topo { background-color:#923D38 !important; background-image:linear-gradient(#923D38,#923D38) !important; }");
+  // Sozinho no bloco: nada de seletores de atributo ou media queries que levem o Gmail a recusá-lo.
+  expect(blocos[0]).not.toMatch(/\[|@media/);
+  // O Outlook.com marca o que escureceu; aí o topo e o botão voltam ao tijolo, e o texto do botão ao papel.
+  expect(blocos[1]).toContain("[data-ogsb] .topo, [data-ogsb] .botao-fundo { background-color:#923D38 !important; }");
+  expect(blocos[1]).toContain("[data-ogsc] .botao { color:#FAFBFB !important; }");
+  // No botão, o Gmail inverteria o texto e não o fundo: tinta sobre tijolo.
+  expect(html).not.toMatch(/class="botao[^"]*"[^>]*linear-gradient/);
+  // Só no topo: inline e no bloco próprio.
+  expect(html.match(/linear-gradient/g)).toHaveLength(2);
+});
+
 it("o logótipo traz o fundo tijolo na imagem, para a inversão do Gmail não o apagar", async () => {
   const sharp = (await import("sharp")).default;
   const imagem = sharp(Buffer.from(ANEXO_LOGOTIPO.content, "base64"));

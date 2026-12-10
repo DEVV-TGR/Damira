@@ -20,8 +20,7 @@ const FUNDO = "#F1EFEC";
  * damos uma versão escura desenhada, em vez de os deixar inverter as cores à sua maneira. O site não
  * tem modo escuro, por isso estas cores são derivadas, não medidas: a tinta passa a fundo, o papel a
  * texto, e o tijolo da data aclara, porque o tijolo sobre tinta dá 2,5:1 e não se lê.
- * O Gmail (app) ignora isto e inverte tudo sozinho; aí, o que se protege é o logótipo, que traz o
- * fundo tijolo dentro da imagem (`npm run marca:email`).
+ * O Gmail (app) ignora isto e inverte tudo sozinho; aí, o que se protege é o logótipo (`ESTILO_TOPO`).
  *
  * As regras apanham as cores pelo próprio estilo inline (`[style*="color:#1F1D1B"]`), para não ter de
  * pôr uma classe em cada elemento: as cores são constantes, escritas sempre da mesma maneira.
@@ -48,6 +47,27 @@ const ESTILO_ESCURO = `@media (prefers-color-scheme: dark) {
   .botao { color:${PAPEL} !important; }
   [style*="background-color:${TINTA}"] { background-color:#000000 !important; color:${PAPEL} !important; }
 }`;
+
+/*
+ * O topo, nos clientes que invertem as cores sozinhos. O logótipo traz o fundo tijolo dentro da
+ * imagem (`npm run marca:email`), porque as imagens não se invertem; mas a faixa à volta dele é uma
+ * cor de CSS, e a app do Gmail aclarava-a para um vermelho claro: o logótipo ficava um retângulo
+ * tijolo numa faixa de outra cor. Um `background-image` de uma cor só não é invertido, e por baixo
+ * dele a faixa fica tijolo em todos os modos, a condizer com a imagem.
+ *
+ * Vai inline e repetido aqui, num `<style>` à parte e só com seletores de classe: o Gmail do Android
+ * reescreve o gradiente inline e só respeita o do `<style>`, e um bloco à parte não se perde se o
+ * Gmail recusar o outro (os seletores de atributo). O Outlook.com marca com `data-ogsb`/`data-ogsc`
+ * o que escureceu: aí devolve-se o tijolo ao topo e ao botão, e o papel ao texto do botão
+ * (`ESTILO_OUTLOOK`, no bloco principal).
+ *
+ * O botão não leva o gradiente de propósito: o Gmail inverteria o texto a papel e não o fundo, e
+ * ficava tinta sobre tijolo, que não se lê (2,4:1). Lá, o botão aclara inteiro, com texto escuro.
+ */
+const GRADIENTE_TIJOLO = `linear-gradient(${TIJOLO},${TIJOLO})`;
+const ESTILO_TOPO = `.topo { background-color:${TIJOLO} !important; background-image:${GRADIENTE_TIJOLO} !important; }`;
+const ESTILO_OUTLOOK = `[data-ogsb] .topo, [data-ogsb] .botao-fundo { background-color:${TIJOLO} !important; }
+  [data-ogsc] .botao { color:${PAPEL} !important; }`;
 // As letras da marca à frente, para quem as tiver instaladas; sem web fonts, que num email são um
 // pedido a um servidor alheio que denuncia a abertura. Quase todos acabam na Helvetica ou na Arial.
 const TITULOS = "'Bricolage Grotesque', 'Helvetica Neue', Helvetica, Arial, sans-serif";
@@ -232,7 +252,7 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasAntesDoTo
     const url = escaparHtml(endereco);
     // Um botão «à prova de bala»: a cor está na célula, para o Outlook, que ignora o fundo de um <a>.
     return tabela(
-      `<tr><td align="center" bgcolor="${TIJOLO}" style="background-color:${TIJOLO};border-radius:8px;">`
+      `<tr><td class="botao-fundo" align="center" bgcolor="${TIJOLO}" style="background-color:${TIJOLO};border-radius:8px;">`
         + `<a class="botao" href="${url}" style="display:block;padding:16px 24px;font-family:${TITULOS};font-size:17px;line-height:24px;font-weight:bold;color:${PAPEL};text-decoration:none;border-radius:8px;">${escaparHtml(rotulo)}</a></td></tr>`,
       "margin:0 0 12px;",
     ) + `<p style="margin:0 0 24px;font-size:13px;line-height:20px;overflow-wrap:anywhere;word-break:break-all;color:${SUAVE};"><a href="${url}" style="color:${SUAVE};">${url}</a></p>`;
@@ -291,7 +311,7 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasAntesDoTo
     ? `<tr><td align="center" style="padding:10px 24px;background-color:${TINTA};font-size:13px;line-height:20px;color:${PAPEL};border-radius:12px 12px 0 0;">${preencher(avisoDeTeste(dados, blocos))}</td></tr>`
     : "";
   // Com a imagem bloqueada, o texto alternativo aparece no lugar dela: daí o estilo no próprio <img>.
-  const topo = `<tr><td class="topo" align="center" bgcolor="${TIJOLO}" style="padding:32px 24px;background-color:${TIJOLO};${dados.modoDeTeste ? "" : "border-radius:12px 12px 0 0;"}">`
+  const topo = `<tr><td class="topo" align="center" bgcolor="${TIJOLO}" style="padding:32px 24px;background-color:${TIJOLO};background-image:${GRADIENTE_TIJOLO};${dados.modoDeTeste ? "" : "border-radius:12px 12px 0 0;"}">`
     + `<img src="cid:${LOGOTIPO_EMAIL.cid}" width="${LOGOTIPO_EMAIL.largura}" height="${LOGOTIPO_EMAIL.altura}" alt="Damira" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;font-family:${TITULOS};font-size:30px;line-height:35px;font-weight:bold;color:${PAPEL};">`
     // Só o logótipo, sem o nome por baixo: pedido da Andreia a 24/11.
     + "</td></tr>";
@@ -302,7 +322,7 @@ export function escreverHtmlEmail({ corpo, campos, partesLinhas, linhasAntesDoTo
 
   return `<!doctype html>
 <html lang="${lingua === "pt" ? "pt-PT" : "en-GB"}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>:root { color-scheme: light dark; supported-color-schemes: light dark; } ${ESTILO_ESCURO} @media (max-width: 620px) { .margem { padding:0 !important; } .cartao, .topo { border-radius:0 !important; } .topo { padding:26px 20px !important; } .conteudo { padding:28px 20px 8px !important; } .rodape { padding:20px 20px 28px !important; } .caixa { padding-left:16px !important; padding-right:16px !important; } .abertura { font-size:20px !important; line-height:28px !important; } .data { font-size:20px !important; line-height:28px !important; } }</style></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${ESTILO_TOPO}</style><style>:root { color-scheme: light dark; supported-color-schemes: light dark; } ${ESTILO_OUTLOOK} ${ESTILO_ESCURO} @media (max-width: 620px) { .margem { padding:0 !important; } .cartao, .topo { border-radius:0 !important; } .topo { padding:26px 20px !important; } .conteudo { padding:28px 20px 8px !important; } .rodape { padding:20px 20px 28px !important; } .caixa { padding-left:16px !important; padding-right:16px !important; } .abertura { font-size:20px !important; line-height:28px !important; } .data { font-size:20px !important; line-height:28px !important; } }</style></head>
 <body class="fundo" style="margin:0;padding:0;background-color:${FUNDO};color:${TINTA};font-family:${CORPO};font-size:16px;line-height:26px;-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${preheader}</div>
 ${tabela(`<tr><td class="margem" align="center" style="padding:40px 12px;"> <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->

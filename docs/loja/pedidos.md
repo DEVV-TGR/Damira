@@ -200,6 +200,17 @@ cesto em dois pedidos.
   valor de uma linha sem preço, o custo de uma entrega. Mudar a hora segue
   «Mudar o levantamento», que é dela.
 
+**Observações da gerente (30/11, ligadas a 09/12, #213):** a resposta aceita
+`observacoesDaLoja`, opcional, até 1000 caracteres, separado das notas do
+cliente (`pedidos.observacoes_da_loja`, migração `0024`). Só a gerente escreve;
+grava-se no mesmo `UPDATE` da resposta, segue nos emails da proposta, da
+confirmação e do aceite, e aparece na página da proposta, por baixo do total.
+Uma nota informativa, sem preço nem hora novos, confirma um `por-confirmar` sem
+aceite: ⚠️ por isso **trocar produtos não se faz pela nota** — o painel diz, por
+baixo do campo, para enviar uma proposta. Rever só o texto de uma proposta
+pendente cria nova versão e invalida o link anterior. Não vai no talão. Contrato
+em [`observacoes-da-loja.md`](observacoes-da-loja.md).
+
 Na confirmação, a gerente escreve, quando há:
 
 - **o valor de cada linha sem preço** (as que têm preço ficam com o preço do

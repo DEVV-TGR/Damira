@@ -79,6 +79,13 @@ describe("a proposta (T04)", () => {
     expect(texto).toContain("https://site.example/pedido/proposta/DAM-2410-AAAA/2-assinatura");
     expect(texto).toContain("em vez das 10h00");
   });
+  it("leva a mensagem da gerente como o pedido a tem agora (#213)", () => {
+    const pedido = { ...pedidoComProposta(), observacoesDaLoja: "A decoração está incluída." };
+    const dados = dadosDoEmail(pedido, linhaDaProposta(), opcoesProposta);
+    expect(dados).toMatchObject({ observacoesDaLoja: "A decoração está incluída." });
+    if ("saltar" in dados) throw new Error("não devia saltar");
+    expect(escreverEmail("resposta-cliente", dados, CASA_EXEMPLO, "pt").texto).toContain("OBSERVAÇÕES DA LOJA\nA decoração está incluída.");
+  });
   it("salta a proposta que outra mais nova substituiu: o link dela já não abre", () => {
     const pedido = { ...pedidoComProposta(), propostaEm: new Date(+agora + 60_000) };
     expect(dadosDoEmail(pedido, linhaDaProposta(), opcoesProposta)).toEqual({ saltar: "proposta-substituida" });

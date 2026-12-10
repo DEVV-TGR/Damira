@@ -518,7 +518,12 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       if (!datas.ok) return datas;
       const planeado = planearResposta(
         pedido,
-        { precos: lido.data.precos, levantamentoEm: datas.levantamentoEm, entrega: datas.entrega },
+        {
+          precos: lido.data.precos,
+          levantamentoEm: datas.levantamentoEm,
+          entrega: datas.entrega,
+          observacoesDaLoja: lido.data.observacoesDaLoja,
+        },
         papel,
         agora,
       );
@@ -547,7 +552,11 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       try {
         if (plano.tipo === "confirmar") {
           const mudou = await mudar(
-            sql`estado = 'confirmado', confirmado_em = ${instante(agora)}`,
+            /* A mensagem da gerente no mesmo `UPDATE` condicional que confirma e põe o email na
+               fila: uma escrita à parte podia ficar gravada com a confirmação perdida, ou o
+               contrário, e o email sair sem ela. */
+            sql`estado = 'confirmado', confirmado_em = ${instante(agora)},
+                observacoes_da_loja = ${plano.observacoesDaLoja}::text`,
             condicao,
             id,
             [emailAoCliente("confirmado-cliente", agora)],
@@ -578,6 +587,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
         ];
         const mudou = await mudar(
           sql`estado = 'a-aguardar-aceite',
+              observacoes_da_loja = ${plano.observacoesDaLoja}::text,
               total_cent = ${plano.totalCent}::integer,
               desconto_cent = ${plano.descontoCent}::integer,
               levantamento_em = ${instante(plano.levantamentoEm)},

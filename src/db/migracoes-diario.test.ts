@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * `main` entretanto fica com o `when` antigo, e o `npm run bd:migrar` no
  * `production` **salta-a sem erro**. Os outros testes não dão por isso: o
  * PGlite começa vazio e corre tudo por ordem. Aconteceu com as contas (#232),
- * que nasceram `0020` e tiveram de passar a `0024`.
+ * que nasceram `0020` e tiveram de passar a `0024` e depois a `0025`.
  *
  * A saída é gerar outra vez com o `drizzle-kit generate`, nunca mudar o nome.
  */

@@ -326,3 +326,51 @@ describe("o desconto da loja nos emails (27/11)", () => {
     }
   });
 });
+
+describe("as observações da loja (#213)", () => {
+  const COM_NOTA = ["confirmado-cliente", "resposta-cliente", "aceite-cliente"] as const;
+  const NOTA = "Levante no balcão lateral.\n\nA decoração está incluída.";
+
+  it.each(COM_NOTA)("o %s leva a nota, com o título e os parágrafos, em PT e EN", (modelo) => {
+    for (const locale of LINGUAS) {
+      const dados = { ...exemploEmail(modelo), observacoesDaLoja: NOTA };
+      const { texto, html } = escreverEmail(modelo, dados, CASA_EXEMPLO, locale);
+      const titulo = locale === "pt" ? "OBSERVAÇÕES DA LOJA" : "NOTES FROM THE SHOP";
+      expect(texto).toContain(`${titulo}\n${NOTA}`);
+      // A mensagem segue na língua em que a gerente a escreveu: o título traduz-se, o texto não.
+      expect(html).toContain("Levante no balcão lateral.<br><br>A decoração está incluída.");
+      expect(html).toContain(titulo);
+    }
+  });
+
+  it.each(COM_NOTA)("sem nota, o %s fica exatamente como antes", (modelo) => {
+    for (const locale of LINGUAS) {
+      const antes = escreverEmail(modelo, exemploEmail(modelo), CASA_EXEMPLO, locale);
+      for (const vazia of [null, "", "  \n "]) {
+        expect(escreverEmail(modelo, { ...exemploEmail(modelo), observacoesDaLoja: vazia }, CASA_EXEMPLO, locale)).toEqual(antes);
+      }
+      expect(antes.texto).not.toMatch(/OBSERVAÇÕES DA LOJA|NOTES FROM THE SHOP/);
+    }
+  });
+
+  it("HTML e marcadores escritos pela gerente ficam texto, e não se confundem com as notas do cliente", () => {
+    const dados = { ...exemploEmail("resposta-cliente"), observacoes: "Sem velas", observacoesDaLoja: "<b>Oferta</b> {linkAceitar} & {total}" };
+    const { texto, html } = escreverEmail("resposta-cliente", dados, CASA_EXEMPLO, "pt");
+    expect(texto).toContain("<b>Oferta</b> {linkAceitar} & {total}");
+    expect(html).toContain("&lt;b&gt;Oferta&lt;/b&gt; {linkAceitar} &amp; {total}");
+    expect(html).not.toContain("<b>Oferta</b>");
+    expect(texto).not.toContain("Sem velas");
+  });
+
+  it("vai também na proposta e no T07 de uma entrega", () => {
+    for (const modelo of ["resposta-cliente", "aceite-cliente"] as const) {
+      const dados = { ...exemploEmail(modelo, "entrega"), observacoesDaLoja: "Tocar à campainha do 2.º" };
+      expect(escreverEmail(modelo, dados, CASA_EXEMPLO, "pt").texto).toContain("OBSERVAÇÕES DA LOJA\nTocar à campainha do 2.º");
+    }
+  });
+
+  it("os emails da loja não a levam", () => {
+    const dados = { ...exemploEmail("aceite-loja"), observacoesDaLoja: "Mensagem-só-para-o-cliente" };
+    expect(escreverEmail("aceite-loja", dados, CASA_EXEMPLO, "pt").texto).not.toContain("Mensagem-só-para-o-cliente");
+  });
+});

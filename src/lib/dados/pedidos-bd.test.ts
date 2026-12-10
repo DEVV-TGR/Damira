@@ -151,10 +151,11 @@ describe("criar o pedido", () => {
 
     expect(pedido).toMatchObject({
       estado: "confirmado",
-      // 335,00 € com os 10 % da loja; ler de volta o mesmo prova que passa o CHECK da 0013.
-      totalCent: 30150,
-      descontoPercentagem: 10,
-      descontoCent: 3350,
+      // 335,00 €, sem desconto: desligou a 09/12. Ler de volta o mesmo prova que passa o CHECK
+      // da 0013; com o desconto gravado, prova-o o `esquema-pedidos.test.ts`.
+      totalCent: 33500,
+      descontoPercentagem: 0,
+      descontoCent: 0,
       modoPagamento: "na-loja",
       pagoOnlineCent: 0,
       confirmadoEm: AGORA,
@@ -238,8 +239,8 @@ describe("criar o pedido", () => {
     expect(pedido).toMatchObject({
       estado: "por-confirmar",
       modoPagamento: "na-loja",
-      totalCent: 30150,
-      descontoCent: 3350,
+      totalCent: 33500,
+      descontoCent: 0,
       confirmadoEm: null,
       expiraEm: new Date(AGORA.getTime() + 48 * 3_600_000),
     });
@@ -281,8 +282,8 @@ describe("criar o pedido", () => {
         CONTEXTO,
       ),
     );
-    /* O desconto só sobre a parte conhecida; o bolo leva-o quando a gerente fixar o preço. */
-    expect(pedido).toMatchObject({ estado: "por-confirmar", totalCent: 3150, descontoPercentagem: 10, descontoCent: 350 });
+    /* O total só da parte conhecida; o bolo entra quando a gerente fixar o preço. */
+    expect(pedido).toMatchObject({ estado: "por-confirmar", totalCent: 3500, descontoPercentagem: 0, descontoCent: 0 });
     const linhas = await db.select().from(linhasPedido);
     expect(linhas.map((l) => [l.produtoId, l.precoUnitarioCent, l.totalCent])).toEqual([
       ["bolo-por-medida", null, null],
@@ -333,11 +334,11 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
   const linha = (quantidade: number) => ({ produtoId: "vegan-tarte-de-maca", varianteId: "unica", quantidade });
   const comPreco = { produtoId: "festa-premium", varianteId: "20", quantidade: 1 };
 
-  it("grava dez unidades sem peso nem total, com o desconto só na parte conhecida", async () => {
+  it("grava dez unidades sem peso nem total, e o total só da parte conhecida", async () => {
     const { fonte, db } = await montar();
     await emUnidades(db);
     const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
-    expect(pedido).toMatchObject({ estado: "confirmado", totalCent: 30150, descontoCent: 3350 });
+    expect(pedido).toMatchObject({ estado: "confirmado", totalCent: 33500, descontoCent: 0 });
     expect(pedido.linhas[0]).toMatchObject({ unidade: "kg", quantidade: 10, unidades: 10, precoUnitarioCent: 1700, totalCent: null });
     const [gravada] = await db.select().from(linhasPedido).where(eq(linhasPedido.posicao, 0));
     expect(gravada).toMatchObject({ quantidade: 10, unidades: 10, totalCent: null, precoUnitarioCent: 1700 });
@@ -359,7 +360,7 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
         expect(corpo).toContain("10 un.");
         expect(corpo).toContain("Pesa-se na loja");
         expect(corpo).toContain("17,00");
-        expect(corpo).toContain("301,50");
+        expect(corpo).toContain("335,00");
         expect(corpo).not.toContain("≈");
       }
     }
@@ -387,12 +388,12 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
     const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
     const ctx = { papel: "gerente" as const, agora: AGORA };
     const confirmado = await fonte.responderPedido(pedido.id, { precos: [], levantamentoEm: null }, ctx);
-    expect(confirmado).toMatchObject({ ok: true, valor: { estado: "confirmado", totalCent: 30150 } });
+    expect(confirmado).toMatchObject({ ok: true, valor: { estado: "confirmado", totalCent: 33500 } });
     const reagendado = await fonte.reagendarPedido(pedido.id, QUINTA_7H30.toISOString(), ctx);
     expect(reagendado.ok).toBe(true);
     const lido = await fonte.pedidoPorReferencia(pedido.referencia);
     expect(lido?.linhas[0]).toMatchObject({ unidades: 10, totalCent: null, quantidade: 10 });
-    expect(lido?.totalCent).toBe(30150);
+    expect(lido?.totalCent).toBe(33500);
   });
   it("fixar o preço do kg numa proposta não inventa o valor de dez unidades", async () => {
     const { fonte, db } = await montar();
@@ -401,7 +402,7 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
     const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
     expect(pedido.estado).toBe("por-confirmar");
     const r = await fonte.responderPedido(pedido.id, { precos: [{ posicao: 0, precoUnitarioCent: 1700 }], levantamentoEm: null }, { papel: "gerente", agora: AGORA });
-    expect(r).toMatchObject({ ok: true, valor: { estado: "a-aguardar-aceite", totalCent: 30150, descontoCent: 3350 } });
+    expect(r).toMatchObject({ ok: true, valor: { estado: "a-aguardar-aceite", totalCent: 33500, descontoCent: 0 } });
     const lido = await fonte.pedidoPorReferencia(pedido.referencia);
     expect(lido?.linhas[0]).toMatchObject({ unidades: 10, quantidade: 10, precoUnitarioCent: 1700, totalCent: null, precoDaProposta: true });
     const [gravada] = await db.select().from(linhasPedido).where(eq(linhasPedido.posicao, 0));
@@ -445,7 +446,7 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
     const { fonte } = await montar();
     const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(1.5)] }), CONTEXTO));
     expect(pedido.linhas[0]).toMatchObject({ unidade: "kg", quantidade: 1.5, totalCent: 2550 });
-    expect(pedido.totalCent).toBe(2295);
+    expect(pedido.totalCent).toBe(2550);
     expect(pedido.linhas[0].unidades ?? null).toBeNull();
   });
 });

@@ -174,6 +174,21 @@ apaga o que a pessoa escreveu (`robustez.md` › Erros).
 
 ### O desconto da loja — 10 % em toda a loja (decidido a 27/11)
 
+⚠️ **Desligado desde 09/12**: o desconto acabou, e `DESCONTO_PERCENTAGEM` está a
+`0`. A faixa e as linhas desapareceram, mas o código ficou todo para o caso de
+voltar: **ligar de novo é repor `10` em `src/lib/desconto.ts` e fazer deploy**.
+O resto desta secção descreve como funciona ligado.
+
+⚠️ **Os pedidos feitos de 27/11 a 08/12 guardam os 10 %** e continuam a
+mostrá-los (talão, painel, proposta, emails); a resposta da gerente recalcula-os
+com a percentagem gravada. Por isso os testes dividem-se em dois: os de um
+**pedido novo** esperam desconto `0`, e os de um **pedido com o desconto
+gravado** põem os 10 % no próprio pedido de teste (`comDescontoGravado` no
+`talao.test.ts`, o bolo do `entregas-bd.test.ts`). Nunca com um mock global.
+Dois testes provavam que os mínimos (o da loja e os 20 € da entrega) se contam
+**antes** do desconto, o que com `0` não se vê: **ao religar, repor os valores
+que o comentário deles indica** (`dados.test.ts`, `entregas-bd.test.ts`).
+
 **Toda a loja está com 10 % de desconto, para toda a gente**, até a casa dizer
 que acabou. Não há códigos nem «primeiras N encomendas»: a Andreia faz
 encomendas de teste, e isso não pode gastar descontos. Os produtos mostram o
@@ -679,7 +694,7 @@ Facebook e um código por email: a suspensão tem de lhe ser dita.
 ⚠️ **A conta volta com histórico e campanhas** (decidido pelo Gonçalo a
 02/12): só quem tem conta vê a página com o estado e o histórico dos pedidos, e
 a conta guarda quem aceita receber campanhas por email. As tabelas vêm na
-migração `0024` (`base-de-dados.md` › As contas de cliente), e com ela o
+migração `0025` (`base-de-dados.md` › As contas de cliente), e com ela o
 `pedidos.conta_id` passa a apontar para `contas`. ⚠️ **Por isso a conta já não
 se liga só com o `CONTA_SUSPENSA`**: com a sessão a levar o id do Google, todo o
 pedido de quem entrou era recusado. Liga-se no PR que grava a conta ao entrar.
