@@ -41,6 +41,8 @@ export type GrupoDePerguntas = {
   /** A âncora do grupo, para o índice. */
   id: string;
   titulo: string;
+  /** O nome no botão do índice, quando o título não cabe em meia coluna a 320 px. */
+  curto?: string;
   perguntas: Pergunta[];
 };
 
@@ -84,6 +86,7 @@ export const PERGUNTAS_FREQUENTES: GrupoDePerguntas[] = [
   },
   {
     id: "bolos",
+    curto: "Bolos",
     titulo: "Bolos de aniversário e personalizados",
     perguntas: [
       {
@@ -222,6 +225,7 @@ export const PERGUNTAS_FREQUENTES: GrupoDePerguntas[] = [
   },
   {
     id: "pagamentos-cancelamentos",
+    curto: "Pagamentos e cancelamentos",
     titulo: "Pagamentos, alterações e cancelamentos",
     perguntas: [
       {
@@ -256,10 +260,11 @@ export const PERGUNTAS_FREQUENTES: GrupoDePerguntas[] = [
   },
   {
     id: "revenda",
+    curto: "Revenda e parcerias",
     titulo: "Revenda e parcerias comerciais",
     perguntas: [
       {
-        id: "revenda",
+        id: "fornecer-para-revenda",
         pergunta: "Fornecem produtos de pastelaria para revenda?",
         resposta: [
           "Sim, a Confeitaria Damira fornece produtos de pastelaria para revenda. Para conheceres as nossas condições comerciais, entra em contacto connosco através de geral@damira.pt.",

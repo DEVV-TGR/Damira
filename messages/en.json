@@ -848,8 +848,8 @@
     "juntar": "Customise"
   },
   "perguntas": {
-    "olho": "Help",
-    "introducao": "What people ask us most about orders, cakes and delivery. Tap a question to see the answer.",
+    "subtitulo": "What people ask us most",
+    "introducao": "About orders, cakes and delivery. Tap a question to see the answer.",
     "temas": "Topics",
     "apenasPortugues": "The answers on this page are only available in Portuguese, as written by the shop. If you have any questions, write to us at the address below - in English, if you prefer."
   }

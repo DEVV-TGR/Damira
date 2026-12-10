@@ -848,8 +848,8 @@
     "juntar": "Personalizar"
   },
   "perguntas": {
-    "olho": "Ajuda",
-    "introducao": "O que mais nos perguntam sobre as encomendas, os bolos e as entregas. Toque numa pergunta para ver a resposta.",
+    "subtitulo": "O que mais nos perguntam",
+    "introducao": "Sobre as encomendas, os bolos e as entregas. Toque numa pergunta para ver a resposta.",
     "temas": "Temas",
     "apenasPortugues": ""
   }

@@ -1,6 +1,47 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+/**
+ * Qual pergunta está aberta: uma de cada vez, na página toda.
+ *
+ * ⚠️ **Abrir uma fecha a outra, seja de que tema for** (pedido de 10/12).
+ * Quem procura uma resposta lê uma; com várias abertas, a página crescia a
+ * cada toque e a pergunta seguinte ficava ecrãs abaixo de onde se estava.
+ */
+const PerguntaAberta = createContext<{
+  aberta: string | null;
+  abrir: (id: string | null) => void;
+} | null>(null);
+
+export function UmaPerguntaAberta({ children }: { children: ReactNode }) {
+  const [aberta, abrir] = useState<string | null>(null);
+
+  /* `/perguntas-frequentes#cancelar` abre a pergunta: é o link que se manda a
+     quem pergunta por mensagem. Também a meio da página, por um link dela. */
+  useEffect(() => {
+    const abrirDoEndereco = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (id && document.querySelector(`[data-pergunta="${CSS.escape(id)}"]`)) abrir(id);
+    };
+    abrirDoEndereco();
+    window.addEventListener("hashchange", abrirDoEndereco);
+    return () => window.removeEventListener("hashchange", abrirDoEndereco);
+  }, []);
+
+  return <PerguntaAberta value={{ aberta, abrir }}>{children}</PerguntaAberta>;
+}
+
+/** Quanto tempo segurar a pergunta no sítio: o fecho mais longo e uma folga. */
+const SEGURAR_MS = 480;
 
 /**
  * Uma pergunta que abre e fecha a resposta.
@@ -22,6 +63,11 @@ import { useEffect, useId, useState, type ReactNode } from "react";
  * resposta ir embora. Com menos movimento pedido, a regra global de
  * `globals.css` corta as durações e fica a troca seca.
  *
+ * ⚠️ **A pergunta tocada não foge do dedo.** Como abrir uma fecha a anterior,
+ * uma resposta aberta mais acima encolhe e puxa a página para cima: a pergunta
+ * tocada subia meio ecrã, ou saía dele, a meio da animação. Enquanto a outra
+ * fecha, a rolagem acompanha a diferença e a pergunta fica onde estava.
+ *
  * ⚠️ **A resposta está sempre no HTML**, fechada ou aberta: a página existe
  * para o Google ler as respostas. Fechada leva `inert`, para não se chegar lá
  * com o Tab nem o leitor de ecrã a ler o que não se vê.
@@ -35,28 +81,39 @@ export function Pergunta({
   pergunta: string;
   children: ReactNode;
 }) {
-  const [aberta, setAberta] = useState(false);
+  const contexto = useContext(PerguntaAberta);
+  if (!contexto) throw new Error("Uma `Pergunta` vive dentro de `UmaPerguntaAberta`.");
+  const { aberta: qualAberta, abrir } = contexto;
+  const aberta = qualAberta === id;
   const resposta = useId();
+  const botao = useRef<HTMLButtonElement>(null);
 
-  /* `/perguntas-frequentes#cancelar` abre a pergunta: é o link que se manda a
-     quem pergunta por mensagem. Também a meio da página, por um link dela. */
-  useEffect(() => {
-    const abrirSeFor = () => {
-      if (decodeURIComponent(location.hash.slice(1)) === id) setAberta(true);
+  function alternar() {
+    const antes = botao.current?.getBoundingClientRect().top;
+    abrir(aberta ? null : id);
+    if (aberta || antes === undefined) return;
+
+    const inicio = performance.now();
+    const segurar = () => {
+      const agora = botao.current?.getBoundingClientRect().top;
+      if (agora === undefined) return;
+      /* `instant`: o `html` tem `scroll-behavior: smooth`, e uma correção
+         suave chegava sempre atrasada em relação ao que encolhe. */
+      if (Math.abs(agora - antes) >= 1) window.scrollBy({ top: agora - antes, behavior: "instant" });
+      if (performance.now() - inicio < SEGURAR_MS) requestAnimationFrame(segurar);
     };
-    abrirSeFor();
-    window.addEventListener("hashchange", abrirSeFor);
-    return () => window.removeEventListener("hashchange", abrirSeFor);
-  }, [id]);
+    requestAnimationFrame(segurar);
+  }
 
   return (
-    <div id={id} className="scroll-mt-28 border-b border-tinta/15">
+    <div id={id} data-pergunta={id} className="scroll-mt-28 border-b border-tinta/15">
       <h3>
         <button
+          ref={botao}
           type="button"
           aria-expanded={aberta}
           aria-controls={resposta}
-          onClick={() => setAberta((a) => !a)}
+          onClick={alternar}
           className="group flex min-h-14 w-full items-center justify-between gap-4 py-4 text-left font-semibold leading-snug transition-colors duration-200 hover:text-tijolo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tijolo"
         >
           <span>{pergunta}</span>
@@ -85,7 +142,7 @@ export function Pergunta({
       >
         <div className="overflow-hidden" inert={!aberta}>
           <div
-            className={`pb-6 sm:pr-12 leading-relaxed text-tinta-suave transition-[opacity,translate] ease-[var(--ease-saida)] ${
+            className={`pb-6 leading-relaxed text-tinta-suave transition-[opacity,translate] ease-[var(--ease-saida)] sm:pr-12 ${
               aberta ? "translate-y-0 opacity-100 delay-75 duration-[380ms]" : "-translate-y-1.5 opacity-0 duration-150"
             }`}
           >
