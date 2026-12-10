@@ -229,6 +229,9 @@ export const produtos = pgTable(
     posicao: integer("posicao").notNull(),
     origem: text("origem").notNull(),
     familia: text("familia").notNull(),
+    /** Preserva o configurador existente; a restrição é própria de cada bolo. */
+    boloPersonalizavel: boolean("bolo_personalizavel").notNull().default(true),
+    boloCobertura: text("bolo_cobertura"),
     /**
      * A categoria da gerente (#124). Até a fronteira a ler, escreve-se a par da
      * `familia`, da `carta` e da `categoria`, e sai delas (`categoriaDoProduto`).
@@ -320,6 +323,7 @@ export const produtos = pgTable(
     check("produtos_dias_sem_encomenda", sql`jsonb_typeof(${t.diasSemEncomenda}) = 'array'`),
     check("produtos_id_formato", sql`${t.id} ~ '^[a-z0-9-]+$'`),
     check("produtos_origem", sql`${t.origem} in (${umDe(["ementa", "encomendas"])})`),
+    check("produtos_bolo_cobertura", sql`${t.boloCobertura} is null or ${t.boloCobertura} in ('pasta-de-acucar', 'butter-cream', 'outra')`),
     check("produtos_familia", sql`${t.familia} in (${umDe(["ementa", "festa", "bolo", "box", "medida"])})`),
     /* A família da ementa é a da origem da ementa, e só ela. */
     check("produtos_familia_da_origem", sql`(${t.origem} = 'ementa') = (${t.familia} = 'ementa')`),
@@ -871,7 +875,7 @@ export const pedidos = pgTable(
     clienteNif: text("cliente_nif"),
     /**
      * A conta de cliente, se tinha sessão ao encomendar. Sai da sessão, nunca do
-     * formulário. Desde a migração `0025` aponta para `contas`; antes guardava o id
+     * formulário. Desde a migração `0026` aponta para `contas`; antes guardava o id
      * do Google, e em produção nunca chegou a ter nenhum (a conta esteve suspensa).
      */
     contaId: text("conta_id").references(() => contas.id),

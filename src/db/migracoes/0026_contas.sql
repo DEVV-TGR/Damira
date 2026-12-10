@@ -9,8 +9,12 @@
 -- CONSTRAINT falhava por causa deles.
 -- O código em produção ainda não lê estas tabelas, e com a conta suspensa nenhum
 -- pedido leva conta_id: pode aplicar-se antes do PR que liga a entrada.
--- Antes de aplicar no production, criar o ramo de segurança antes-0025;
+-- Antes de aplicar no production, criar o ramo de segurança antes-0026;
 -- aplicar primeiro no desenvolvimento e depois no production.
+-- ⚠️ No desenvolvimento ficaram as tabelas de um ensaio de 06/12 (contas,
+-- contas_identidades e consentimentos_marketing, de quando a conta ainda trazia
+-- as campanhas): apagam-se lá, com a ligação pedidos.conta_id, antes de aplicar
+-- esta. No production, conferir antes que não existem.
 CREATE TABLE "contas" (
 	"id" text PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
 	"email" text NOT NULL,

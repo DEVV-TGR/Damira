@@ -250,7 +250,7 @@ function Detalhe({
               {/* O bolo personalizado monta-se no configurador (#51), sem as peças da
                   #88; o resto escolhe-se e junta-se. */}
               {opcoes ? (
-                <ConfiguradorBolo opcoes={opcoes} produtoId={produto.id} nome={nome} locale={locale} />
+                <ConfiguradorBolo boloPersonalizavel={produto.boloPersonalizavel} boloCobertura={produto.boloCobertura} opcoes={opcoes} produtoId={produto.id} nome={nome} locale={locale} />
               ) : (
                 <ComprarProduto
                   personalizavel={personalizavel}

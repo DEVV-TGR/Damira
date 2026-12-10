@@ -567,7 +567,7 @@ export function criarFonteBd(db: BaseDeDados, emLote: ExecutarLote): FonteBd {
           .insert(tabelaOpcoesBolo)
           .values({ id: 1, opcoes: lido.data, gravadasEm: agora })
           .onConflictDoUpdate({ target: tabelaOpcoesBolo.id, set: { opcoes: lido.data, gravadasEm: agora } }),
-        ...(mudou ? [d.update(produtos).set({ alergeniosRevistos: false }).where(eq(produtos.id, "bolo-por-medida"))] : []),
+        ...(mudou ? [d.update(produtos).set({ alergeniosRevistos: false }).where(eq(produtos.familia, "medida"))] : []),
       ]);
       return { ok: true, valor: await lerOpcoesBolo() };
     },

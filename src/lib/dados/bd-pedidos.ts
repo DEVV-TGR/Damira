@@ -607,7 +607,7 @@ function decidirPropostaBd(db: BaseDeDados) {
  *
  * ⚠️ **O `conta_id` só entra se a conta existir.** A sessão é um JWT que dura
  * 30 dias e não volta a ler a conta: uma conta apagada, ou um cookie de antes da
- * `0025` (com o id do Google), traziam um id que a chave estrangeira recusava, e
+ * `0026` (com o id do Google), traziam um id que a chave estrangeira recusava, e
  * a pessoa ficava sem conseguir encomendar. Uma conta que não existe fica `NULL`
  * e o pedido entra (regra 1 da conta: nunca impede uma encomenda), sem mais uma
  * ida à base de dados.

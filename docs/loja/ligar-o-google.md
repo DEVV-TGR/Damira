@@ -73,6 +73,12 @@ Na Vercel, **só no ambiente Preview**:
 | `DATABASE_URL` | o ramo `desenvolvimento` da Neon, **nunca o `production`** |
 | `PROPOSTA_SEGREDO` | o do Preview, para o botão da proposta aparecer |
 
+⚠️ **Antes do deploy, o `desenvolvimento` precisa da `0026`** (#232). Lá ficaram
+as tabelas de um ensaio de 06/12 (`contas`, `contas_identidades` e
+`consentimentos_marketing`, com a ligação `pedidos.conta_id`), de quando a conta
+ainda trazia as campanhas: apagam-se primeiro, e só depois se aplica a `0026`.
+Sem ela, entrar com o Google rebenta ao gravar a conta.
+
 Depois, um novo deploy do PR. O que se confere no Preview, antes de ligar no ar,
 está na descrição do #234: a conta com pedidos em cada estado, uma proposta por
 responder, e o cabeçalho de 320 a 414 px, com e sem sessão (armadilhas 15 e 21).
@@ -80,7 +86,7 @@ responder, e o cabeçalho de 320 a 414 px, com e sem sessão (armadilhas 15 e 21
 ## 5. Ligar no site
 
 Só depois de três coisas: o #232 aplicado no `production` (com o ramo de
-segurança `antes-0025`), a política de privacidade a falar da conta e revista
+segurança `antes-0026`), a política de privacidade a falar da conta e revista
 pela advogada (#52), e o teste do passo 4 feito.
 
 1. Na Vercel, ambiente **Production**: `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`

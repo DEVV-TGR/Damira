@@ -721,7 +721,10 @@ pedido. *Decide:* Gonçalo, com a casa.
 **O bolo personalizado** (#51) vai na linha como **`bolo`**: os ids do tamanho,
 massa, cobertura, recheio, «à volta», topping e toppings extra, as fotos e a
 autorização — nunca nomes nem preços, e nenhuma peça da #88. O servidor confere-o contra as opções da casa
-(`validarBolo`, em `src/lib/bolo-personalizado.ts`) e recusa a linha com
+(`validarBolo`, em `src/lib/bolo-personalizado.ts`), incluindo a restrição de
+cobertura do produto gravado (10/12). Num bolo não personalizável os cinco ids
+são `null` e não há toppings extra; continuam pessoas, fotos e autorização
+(`bolos-personalizados.md` › Vários bolos). Recusa a linha com
 `bolo-invalido` se a combinação não existir, se uma opção estiver desligada, se
 faltar a foto para imprimir (ou vier sem o topping que a pede) ou a autorização,
 ou se os toppings extra passarem do máximo. Nenhum outro produto traz `bolo`. A
