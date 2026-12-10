@@ -95,6 +95,24 @@ describe("o que é válido entra", () => {
     expect(lido.arquivado).toBe(false);
   });
 
+  it("cada bolo conserva o configurador ou restringe a cobertura", async () => {
+    await db.insert(produtos).values(NATA);
+    const [inicial] = await db.select().from(produtos);
+    expect(inicial.boloPersonalizavel).toBe(true);
+    expect(inicial.boloCobertura).toBeNull();
+    for (const cobertura of [null, "pasta-de-acucar", "butter-cream", "outra"]) {
+      await db.update(produtos).set({ boloPersonalizavel: false, boloCobertura: cobertura });
+      const [lido] = await db.select().from(produtos);
+      expect(lido.boloPersonalizavel).toBe(false);
+      expect(lido.boloCobertura).toBe(cobertura);
+    }
+  });
+
+  it("recusa uma cobertura fora do contrato", async () => {
+    expect(await recusado(db.insert(produtos).values({ ...NATA, boloCobertura: "chocolate" })))
+      .toBe("produtos_bolo_cobertura");
+  });
+
   it("os alergénios guardam os três estados, sem confundir «por responder» com «sem nenhum»", async () => {
     await db.insert(produtos).values([
       { ...NATA, id: "por-responder", alergenios: null },

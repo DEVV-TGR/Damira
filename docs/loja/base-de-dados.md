@@ -414,6 +414,21 @@ base: aplicar a `0023` → merge do PR de esquema → merge do PR da função. N
 fazer merge do esquema antes de aplicar: o ORM passa a ler a coluna nova.
 Nenhuma migração é aplicada à Neon durante a implementação ou os testes locais.
 
+### 0025 — vários bolos, por cobertura (10/12)
+
+Acrescenta apenas `produtos.bolo_personalizavel` (`boolean NOT NULL DEFAULT true`)
+e `produtos.bolo_cobertura` (`text` nulo). O `CHECK produtos_bolo_cobertura`
+aceita `NULL`, `pasta-de-acucar`, `butter-cream` e `outra`. Cada bolo pode assim
+reutilizar as mesmas tabelas de compatibilidade com uma restrição própria.
+`true` e `NULL` conservam o configurador de hoje nos produtos existentes.
+Não altera nenhum valor que a gerente editou, nem copia conteúdo dos JSON.
+
+Ordem: **PR de esquema → ramo de segurança `antes-0025` na Neon → aplicar no
+`desenvolvimento`, depois no `production` (pelo Gonçalo, na consola) → merge do
+PR de esquema → merge do PR da função**. O ORM passa a selecionar as colunas
+novas: a migração tem de estar aplicada antes do deploy do esquema. Durante a
+implementação só se aplica em PGlite local, nunca numa base Neon.
+
 ### `variantes`
 
 | Coluna | Tipo | Do contrato |
