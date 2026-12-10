@@ -82,8 +82,10 @@ function Entrar() {
           </p>
 
           {/* O que recebemos do Google e o que fazemos com isso, no sítio onde
-              se decide entrar, e não só na política de privacidade. */}
-          <p className="mt-6 text-sm text-tinta-suave">{t("privacidade")}</p>
+              se decide entrar, e não só na política de privacidade. Um pouco
+              mais pequeno do que a saída sem conta, mas não letra miudinha
+              (pedido da Andreia a 03/12). */}
+          <p className="mt-6 text-[0.8125rem] leading-relaxed text-tinta-suave">{t("privacidade")}</p>
         </div>
       </div>
     </div>

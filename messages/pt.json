@@ -546,16 +546,16 @@
   "conta": {
     "olho": "A sua conta",
     "entrar": "Entrar",
-    "entrarTitulo": "Entre e acompanhe as suas encomendas",
-    "entrarTexto": "Com a conta vê o estado de cada encomenda e todas as que já fez, no telemóvel ou no computador. Não é precisa para encomendar.",
+    "entrarTitulo": "Todas as suas encomendas num só lugar",
+    "entrarTexto": "Acompanhe o estado dos seus pedidos e consulte o histórico de encomendas, a qualquer momento e em qualquer dispositivo.",
     "entrarCom": {
       "google": "Continuar com o Google",
       "facebook": "Continuar com o Facebook"
     },
     "aEntrar": "A abrir…",
-    "semConta": "Não quer conta?",
-    "semContaLigacao": "Encomende à mesma",
-    "privacidade": "Do Google recebemos apenas o seu nome e o seu email. Guardamos a sua conta para lhe mostrar as suas encomendas. Não publicamos nada em seu nome e não passamos isto a ninguém.",
+    "semConta": "Prefere encomendar sem criar conta?",
+    "semContaLigacao": "Continuar sem conta",
+    "privacidade": "Utilizamos apenas o seu nome e email associados à conta Google para identificar e apresentar as suas encomendas.",
     "aMinhaConta": "A minha conta",
     "aCarregar": "A carregar…",
     "naoEntrou": "Entre para ver o estado e o histórico das suas encomendas.",
@@ -569,7 +569,6 @@
     "recusada": "Não foi possível entrar. Só entramos com um email confirmado pelo Google.",
     "pedidos": {
       "titulo": "As suas encomendas",
-      "ressalva": "Aparecem as encomendas feitas com o email {email}, com ou sem conta.",
       "maisRecentes": "Mostram-se as {n} encomendas mais recentes.",
       "vazio": "Ainda não há encomendas com este email.",
       "aDecorrer": "A decorrer",
@@ -580,15 +579,19 @@
       "total": "Total",
       "indicativo": "valor indicativo",
       "porOrcamentar": "Por orçamentar",
-      "verProposta": "Ver a proposta e responder",
+      "verProposta": "Ver o orçamento e responder",
       "estados": {
-        "em-analise": {
-          "rotulo": "Em análise",
+        "a-espera-de-orcamento": {
+          "rotulo": "À espera de orçamento",
+          "texto": "A loja está a preparar o orçamento do seu pedido. Recebe-o por email."
+        },
+        "a-espera-de-confirmacao": {
+          "rotulo": "À espera de confirmação",
           "texto": "A loja está a ver o seu pedido. Recebe um email quando estiver confirmado."
         },
         "proposta": {
-          "rotulo": "Proposta enviada",
-          "texto": "A loja enviou-lhe uma proposta. Aceite ou recuse dentro do prazo."
+          "rotulo": "Aguarda a sua resposta",
+          "texto": "A loja enviou-lhe o orçamento por email. Aceite ou recuse dentro do prazo."
         },
         "aguarda-transferencia": {
           "rotulo": "Aguarda transferência",

@@ -36,7 +36,8 @@ export type EncomendaVista = {
    (pedido do Gonçalo a 02/12). ⚠️ Sem o verde da folha: esse é do vegan
    (AGENTS.md › Cores e contraste). */
 const COR_DO_ESTADO: Record<EstadoDoCliente, { ponto: string; letra: string }> = {
-  "em-analise": { ponto: "bg-tinta-suave", letra: "text-tinta" },
+  "a-espera-de-orcamento": { ponto: "bg-tinta-suave", letra: "text-tinta" },
+  "a-espera-de-confirmacao": { ponto: "bg-tinta-suave", letra: "text-tinta" },
   proposta: { ponto: "bg-tijolo", letra: "text-tijolo" },
   "aguarda-transferencia": { ponto: "bg-tijolo", letra: "text-tijolo" },
   confirmado: { ponto: "bg-tinta", letra: "text-tinta" },

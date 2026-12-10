@@ -546,16 +546,16 @@
   "conta": {
     "olho": "Your account",
     "entrar": "Sign in",
-    "entrarTitulo": "Sign in and follow your orders",
-    "entrarTexto": "With an account you can see the status of each order and every order you have placed, on your phone or your computer. You do not need one to order.",
+    "entrarTitulo": "All your orders in one place",
+    "entrarTexto": "Follow the status of your orders and see your order history, anytime and on any device.",
     "entrarCom": {
       "google": "Continue with Google",
       "facebook": "Continue with Facebook"
     },
     "aEntrar": "Opening…",
-    "semConta": "Rather not sign in?",
-    "semContaLigacao": "Order anyway",
-    "privacidade": "From Google we receive only your name and your email. We keep your account to show you your orders. We never post anything on your behalf and we do not share this with anyone.",
+    "semConta": "Rather order without an account?",
+    "semContaLigacao": "Continue without an account",
+    "privacidade": "We only use the name and email of your Google account to identify and show your orders.",
     "aMinhaConta": "My account",
     "aCarregar": "Loading…",
     "naoEntrou": "Sign in to see the status and history of your orders.",
@@ -569,7 +569,6 @@
     "recusada": "We could not sign you in. We only accept an email confirmed by Google.",
     "pedidos": {
       "titulo": "Your orders",
-      "ressalva": "These are the orders placed with the email {email}, with or without an account.",
       "maisRecentes": "Showing your {n} most recent orders.",
       "vazio": "There are no orders with this email yet.",
       "aDecorrer": "In progress",
@@ -580,15 +579,19 @@
       "total": "Total",
       "indicativo": "estimated",
       "porOrcamentar": "To be quoted",
-      "verProposta": "See the proposal and reply",
+      "verProposta": "See the quote and reply",
       "estados": {
-        "em-analise": {
-          "rotulo": "Under review",
+        "a-espera-de-orcamento": {
+          "rotulo": "Waiting for a quote",
+          "texto": "The shop is preparing the quote for your order. You will get it by email."
+        },
+        "a-espera-de-confirmacao": {
+          "rotulo": "Waiting for confirmation",
           "texto": "The shop is looking at your order. You will get an email once it is confirmed."
         },
         "proposta": {
-          "rotulo": "Proposal sent",
-          "texto": "The shop sent you a proposal. Accept or decline it before the deadline."
+          "rotulo": "Awaiting your reply",
+          "texto": "The shop has emailed you a quote. Accept or decline it before the deadline."
         },
         "aguarda-transferencia": {
           "rotulo": "Awaiting transfer",

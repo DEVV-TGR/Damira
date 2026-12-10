@@ -115,7 +115,6 @@ export async function PainelConta({
             <h2 id="encomendas-titulo" className="titulo-display text-2xl">
               {t("pedidos.titulo")}
             </h2>
-            <p className="mt-2 text-sm text-tinta-suave">{t("pedidos.ressalva", { email: conta.email })}</p>
             {/* ⚠️ Um histórico que parece completo e não é vale menos do que nenhum:
                 quem não encontra lá um pedido antigo conclui que ele se perdeu. */}
             {pedidos.length >= limite && (

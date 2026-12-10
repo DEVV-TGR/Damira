@@ -14,10 +14,22 @@ import type { Pedido } from "@/lib/dados/tipos";
  *   pagamento (`pedidos.md` › O orçamento e o aceite): a «aguarda transferência»
  *   é um `confirmado` sem `transferenciaRecebidaEm`, e não um estado;
  * - **um cancelado que a casa nunca confirmou** foi recusado, e não cancelado
- *   (`foiRecusado`): é o que o email T16 também diz.
+ *   (`foiRecusado`): é o que o email T16 também diz;
+ * - **um `por-confirmar` espera por coisas diferentes**: com uma entrega ou uma
+ *   linha sem preço (o bolo personalizado), a loja vai mandar um orçamento; sem
+ *   nada disso, só o confirma (o «Confirmar» do balcão). Um só «Em análise» não
+ *   dizia ao cliente o que vinha a seguir, e «À espera de orçamento» em todos
+ *   prometia um orçamento que nunca chega (pedido da Andreia a 03/12, decidido a
+ *   10/12). Uma linha «à unidade» tem o preço do kg e pesa-se na loja: não
+ *   pede orçamento.
+ *
+ * ⚠️ **O `a-aguardar-aceite` diz-se do lado do cliente** («Aguarda a sua
+ * resposta»): «Proposta enviada» é o que a loja fez, e «Proposta recebida» não
+ * diz que falta ele responder (reunião de 09/12). O painel não muda.
  */
 export const ESTADOS_DO_CLIENTE = [
-  "em-analise",
+  "a-espera-de-orcamento",
+  "a-espera-de-confirmacao",
   "proposta",
   "aguarda-transferencia",
   "confirmado",
@@ -32,11 +44,13 @@ export const ESTADOS_DO_CLIENTE = [
 export type EstadoDoCliente = (typeof ESTADOS_DO_CLIENTE)[number];
 
 export function estadoDoCliente(
-  pedido: Pick<Pedido, "estado" | "entrega" | "canceladoPor" | "modoPagamento" | "confirmadoEm">,
+  pedido: Pick<Pedido, "estado" | "entrega" | "canceladoPor" | "modoPagamento" | "confirmadoEm" | "linhas">,
 ): EstadoDoCliente {
   switch (pedido.estado) {
     case "por-confirmar":
-      return "em-analise";
+      return pedido.entrega || pedido.linhas.some((linha) => linha.precoUnitarioCent === null)
+        ? "a-espera-de-orcamento"
+        : "a-espera-de-confirmacao";
     case "a-aguardar-aceite":
       return "proposta";
     case "confirmado":
@@ -59,4 +73,6 @@ export function estadoDoCliente(
  * o que falta fazer.
  */
 export const emCurso = (estado: EstadoDoCliente): boolean =>
-  estado === "em-analise" || estado === "proposta" || estado === "aguarda-transferencia" || estado === "confirmado";
+  estado === "a-espera-de-orcamento" ||
+  estado === "a-espera-de-confirmacao" ||
+  estado === "proposta" || estado === "aguarda-transferencia" || estado === "confirmado";
