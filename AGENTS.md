@@ -697,6 +697,17 @@ que fechar a #120 ou que puser as chaves, e esse PR reescreve este parágrafo e 
 regra 2. ⚠️ À Andreia dissemos a 15/11 que haveria conta com o Google, o
 Facebook e um código por email: a suspensão tem de lhe ser dita.
 
+⚠️ **A conta volta com o histórico** (decidido pelo Gonçalo a 02/12): só quem
+tem conta vê a página com o estado e o histórico dos pedidos. As tabelas vêm na
+migração `0026` (`base-de-dados.md` › As contas de cliente), e com ela o
+`pedidos.conta_id` passa a apontar para `contas`. ⚠️ **Por isso a conta já não
+se liga só com o `CONTA_SUSPENSA`**: com a sessão a levar o id do Google, todo o
+pedido de quem entrou era recusado. Liga-se no PR que grava a conta ao entrar.
+⚠️ **As campanhas por email não fazem parte da conta** (decidido pelo Gonçalo
+a 10/12): estão orçamentadas à parte e a casa ainda não as escolheu. Quando
+entrarem, trazem a sua migração (o consentimento, com o texto que a pessoa viu,
+RGPD e Lei 41/2004) e a caixa na conta, que vem sempre por marcar.
+
 Três decisões que se desfazem sem querer:
 
 1. ⚠️ **A conta nunca é obrigatória para encomendar.** Não é preferência, é a

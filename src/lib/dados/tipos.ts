@@ -1638,3 +1638,12 @@ export type FonteEmails = {
   pedidoDoEmail(pedidoId: string): Promise<Pedido | null>;
   emailsFalhados(limite: number): Promise<(LinhaEmail & { saltado: boolean })[]>;
 };
+
+// ——— As contas de cliente (`base-de-dados.md` › As contas de cliente) ———
+
+/**
+ * Por onde se entra numa conta de cliente. O `Fornecedor` de `src/lib/conta.ts`
+ * sai daqui; vive aqui porque o esquema a usa num `CHECK`, e mudá-la tem de
+ * gerar uma migração.
+ */
+export const FORNECEDORES_CONTA = ["google", "facebook"] as const;

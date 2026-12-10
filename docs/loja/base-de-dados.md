@@ -1051,6 +1051,54 @@ O PIN da equipa é o `casa.pin_equipa_hash`.
 O que ainda falta para isto estar inteiro — no contrato, no ecrã e no ar — está
 em `ligar-a-neon.md` › A entrada no painel.
 
+## As contas de cliente (migração `0026`, 02/12/2026)
+
+Decidido pelo Gonçalo a 02/12: a conta volta, e **só quem tem conta vê a página
+com o estado e o histórico dos pedidos**. Quem encomenda sem conta segue o pedido
+pelos emails, como sempre, e a conta continua a nunca ser obrigatória
+(`AGENTS.md` › A conta de cliente, regra 1).
+
+⚠️ **As campanhas por email não estão aqui** (decidido a 10/12): estão
+orçamentadas à parte e a casa ainda não as escolheu. Quando entrarem, trazem a
+sua migração: o estado de agora na conta e o registo de cada consentimento, com
+o texto exato que a pessoa viu (RGPD, art. 7.º, e Lei 41/2004), que só se
+acrescenta.
+
+| Tabela | O que guarda |
+|---|---|
+| `contas` | `id` (texto, gerado pela base), `email` (único, em minúsculas), `nome`, `criada_em`, `ultima_entrada_em` |
+| `contas_identidades` | `(fornecedor, sujeito)` (chave), `conta_id`, `email_verificado`, `criada_em` |
+
+E `pedidos.conta_id` passa a apontar para `contas.id`.
+
+- **Uma conta por email.** Quem entra pelo Google e depois pelo Facebook, com o
+  mesmo email, fica na mesma conta, com duas identidades. O email guarda-se em
+  minúsculas e sem espaços (`CHECK`), para a mesma pessoa não ficar com duas
+  contas e o histórico partido.
+- ⚠️ **Só se junta a uma conta pelo email quando o fornecedor diz que o email é
+  da pessoa** (`email_verificado`). Sem isso, quem pusesse o email de outra
+  pessoa num Facebook novo via os pedidos dela. O mesmo vale para os pedidos: a
+  página da conta mostra os que têm o `conta_id` dela e, **só com o email
+  confirmado**, os feitos sem sessão com o mesmo email
+  (`pedidos_cliente_email_minusculas`, porque o pedido guarda o email como a
+  pessoa o escreveu).
+- **Apagar a conta** (direito ao apagamento) é um lote: tira o `conta_id` dos
+  pedidos, e apaga as identidades e a conta. Os pedidos ficam,
+  porque **um pedido nunca se apaga** (`pedidos.md`) e guarda o cliente como
+  fotografia do momento. As chaves estrangeiras não têm `ON DELETE CASCADE`, de
+  propósito: apagar uma conta com pedidos sem os desligar primeiro é recusado.
+- ⚠️ **A ligação dos pedidos entrou `NOT VALID`.** Vale para todos os pedidos
+  novos e não confere os antigos: no `production` não havia nenhum com conta
+  (conferido a 02/12, a conta esteve suspensa; volta a conferir-se logo antes de
+  aplicar, porque a frase vai no cabeçalho do SQL); no `desenvolvimento` pode haver
+  ids antigos do Google. Um `VALIDATE CONSTRAINT` só depois de os tirar de lá.
+- ⚠️ **A conta já não se liga só com o `CONTA_SUSPENSA`.** Hoje a sessão leva o
+  id do Google; com a ligação, o pedido de quem entrou era recusado. O PR que
+  liga a entrada grava a conta ao entrar e põe o id dela na sessão, no mesmo PR.
+
+Prova-se em `src/db/esquema-contas.test.ts`. A migração só cria: não escreve nem
+muda nenhum valor que já exista.
+
 ## O Stripe
 
 `eventos_stripe`: `id` (o id do evento, chave primária), `tipo`, `api_version`
@@ -1077,6 +1125,9 @@ Os de `robustez.md` › Consultas, e mais nenhum:
 - `pedidos(estado, levantamento_em)` — as listas do balcão
 - `pedidos(criado_em, id)` — o arquivo e os pedidos da gerente, por cursor
 - `pedidos(cliente_email)` — o histórico e os possíveis duplicados
+- `pedidos(lower(cliente_email))` e `pedidos(conta_id, criado_em)` parcial, só os
+  com conta — a página da conta (`0026`)
+- `contas(email)`, único; `contas_identidades(conta_id)`
 - `pedidos(ip)` e `pedidos(cliente_email)` parciais, só os em curso (`ESTADOS_EM_CURSO`) — os limites
 - `linhas_pedido(pedido_id)` — é o princípio da chave primária, não precisa de outro
 - `reembolsos(pedido_id)` — a soma do `reembolsadoCent` e a lista do painel
