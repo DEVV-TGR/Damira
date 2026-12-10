@@ -15,7 +15,8 @@
     "todosProdutos": "Ver todos os produtos",
     "voltarAtras": "Voltar atrás",
     "saltarParaConteudo": "Saltar para o conteúdo",
-    "mudarIdioma": "English"
+    "mudarIdioma": "English",
+    "perguntas": "Perguntas frequentes"
   },
   "cartaz": {
     "capa": {
@@ -523,6 +524,10 @@
     "condicoes": {
       "titulo": "Condições de encomenda",
       "descricao": "Como funcionam as encomendas na Confeitaria e Pão Quente Damira: confirmação, levantamento e pagamento na loja, entregas, alterações e cancelamentos."
+    },
+    "perguntas": {
+      "titulo": "Perguntas frequentes",
+      "descricao": "Respostas da Confeitaria e Pão Quente Damira sobre encomendas online, bolos personalizados, alergénios, kits de festa, levantamento, entregas, pagamentos e cancelamentos."
     }
   },
   "rodape": {
@@ -841,5 +846,11 @@
     "mais": "Mais {nome}",
     "leva": "Leva",
     "juntar": "Personalizar"
+  },
+  "perguntas": {
+    "olho": "Ajuda",
+    "introducao": "O que mais nos perguntam sobre as encomendas, os bolos e as entregas. Toque numa pergunta para ver a resposta.",
+    "temas": "Temas",
+    "apenasPortugues": ""
   }
 }
