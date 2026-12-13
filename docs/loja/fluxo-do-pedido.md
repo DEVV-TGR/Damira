@@ -575,9 +575,11 @@ Respondeu também que não havia mínimo para entregar; **a 01/12 passou a haver
 entrega é grátis a partir de 100 € em produtos**, contado na resposta da gerente
 (o mesmo sítio).
 
-### 9. Alterar produtos de um confirmado (T17) — decide o Gonçalo (Em aberto 6)
+### 9. Alterar produtos de um confirmado (T17)
 
-O texto já existe (`alterado-cliente`); falta decidir se se edita o pedido ou se se cria um relacionado (C6).
+**Decidido a 9/12 com a Andreia: edita-se o pedido.** As regras estão em
+[`pedidos.md` › Editar um pedido](pedidos.md#editar-um-pedido). O texto do T17
+já existe. Falta a operação que o põe na fila ao editar um confirmado.
 
 ### 10. 💡 Pedir alterações e pedido relacionado — decide o Gonçalo com a Andreia (Em aberto 9)
 
