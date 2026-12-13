@@ -48,37 +48,43 @@ export function MenuEncomendas({ actual, seccoes }: { actual: boolean; seccoes: 
 
   return (
     <div className="flex items-center">
-      {/* O nome leva à página e a setinha abre as secções (pedido da Andreia a
-          01/12). Antes o nome inteiro abria o menu, e quem queria só ir ao
-          catálogo tinha de passar por ele e escolher «Ver todos os produtos». */}
-      <Link
-        href="/encomendas"
-        aria-current={actual ? "page" : undefined}
-        className={`py-3.5 font-semibold uppercase ${
-          actual || aberto ? "text-tijolo" : "hover:text-tijolo"
-        } ${actual ? "underline decoration-tijolo decoration-2 underline-offset-[6px]" : ""}`}
-      >
-        {t("encomendas")}
-      </Link>
-      {/* O alvo vai até 44 px de altura pelo `.alvo-toque`; à largura, o
-          enchimento chega para o polegar sem empurrar o cabeçalho a 320 px. */}
+      {/* ⚠️ **O nome e a setinha são um botão só, e abrem sempre as secções**
+          (decidido a 13/12). De 01/12 a 13/12 o nome levava direto à página e
+          só a setinha abria o menu (pedido da Andreia): no telemóvel, quem
+          tocava no nome caía no catálogo sem ver as secções. Para ir ao
+          catálogo inteiro, o menu abre com «Ver todos os produtos» à frente.
+          O nome visível é o nome do botão, sem `aria-label`: quem usa
+          comando de voz diz «Catálogo» e acerta. O alvo vai até 44 px de
+          altura pelo `.alvo-toque`, sem empurrar o cabeçalho a 320 px. */}
       <button
         type="button"
         aria-haspopup="dialog"
         aria-expanded={aberto}
         aria-controls={idPainel}
-        aria-label={t("abrirSeccoes")}
+        aria-current={actual ? "page" : undefined}
         onClick={() => setAbertoEm(caminho)}
         onKeyDown={(evento) => {
           if (evento.key !== "ArrowDown") return;
           evento.preventDefault();
           setAbertoEm(caminho);
         }}
-        className={`alvo-toque -mr-1.5 grid place-items-center px-1.5 py-3.5 ${
+        className={`alvo-toque -mr-1.5 flex items-center gap-1.5 py-3.5 pr-1.5 font-semibold uppercase ${
           actual || aberto ? "text-tijolo" : "hover:text-tijolo"
         }`}
       >
-        <svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="size-2.5">
+        <span className={actual ? "underline decoration-tijolo decoration-2 underline-offset-[6px]" : undefined}>
+          {t("encomendas")}
+        </span>
+        <svg
+          aria-hidden
+          viewBox="0 0 12 12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`size-2.5 transition-transform duration-200 ${aberto ? "rotate-180" : ""}`}
+        >
           <path d="M2.5 4.5 6 8l3.5-3.5" />
         </svg>
       </button>
