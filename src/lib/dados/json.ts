@@ -10,7 +10,7 @@ import { PREDEFINICOES, type HorarioSemanal, type VagaOcupada } from "@/lib/hora
 import { PRODUTOS, type Produto as ProdutoDasEncomendas } from "@/lib/produtos";
 import mensagensEn from "../../../messages/en.json";
 import mensagensPt from "../../../messages/pt.json";
-import { criarPainelJson, type EstadoJson } from "./json-painel";
+import { criarPainelJson, guardarAlteracaoJson, type EstadoJson } from "./json-painel";
 import { categoriasDoCatalogo, FAMILIAS_DE_PARTIDA } from "@/db/categorias";
 import { arvoreDaLoja, categoriaDe, categoriasOcultas, comFamiliaOculta, type ArvoreGravada } from "./familias";
 import {
@@ -24,6 +24,7 @@ import {
 } from "./regras";
 import {
   EsquemaEntradaPedido,
+  EsquemaPedido,
   EsquemaLinhaCesto,
   EsquemaProduto,
   type ConfiguracaoDaCasa,
@@ -36,6 +37,7 @@ import {
   type Variancia,
   type OrdemEmenta,
   type Pedido,
+  type PedidoGuardado,
   type Produto,
   type ResultadoCriarPedido,
   type ResultadoProposta,
@@ -361,7 +363,7 @@ export type OpcoesFonteJson = {
    * Pedidos que já existem ao arrancar — os testes do painel precisam de
    * pedidos pagos, e só o Stripe paga (#42). Contam para tudo, como os outros.
    */
-  pedidos?: readonly Pedido[];
+  pedidos?: readonly PedidoGuardado[];
 };
 
 /**
@@ -408,6 +410,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
      a seguir. A ordem do `Map` é a do catálogo, com os produtos novos no fim. */
   const catalogo = opcoes.catalogo ?? CATALOGO_JSON;
   const ordem = opcoes.ordem ?? ORDEM_JSON;
+  const iniciais = (opcoes.pedidos ?? []).map((pedido) => EsquemaPedido.parse(pedido));
   const estado: EstadoJson = {
     /* Cada produto já com a categoria onde aparece (26/11), como os da base de
        dados: a que trouxer, ou a que sai da família, da carta e da categoria. */
@@ -418,8 +421,8 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     configuracao: opcoes.configuracao ?? CONFIGURACAO_JSON,
     definicoes: opcoes.definicoes ?? DEFINICOES_JSON,
     ordem,
-    pedidos: new Map((opcoes.pedidos ?? []).map((pedido) => [pedido.id, pedido])),
-    porReferencia: new Map((opcoes.pedidos ?? []).map((pedido) => [pedido.referencia, pedido.id])),
+    pedidos: new Map(iniciais.map((pedido) => [pedido.id, pedido])),
+    porReferencia: new Map(iniciais.map((pedido) => [pedido.referencia, pedido.id])),
     versao: 0,
     opcoesBolo: opcoes.opcoesBolo ?? OPCOES_BOLO,
     arvore: arvoreDePartida(catalogo, ordem),
@@ -579,10 +582,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     if (!propostaEmAberto(pedido, versao, agora)) {
       return { ok: false, erro: "estado-mudou", pedido };
     }
-    const decidido = mudar(pedido);
-    pedidos.set(decidido.id, decidido);
-    estado.versao++;
-    return { ok: true, pedido: decidido };
+    return { ok: true, pedido: guardarAlteracaoJson(estado, mudar(pedido)) };
   }
 
   return { fonte: { ...loja, ...criarPainelJson(estado, ocupacaoEntre), ...criarEmailsJson(() => [...estado.pedidos.values()]) }, estado };

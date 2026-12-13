@@ -240,7 +240,7 @@ export function escreverEmail(
       return typeof valor === "function" ? valor() : valor;
     });
   }
-  const corpoEscolhido = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "gerente"
+  const corpoEscolhido = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "loja"
     ? (textos.corpoGerente ?? textos.corpo) : textos.corpo;
   /* Sem mensagem da gerente, o parágrafo inteiro sai (título incluído), e não fica um título
      solto por cima de nada. Corta-se no modelo, antes de preencher: o texto e o HTML partem os

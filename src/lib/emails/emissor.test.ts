@@ -18,7 +18,7 @@ describe("dados do emissor", () => {
   it.each(MODELOS_EMAIL.filter(m => !["resposta-cliente", "reagendado-cliente", "reagendado-loja",
     // Só existe numa entrega: os testes dela estão em `entrega.test.ts`.
     "transferencia-recebida-cliente"].includes(m)))("monta %s e o modelo aceita", modelo => {
-    const pedido = { ...pedidoDeEmail(), aceiteEm: agora, canceladoPor: "gerente" as const };
+    const pedido = { ...pedidoDeEmail(), aceiteEm: agora, canceladoPor: "loja" as const };
     const dados = dadosDoEmail(pedido, { ...linhaDeEmail(), modelo }, { agora, modoDeTeste: false });
     expect("saltar" in dados).toBe(false);
     if (!("saltar" in dados)) expect(escreverEmail(modelo, dados, CASA_EXEMPLO, "pt").html).toContain("cid:");
@@ -92,7 +92,7 @@ describe("a proposta (T04)", () => {
   });
   it.each([
     ["aceite", { estado: "confirmado" as const, confirmadoEm: agora, aceiteEm: agora }],
-    ["cancelado", { estado: "cancelado" as const, canceladoEm: agora, canceladoPor: "gerente" as const }],
+    ["cancelado", { estado: "cancelado" as const, canceladoEm: agora, canceladoPor: "loja" as const }],
     ["fora do prazo", { expiraEm: agora }],
   ])("salta a proposta que já não espera o aceite: %s", (_, mudanca) => {
     expect(dadosDoEmail({ ...pedidoComProposta(), ...mudanca }, linhaDaProposta(), opcoesProposta))
@@ -136,7 +136,7 @@ describe("o reagendamento (T09 e o aviso à loja)", () => {
       .toEqual({ saltar: "reagendamento-substituido" });
   });
   it.each([
-    ["cancelado", { estado: "cancelado" as const, canceladoEm: agora, canceladoPor: "gerente" as const }],
+    ["cancelado", { estado: "cancelado" as const, canceladoEm: agora, canceladoPor: "loja" as const }],
     ["entregue", { estado: "entregue" as const, entregueEm: agora }],
   ])("salta o de um pedido que já não está por levantar: %s", (_, mudanca) => {
     expect(dadosDoEmail({ ...pedidoReagendado(), ...mudanca }, { ...linhaDeEmail(), modelo: "reagendado-loja" }, opcoesProposta))

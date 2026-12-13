@@ -249,6 +249,18 @@ novo preenchimento dos produtos criados pelo código antigo entre as duas.
 **Esta passagem faz-se antes de a casa recriar o catálogo por categorias e
 nunca no dia do lançamento.**
 
+**Passagem da 0026 para a 0027 (pedidos)**
+
+1. Aplicar a `0026` no `desenvolvimento` e verificar a Preview. A migração amplia o
+   `CHECK` de `cancelado_por`. Os pedidos que a versão antiga gravou com `gerente` conservam esse valor.
+2. Antes de migrar o `production`, criar na Neon o ramo de segurança **`antes-0026`** a partir de `production`.
+3. Aplicar a `0026` em `production`. Durante estes minutos o código antigo pode continuar a ler e gravar pedidos.
+4. Fazer o deploy do código que lê `gerente` como `loja` e grava as novas iniciativas da casa como `loja`.
+   Confirmar a leitura de um cancelamento antigo no balcão.
+5. **Pendente, em migração própria depois do deploy:** quando todos os processos já usarem o código novo,
+   a `0027` reescreve `gerente` para `loja` e restringe o `CHECK` a `cliente` e `loja`.
+   Antecipar a reescrita faria a validação do código antigo falhar ao abrir o balcão.
+
 #### O catálogo do `production` é da casa (desde 27/11/2026)
 
 A 27/11 a gerente começa a preencher o catálogo no painel do `production`:
@@ -578,6 +590,8 @@ passa a lê-la).
 | `estado` | `text` `CHECK` dos 8 estados (`ESTADOS_PEDIDO`) | `estado` |
 | `criado_em`, `levantamento_em` | `timestamptz` | iguais |
 | `pago_em`, `impresso_em`, `entregue_em`, `cancelado_em`, `reagendado_em` | `timestamptz` nulo | iguais |
+| `versao` | `integer NOT NULL DEFAULT 1`, `CHECK (versao >= 1)` | Versão deste pedido, incrementada pelo gatilho em cada `UPDATE` (0026) |
+| `alterado_em`, `talao_alteracao_em` | `timestamptz` nulos, `CHECK pedidos_talao_alteracao` | Última edição e edição cujo talão já saiu (0026) |
 | `talao_cancelamento_em` | `timestamptz` nulo, `CHECK pedidos_talao_cancelamento` | `talaoCancelamentoEm` — quando a impressora confirmou o talão de cancelamento; só num `cancelado` com `impresso_em`. É a fila dele: o aparelho do balcão imprime-o quando abrir, mesmo que o cancelamento tenha sido feito com ele fechado (`0018`, 29/11, `impressao.md`) |
 | `confirmado_em` | `timestamptz` nulo | `confirmadoEm` — quando ficou `confirmado`; fica depois de entregue ou cancelado (migração `0006`) |
 | `expira_em` | `timestamptz` nulo | `expiraEm` — o prazo da casa num `por-confirmar`, 48 h corridas; num `a-aguardar-aceite`, as 24 h do cliente para aceitar, que a proposta grava por cima (`0010`); fica depois |
@@ -601,7 +615,7 @@ passa a lê-la).
 | `transferencia_prazo` | `timestamptz` nulo | até quando o cliente tem para transferir; fixa-o o orçamento (`0017`) |
 | `transferencia_recebida_em`, `transferencia_recebida_por` | `timestamptz` nulo, `text` nulo `CHECK` (`funcionario`, `gerente`) | quando alguém da equipa marcou a transferência recebida, e com que papel (`0017`) |
 | `chegou_tarde` | `boolean` | `chegouTarde` |
-| `cancelado_por` | `text` nulo `CHECK` (`cliente`, `gerente`) | `canceladoPor` |
+| `cancelado_por` | `text` nulo `CHECK` (`cliente`, `gerente`, `loja`) | `canceladoPor`, lido como `cliente` ou `loja` desde a 0026 |
 | `avisos_tratados` | `text[]`, `CHECK` contra os 4 do contrato | `avisosTratados` |
 | `chave_idempotencia` | `uuid` único | **só da base de dados** |
 | `ip` | `text` nulo | **só da base de dados** |
@@ -637,7 +651,7 @@ casa a mudou, e só vai no email da proposta. O `reagendado_de` é a hora **ante
 duas. O `pedidos_reagendado_de` só obriga num sentido (quem tem a hora de antes
 foi reagendado): os pedidos reagendados antes da `0015` não a sabem, e ficam
 válidos. ⚠️ **Recusar não tem coluna**: uma recusa é um `cancelado` com
-`cancelado_por = 'gerente'` e sem `confirmado_em` — a casa desistiu de um pedido
+iniciativa da loja e sem `confirmado_em` — a casa desistiu de um pedido
 que nunca confirmou —, e o `confirmado_em` fica depois de cancelado.
 
 **A entrega ao domicílio vive no pedido, em colunas** (`0017`, 29/11, #186). Uma
@@ -701,6 +715,31 @@ tem quando e por quem, e só ele; o `chegou_tarde` só existe com pagamento; os
 `pago_online_cent <= total_cent`**: um montante que não bate ainda não tem regra
 (`pagamentos.md` › Em aberto, 8), e um `CHECK` que recusasse um pagamento
 recebido perdia um pedido pago.
+
+### 0026 — versão do pedido, talão de alteração e registo
+
+Os pedidos existentes e os novos começam na versão 1. O gatilho `BEFORE UPDATE` atribui
+`OLD.versao + 1` em cada escrita, incluindo imprimir ou entregar. Assim uma ação que
+se esqueça da versão também invalida a cópia aberta no painel. A versão da proposta
+continua a identificar o link do aceite e `casa.versao_pedidos` continua a servir o polling.
+
+Os dois instantes da fila do talão começam nulos. Num pedido `confirmado` com
+`impresso_em`, há talão de alteração por sair quando
+`alterado_em > coalesce(talao_alteracao_em, '-infinity')`.
+A impressora identifica a edição impressa pelo seu `alterado_em`. O `CHECK` só admite
+essa marca quando existe edição e até ao instante da última. Uma impressão atrasada
+da edição anterior deixa assim a mais recente por imprimir.
+
+`registo_pedidos` tem chave UUID, chave estrangeira para o pedido sem eliminação
+em cascata e índice em `(pedido_id, em)` para consultar o histórico. Cada linha
+guarda a ação, a iniciativa, o papel, o id da sessão, uma cópia do nome do aparelho
+e o instante. As sessões expiram e apagam-se, por isso `sessao_id` não tem chave
+estrangeira e o aparelho continua identificável. O gatilho recusa `UPDATE` e `DELETE`.
+
+As ações admitidas são `editado`, `cancelado`, `recusado` e `cancelado-sem-pagamento`.
+O papel é `funcionario` ou `gerente`. A iniciativa é `cliente` ou `loja`, obrigatória
+nas três primeiras ações. Só a edição guarda `antes` e `depois` em JSONB, ambos
+obrigatórios nesse caso. A escrita do histórico e a impressão pertencem às fatias seguintes.
 
 ### A credencial do aceite — uma assinatura, e não um segredo guardado
 

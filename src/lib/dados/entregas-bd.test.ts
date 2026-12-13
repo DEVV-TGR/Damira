@@ -283,8 +283,8 @@ describe("depois de criada, a entrega nunca desconta a vaga de outro pedido", ()
 
   it("ao ser recusada pela casa, com o email da recusa", async () => {
     const { fonte, db, entrega } = await lado();
-    const recusada = await fonte.cancelarPedido(entrega.id, 0, "gerente", { papel: "gerente", agora: AGORA });
-    expect(recusada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "gerente" } });
+    const recusada = await fonte.cancelarPedido(entrega.id, 0, "loja", { papel: "gerente", agora: AGORA });
+    expect(recusada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "loja" } });
     expect(await ocupadas(db)).toBe(1);
     const emails = await db.select().from(emailsPorEnviar).where(eq(emailsPorEnviar.pedidoId, entrega.id));
     expect(emails.map((e) => e.modelo)).toContain("recusado-cliente");
@@ -657,7 +657,9 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
       const { fonte, db, entrega } = await aceite();
       const vagasAntes = await vagasGravadas(db);
       const cancelada = await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO));
-      expect(cancelada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "gerente", canceladoEm: PRAZO } });
+      expect(cancelada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "loja", canceladoEm: PRAZO } });
+      const [gravada] = await db.select({ iniciativa: pedidos.canceladoPor }).from(pedidos).where(eq(pedidos.id, entrega.id));
+      expect(gravada.iniciativa).toBe("loja");
       expect(await vagasGravadas(db)).toEqual(vagasAntes);
       /* O segundo toque encontra-a cancelada: nada a fazer, e nenhum email a mais. */
       expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toMatchObject({ ok: true, valor: { estado: "cancelado" } });

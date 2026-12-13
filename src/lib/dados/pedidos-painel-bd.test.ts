@@ -61,6 +61,7 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9, 5),
   impressoEm: null,
+  versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
   talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,
@@ -111,8 +112,8 @@ describe("duas ações ao mesmo tempo", () => {
   it("dois a cancelar libertam a vaga uma vez", async () => {
     const { fonte, ocupadas } = await montar([pedido("a"), pedido("b")]);
     const [um, outro] = await Promise.all([
-      fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE),
-      fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE),
+      fonte.cancelarPedido(u("a"), 0, "loja", GERENTE),
+      fonte.cancelarPedido(u("a"), 0, "loja", GERENTE),
     ]);
     expect([um.ok, outro.ok].sort()).toEqual([false, true]);
     expect(await ocupadas(QUINTA)).toBe(1);
@@ -141,7 +142,7 @@ describe("a decisão é da base de dados, mesmo com a leitura desatualizada", ()
       erro: "dados-invalidos",
       campos: ["valorCent"],
     });
-    expect(await fonte.cancelarPedido(u("a"), 1000, "gerente", GERENTE)).toEqual({
+    expect(await fonte.cancelarPedido(u("a"), 1000, "loja", GERENTE)).toEqual({
       ok: false,
       erro: "dados-invalidos",
       campos: ["reembolsoCent"],
@@ -209,7 +210,7 @@ describe("os contadores", () => {
   it("baixar o limite e depois cancelar nunca falha: descontar não mexe no limite", async () => {
     const { db, fonte, ocupadas } = await montar([pedido("a"), pedido("b")], { limitePorVaga: 2 });
     await db.update(casa).set({ limitePorVaga: 1 });
-    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fonte.cancelarPedido(u("a"), 0, "loja", GERENTE)).ok).toBe(true);
     expect(await ocupadas(QUINTA)).toBe(1);
   });
 
@@ -230,7 +231,7 @@ describe("os contadores", () => {
 describe("o reembolso", () => {
   it("nasce pendente: o estado vem do webhook, e o reembolsado só soma os concluídos", async () => {
     const { db, fonte, ocupadas } = await montar([pedido("a")]);
-    const resultado = await fonte.cancelarPedido(u("a"), 10000, "gerente", GERENTE);
+    const resultado = await fonte.cancelarPedido(u("a"), 10000, "loja", GERENTE);
     if (!resultado.ok) throw new Error("devia cancelar");
     expect(resultado.valor).toMatchObject({
       estado: "cancelado",
@@ -247,7 +248,7 @@ describe("o reembolso", () => {
 
   it("cancelar sem reembolso não cria reembolso nenhum", async () => {
     const { db, fonte } = await montar([pedido("a")]);
-    await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE);
+    await fonte.cancelarPedido(u("a"), 0, "loja", GERENTE);
     expect(await db.select().from(reembolsos)).toHaveLength(0);
   });
 
@@ -350,7 +351,7 @@ describe("um id que não é um uuid vem de um browser a inventar", () => {
       fonte.desfazerEntregue(inventado, GERENTE),
       fonte.tratarAviso(inventado, "chegou-tarde", GERENTE),
       fonte.reagendarPedido(inventado, SEXTA.toISOString(), GERENTE),
-      fonte.cancelarPedido(inventado, 0, "gerente", GERENTE),
+      fonte.cancelarPedido(inventado, 0, "loja", GERENTE),
       fonte.reembolsarPedido(inventado, 1, GERENTE),
     ]) {
       expect(await tentativa).toEqual({ ok: false, erro: "nao-existe" });
@@ -519,7 +520,7 @@ describe("cancelar, recusar e reagendar deixam os emails por enviar, na mesma in
 
   it("a casa recusa um por-confirmar: o T16 ao cliente", async () => {
     const { db, fonte } = await montar([porConfirmar("a")]);
-    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fonte.cancelarPedido(u("a"), 0, "loja", GERENTE)).ok).toBe(true);
     expect(await fila(db)).toEqual([{ modelo: "recusado-cliente", para: "teste@example.com", criadoEm: AGORA }]);
   });
 
@@ -529,7 +530,7 @@ describe("cancelar, recusar e reagendar deixam os emails por enviar, na mesma in
       propostaVersao: 1, propostaEm: lisboa(7, 9),
     });
     const { db, fonte } = await montar([aguarda]);
-    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fonte.cancelarPedido(u("a"), 0, "loja", GERENTE)).ok).toBe(true);
     expect((await fila(db)).map((e) => e.modelo)).toEqual(["recusado-cliente"]);
   });
 
@@ -542,12 +543,12 @@ describe("cancelar, recusar e reagendar deixam os emails por enviar, na mesma in
     expect(a.canceladoPor).toBe("cliente");
   });
 
-  it("a casa cancela um confirmado: o T12, o mesmo modelo com canceladoPor gerente", async () => {
+  it("a casa cancela um confirmado: o T12, o mesmo modelo com canceladoPor loja", async () => {
     const { db, fonte } = await montar([naLoja("a")]);
-    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fonte.cancelarPedido(u("a"), 0, "loja", GERENTE)).ok).toBe(true);
     expect((await fila(db)).map((e) => e.modelo)).toEqual(["cancelado-cliente"]);
     const [a] = await db.select().from(pedidos).where(eq(pedidos.id, u("a")));
-    expect(a.canceladoPor).toBe("gerente");
+    expect(a.canceladoPor).toBe("loja");
   });
 
   it("confirmado por outro aparelho entre a leitura e a escrita: já não é recusa, é o T12", async () => {
@@ -560,13 +561,13 @@ describe("cancelar, recusar e reagendar deixam os emails por enviar, na mesma in
     };
     /* O Drizzle devolve uma consulta preguiçosa; aqui basta o que se espera dela. */
     vi.spyOn(db, "execute").mockImplementationOnce(confirmadoAntes as unknown as typeof db.execute);
-    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fonte.cancelarPedido(u("a"), 0, "loja", GERENTE)).ok).toBe(true);
     expect((await fila(db)).map((e) => e.modelo)).toEqual(["cancelado-cliente"]);
   });
 
   it("com o Stripe, que dorme, cancelar não põe email nenhum na fila", async () => {
     const { db, fonte } = await montar([pedido("a")]);
-    expect((await fonte.cancelarPedido(u("a"), 0, "gerente", GERENTE)).ok).toBe(true);
+    expect((await fonte.cancelarPedido(u("a"), 0, "loja", GERENTE)).ok).toBe(true);
     expect(await fila(db)).toEqual([]);
   });
 

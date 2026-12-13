@@ -769,7 +769,7 @@ export const AVISOS_TRATAVEIS = ["chegou-tarde", "possivel-duplicado", "dia-fech
  * que ligou ou passou na loja, ou a casa. Decide o email: «conforme solicitado» (T11) ou «não nos
  * será possível» (T12); e a casa a cancelar um pedido que nunca confirmou é recusá-lo (T16).
  */
-export const INICIATIVAS_CANCELAMENTO = ["cliente", "gerente"] as const;
+export const INICIATIVAS_CANCELAMENTO = ["cliente", "loja"] as const;
 export type IniciativaCancelamento = (typeof INICIATIVAS_CANCELAMENTO)[number];
 
 /**
@@ -874,9 +874,13 @@ export const EsquemaPedido = z.object({
    * `impressoEm` e sem isto está na fila: o aparelho do balcão imprime-o quando abrir.
    */
   talaoCancelamentoEm: z.date().nullable().default(null),
+  versao: z.number().int().positive().default(1),
+  alteradoEm: z.date().nullable().default(null),
+  talaoAlteracaoEm: z.date().nullable().default(null),
   entregueEm: z.date().nullable(),
   canceladoEm: z.date().nullable(),
-  canceladoPor: z.enum(INICIATIVAS_CANCELAMENTO).nullable(),
+  /* A 0027 reescreve os pedidos antigos; até lá, as duas fontes leem «gerente» como «loja». */
+  canceladoPor: z.union([z.enum(INICIATIVAS_CANCELAMENTO), z.literal("gerente").transform(() => "loja" as const)]).nullable(),
   /** A última vez que a gerente mudou o levantamento (`pedidos.md` › Mudar o levantamento). */
   reagendadoEm: z.date().nullable(),
   /**
@@ -890,6 +894,7 @@ export const EsquemaPedido = z.object({
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
 export type LinhaPedido = z.infer<typeof EsquemaLinhaPedido>;
 export type Pedido = z.infer<typeof EsquemaPedido>;
+export type PedidoGuardado = z.input<typeof EsquemaPedido>;
 export type Reembolso = z.infer<typeof EsquemaReembolso>;
 export type AvisoTratavel = (typeof AVISOS_TRATAVEIS)[number];
 
@@ -1497,7 +1502,7 @@ export type FontePainel = {
    * `confirmado → cancelado` de uma entrega cuja transferência não chegou: **qualquer pessoa da
    * equipa**, mas só sem a transferência marcada e **com o prazo dela acabado** — antes disso é
    * `ainda-no-prazo`, e cancelar por outra razão é o `cancelarPedido` da gerente. O servidor
-   * confere as três coisas na própria instrução. Fica `canceladoPor = gerente` («a casa», seja quem
+   * confere as três coisas na própria instrução. Fica `canceladoPor = loja` («a casa», seja quem
    * tocar), e grava na mesma instrução o `cancelado-sem-pagamento-cliente` (T15). Nada no site
    * chama isto sozinho. O segundo toque encontra-a cancelada e recebe-a como está.
    */
@@ -1529,7 +1534,7 @@ export type FontePainel = {
    * `dados-invalidos` com `campos: ["iniciativa"]`. **Recusar é esta mesma ação**: a casa a
    * cancelar um pedido pago na loja que nunca confirmou (`eRecusa`, em `src/lib/painel.ts`). Pago na
    * loja, grava na mesma instrução o email ao cliente: `recusado-cliente` (T16) numa recusa, senão
-   * `cancelado-cliente` (T11 com `cliente`, T12 com `gerente`). Com o Stripe, que dorme, nenhum.
+   * `cancelado-cliente` (T11 com `cliente`, T12 com `loja`). Com o Stripe, que dorme, nenhum.
    */
   cancelarPedido(
     id: string,

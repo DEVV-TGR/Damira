@@ -88,17 +88,22 @@ const CINCO_MINUTOS = 5 * 60_000;
 const centValido = (valor: unknown, maximo: number, podeSerZero: boolean): valor is number =>
   typeof valor === "number" && Number.isInteger(valor) && valor >= (podeSerZero ? 0 : 1) && valor <= maximo;
 
+/** Como o gatilho da 0026, cada escrita invalida a cópia do pedido que o painel abriu. */
+export function guardarAlteracaoJson(estado: EstadoJson, pedido: Pedido): Pedido {
+  const alterado = { ...pedido, versao: pedido.versao + 1 };
+  estado.pedidos.set(alterado.id, alterado);
+  estado.versao++;
+  return alterado;
+}
+
 export function criarPainelJson(
   estado: EstadoJson,
   /** A mesma ocupação do calendário (com os pedidos de exemplo, no modo de teste). */
   ocupacaoEntre: (desde: Date, ate: Date) => VagaOcupada[],
 ): FontePainel {
-  /* Troca o pedido por uma cópia alterada, e sobe a versão do polling. */
-  const gravarPedido = (pedido: Pedido): ResultadoPainel<Pedido> => {
-    estado.pedidos.set(pedido.id, pedido);
-    estado.versao++;
-    return { ok: true, valor: pedido };
-  };
+  const gravarPedido = (pedido: Pedido): ResultadoPainel<Pedido> => ({
+    ok: true, valor: guardarAlteracaoJson(estado, pedido),
+  });
 
   /* Na base de dados, o reembolso pede-se ao Stripe e fica `pendente` até o
      webhook dizer (`pagamentos.md`). Aqui, sem Stripe, conclui-se logo — e o
@@ -452,10 +457,7 @@ export function criarPainelJson(
       const naLoja = pedido.estado === "confirmado" && (pedido.modoPagamento === "na-loja" || pedido.modoPagamento === "transferencia");
       if (pedido.estado !== "pago" && !naLoja) return { ok: false, erro: "estado-mudou" };
       if (!naLoja && faltaPagarCent(pedido) > 0 && !faltaCobrada) return { ok: false, erro: "falta-cobrar" };
-      const entregue: Pedido = { ...pedido, estado: "entregue", entregueEm: agora };
-      estado.pedidos.set(id, entregue);
-      estado.versao++;
-      return { ok: true, valor: entregue };
+      return gravarPedido({ ...pedido, estado: "entregue", entregueEm: agora });
     },
 
     async marcarImpresso(id, { agora }) {
@@ -463,10 +465,7 @@ export function criarPainelJson(
       if (!pedido) return naoExiste;
       /* Só a primeira, como na base de dados: reimprimir não a muda. */
       if (pedido.impressoEm) return { ok: true, valor: pedido };
-      const impresso: Pedido = { ...pedido, impressoEm: agora };
-      estado.pedidos.set(id, impresso);
-      estado.versao++;
-      return { ok: true, valor: impresso };
+      return gravarPedido({ ...pedido, impressoEm: agora });
     },
 
     async marcarCancelamentoImpresso(id, { agora }) {
@@ -475,10 +474,7 @@ export function criarPainelJson(
       if (pedido.talaoCancelamentoEm) return { ok: true, valor: pedido };
       /* Como o `CHECK` da base de dados: só num cancelado que teve o primeiro talão. */
       if (pedido.estado !== "cancelado" || !pedido.impressoEm) return { ok: false, erro: "estado-mudou" };
-      const impresso: Pedido = { ...pedido, talaoCancelamentoEm: agora };
-      estado.pedidos.set(id, impresso);
-      estado.versao++;
-      return { ok: true, valor: impresso };
+      return gravarPedido({ ...pedido, talaoCancelamentoEm: agora });
     },
 
     async desfazerEntregue(id, { papel, agora }) {
@@ -488,10 +484,7 @@ export function criarPainelJson(
       if (papel === "funcionario" && agora.getTime() - pedido.entregueEm.getTime() > CINCO_MINUTOS) {
         return { ok: false, erro: "fora-do-prazo" };
       }
-      const devolvido: Pedido = { ...pedido, estado: estadoAntesDeEntregue(pedido), entregueEm: null };
-      estado.pedidos.set(id, devolvido);
-      estado.versao++;
-      return { ok: true, valor: devolvido };
+      return gravarPedido({ ...pedido, estado: estadoAntesDeEntregue(pedido), entregueEm: null });
     },
 
     /* Sem base de dados não há entregas (`criarPedido` recusa-as); as mesmas regras, para os
@@ -513,7 +506,7 @@ export function criarPainelJson(
       const pode = cancelavelSemPagamento(pedido, agora);
       if (pode === "ainda-no-prazo") return { ok: false, erro: "ainda-no-prazo" };
       if (pode === "nao") return { ok: false, erro: "estado-mudou" };
-      return gravarPedido({ ...pedido, estado: "cancelado", canceladoEm: agora, canceladoPor: "gerente" });
+      return gravarPedido({ ...pedido, estado: "cancelado", canceladoEm: agora, canceladoPor: "loja" });
     },
 
     async precisaDeAtencao({ agora }) {
