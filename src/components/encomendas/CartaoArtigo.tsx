@@ -77,7 +77,7 @@ export function CartaoArtigo({
      Gonçalo, 27/11). O mesmo tijolo acende com o foco na ligação ou num
      botão (`focus-within`), para quem chega pelo teclado. */
   return (
-    <li className="relative flex flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo" data-procura={textoDeProcura(artigo)}>
+    <li className="relative flex flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo" data-procura={textoDeProcura(artigo, locale)}>
       <FotoProduto foto={fotoDe(artigo)} alt={nome} proporcao="3 / 2" cartao />
       {/* A ligação cobre o cartão, a fotografia incluída (leva ao produto, não
           amplia). Só os botões ficam acima dela, com o clique deles. */}

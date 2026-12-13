@@ -65,7 +65,7 @@ export function CartaoProduto({
   return (
     <li
       className="group relative flex h-full flex-col rounded-xl border border-tinta/25 bg-papel p-2.5 transition-colors hover:border-tijolo focus-within:border-tijolo"
-      data-procura={textoDeProcura(produto)}
+      data-procura={textoDeProcura(produto, locale)}
     >
       <FotoProduto foto={fotoDe(produto)} alt={nome} proporcao="3 / 2" cartao />
 
