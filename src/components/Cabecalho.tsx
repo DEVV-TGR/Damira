@@ -73,7 +73,24 @@ export function Cabecalho({
           desenvolve. Medido à mão a 320, 340, 360, 375, 390 e 414 px. Nada disto
           muda a partir do `sm`. */}
       <div className="envolvente flex h-full items-center justify-between gap-2 sm:gap-6">
-        <Link href="/" className="alvo-toque flex min-h-11 items-center">
+        {/* ⚠️ **O logótipo leva sempre à capa** (decidido a 13/12). De outra
+            página, o `Link` já abre a Home no topo. Na própria Home, um link
+            para onde já se está não fazia nada, e quem estava a meio dos
+            capítulos ficava lá: aqui sobe-se ao topo e tira-se a âncora do
+            endereço, como quem abre o site. Sem animação: numa página de
+            rolagem conduzida, subir devagar era rebobinar os capítulos todos.
+            Com Cmd/Ctrl ou o botão do meio, abre num separador como sempre. */}
+        <Link
+          href="/"
+          onClick={(evento) => {
+            if (caminho !== "/") return;
+            if (evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+            evento.preventDefault();
+            if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+            window.scrollTo({ top: 0, behavior: "instant" });
+          }}
+          className="alvo-toque flex min-h-11 items-center"
+        >
           <Image
             src="/marca/damira-horizontal.png"
             alt={marca("nomeCurto")}

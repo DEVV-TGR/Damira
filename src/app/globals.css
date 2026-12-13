@@ -419,6 +419,15 @@ body::after {
   text-align-last: justify;
 }
 
+/* Quando o título parte em linhas, o justificado espalhava as palavras do
+   subtítulo pela caixa toda (`CabecalhoComIndice`). */
+.cabecalho-encomendas--solto p,
+.cabecalho-encomendas--solto p:lang(pt) {
+  white-space: normal;
+  text-align: start;
+  text-align-last: auto;
+}
+
 /**
  * Etiqueta de secção: pequena, em caixa alta, precedida de um filete tijolo.
  *
