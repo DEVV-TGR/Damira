@@ -43,7 +43,11 @@
   --suave-sobre-tinta: #d3cec9;
   --suave-sobre-tijolo: #e0dcd8;
 
-  --margem-cartaz: clamp(1.25rem, 5vw, 5rem);
+  /* À largura das outras páginas: o conteúdo alinha com a coluna da
+     `.envolvente` (78rem, com a mesma folga), e só os fundos vão de margem a
+     margem. Com `clamp(…, 5vw, 5rem)` o texto e as fotografias chegavam a
+     80 px da berma num monitor de 1920, fora do cabeçalho e do rodapé. */
+  --margem-cartaz: max(clamp(1.25rem, 4vw, 2.5rem), calc((100vw - 78rem) / 2 + 2.5rem));
 
   background: var(--sc-canvas);
   color: var(--sc-ink);
