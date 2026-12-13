@@ -3,16 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { esgotarHoje, porForaDeVenda } from "@/app/painel/acoes-balcao";
+import { comecaPelaProcura, correspondeAProcura } from "@/lib/vista";
 import type { ProdutoDoBalcao } from "./Balcao";
 import { BOTAO, MENSAGENS } from "./comum";
-
-/* «Pão de Ló» encontra-se com «pao de lo». */
-const paraProcura = (texto: string) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 /**
  * Esgotados (`painel-balcao.md`): **esgotado hoje** tira as vagas de hoje e volta
  * sozinho amanhã; **tirar de venda** fica fora até alguém o voltar a pôr. Os
- * pedidos que já existem não são tocados. Os que estão fora aparecem primeiro.
+ * pedidos que já existem não são tocados. Os que estão fora aparecem primeiro;
+ * depois, ao procurar, os que começam pelo que se escreveu (`vista.ts`).
  */
 export function Esgotados({ produtos }: { produtos: ProdutoDoBalcao[] }) {
   const router = useRouter();
@@ -28,10 +27,13 @@ export function Esgotados({ produtos }: { produtos: ProdutoDoBalcao[] }) {
       router.refresh();
     });
 
-  const termo = paraProcura(procura.trim());
   const visiveis = produtos
-    .filter((p) => termo === "" || paraProcura(p.nome).includes(termo))
-    .sort((a, b) => Number(b.esgotadoHoje || b.foraDeVenda) - Number(a.esgotadoHoje || a.foraDeVenda));
+    .filter((p) => correspondeAProcura(p.nome, procura))
+    .sort(
+      (a, b) =>
+        Number(b.esgotadoHoje || b.foraDeVenda) - Number(a.esgotadoHoje || a.foraDeVenda) ||
+        Number(comecaPelaProcura(b.nome, procura)) - Number(comecaPelaProcura(a.nome, procura)),
+    );
 
   return (
     <section aria-label="Esgotados">

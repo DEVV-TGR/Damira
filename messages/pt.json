@@ -402,8 +402,8 @@
       "rotulo": "Procurar produto",
       "exemplo": "Kit, bolo, croissant…",
       "limpar": "Limpar",
-      "resultados": "{n, plural, one {# produto} other {# produtos}} com “{texto}”",
-      "nenhum": "Nenhum produto com “{texto}”. Experimente outra palavra, ou telefone-nos."
+      "resultados": "{n, plural, one {# produto começado} other {# produtos começados}} por “{texto}”",
+      "nenhum": "Nenhum produto começa por “{texto}”. Experimente outra palavra, ou telefone-nos."
     },
     "daEmenta": {
       "titulo": "Da carta",

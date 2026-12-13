@@ -438,7 +438,9 @@ cartão e a página e no editor é o «Tipo de cartão».
 **Na `/encomendas`, todos os produtos têm o mesmo cartão e a mesma grelha**
 (`GRELHA_CARTOES`, em `vista.ts`) — kits, bolos, boxes e carta —, **todos por
 ordem alfabética** (`porOrdemAlfabetica`), e há uma pesquisa por cima deles
-(`PesquisaProdutos`). Decidido a 25/11. A lista de produtos do painel segue a
+(`PesquisaProdutos`). Decidido a 25/11. ⚠️ **A pesquisa procura o início das
+palavras** (`correspondeAProcura`, em `vista.ts`, 13/12): «t» encontra «Tronco»
+e não «Croissant»; a dos «Esgotados» do balcão usa a mesma função. A lista de produtos do painel segue a
 mesma ordem; as famílias e as categorias seguem a ordem da gerente (26/11). Os dois ficheiros continuam separados
 (`ementa.json` e `encomendas.json`) até o catálogo passar a categorias (#124).
 

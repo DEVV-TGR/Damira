@@ -402,8 +402,8 @@
       "rotulo": "Search products",
       "exemplo": "Kit, cake, croissant…",
       "limpar": "Clear",
-      "resultados": "{n, plural, one {# product} other {# products}} matching “{texto}”",
-      "nenhum": "No product matches “{texto}”. Try another word, or give us a call."
+      "resultados": "{n, plural, one {# product} other {# products}} starting with “{texto}”",
+      "nenhum": "No product starts with “{texto}”. Try another word, or give us a call."
     },
     "daEmenta": {
       "titulo": "From the menu, to order",

@@ -45,7 +45,7 @@ export function TituloDaSeccao({
     <summary
       className={`titulo-fixo group/sumario cursor-pointer list-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-tijolo [&::-webkit-details-marker]:hidden ${fundo}`}
     >
-      <div className="envolvente flex items-center justify-between gap-4 py-3">
+      <div className="envolvente flex items-center justify-between gap-4 py-2">
         <span className="titulo-display titulo-beta block min-w-0">{titulo}</span>
         <SetaMinimizar grupo="seccao" />
       </div>
