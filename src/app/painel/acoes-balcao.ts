@@ -2,6 +2,8 @@
 
 import {
   cancelarSemPagamento,
+  editarPedido,
+  preverEdicao,
   configuracaoDaCasa,
   desfazerEntregue,
   listarPedidos,
@@ -17,6 +19,7 @@ import {
 } from "@/lib/dados";
 import { enviarDepois } from "@/lib/emails/depois";
 import { fimDaPausa, OPCOES_PAUSA, type OpcaoPausa } from "@/lib/painel";
+import { avisarQuePedidosMudaram } from "@/lib/painel-versao";
 import { comSessao } from "@/lib/painel-servidor";
 
 /**
@@ -135,4 +138,18 @@ export async function simularPedido(talaoFalhou: boolean) {
     if (!simularPedidoDeTeste) return { ok: false, erro: "sem-permissao" } as const;
     return { ok: true, valor: simularPedidoDeTeste(new Date(), { talaoFalhou }) };
   }, true);
+}
+
+/** A pré-visualização usa a mesma conta da gravação, sem efeitos no pedido. */
+export async function preverAlteracao(id: string, entrada: unknown) {
+  return comSessao(ctx => preverEdicao(id, entrada, ctx));
+}
+
+export async function guardarAlteracao(id: string, entrada: unknown) {
+  const resultado = await comSessao(ctx => editarPedido(id, entrada, ctx));
+  if (resultado.ok && resultado.valor.mudou) {
+    avisarQuePedidosMudaram();
+    if (resultado.valor.pedido.estado === "confirmado") enviarDepois();
+  }
+  return resultado;
 }

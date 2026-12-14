@@ -43,6 +43,11 @@ verificação. Quem decide tem de ser a base de dados, de uma só vez:
 - Expirar ou cancelar um pedido desconta nos contadores, na mesma transação que
   muda o estado.
 
+**Duas edições da mesma versão.** A escrita verifica `pedidos.versao`, o estado
+e o prazo. Só a vencedora toca nas linhas, na vaga, no histórico e na
+fila. Uma impressão ou uma entrega feita entretanto também invalida a cópia
+aberta. O painel recebe `pedido-mudou` para pedir uma nova leitura.
+
 Outros casos de duas pessoas ao mesmo tempo, já resolvidos noutros ficheiros:
 dois toques em «entregue» (atualização condicional), o mesmo evento do Stripe
 duas vezes (`pedidos.md`), a gerente a mudar um preço enquanto um cliente paga (o

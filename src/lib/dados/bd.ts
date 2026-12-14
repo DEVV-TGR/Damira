@@ -731,6 +731,8 @@ export function montarFonteBd(db: BaseDeDados, emLote: ExecutarLote, opcoes: Opc
     ...criarEmailsBd(db),
     ...criarPedidosBd(db, emLote, { ...opcoes, leitura: opcoes.leitura ?? (() => fonte) }),
     ...criarPedidosDoPainelBd(db, {
+      catalogo: ctx => fonte.produtosDoPainel(ctx),
+      minimo: async () => (await fonte.definicoesLoja()).valorMinimoCent,
       /* Como está gravada, e nunca a de exemplo: é a mesma que a gerente vê
          (`configuracaoDoPainel`). */
       configuracao: (ctx) => fonte.configuracaoDoPainel(ctx),

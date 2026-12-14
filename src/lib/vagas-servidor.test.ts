@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it, vi } from "vitest";
 import { fonteDeExemplo } from "./dados/exemplo";
@@ -103,7 +104,7 @@ describe("as vagas de um cesto", () => {
     const antes = await vagasDoCesto(cesto, fonte, AGORA);
     expect(antes.ok && antes.vagas.some((v) => v.data === "2026-10-05")).toBe(true);
 
-    await fonte.marcarEsgotadoHoje("bolo-de-cenoura", true, { papel: "funcionario", agora: AGORA });
+    await fonte.marcarEsgotadoHoje("bolo-de-cenoura", true, { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA });
     const depois = await vagasDoCesto(cesto, fonte, AGORA);
     expect(depois.ok && depois.vagas.some((v) => v.data === "2026-10-05")).toBe(false);
     expect(depois.ok && depois.vagas[0].data).toBe("2026-10-06");

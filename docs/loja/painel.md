@@ -83,6 +83,16 @@ Cookie `httpOnly`, `secure`, `sameSite: strict`.
 próprios. Entrar com o Google no site nunca dá acesso ao painel, nem que o email
 seja o da gerente.
 
+As ações recebem o papel, o instante e a sessão (`id`, `dispositivo`) no
+`ContextoPainel`. A página e as ações constroem este contexto no servidor a
+partir de `sessaoAtual`. Na entrada provisória o cookie assinado identifica a
+sessão e o nome do aparelho é «Este aparelho». Editar, cancelar e recusar
+guardam uma cópia destes dados. Terminar a sessão conserva o histórico.
+
+A equipa pode editar, cancelar e recusar pedidos na fronteira. Para cancelar um
+pedido pago online ou uma entrega com a transferência recebida, a fonte exige o
+papel de gerente. O reagendamento antigo continua reservado à gerente.
+
 ## Aguentar-se aberto o dia inteiro
 
 O tablet fica com o painel aberto do abrir ao fechar da loja.

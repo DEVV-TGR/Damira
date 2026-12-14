@@ -1,7 +1,8 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
-import { casa, emailsPorEnviar, pedidos, reembolsos, vagas } from "@/db/esquema";
+import { casa, emailsPorEnviar, pedidos, registoPedidos, reembolsos, vagas } from "@/db/esquema";
 import { porDevolverCent } from "@/lib/painel";
 import { criarPedidosDoPainelBd } from "./bd-painel-pedidos";
 import { executarEmissor } from "@/lib/emails/executar";
@@ -21,8 +22,8 @@ import type { ContextoPainel, Pedido } from "./tipos";
 
 /* Quarta, 7 de outubro de 2026, às 10h00 de Lisboa. */
 const AGORA = new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon");
-const GERENTE: ContextoPainel = { papel: "gerente", agora: AGORA };
-const BALCAO: ContextoPainel = { papel: "funcionario", agora: AGORA };
+const GERENTE: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA };
+const BALCAO: ContextoPainel = { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA };
 const lisboa = (dia: number, h: number, m = 0) => new TZDate(2026, 9, dia, h, m, "Europe/Lisbon");
 const QUINTA = lisboa(8, 15);
 const SEXTA = lisboa(9, 11);
@@ -61,7 +62,7 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9, 5),
   impressoEm: null,
-  versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
+  registo: [], versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
   talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,
@@ -155,7 +156,7 @@ describe("a decisão é da base de dados, mesmo com a leitura desatualizada", ()
       [pedido("a"), pedido("b", { levantamentoEm: SEXTA })],
       { limitePorVaga: 1 },
     );
-    const desatualizada = criarPedidosDoPainelBd(db, {
+    const desatualizada = criarPedidosDoPainelBd(db, { catalogo: fonte.produtosDoPainel, minimo: async () => null,
       configuracao: fonte.configuracaoDoPainel,
       ocupacao: async () => [],
     });
@@ -174,7 +175,7 @@ describe("a decisão é da base de dados, mesmo com a leitura desatualizada", ()
   it("outro aparelho moveu o pedido a meio: estado-mudou, e não desconta a vaga errada", async () => {
     const { db, fonte, ocupadas } = await montar([pedido("a"), pedido("b")]);
     const SABADO = lisboa(10, 11);
-    const aMeio = criarPedidosDoPainelBd(db, {
+    const aMeio = criarPedidosDoPainelBd(db, { catalogo: fonte.produtosDoPainel, minimo: async () => null,
       configuracao: async (ctx) => {
         await fonte.reagendarPedido(u("a"), SABADO.toISOString(), ctx);
         return fonte.configuracaoDoPainel(ctx);
@@ -331,11 +332,11 @@ describe("listar", () => {
     expect(certo.ok && certo.valor.pedidos).toHaveLength(1);
   });
 
-  it("não faz uma consulta por pedido: as linhas e os reembolsos vêm em lote", async () => {
+  it("não faz uma consulta por pedido: as linhas, os reembolsos e o registo vêm em lote", async () => {
     const { db, fonte } = await montar(["a", "b", "c", "d", "e", "f"].map((nome) => pedido(nome)));
     const consultas = vi.spyOn(db, "select");
     await fonte.listarPedidos({}, BALCAO);
-    expect(consultas).toHaveBeenCalledTimes(3);
+    expect(consultas).toHaveBeenCalledTimes(4);
   });
 });
 
@@ -609,7 +610,7 @@ describe("cancelar, recusar e reagendar deixam os emails por enviar, na mesma in
     const { db, fonte } = await montar([naLoja("a"), { ...naLoja("b"), referencia: "DAM-0710-BBBB", levantamentoEm: SEXTA }], {
       limitePorVaga: 1,
     });
-    const desatualizada = criarPedidosDoPainelBd(db, { configuracao: fonte.configuracaoDoPainel, ocupacao: async () => [] });
+    const desatualizada = criarPedidosDoPainelBd(db, { catalogo: fonte.produtosDoPainel, minimo: async () => null, configuracao: fonte.configuracaoDoPainel, ocupacao: async () => [] });
     expect((await desatualizada.reagendarPedido(u("a"), SEXTA.toISOString(), GERENTE)).ok).toBe(false);
     expect(await fila(db)).toEqual([]);
   });
@@ -638,4 +639,79 @@ describe("cancelar, recusar e reagendar deixam os emails por enviar, na mesma in
       expect(texto).not.toMatch(/quinta/i);
     }
   });
+});
+
+describe("a instrução da edição", () => {
+  const confirmado = (nome: string, alteracoes: Partial<Pedido> = {}) => pedido(nome, {
+    estado: "confirmado", modoPagamento: "na-loja", pagoOnlineCent: 0, pagoEm: null, confirmadoEm: AGORA, ...alteracoes,
+  });
+  const entrada = (versao: number, quantidade: number, hora = QUINTA) => ({
+    versao, iniciativa: "loja", linhas: [{ linhaId: 0, quantidade }], levantamentoEm: hora.toISOString(),
+  });
+
+  it("a edição move a vaga e grava o registo e o T17 só quando há alterações", async () => {
+    const { db, fonte, ocupadas, versao } = await montar([confirmado("a")]);
+    const id = u("a");
+    const inicial = await versao();
+    expect(await fonte.editarPedido(id, entrada(1, 1), BALCAO)).toMatchObject({ valor: { mudou: false } });
+    expect(await versao()).toBe(inicial);
+    expect(await db.select().from(emailsPorEnviar)).toHaveLength(0);
+    expect(await db.select().from(registoPedidos)).toHaveLength(0);
+    expect((await fonte.editarPedido(id, entrada(1, 4), BALCAO)).ok).toBe(true);
+    const resultado = await fonte.editarPedido(id, entrada(2, 2, SEXTA), BALCAO);
+    expect(resultado).toMatchObject({ valor: { pedido: { versao: 3, reagendadoDe: QUINTA, reagendadoEm: AGORA, levantamentoEm: SEXTA } } });
+    expect(await ocupadas(QUINTA)).toBe(0);
+    expect(await ocupadas(SEXTA)).toBe(1);
+    expect(await versao()).toBe(inicial + 2);
+    expect((await db.select().from(emailsPorEnviar)).map(e => e.modelo)).toEqual(["alterado-cliente", "alterado-cliente"]);
+    expect(await db.select().from(registoPedidos)).toHaveLength(2);
+    const troca = { ...entrada(3, 0, SEXTA), linhas: [{ linhaId: 0, quantidade: 0 },
+      { nova: { produtoId: "bolo-de-cenoura", varianteId: "unica", quantidade: 12 } }] };
+    expect(await fonte.editarPedido(id, troca, BALCAO)).toMatchObject({ valor: { pedido: { linhas: [{ posicao: 1 }] } } });
+  });
+
+  it("uma vaga cheia recusa a edição depois da pré-visualização e reverte tudo", async () => {
+    const p = confirmado("a");
+    const { db, fonte, ocupadas, versao } = await montar([p, confirmado("b", { levantamentoEm: SEXTA })], { limitePorVaga: 1 });
+    const inicial = await versao();
+    const e = entrada(1, 2, SEXTA);
+    const leituraAntiga = criarPedidosDoPainelBd(db, {
+      catalogo: fonte.produtosDoPainel, minimo: async () => null,
+      configuracao: fonte.configuracaoDoPainel, ocupacao: async () => [],
+    });
+    expect((await leituraAntiga.preverEdicao(p.id, e, BALCAO)).ok).toBe(true);
+    const r = await leituraAntiga.editarPedido(p.id, e, BALCAO);
+    expect(r).toMatchObject({ ok: false, erro: "vaga-cheia" });
+    expect(await fonte.pedidoDoPainel(p.id, BALCAO)).toMatchObject({ valor: { linhas: [{ quantidade: 1 }], levantamentoEm: QUINTA, versao: 1, registo: [] } });
+    expect(await db.select().from(emailsPorEnviar)).toHaveLength(0);
+    expect(await ocupadas(QUINTA)).toBe(1);
+    expect(await ocupadas(SEXTA)).toBe(1);
+    expect(await versao()).toBe(inicial);
+  });
+
+  it("um por-confirmar editado guarda o prazo e o registo, sem email", async () => {
+    const p = confirmado("a", { estado: "por-confirmar", confirmadoEm: null, expiraEm: SEXTA });
+    const { db, fonte } = await montar([p]);
+    expect(await fonte.editarPedido(p.id, entrada(1, 2), BALCAO)).toMatchObject({ valor: { pedido: { estado: "por-confirmar", expiraEm: SEXTA, registo: [{ acao: "editado" }] } } });
+    expect(await db.select().from(emailsPorEnviar)).toHaveLength(0);
+    expect(await fonte.editarPedido(p.id, entrada(2, 3), { ...BALCAO, agora: SEXTA })).toMatchObject({ erro: "estado-mudou" });
+  });
+});
+
+it("uma impressão entre leitura e escrita deixa só a versão da impressão", async () => {
+  const p = pedido("a", { estado: "confirmado", modoPagamento: "na-loja", pagoOnlineCent: 0, pagoEm: null, confirmadoEm: AGORA });
+  const { db, fonte, versao } = await montar([p]);
+  const inicial = await versao();
+  const aMeio = criarPedidosDoPainelBd(db, {
+    catalogo: fonte.produtosDoPainel, minimo: async () => null, ocupacao: fonte.ocupacao,
+    configuracao: async ctx => {
+      await fonte.marcarImpresso(p.id, ctx);
+      return fonte.configuracaoDoPainel(ctx);
+    },
+  });
+  const e = { versao: 1, iniciativa: "cliente", linhas: [{ linhaId: 0, quantidade: 3 }], levantamentoEm: SEXTA.toISOString() };
+  expect(await aMeio.editarPedido(p.id, e, BALCAO)).toEqual({ ok: false, erro: "pedido-mudou" });
+  expect(await fonte.pedidoDoPainel(p.id, BALCAO)).toMatchObject({ valor: { versao: 2, levantamentoEm: QUINTA, alteradoEm: null, registo: [] } });
+  expect(await versao()).toBe(inicial + 1);
+  expect(await db.select().from(emailsPorEnviar)).toHaveLength(0);
 });

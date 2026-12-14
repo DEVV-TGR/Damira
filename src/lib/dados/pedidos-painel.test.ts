@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
 import { foiRecusado, porDevolverCent } from "@/lib/painel";
@@ -14,8 +15,8 @@ import type { ContextoPainel, FonteDeDados, Papel, Pedido } from "./tipos";
 
 /* Quarta, 7 de outubro de 2026, às 10h00 de Lisboa. */
 const AGORA = new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon");
-const GERENTE: ContextoPainel = { papel: "gerente", agora: AGORA };
-const BALCAO: ContextoPainel = { papel: "funcionario", agora: AGORA };
+const GERENTE: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA };
+const BALCAO: ContextoPainel = { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA };
 const lisboa = (dia: number, h: number, m = 0) => new TZDate(2026, 9, dia, h, m, "Europe/Lisbon");
 
 const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
@@ -52,7 +53,7 @@ const pedido = (nome: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9, 5),
   impressoEm: null,
-  versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
+  registo: [], versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
   talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,
@@ -103,7 +104,7 @@ describe("quem vê os pedidos", () => {
 
   it("um papel que não existe não lê pedidos - têm nomes e telefones", async () => {
     const f = await fonte([pedido("a")]);
-    const intruso = { papel: "cliente" as Papel, agora: AGORA };
+    const intruso = { sessao: sessaoDeTeste, papel: "cliente" as Papel, agora: AGORA };
     expect(await f.listarPedidos({}, intruso)).toEqual({ ok: false, erro: "sem-permissao" });
     expect(await f.pedidoDoPainel(u("a"), intruso)).toEqual({ ok: false, erro: "sem-permissao" });
   });
@@ -664,7 +665,7 @@ describe("a resposta da casa e o aceite do cliente (pedidos.md › O aceite do c
     /* Em 2099: mudar a hora lê a ocupação, que limpa os expirados com a hora real, e as 24 horas
        da proposta têm de estar no futuro de verdade. */
     const em2099 = (dia: number, h: number) => new TZDate(2099, 9, dia, h, 0, "Europe/Lisbon");
-    const ctx: ContextoPainel = { papel: "gerente", agora: em2099(7, 10) };
+    const ctx: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: em2099(7, 10) };
     const f = await fonte([
       comBolo("a", { criadoEm: em2099(6, 9), levantamentoEm: em2099(8, 15), expiraEm: em2099(8, 9) }),
     ]);
@@ -747,5 +748,130 @@ describe("a gerente pode combinar um dia bloqueado", () => {
     expect(gravado.ok).toBe(true);
     expect((await f.reagendarPedido(confirmado.id, lisboa(9, 11).toISOString(), GERENTE)).ok).toBe(true);
     expect((await f.responderPedido(porConfirmar.id, { precos: [], levantamentoEm: lisboa(9, 11).toISOString() }, GERENTE)).ok).toBe(true);
+  });
+});
+
+describe("editar no balcão", () => {
+  const entrada = (p: Pedido, quantidade = 2) => ({
+    versao: p.versao, iniciativa: "cliente", linhas: [{ linhaId: 0, quantidade }],
+    levantamentoEm: p.levantamentoEm.toISOString(),
+  });
+
+  it.each([0, 10])("guarda a fotografia da linha antiga e cota a nova, com %i por cento gravado", async percentagem => {
+    const p = naLoja("a", { descontoPercentagem: percentagem, descontoCent: 335 * percentagem, totalCent: 33500 - 335 * percentagem });
+    const f = await fonte([p]);
+    const produto = (await f.produtosDoPainel(GERENTE)).find(produto => produto.id === "festa-premium")!;
+    const dados: Partial<typeof produto> = { ...produto };
+    delete dados.id;
+    delete dados.arquivado;
+    delete dados.foraDeVenda;
+    delete dados.esgotadoNoDia;
+    const variante = produto.variantes[0];
+    const precoNovo = 12345;
+    expect((await f.editarProduto(produto.id, { ...dados, alergenios: [], variantes: produto.variantes.map(v =>
+      v.id === variante.id ? { ...v, precoCent: precoNovo } : v) }, GERENTE)).ok).toBe(true);
+    const alteracao = { ...entrada(p), totalCent: 1, linhas: [
+      { linhaId: 0, quantidade: 2 }, { nova: { produtoId: produto.id, varianteId: variante.id, quantidade: 1 } },
+    ] };
+    const previa = await f.preverEdicao(p.id, { ...alteracao, iniciativa: undefined }, BALCAO);
+    expect(previa).toMatchObject({ ok: true, valor: { mudou: true, pedido: { registo: [] } } });
+    expect(await f.pedidoDoPainel(p.id, BALCAO)).toMatchObject({ valor: { versao: 1, registo: [] } });
+    const r = await f.editarPedido(p.id, alteracao, BALCAO);
+    const subtotal = 67000 + precoNovo;
+    expect(r).toMatchObject({ ok: true, valor: { avisos: previa.ok ? previa.valor.avisos : [],
+      pedido: { versao: 2, totalCent: subtotal - Math.round(subtotal * percentagem / 100),
+        linhas: [{ posicao: 0, precoUnitarioCent: 33500 }, { posicao: 1, precoUnitarioCent: precoNovo }],
+        registo: [{ acao: "editado", papel: "funcionario", iniciativa: "cliente", sessaoId: BALCAO.sessao.id,
+          dispositivo: BALCAO.sessao.dispositivo, antes: { totalCent: p.totalCent }, depois: { linhas: [{ quantidade: 2 }, { quantidade: 1 }] } }],
+      } } });
+    expect(await f.listarPedidos({}, BALCAO)).toMatchObject({ valor: { pedidos: [{ registo: [{ acao: "editado" }] }] } });
+    expect(await f.emailsPendentes({ agora: AGORA, limite: 10 })).toMatchObject([{ pedidoId: p.id, modelo: "alterado-cliente" }]);
+  });
+
+  it("recusa linhas omissas, repetidas ou desconhecidas, iniciativa vazia e papel inválido", async () => {
+    const p = naLoja("a");
+    const f = await fonte([p]);
+    const e = entrada(p);
+    for (const linhas of [[], [...e.linhas, ...e.linhas], [{ linhaId: 7, quantidade: 1 }], [{ linhaId: 0, quantidade: 0 }]]) {
+      expect(await f.editarPedido(p.id, { ...e, linhas }, BALCAO)).toMatchObject({ ok: false, erro: "dados-invalidos", campos: ["linhas"] });
+    }
+    expect(await f.editarPedido(p.id, { ...e, iniciativa: null }, BALCAO)).toMatchObject({ erro: "dados-invalidos" });
+    expect(await f.editarPedido(p.id, e, { ...BALCAO, papel: "cliente" as Papel })).toMatchObject({ erro: "sem-permissao" });
+    expect(await f.pedidoDoPainel(p.id, BALCAO)).toMatchObject({ valor: { registo: [], versao: 1 } });
+  });
+
+  it("um orçamento pode sair, mas não entrar; as posições que ficam sobrevivem à edição seguinte", async () => {
+    const p = naLoja("a", { estado: "por-confirmar", confirmadoEm: null, expiraEm: lisboa(8, 12) });
+    const bolo = { ...p.linhas[0], produtoId: "bolo-por-medida", varianteId: "unica", precoUnitarioCent: null, totalCent: null };
+    p.linhas = [bolo, ...p.linhas];
+    const f = await fonte([p]);
+    const e = { ...entrada(p), linhas: [{ linhaId: 0, quantidade: 0 }, { linhaId: 1, quantidade: 1 }] };
+    expect(await f.editarPedido(p.id, { ...e, linhas: [...e.linhas, { nova: { produtoId: bolo.produtoId, varianteId: "unica", quantidade: 1 } }] }, BALCAO)).toMatchObject({ erro: "sob-orcamento" });
+    expect(await f.editarPedido(p.id, e, BALCAO)).toMatchObject({ valor: { pedido: { estado: "por-confirmar", expiraEm: p.expiraEm, linhas: [{ posicao: 1 }] } } });
+    expect(await f.editarPedido(p.id, { ...e, versao: 2, linhas: [{ linhaId: 1, quantidade: 3 }] }, BALCAO)).toMatchObject({ valor: { pedido: { totalCent: 100500 } } });
+  });
+
+  it("só uma edição da mesma versão grava; a impressão e a entrega também invalidam a edição aberta", async () => {
+    const p = naLoja("a");
+    const f = await fonte([p]);
+    const e = entrada(p);
+    const duas = await Promise.all([f.editarPedido(p.id, e, BALCAO), f.editarPedido(p.id, e, GERENTE)]);
+    expect(duas.filter(r => r.ok)).toHaveLength(1);
+    expect(duas.find(r => !r.ok)).toMatchObject({ erro: "pedido-mudou" });
+    await f.marcarImpresso(p.id, BALCAO);
+    expect(await f.editarPedido(p.id, { ...e, versao: 2 }, BALCAO)).toMatchObject({ erro: "pedido-mudou" });
+    await f.marcarEntregue(p.id, true, BALCAO);
+    expect(await f.editarPedido(p.id, { ...e, versao: 3 }, BALCAO)).toMatchObject({ erro: "pedido-mudou" });
+    expect(await f.editarPedido(p.id, { ...e, versao: 4 }, BALCAO)).toMatchObject({ erro: "estado-mudou" });
+  });
+
+  it("o balcão cancela ou recusa e o histórico sobrevive à sessão", async () => {
+    const a = naLoja("a");
+    const b = naLoja("b", { estado: "por-confirmar", expiraEm: lisboa(8, 12), confirmadoEm: null });
+    const f = await fonte([a, b]);
+    for (const [p, acao] of [[a, "cancelado"], [b, "recusado"]] as const) {
+      expect(await f.cancelarPedido(p.id, 0, null, BALCAO)).toMatchObject({ erro: "dados-invalidos" });
+      expect(await f.cancelarPedido(p.id, 0, "loja", BALCAO)).toMatchObject({ ok: true });
+      expect(await f.pedidoDoPainel(p.id, GERENTE)).toMatchObject({ valor: { registo: [{ acao, iniciativa: "loja",
+        papel: "funcionario", sessaoId: BALCAO.sessao.id, dispositivo: BALCAO.sessao.dispositivo, antes: null, depois: null }] } });
+    }
+  });
+});
+
+describe("avisos e limites de cada linha na edição", () => {
+  it("o produto arquivado só se mantém ou se tira; um produto ao kg pode mudar de unidades sem inventar peso", async () => {
+    const p = naLoja("a");
+    const kg = { ...p.linhas[0], produtoId: "bolo-de-cenoura", unidade: "kg" as const, quantidade: 12, unidades: 12,
+      precoUnitarioCent: 1700, totalCent: null };
+    p.linhas.push(kg);
+    const f = await fonte([p]);
+    await f.arquivarProduto("festa-premium", true, GERENTE);
+    const e = { versao: 1, iniciativa: "cliente", levantamentoEm: p.levantamentoEm.toISOString(),
+      linhas: [{ linhaId: 0, quantidade: 1 }, { linhaId: 1, quantidade: 24, unidades: 24 }] };
+    expect(await f.editarPedido(p.id, { ...e, linhas: [{ linhaId: 0, quantidade: 2 }, e.linhas[1]] }, BALCAO)).toMatchObject({ erro: "dados-invalidos" });
+    expect(await f.editarPedido(p.id, e, BALCAO)).toMatchObject({ valor: { pedido: { totalCent: 33500,
+      linhas: [{ quantidade: 1 }, { unidades: 24, quantidade: 24, precoUnitarioCent: 1700, totalCent: null }] } } });
+  });
+
+  it("os bloqueios de produção, do produto e do mínimo da loja são avisos e deixam gravar", async () => {
+    const p = naLoja("a", { levantamentoEm: lisboa(7, 11) });
+    const f = await fonte([p]);
+    const produto = (await f.produtosDoPainel(GERENTE)).find(produto => produto.id === "festa-premium")!;
+    const dados: Partial<typeof produto> = { ...produto };
+    delete dados.id;
+    delete dados.arquivado;
+    delete dados.foraDeVenda;
+    delete dados.esgotadoNoDia;
+    expect((await f.editarProduto(produto.id, { ...dados, alergenios: [], diasSemEncomenda: [{ de: "2026-10-07", ate: "2026-10-07" }],
+      tempoProducao: { unidade: "dias", valor: 2 } }, GERENTE)).ok).toBe(true);
+    await f.marcarEsgotadoHoje(produto.id, true, BALCAO);
+    const definicoes = await f.definicoesLoja();
+    expect((await f.guardarDefinicoes({ valorMinimoCent: 70000, aceitarCancelamentosSite: definicoes.aceitarCancelamentosSite, devolverSinalAoCancelar: definicoes.devolverSinalAoCancelar }, GERENTE)).ok).toBe(true);
+    const e = { versao: 1, iniciativa: "loja", levantamentoEm: p.levantamentoEm.toISOString(), linhas: [{ linhaId: 0, quantidade: 2 }] };
+    const r = await f.editarPedido(p.id, e, BALCAO);
+    expect(r).toMatchObject({ ok: true, valor: { avisos: expect.arrayContaining([
+      { tipo: "tempo-producao", produtoId: produto.id }, { tipo: "esgotado-hoje", produtoId: produto.id },
+      { tipo: "dia-sem-encomenda", produtoId: produto.id }, { tipo: "minimo-loja" },
+    ]) } });
   });
 });

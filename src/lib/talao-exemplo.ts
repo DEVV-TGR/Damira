@@ -160,7 +160,7 @@ export function pedidoDeExemplo(agora: Date, exemplo: Exemplo): Pedido {
     aceiteEm: null,
     causaExpiracao: null,
     impressoEm: null,
-    versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
+    registo: [], versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
     talaoCancelamentoEm: null,
     entregueEm: null,
     canceladoEm: null,

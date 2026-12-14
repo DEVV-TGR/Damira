@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { catalogoDeTeste } from "@/db/teste";
@@ -115,7 +116,7 @@ describe("o pedido do site na base de dados", () => {
     const primeiro = await enviar();
     await base.db.update(variantes).set({ precoCent: 99900 }).where(eq(variantes.produtoId, "festa-premium"));
     await base.db.update(vagas).set({ limite: 1 }).where(eq(vagas.inicio, new Date("2026-10-07T06:30:00Z")));
-    await dependencias.fonte!.pausarLoja(new Date("2026-10-05T12:00:00Z"), { papel: "gerente", agora: AGORA });
+    await dependencias.fonte!.pausarLoja(new Date("2026-10-05T12:00:00Z"), { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA });
     expect(await enviar()).toEqual(primeiro);
     expect(await base.db.select().from(pedidos)).toHaveLength(1);
     expect(await base.db.select().from(emailsPorEnviar)).toHaveLength(2);
@@ -125,7 +126,7 @@ describe("o pedido do site na base de dados", () => {
   it("repetir um pedido que a loja entretanto cancelou diz o estado de agora, não “confirmado”", async () => {
     await enviar();
     const [gravado] = await base.db.select().from(pedidos);
-    expect(await dependencias.fonte!.cancelarPedido(gravado.id, 0, "loja", { papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
+    expect(await dependencias.fonte!.cancelarPedido(gravado.id, 0, "loja", { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
     expect(await enviar()).toMatchObject({ estado: "enviado", estadoPedido: "cancelado", registo: { referencia: gravado.referencia } });
     expect(await base.db.select().from(pedidos)).toHaveLength(1);
   });
