@@ -576,9 +576,11 @@ entrega é grátis a partir de 100 € em produtos**, contado na resposta da ger
 (o mesmo sítio) — **200 € desde 18/12**. No mesmo dia, a Andreia fechou as
 entregas a 23 e 24 de dezembro (`DIAS_SEM_ENTREGA`).
 
-### 9. Alterar produtos de um confirmado (T17) — decide o Gonçalo (Em aberto 6)
+### 9. Alterar produtos de um confirmado (T17)
 
-O texto já existe (`alterado-cliente`); falta decidir se se edita o pedido ou se se cria um relacionado (C6).
+**Decidido a 9/12 com a Andreia: edita-se o pedido.** As regras estão em
+[`pedidos.md` › Editar um pedido](pedidos.md#editar-um-pedido). O texto do T17
+já existe. Falta a operação que o põe na fila ao editar um confirmado.
 
 ### 10. 💡 Pedir alterações e pedido relacionado — decide o Gonçalo com a Andreia (Em aberto 9)
 

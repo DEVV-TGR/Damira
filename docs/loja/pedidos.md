@@ -31,6 +31,8 @@ um estado que os pagamentos não sabem que existe.
 > tentativas sem visitas correm na tarefa horária (#149, passo 4 de 28/11), que
 > continua desligada até ao PR de ativação. Os pontos marcados «(em aberto:
 > ver n.º X)» continuam por decidir — estão no fim, com a proposta e quem decide.
+> **A edição de pedidos e o cancelamento normal pelo balcão estão neste contrato
+> desde 13/12 e ainda não estão no código.**
 
 ## A política da casa manda
 
@@ -89,18 +91,20 @@ dados.
 
 | Estado | O que quer dizer | Quem o escreve | No painel | Imprime |
 |---|---|---|---|---|
-| `por-confirmar` | entrou e espera a resposta da casa: tem um produto que necessita de confirmação, ou é para entregar | servidor, ao criar | sim, em «Por confirmar», com o tempo que falta até `expiraEm` | não |
+| `por-confirmar` | entrou e espera a resposta da casa: tem um produto que necessita de confirmação, ou é para entregar | servidor, ao criar. A equipa pode editar sem mudar o estado nem o prazo | sim, em «Por confirmar», com o tempo que falta até `expiraEm` | não |
 | `a-aguardar-aceite` | a casa respondeu com preço ou hora que o cliente ainda não viu, e espera que ele aceite | a gerente, ao responder | sim, como «à espera do cliente» | não |
-| `confirmado` | a casa vai fazê-lo | servidor, ao criar (sem nada a confirmar); a equipa, ao confirmar um «sim» sem nada novo; o aceite do cliente | sim | sim, uma vez |
+| `confirmado` | a casa vai fazê-lo | servidor, ao criar (sem nada a confirmar); a equipa, ao confirmar um «sim» sem nada novo; o aceite do cliente. A equipa pode editar sem mudar o estado | sim | um talão normal, e talão de alteração se a edição for posterior à impressão |
 | `entregue` | o cliente levantou e pagou na loja; ou a entrega foi feita | balcão, com um toque | sim, no arquivo | não |
 | `expirado` | a casa não respondeu até `expiraEm` (48 h); ou o cliente não aceitou a proposta nas 24 h (decidido a 25/11, n.º 2) | servidor (ver «Expirar às 48 horas» e «O aceite do cliente») | sim, à parte dos cancelados | não |
-| `cancelado` | a casa recusou ou cancelou, ou o cliente desistiu ou cancelou por contacto | a gerente; ou qualquer pessoa da equipa, numa entrega por falta de pagamento (ver «Desistir, cancelar e alterar») | sim, riscado | talão de cancelamento, se o pedido já tinha talão |
+| `cancelado` | a casa recusou ou cancelou, ou o cliente desistiu ou cancelou por contacto | o balcão ou a gerente, também por falta de pagamento numa entrega. Só a gerente cancela um pedido já pago (online, ou uma entrega com a transferência marcada) | sim, riscado | talão de cancelamento, se o pedido já tinha talão |
 
 Transições permitidas — **e mais nenhuma**, salvo a proposta explicitamente
 marcada como ainda não ativa:
 
 - **ao criar:** `confirmado` se for para levantar na loja e **nenhuma** linha
   necessitar de confirmação; senão, `por-confirmar`, com `expiraEm`
+- `por-confirmar → por-confirmar` e `confirmado → confirmado` — a equipa edita
+  o pedido. O primeiro conserva o mesmo `expiraEm` (ver «Editar um pedido»)
 - `por-confirmar → confirmado` — a resposta da casa é um «sim» **sem preço nem
   hora que o cliente ainda não viu**: um levantamento em que todas as linhas
   têm preço e a hora fica a que ele escolheu. Pode dá-lo o balcão (ver
@@ -113,15 +117,15 @@ marcada como ainda não ativa:
 - `a-aguardar-aceite → expirado`, com causa `sem-aceite-do-cliente` — o
   servidor, passadas as 24 h da proposta (decidido pela Andreia a 25/11, n.º 2).
 - `por-confirmar → cancelado` e `a-aguardar-aceite → cancelado` — a casa recusa
-  ou retira a resposta; ou o cliente desiste, por contacto, registado pela
-  gerente
+  ou retira a resposta, ou o cliente desiste por contacto. O balcão ou a gerente
+  regista a iniciativa
 - `confirmado → entregue`
 - `entregue → confirmado` — pelo balcão nos primeiros 5 minutos (desfazer um
   toque por engano); pela gerente a qualquer momento
 - `confirmado → cancelado` — a pedido do cliente, por contacto, ou por iniciativa
-  da casa; regista-o a gerente. **Numa entrega sem a transferência recebida**,
-  cancelar por falta de pagamento pode-o qualquer pessoa da equipa (ver «O
-  orçamento e o aceite»)
+  da casa. O balcão ou a gerente regista o cancelamento. Numa entrega, a equipa
+  também pode cancelar por falta de pagamento nas condições de «O orçamento e
+  o aceite»
 
 ⚠️ **`expirado` e `cancelado` não se confundem** (pedido da Andreia). Um pedido
 que expirou ficou sem resposta **da casa**, ou sem aceite do cliente depois da
@@ -197,8 +201,9 @@ cesto em dois pedidos.
 - **o balcão** confirma um pedido **tal como está** — o preço não muda, e a hora
   também não. É o «sim» que não precisa do aceite do cliente;
 - **a gerente** responde a tudo, e é a única que **fixa os valores ainda desconhecidos**: o
-  valor de uma linha sem preço, o custo de uma entrega. Mudar a hora segue
-  «Mudar o levantamento», que é dela.
+  valor de uma linha sem preço, o custo de uma entrega. Propor uma hora nova
+  em «Responder» é da gerente. A equipa pode registar uma hora já combinada
+  em «Editar um pedido».
 
 **Observações da gerente (30/11, ligadas a 09/12, #213):** a resposta aceita
 `observacoesDaLoja`, opcional, até 1000 caracteres, separado das notas do
@@ -206,8 +211,8 @@ cliente (`pedidos.observacoes_da_loja`, migração `0024`). Só a gerente escrev
 grava-se no mesmo `UPDATE` da resposta, segue nos emails da proposta, da
 confirmação e do aceite, e aparece na página da proposta, por baixo do total.
 Uma nota informativa, sem preço nem hora novos, confirma um `por-confirmar` sem
-aceite: ⚠️ por isso **trocar produtos não se faz pela nota** — o painel diz, por
-baixo do campo, para enviar uma proposta. Rever só o texto de uma proposta
+aceite. ⚠️ **Trocar produtos faz-se em «Editar um pedido».** Escrever a troca
+na nota não altera as linhas. Rever só o texto de uma proposta
 pendente cria nova versão e invalida o link anterior. Não vai no talão. Contrato
 em [`observacoes-da-loja.md`](observacoes-da-loja.md).
 
@@ -346,11 +351,11 @@ ao ponto 3 da política):
   por falta de pagamento (`cancelarSemPagamento`) — mas só uma entrega
   `confirmado` **sem a transferência marcada** e **com o prazo dela acabado**, e
   o servidor verifica as três coisas na mesma instrução. Antes do prazo responde
-  `ainda-no-prazo`: o cliente ainda pode transferir, e se desistiu é o cancelar
-  da gerente. Fica `canceladoPor = gerente` (que quer dizer «a casa», seja quem
-  tocar), e o cliente recebe o T15 (`cancelado-sem-pagamento-cliente`). O motivo
-  não tem coluna: fica no email da fila. Nada no site cancela uma entrega
-  sozinho por falta de pagamento.
+  `ainda-no-prazo`: o cliente ainda pode transferir. Se desistiu, a equipa
+  regista a iniciativa `cliente` em `cancelarPedido`. Por falta de pagamento, a iniciativa é sempre
+  `loja`, sem se perguntar. A mesma instrução grava `canceladoPor = loja`, o
+  registo `cancelado-sem-pagamento` e o T15 (`cancelado-sem-pagamento-cliente`).
+  Nada no site cancela uma entrega sozinho por falta de pagamento.
 - **Marcar a transferência** (`marcarTransferenciaRecebida`) é condicional: o
   segundo toque encontra-a marcada e a primeira marca fica. Marca-se numa entrega
   aceite ou já entregue — a cozinha não espera pelo dinheiro, e ele pode chegar
@@ -360,7 +365,9 @@ ao ponto 3 da política):
 - **Fazer e enviar o orçamento continua a ser só da gerente**: fixa dinheiro.
 
 ⚠️ **Ninguém cancela um pedido pago com este botão.** Com a transferência
-marcada, cancelar volta a ser só da gerente, com a devolução por escrito (§4).
+marcada, cancelar volta a ser só da gerente, com a devolução por escrito (§4):
+há dinheiro a devolver, pela mesma razão que deixa à gerente os pagos online
+(ver «Desistir, cancelar e alterar»).
 
 ## O aceite do cliente — `a-aguardar-aceite`
 
@@ -395,7 +402,7 @@ O estado fica entre `por-confirmar` e `confirmado`:
 - **A tarefa das 48 h não lhe toca:** a casa já respondeu, e os lembretes são
   para a casa.
 - **Desistir é sem custos** (§4): o cliente **recusa na própria página do link**
-  (decidido a 24/11, o T13 da Andreia), ou liga, e a gerente regista
+  (decidido a 24/11, o T13 da Andreia), ou liga, e a equipa regista
   `a-aguardar-aceite → cancelado`, com `canceladoPor = cliente`. A recusa pela
   página pede uma segunda confirmação e liberta a vaga.
 - **A gerente responde no painel** (#126, passo 2): no detalhe de um pedido que
@@ -499,6 +506,7 @@ casa; a 30/11 a Andreia tinha dito que não havia mínimo). As regras da conta:
   deploy, sem migração. Não é o mínimo da loja (`valorMinimoCent`), que a
   gerente define e vale para todos os pedidos.
 
+Na edição de um pedido, este mínimo dá apenas aviso (ver «Editar um pedido»).
 A resposta da gerente não o volta a conferir: quem fixa o preço de um bolo
 personalizado decide também se a entrega se faz.
 
@@ -764,8 +772,8 @@ que se combinou ontem — no painel e no talão reimpresso.
 Nome, email, telefone, NIF (opcional) e o id da conta (opcional).
 
 **O telefone é obrigatório** — é por ele que o balcão liga a quem não aparece,
-por onde a casa combina um orçamento, e **por onde o cliente altera ou cancela**
-(§4). A página escolhe o país (🇵🇹 +351 por defeito), valida o número para esse
+por onde a casa combina um orçamento, e **por onde o cliente pede uma alteração
+ou um cancelamento** (§4). A página escolhe o país (🇵🇹 +351 por defeito), valida o número para esse
 país e guarda-o em **E.164** (`+351911222333`); mostra-se arrumado como o país
 manda (`+351 911 222 333`). Decidido a 05/10.
 
@@ -787,7 +795,8 @@ referência.
 | orçamento (entrega) | cliente | o custo da entrega, a data e a hora ou o intervalo, o montante e o link para aceitar. O IBAN e o prazo da transferência **só vão depois do aceite**, no `aceite-cliente` (#186, #185): o prazo conta-se do aceite |
 | resposta com preço ou hora novos (levantamento) | cliente | o valor das linhas sem preço, ou a hora nova; o total (indicativo, se houver ao quilo); e o link para aceitar. O texto passa pela Andreia (ver «O aceite do cliente») |
 | ao aceitar | cliente e loja | está confirmado |
-| ao reagendar um confirmado, após acordo | cliente e loja | a nova data e hora acordadas |
+| ao editar um `confirmado`, incluindo mudar só a hora | cliente | o T17 (`alterado-cliente`), com o pedido como ficou e o que mudou |
+| ao editar um `por-confirmar` | ninguém | a confirmação ou a proposta seguinte já leva o pedido atualizado |
 | lembretes à casa, às 24 h e às 40 h de espera (n.º 11) | loja | lembrete: este pedido ainda não teve resposta, e expira a … |
 | ao expirar sem resposta da casa | cliente | a casa não respondeu a tempo; o pedido não segue e não há nada a pagar |
 | ao expirar sem aceite (24 h depois da proposta) | cliente | terminou o prazo de aceitação; o pedido não segue — não atribuir a falta de resposta à casa |
@@ -800,7 +809,7 @@ atendimento, por ordem de chegada, com ou sem encomenda confirmada. A hora do
 email é a hora em que o pedido está pronto, não uma vez à frente na fila — e o
 email não promete o contrário.
 
-Os emails gravam-se na mesma instrução que muda o estado, e só depois se enviam
+Os emails gravam-se na mesma instrução que muda o pedido, e só depois se enviam
 (`base-de-dados.md` › Os emails por enviar): um email nunca sai de uma mudança
 que não ficou gravada. Os lembretes à loja, que não mudam estado, gravam-se na
 instrução da tarefa que os decide.
@@ -883,7 +892,8 @@ proposta, escrevem-se com o pedido como está agora: o de um reagendamento que o
 mais novo ultrapassou sai como `saltado: reagendamento-substituido`, e o de um pedido
 que já não está por levantar como `saltado: reagendamento-fechado`. O texto de
 cancelamento depende de `canceladoPor`: a recusa pelo link grava `cliente` (#139), e
-o cancelar do painel grava a iniciativa que a gerente escolhe (ponto 5).
+o cancelar do painel grava a iniciativa indicada pela equipa (ver «Desistir,
+cancelar e alterar»).
 
 A integração: o helper chama-se depois de criar com sucesso e depois de cada
 decisão que pode gravar emails. Uma repetição idempotente chama-o para escoar a
@@ -921,7 +931,7 @@ aberto: ver n.º 5).
 ## Desistir, cancelar e alterar — por contacto com a casa
 
 ⚠️ **O cliente não cancela nem altera nada pelo site** (§4; decidido a 11/11).
-Contacta a casa pelo telefone, e **a gerente regista no painel** o que se
+Contacta a casa pelo telefone, e **a equipa regista no painel** o que se
 combinou. O cancelamento pelo cliente com sessão e o interruptor «Aceitar
 cancelamentos pelo site», do desenho anterior, saem do contrato; ficam como
 ideia adiada.
@@ -929,7 +939,7 @@ ideia adiada.
 O que a política diz, e o que o site faz com isso:
 
 - **Desistir de um pedido à espera** (§4): sem custos, enquanto aguarda a
-  resposta da casa ou o aceite do cliente. O cliente liga; a gerente regista
+  resposta da casa ou o aceite do cliente. O cliente liga e a equipa regista
   `por-confirmar → cancelado` ou `a-aguardar-aceite → cancelado`, com
   `canceladoPor = cliente`. Nunca tem talão, e não imprime nada.
 - **Cancelar um pedido confirmado, com pelo menos 24 horas** até à hora de
@@ -939,15 +949,13 @@ O que a política diz, e o que o site faz com isso:
   n.º 3).
 - **Com menos de 24 horas** (§4): o cliente liga na mesma, e a casa avalia caso
   a caso. O site não decide nem bloqueia: mostra à equipa quanto faltava, e
-  deixa a gerente cancelar. Numa entrega já paga, a devolução pode ser parcial, e a casa
-  explica por escrito o que retém (em aberto: ver n.º 3).
-- **Alterar** (§4): sujeito à disponibilidade e ao estado de preparação. Mudar
-  o dia ou a hora é «Mudar o levantamento»; mudar as linhas: (em aberto: ver
-  n.º 6).
+  deixa a equipa cancelar. Numa entrega já paga, a devolução pode ser parcial,
+  e a casa explica por escrito o que retém (em aberto: ver n.º 3).
+- **Alterar** (§4): sujeito à disponibilidade e ao estado de preparação. A equipa
+  regista o que combinou com o cliente em «Editar um pedido».
 - **A casa não pode cumprir** (§6): propõe uma alternativa, e qualquer alteração
-  depende do aceite do cliente — já aceite ao telefone, e registado pela gerente
-  como reagendamento. Sem alternativa, ou se o cliente a recusar, cancela-se sem
-  custos (`canceladoPor = gerente`) e devolve-se tudo o que foi pago.
+  depende do aceite do cliente. A equipa regista na edição o que o cliente aceitou
+  por contacto. Sem alternativa, ou se o cliente a recusar, cancela-se sem custos (`canceladoPor = loja`) e devolve-se tudo o que foi pago.
 
 ⚠️ **As 24 horas contam-se em instantes**, como as 48 (ver «Expirar às 48
 horas»). Exemplo: um levantamento a 25/10/2026 às 18h00 de Lisboa (inverno)
@@ -960,28 +968,35 @@ anterior (`horarios.md`). A política escolheu 24 horas, mesmo para um bolo que
 começa a ser feito três dias antes (em aberto: ver n.º 4). O início da produção
 continua a servir para «Produzir hoje» e para a urgência do «Por confirmar».
 
-**Quem regista.** A gerente regista também as desistências de pedidos à espera;
-a permissão do balcão para confirmar não lhe dá permissão para cancelar. **A
-única exceção é cancelar uma entrega por falta de pagamento**, que pode
-qualquer pessoa da equipa, nas condições de «O orçamento e o aceite».
-O pedido guarda `canceladoPor` — de quem foi a iniciativa,
-`cliente` ou `gerente` (a casa) — e `canceladoEm`. A gerente cancela e recusa
-com a mesma ação (`cancelarPedido`), que recebe a iniciativa: o estado muda, a
-vaga e as quantidades libertam-se e o email ao cliente fica na fila, juntos.
-**Recusar é a casa cancelar um pedido que nunca confirmou** (`por-confirmar`, ou
-`a-aguardar-aceite` sem aceite): sai o T16, e não o T12, que fala de uma encomenda
-já combinada. Não tem estado nem coluna próprios — é o `cancelado` com
-`canceladoPor = gerente` e sem `confirmadoEm` (`eRecusa` e `foiRecusado`, em
-`src/lib/painel.ts`) —, e quem decide entre os dois é a instrução, com o pedido
-como o encontra: se o balcão o confirmou entretanto, já é o T12. Com a iniciativa
-do cliente, sai o T11 («conforme solicitado»), confirmado ou não. Com o Stripe,
-que dorme, nenhum email: os textos são os do pagamento na loja. O papel
-verifica-se no servidor — e, para o balcão, também que o pedido é uma entrega
-`confirmado` sem a transferência marcada.
+**Quem regista.** O balcão e a gerente cancelam e recusam com a mesma ação
+(`cancelarPedido`). A equipa revê o resumo e indica a iniciativa: `cliente` quando foi o
+cliente a pedir, `loja` quando a casa decidiu. O pedido guarda-a em
+`canceladoPor`, com o instante em `canceladoEm`. ⚠️ Com o balcão a cancelar,
+o antigo valor `gerente` atribuiria a decisão à pessoa errada. **Os pedidos
+antigos gravados com `gerente` leem-se como `loja`** até a migração `0027`
+os reescrever, depois do deploy da `0026` (`base-de-dados.md`). O papel de quem regista vem da sessão e verifica-se no servidor
+(`src/lib/dados/papeis.ts`).
 
-⚠️ **Cancelar não é só mudar um estado.** Se o pedido já estava `confirmado`, o
-talão já está na cozinha. Seja quem for a pedir, o balcão é avisado como num
-pedido novo — som, aviso «CANCELADO DAM-…» e talão de cancelamento (ver
+Nos pedidos a pagar na loja ou por transferência, a mesma instrução muda o
+estado, liberta a vaga (num levantamento) e as quantidades reservadas,
+acrescenta o registo e põe o email ao cliente na fila.
+**Recusar é a loja cancelar um pedido que nunca confirmou.** É a regra de
+`eRecusa`: iniciativa `loja`, pagamento na loja ou por transferência, sem
+`confirmadoEm` (`por-confirmar` ou `a-aguardar-aceite`). Fica `cancelado`,
+com `canceladoPor = loja`, e sai o T16. A instrução decide com o pedido como o
+encontra: se entretanto foi confirmado, sai o T12. Com iniciativa `cliente`,
+sai o T11, mesmo que o pedido ainda esperasse confirmação.
+
+**Por falta de pagamento**, qualquer pessoa da equipa usa `cancelarSemPagamento`
+nas condições de «O orçamento e o aceite». A iniciativa é `loja` e o cliente
+recebe o T15. ⚠️ **Cancelar um pedido já pago continua a ser só da
+gerente**: pago online (há dinheiro do Stripe a devolver) ou uma entrega com a
+transferência marcada (há uma transferência a devolver, por escrito, §4). O pagamento online dorme e os
+textos T11, T12 e T16 são dos pedidos a pagar na loja ou por transferência.
+
+⚠️ **Cancelar não é só mudar um estado.** Se o pedido já tinha talão, a
+cozinha ainda tem a ordem para o preparar. Seja quem for a pedir, o balcão é
+avisado como num pedido novo — som, aviso «CANCELADO DAM-…» e talão de cancelamento (ver
 `impressao.md`). Um cancelamento que só existe na base de dados é um bolo feito
 para ninguém.
 
@@ -998,39 +1013,116 @@ no histórico deste ficheiro.
 
 ## Mudar o levantamento
 
-A gerente muda o dia ou a hora de um pedido `por-confirmar` ou `confirmado`
-(`reagendarPedido`) — o cliente pediu por telefone, a casa propôs uma
-alternativa que o cliente já aceitou (§6). O fecho do dia não autoriza mudar
-para uma hora que o cliente ainda não aceitou. **Só para uma hora em
-que a loja esteja aberta e com vaga**, validada com o mesmo motor do calendário
-(`horarios.md`); a vaga antiga liberta-se e a nova ocupa-se na mesma transação
-(`robustez.md`). O pedido guarda `reagendadoEm` e a hora de antes
-(`reagendadoDe`, migração `0015`), e o histórico mostra-o. **A mesma hora não é um
-reagendamento**: a ação devolve o pedido como está, sem gravar nem avisar ninguém.
-Numa entrega com intervalo, **o intervalo anda inteiro**: o fim (`entrega_ate`)
-muda com o início, com a mesma duração, na mesma instrução. Uma entrega não ocupa
-vaga, por isso não há vaga a mover.
-O prazo original pode ficar guardado para histórico, mas só se aplica enquanto
-o estado for `por-confirmar`. Ao passar a `a-aguardar-aceite`, o prazo da
-resposta da casa termina; não se inicia automaticamente outro.
+O balcão ou a gerente muda o dia e a hora **dentro da edição**, depois de os
+combinar com o cliente. Fechar um dia não autoriza a casa a impor outra hora
+(§6). Num levantamento, a loja tem de estar aberta à nova hora de Lisboa e
+tem de haver vaga. A hora valida-se com o motor do calendário (`horarios.md`).
+Ao mudar, a mesma instrução liberta a vaga antiga e ocupa a nova. Numa entrega
+não há vaga de levantamento a mover. Se houver intervalo, o fim (`entrega_ate`)
+acompanha o início, com a mesma duração. O intervalo
+inteiro tem de caber entre as 7h00 e as 19h00 do mesmo dia de Lisboa.
+O pedido guarda o instante da mudança (`reagendadoEm`) e a hora anterior
+(`reagendadoDe`). Manter a hora e mudar só as linhas não conta como
+reagendamento. Sem qualquer mudança, não há escrita, registo nem aviso.
 
-Na primeira confirmação, o aceite de uma resposta com preço ou hora novos
-fica registado pelo botão do link, mesmo que já tenha havido conversa por
-telefone. Depois de confirmado, o reagendamento apenas regista o acordo por
-contacto. São fluxos distintos; o telefone não confirma uma primeira resposta.
+**Editar e responder têm efeitos diferentes.** Editar a hora combinada de um
+`por-confirmar` conserva o estado e o prazo. Se a gerente **propõe** uma hora
+em «Responder», o pedido passa a `a-aguardar-aceite` e o cliente aceita pelo
+link (ver «O aceite do cliente»). Num `confirmado`, a edição regista o acordo
+por contacto. Propor ao cliente uma alteração que ele ainda não aceitou
+continua em aberto (n.º 9).
 
-Num `por-confirmar`, mudar a hora **é responder com uma hora nova**: o pedido
-passa a `a-aguardar-aceite` (ver «O aceite do cliente»). Num `confirmado`, o
-reagendamento regista o que já se combinou com o cliente ao telefone (§6), e
-não volta a pedir aceite. Guarda quem registou o acordo e quando o cliente
-aceitou a nova hora. Sem esse acordo, não se reagenda: o fluxo para propor uma
-alteração a um pedido já confirmado está em aberto (n.º 9).
+Mesmo que só mude a hora, vale a regra de email da edição abaixo. As novas
+ações deixam de pôr na fila o T09 (`reagendado-cliente`) e o
+`reagendado-loja`. **Os dois modelos continuam válidos para os emails já na
+fila**, com a hora anterior e as regras do emissor.
 
-Um reagendamento acordado num pedido confirmado avisa o balcão e o cliente
-com a nova hora (o `reagendado-loja` e o T09, na mesma instrução, desde 28/11) e
-gera um talão de alteração (por fazer, #47), para a cozinha não continuar com
-a hora antiga. A operação não se confunde com uma nova confirmação nem duplica
-o pedido. O formato do talão é definido em `impressao.md` na implementação.
+## Editar um pedido
+
+A equipa toda, balcão e gerente, pode editar um `por-confirmar` ou um
+`confirmado`. O cliente contacta a casa e nunca edita pelo site. Pode mudar-se
+a quantidade de uma linha, tirar produtos, juntar produtos do catálogo com as
+suas variantes, opções e extras, e mudar o dia e a hora do levantamento ou o
+dia e o intervalo da entrega. A morada determina a distância e a taxa, por
+isso fica fora da edição, tal como os dados e as notas do cliente e os preços.
+
+**Editar conserva o estado.** Um `por-confirmar` mantém o mesmo `expiraEm`,
+mesmo que se retire a última linha por orçar. A partir de `expiraEm` já conta
+como expirado, mesmo que a limpeza ainda não tenha corrido. Um `a-aguardar-aceite` tem uma
+proposta em circulação e só se revê em «Responder» (n.º 15). Também não se
+editam pedidos `pago` do Stripe, `entregue`, `cancelado` ou `expirado`.
+
+**Linhas e dinheiro.** O browser manda os ids e as quantidades. O servidor
+calcula os valores em cêntimos inteiros:
+
+- Uma linha que já estava no pedido conserva o preço unitário gravado, mesmo
+  que mude a quantidade. Uma linha nova leva o preço de hoje, com as escolhas
+  validadas no catálogo. O servidor refaz o desconto sobre o subtotal conhecido
+  com a percentagem gravada no pedido (ver n.º 13 para as linhas novas).
+- Um produto sob orçamento pode ser retirado, mas não acrescentado: fixar um
+  preço cabe à gerente em «Responder». Um produto ao quilo encomendado à
+  unidade tem preço por kg, mas o total da linha fica `null`. Pesa-se na loja.
+- A taxa de entrega fica a gravada. Se os produtos atingirem os 100 € com taxa
+  ou descerem abaixo desse valor com taxa zero, o painel avisa a equipa. Só a
+  gerente pode rever a taxa. Numa entrega já paga por transferência, o acerto
+  da diferença está em aberto (n.º 12).
+
+**O que avisa e o que impede guardar.** O mínimo e o múltiplo de cada produto
+são obrigatórios. Já o mínimo da loja e os 20 € em produtos para entregar dão
+aviso: a equipa pode guardar o que combinou com o cliente. Também avisam o
+tempo de produção insuficiente, os dias sem encomenda do produto e o produto
+esgotado. A loja está a assumir que consegue preparar o pedido.
+
+⚠️ **Loja fechada bloqueia o levantamento.** A hora nova segue «Mudar o
+levantamento». As vagas e os limites gravados de quantidades bloqueiam **na
+base de dados**: os contadores recebem a diferença entre as linhas e os dias
+de antes e de depois. Os mesmos `CHECK` impedem ultrapassar a capacidade,
+mesmo quando dois pedidos disputam a última vaga (n.º 14).
+
+**A versão do pedido.** `versao` é um inteiro que a base de dados incrementa
+por gatilho em **cada escrita no pedido**, mesmo que venha de outra ação do
+painel. É independente da versão do link da proposta. A equipa revê o resumo
+e indica a iniciativa. O ecrã manda numa só chamada a alteração, a iniciativa
+(`cliente` ou `loja`) e a `versao` que leu. O servidor verifica o papel da
+sessão e condiciona a escrita a essa versão. Se o pedido já mudou, devolve
+`pedido-mudou` com a mensagem
+«Este pedido mudou enquanto o editava. Abra-o outra vez.»
+Duas edições da mesma versão dão uma só alteração, sem efeitos da outra.
+
+**O registo.** Em `registo_pedidos` só se acrescentam linhas. Nunca se alteram
+nem se apagam. O pedido não ganha colunas de «quem»: `canceladoPor` continua
+a dizer de quem partiu a decisão. O histórico guarda onde foi registada.
+
+| Coluna | O que guarda |
+|---|---|
+| `pedido_id` | o pedido a que pertence a ação |
+| `acao` | `editado`, `cancelado`, `recusado` ou `cancelado-sem-pagamento` |
+| `iniciativa` | `cliente` ou `loja`. Por falta de pagamento grava-se sempre `loja` |
+| `papel` | obrigatório, `funcionario` (balcão) ou `gerente`, da sessão |
+| `sessao_id` | obrigatório, o id da sessão em que se registou a ação |
+| `dispositivo` | uma cópia do nome do aparelho nessa sessão, por exemplo «iPad · Safari» |
+| `em` | o instante da ação, dado pelo `agora` do contexto do painel |
+| `antes`, `depois` | numa edição, as linhas, a data e hora (com o fim do intervalo numa entrega) e o total antes e depois |
+
+⚠️ O servidor tira da sessão o papel, o id e o nome do aparelho. As sessões
+apagam-se quando expiram ou se terminam. A linha de registo sobrevive com a
+cópia do nome para se poder ler no histórico onde se fez a alteração.
+
+**O que sai de uma edição.** Uma única instrução SQL muda o pedido e as linhas,
+acerta os contadores, acrescenta o registo e grava os efeitos devidos. Se a
+versão ou um limite impedir a escrita, nada disso fica gravado.
+
+- Num `confirmado`, entra na fila **um T17 ao cliente** (`alterado-cliente`),
+  com o pedido inteiro como ficou e o que mudou, mesmo que só tenha mudado a
+  hora. O envio é pedido depois de a escrita ficar gravada.
+- Num `por-confirmar`, **nenhum email nem talão**. A confirmação ou a proposta
+  seguinte já leva o pedido atualizado. «Conforme combinado» seria falso nesta
+  fase, e o `modelos.ts` também recusa o T17 com preços por fixar.
+- Se o `confirmado` **já tinha talão**, o balcão recebe som, aviso
+  «ALTERADO DAM-…» e um talão marcado «ALTERADO», com o pedido inteiro, o que
+  mudou, a iniciativa e o aparelho do registo. A equipa substitui o anterior
+  no quadro. Se ainda não tinha talão, imprime o talão normal já com a versão
+  nova: é a primeira ordem à cozinha.
 
 ## Avisos tratados
 
@@ -1101,9 +1193,8 @@ regra que depende de um destes pontos remete para ele.
    até ao fecho. *Proposta nossa:* não ganha estado; continua `confirmado` e
    aparece em «Precisa de atenção» no dia seguinte, para a casa decidir.
    *Decide:* Gonçalo.
-6. **Alterar as linhas de um pedido confirmado.** *Exemplo:* o cliente liga a
-   pedir mais seis pastéis. *Proposta nossa:* não há edição de linhas;
-   reagenda-se, ou cancela-se e faz-se um pedido novo. *Decide:* Gonçalo.
+6. ✅ **Decidido a 9/12 com a Andreia: há edição.** A equipa altera o próprio
+   pedido (ver [«Editar um pedido»](#editar-um-pedido)).
 7. **A hora do contacto no cancelamento.** *Exemplo:* o cliente liga a 25 h do
    levantamento e a equipa só o regista no painel a 23 h. *Proposta nossa:* a
    equipa regista a hora em que o cliente contactou, e é essa que conta para as
@@ -1119,8 +1210,8 @@ regra que depende de um destes pontos remete para ele.
    (ver «Entrega ao domicílio» › O que a casa decidiu).
 
 9. **Propor uma alteração a um pedido já confirmado.** O cliente tem de aceitar
-   qualquer preço ou hora que ainda não viu. O fluxo acima só regista uma hora
-   já aceite por contacto; não impõe alternativas. *Proposta nossa:* definir,
+   qualquer preço ou hora que ainda não viu. A edição só regista alterações
+   já aceites por contacto; não impõe alternativas. *Proposta nossa:* definir,
    antes de implementar propostas pelo site, o estado durante a espera, a
    reserva de capacidade, o prazo e os avisos à cozinha, que já recebeu talão.
    *Decide:* Gonçalo, com revisão do Sobral no contrato.
@@ -1136,6 +1227,20 @@ regra que depende de um destes pontos remete para ele.
     aceite para ela (`recuperacao-emails.md`). O prazo efetivo continua
     exatamente em `expiraEm`; a tarefa não o prolonga.
 
+12. **Diferença numa entrega já paga por transferência.** *Proposta:* o cartão
+    e o talão mostram a diferença a acertar (por exemplo, +12,00 €). A casa
+    acerta-a com o cliente, sem registar movimentos de dinheiro no site
+    (ver n.º 3). *Decide:* Gonçalo.
+13. **Desconto nas linhas novas.** *Proposta:* num pedido feito com 10 %, a
+    percentagem gravada aplica-se também aos produtos acrescentados, mesmo
+    depois de acabar a campanha. *Decide:* Andreia.
+14. **Passar o limite do dia ao editar.** *Proposta:* recusar a edição. Se a
+    cozinha tiver capacidade, a gerente sobe o limite em Horários e a equipa
+    volta a tentar. *Decide:* Gonçalo.
+15. **Editar um `a-aguardar-aceite`.** *Proposta:* por agora, a equipa deixa o
+    pedido fora da edição. A gerente pode rever a proposta em «Responder»,
+    invalidando o link anterior. *Decide:* Gonçalo.
+
 ## Impactos na base de dados — revisão e migração próprias
 
 Este contrato não contém uma migração. A implementação da base de dados é da
@@ -1144,8 +1249,8 @@ aprovado o contrato, o PR próprio do esquema deve explicitar:
 
 - Os novos estados e modos de pagamento, conservando os do Stripe; os campos
   `confirmadoEm`, `expiraEm`, `aceiteEm` e a causa da expiração; preços de linhas
-  ainda por orçar, morada, custo e fim do intervalo da entrega; o autor e o
-  instante do acordo registado num reagendamento, e a credencial do aceite.
+  ainda por orçar, morada, custo e fim do intervalo da entrega; o registo
+  da alteração acordada e a credencial do aceite.
 - `confirmadoEm` grava-se também quando o pedido nasce confirmado e quando o
   cliente aceita. O aceite refere os preços e a hora que o cliente viu: uma
   resposta alterada não pode ser aceite através de uma versão anterior.
@@ -1157,8 +1262,10 @@ aprovado o contrato, o PR próprio do esquema deve explicitar:
   das devoluções dependem do n.º 3 e fecham-se antes da migração.
 - A transferência recebida de uma entrega: **quando e quem** a marcou (decidido
   a 12/11). Os dois juntos ou nenhum, e só num pedido com `modoPagamento =
-  transferencia`. O motivo do cancelamento distingue «falta de pagamento», que
-  é o único que o balcão pode dar.
+  transferencia`. O registo distingue o cancelamento por falta de pagamento
+  do cancelamento normal, também disponível no balcão.
+- A `versao` do pedido e o respetivo gatilho, a tabela `registo_pedidos` e a
+  iniciativa `loja`, com a leitura compatível dos pedidos antigos até à limpeza.
 - As transições, a reserva/libertação dos contadores e a gravação dos emails
   são atómicas. A criação já em `confirmado` produz igualmente um único aviso,
   email e pedido de impressão; não depende de uma transição posterior.
