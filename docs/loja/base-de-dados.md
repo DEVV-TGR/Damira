@@ -736,9 +736,10 @@ guarda a ação, a iniciativa, o papel, o id da sessão, uma cópia do nome do a
 e o instante. As sessões expiram e apagam-se, por isso `sessao_id` não tem chave
 estrangeira e o aparelho continua identificável. O gatilho recusa `UPDATE` e `DELETE`.
 
-As ações admitidas são `editado`, `cancelado`, `recusado` e `cancelado-sem-pagamento`.
-O papel é `funcionario` ou `gerente`. A iniciativa é `cliente` ou `loja`, obrigatória
-nas três primeiras ações. Só a edição guarda `antes` e `depois` em JSONB, ambos
+As ações admitidas são `editado`, `cancelado`, `recusado`, `cancelado-sem-pagamento` e,
+desde a 0027 (18/12), `confirmado` e `respondido` (a proposta da gerente): o painel diz
+quem confirmou, o balcão ou a gerente. O papel é `funcionario` ou `gerente`. A iniciativa
+é `cliente` ou `loja`, obrigatória nas três primeiras ações e vazia nas outras. Só a edição guarda `antes` e `depois` em JSONB, ambos
 obrigatórios nesse caso. A edição e os cancelamentos do painel acrescentam o histórico na mesma instrução SQL. A fila de impressão usa a marca da edição impressa para distinguir edições sucessivas.
 
 ### A credencial do aceite — uma assinatura, e não um segredo guardado
