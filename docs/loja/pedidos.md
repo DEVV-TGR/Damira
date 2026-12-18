@@ -535,9 +535,11 @@ até aí eram 100 €, ponto 37 do feedback dela). As regras:
   mudá-la é um deploy, sem migração;
 - **são da entrega, não da casa nem do produto**: o dia não fecha, as vagas de
   levantamento não mudam, e quem escolhe «Levanto na loja» vê o dia como sempre;
-- no checkout, com «Entrega ao domicílio», esses dias saem do calendário, e a
-  opção diz «Não há entregas a 23 e 24 de dezembro» enquanto o calendário os
-  alcançar (a frase some sozinha quando os dias passam);
+- no checkout, com «Entrega ao domicílio», esses dias saem do calendário — também
+  quando um produto pede mais quantidade nesse dia (o Bolo-Rei a 23 e 24): não
+  se oferece «Passar para 2 kg» para um dia sem entregas —, e a opção diz «Não
+  há entregas a 23 e 24 de dezembro» enquanto o calendário os alcançar (a frase
+  some sozinha quando os dias passam);
 - o servidor recusa um pedido de entrega novo para esses dias
   (`entrega-dia-sem-entregas`, no calendário, depois do horário e **antes do
   mapa**), sem gravar nada; o cesto e os dados ficam;
