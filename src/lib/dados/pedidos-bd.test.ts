@@ -431,10 +431,10 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
     expect(entregaGratis(r.cotacao.subtotalCent)).toBe(false);
     expect(await fonte.criarPedido(entrada({ linhas: [linha(10)], entrega: { rua: "Rua de teste", porta: "1", codigoPostal: "4445-001", localidade: "Ermesinde" } }), CONTEXTO)).toMatchObject({ ok: false, erro: "entrega-abaixo-do-minimo" });
   });
-  it("os limites de 20 e 100 euros só contam os valores conhecidos", async () => {
+  it("os limites de 20 e 200 euros só contam os valores conhecidos", async () => {
     const { fonte, db } = await montar();
     await emUnidades(db);
-    for (const [precoCent, falta, gratis] of [[1999, 1, false], [9999, 0, false], [10000, 0, true]] as const) {
+    for (const [precoCent, falta, gratis] of [[1999, 1, false], [19999, 0, false], [20000, 0, true]] as const) {
       await db.update(variantes).set({ precoCent }).where(eq(variantes.produtoId, "festa-premium"));
       const r = await fonte.cotarCesto([linha(1000), comPreco]);
       if (!r.ok) throw new Error("cotação inválida");

@@ -7,7 +7,7 @@ import { MODO_CONTA } from "@/lib/conta";
 import { enviarDepois } from "@/lib/emails/depois";
 import { avisarQuePedidosMudaram } from "@/lib/painel-versao";
 import { esquemaCompra, quandoVoltaALoja } from "@/lib/pedidos";
-import { MINIMO_ENTREGA_CENT, horarioEntregaEmTexto } from "@/lib/entregas";
+import { DIAS_SEM_ENTREGA, MINIMO_ENTREGA_CENT, diasEmTexto, horarioEntregaEmTexto } from "@/lib/entregas";
 import { formatarCent } from "@/lib/preco";
 import type { Locale } from "@/i18n/routing";
 import { ENTREGAS_ATIVAS, lerMorada, type MoradaEntrega } from "@/lib/zona-entrega";
@@ -20,8 +20,15 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
   const locale = await getLocale();
   const erro = (campo: string, chave: string): Resultado => ({
     estado: "erro",
-    /* Só os textos da entrega levam valores (o horário e o mínimo); os outros ignoram-nos. */
-    campos: { [campo]: t(`erros.${chave}`, { ...horarioEntregaEmTexto(locale), minimo: formatarCent(MINIMO_ENTREGA_CENT, locale as Locale) }) },
+    /* Só os textos da entrega levam valores (o horário, o mínimo e os dias sem entregas); os
+       outros ignoram-nos. */
+    campos: {
+      [campo]: t(`erros.${chave}`, {
+        ...horarioEntregaEmTexto(locale),
+        minimo: formatarCent(MINIMO_ENTREGA_CENT, locale as Locale),
+        dias: diasEmTexto(DIAS_SEM_ENTREGA, locale),
+      }),
+    },
   });
   try {
     /* A entrega primeiro (#186): com ela desligada, nem se olha para o resto. Basta o campo
@@ -103,6 +110,7 @@ export async function registarCompra(dados: FormData): Promise<Resultado> {
         "entrega-abaixo-do-minimo": ["entrega", "entrega-abaixo-do-minimo"],
         /* A hora vai para o calendário, onde se escolhe outra: a morada estava certa. */
         "entrega-fora-de-horas": ["data", "entrega-fora-de-horas"],
+        "entrega-dia-sem-entregas": ["data", "entrega-dia-sem-entregas"],
       };
       return erro(...erros[criacao.erro]);
     }

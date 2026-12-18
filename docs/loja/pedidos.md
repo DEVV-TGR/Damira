@@ -510,30 +510,48 @@ Na edição de um pedido, este mínimo dá apenas aviso (ver «Editar um pedido�
 A resposta da gerente não o volta a conferir: quem fixa o preço de um bolo
 personalizado decide também se a entrega se faz.
 
-**A entrega grátis a partir de 100 € em produtos** (decidido a 02/12, ponto 37 do
-feedback da Andreia). As regras:
+**A entrega grátis a partir de 200 € em produtos** (a Andreia a 18/12; de 02/12
+até aí eram 100 €, ponto 37 do feedback dela). As regras:
 
 - conta como o mínimo: o **subtotal a preço normal, antes do desconto**, sem a
-  taxa — um pedido de 100,00 € em produtos tem a entrega grátis, mesmo pagando
-  90,00 € com o desconto;
+  taxa — um pedido de 200,00 € em produtos tem a entrega grátis, mesmo pagando
+  180,00 € com o desconto;
 - **decide-se na resposta da gerente**, com os preços que ela fixa nesse
   momento, e não no checkout: o bolo personalizado não tem preço ao encomendar,
-  e dois bolos podem passar os 100 € só no orçamento. Uma revisão da proposta
-  volta a contar;
+  e dois bolos podem passar os 200 € só no orçamento. Uma revisão da proposta
+  volta a contar. Um pedido já orçado guarda a taxa que teve: a mudança de 18/12
+  só conta nas respostas daí em diante;
 - o `planearResposta` recusa uma taxa acima de zero (`dados-invalidos`, campo
   `entrega`, sem gravar nada); o painel tranca o campo a «grátis» com a mesma
   conta;
-- abaixo dos 100 € nada muda: a gerente põe a taxa, e pode pôr zero para
+- abaixo dos 200 € nada muda: a gerente põe a taxa, e pode pôr zero para
   oferecer;
 - a entrega continua a passar pelo orçamento e pelo aceite, e os produtos
   pagam-se por transferência como antes;
-- o checkout diz «Entrega grátis a partir de 100,00 €», sem «faltam X» (a
-  Andreia: «visível, mas sem a incentivar»); com 100 € já à vista no cesto, a nota
+- o checkout diz «Entrega grátis a partir de 200,00 €», sem «faltam X» (a
+  Andreia: «visível, mas sem a incentivar»); com 200 € já à vista no cesto, a nota
   do pagamento diz que a entrega é grátis;
 - a proposta, os emails (T05, T07), o painel e o talão escrevem «grátis» em vez
-  de «0,00 €», e «(pedido a partir de 100,00 €)» quando foi esta regra;
+  de «0,00 €», e «(pedido a partir de 200,00 €)» quando foi esta regra;
 - o valor é `ENTREGA_GRATIS_CENT`, em `src/lib/entregas.ts`: mudá-lo é um deploy,
   sem migração.
+
+**Os dias sem entregas** (a Andreia, 18/12: «pausar as entregas para dia 23 e
+24», sem fechar as encomendas). As regras:
+
+- a lista é `DIAS_SEM_ENTREGA`, em `src/lib/entregas.ts`, em datas de Lisboa:
+  mudá-la é um deploy, sem migração;
+- **são da entrega, não da casa nem do produto**: o dia não fecha, as vagas de
+  levantamento não mudam, e quem escolhe «Levanto na loja» vê o dia como sempre;
+- no checkout, com «Entrega ao domicílio», esses dias saem do calendário, e a
+  opção diz «Não há entregas a 23 e 24 de dezembro» enquanto o calendário os
+  alcançar (a frase some sozinha quando os dias passam);
+- o servidor recusa um pedido de entrega novo para esses dias
+  (`entrega-dia-sem-entregas`, no calendário, depois do horário e **antes do
+  mapa**), sem gravar nada; o cesto e os dados ficam;
+- **as entregas que já existiam para esses dias não mudam**: a gerente
+  responde-lhes, reagenda ou cancela como sempre — o `planearResposta` não
+  confere a lista.
 
 **O orçamento** (#186, etapa 4, a fronteira, 29/11). A gerente responde a uma
 entrega com o `responderPedido` de sempre e mais `entrega: { custoCent, ate }`:
@@ -663,7 +681,7 @@ de valor. A linha guarda `unidade: kg`, `quantidade` e `unidades` com a contagem
 nunca é grátis. Os pedidos antigos conservam os kg estimados que guardaram.
 
 O `totalCent` do pedido é só a soma conhecida, com desconto; estas linhas não
-entram no desconto, no mínimo da loja nem nos 20 € para entregar ou 100 € para
+entram no desconto, no mínimo da loja nem nos 20 € para entregar ou 200 € para
 entrega grátis. **Não são linhas sob orçamento e não obrigam a `por-confirmar`**:
 a confirmação da gerente só é exigida por um preço sob orçamento, pela caixa do
 produto ou pela entrega, como antes. Uma resposta ou um reagendamento também

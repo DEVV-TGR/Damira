@@ -6,7 +6,7 @@ import { artigosParaHorarios } from "./artigos-horarios";
 import { linhasDoBolo, ROTULOS_PT, validarBolo } from "@/lib/bolo-personalizado";
 import { encomendaAUnidade, pesaNaLoja } from "@/lib/ao-peso";
 import { aplicarDesconto, DESCONTO_PERCENTAGEM } from "@/lib/desconto";
-import { entregaGratis, faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
+import { diaComEntregas, entregaGratis, faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
 import { avaliarMorada, type Geocodificar, type MoradaEntrega } from "@/lib/zona-entrega";
 import type {
   ConfiguracaoDaCasa,
@@ -620,6 +620,12 @@ export async function conferirPedido(
   if (dados.entrega && !naJanelaDeEntrega(levantamentoEm)) {
     return { ok: false, erro: "entrega-fora-de-horas" };
   }
+  /* E num dia com entregas (`DIAS_SEM_ENTREGA`, a Andreia a 18/12: nem a 23 nem a 24 de
+     dezembro). O calendário já não oferece esses dias a quem escolheu a entrega; isto é para
+     quem tinha a página aberta de antes. Só um pedido novo: o que já existe não muda. */
+  if (dados.entrega && !diaComEntregas(format(levantamentoEm, "yyyy-MM-dd", { in: tz(FUSO) }))) {
+    return { ok: false, erro: "entrega-dia-sem-entregas" };
+  }
 
   return {
     ok: true,
@@ -909,7 +915,7 @@ export function planearResposta(
     };
   }
   if (linhas.some((linha) => linha.precoUnitarioCent === null || (linha.totalCent === null && !pesaNaLoja(linha)))) return { ok: false, erro: "dados-invalidos", campos: ["precos"] };
-  /* A partir de 100 € em produtos a entrega é grátis (`ENTREGA_GRATIS_CENT`): conta-se aqui, com
+  /* A partir de 200 € em produtos a entrega é grátis (`ENTREGA_GRATIS_CENT`): conta-se aqui, com
      os preços que a gerente acabou de fixar, e não no checkout, onde um bolo personalizado ainda
      não tem preço. O subtotal é antes do desconto, como no mínimo de 20 €. */
   if (orcamento && orcamento.custoCent !== 0 && entregaGratis(linhas.reduce((soma, linha) => soma + (linha.totalCent ?? 0), 0))) {

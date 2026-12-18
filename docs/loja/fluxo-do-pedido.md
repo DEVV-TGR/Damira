@@ -573,7 +573,8 @@ desenvolvimento. A Andreia aprovou os textos de entrega preparados pela equipa.
 Respondeu também que não havia mínimo para entregar; **a 01/12 passou a haver**:
 20 € em produtos (`pedidos.md` › Entrega ao domicílio). E **a partir de 03/12 a
 entrega é grátis a partir de 100 € em produtos**, contado na resposta da gerente
-(o mesmo sítio).
+(o mesmo sítio) — **200 € desde 18/12**. No mesmo dia, a Andreia fechou as
+entregas a 23 e 24 de dezembro (`DIAS_SEM_ENTREGA`).
 
 ### 9. Editar um confirmado (T17)
 

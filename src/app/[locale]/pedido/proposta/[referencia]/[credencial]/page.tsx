@@ -212,7 +212,7 @@ export default async function PaginaProposta({ params }: { params: Promise<Param
             taxa={entrega?.custoCent != null ? {
               rotulo: t("entrega.taxa"),
               cent: entrega.custoCent,
-              /* A zero diz-se «grátis», e porquê, quando foi a regra dos 100 € (`ENTREGA_GRATIS_CENT`). */
+              /* A zero diz-se «grátis», e porquê, quando foi a regra dos 200 € (`ENTREGA_GRATIS_CENT`). */
               gratis: entregaGratis(pedido.totalCent + pedido.descontoCent)
                 ? t("entrega.gratisAPartir", { valor: formatarCent(ENTREGA_GRATIS_CENT, lingua) })
                 : t("entrega.gratis"),
