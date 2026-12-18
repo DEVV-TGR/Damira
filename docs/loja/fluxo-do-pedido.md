@@ -354,7 +354,7 @@ flowchart TB
     B1 -- "reagendado-cliente + reagendado-loja ✅ com a hora de antes (0015)" --> R9
     B2 -- "alterado-cliente ❌" --> R17
     B3 -- "cancelado-cliente, canceladoPor=cliente ✅" --> R11
-    B4 -- "cancelado-cliente, canceladoPor=gerente ✅" --> R12
+    B4 -- "cancelado-cliente, canceladoPor=loja ✅" --> R12
     B1 & B2 & B4 --- B5
 
     classDef parcial fill:#fff6db,stroke:#b58900,color:#4a3a00
@@ -368,7 +368,7 @@ flowchart TB
 **Onde está no código:**
 - `reagendarPedido` em `bd-painel-pedidos.ts`, com `REAGENDAVEIS = ["pago", "confirmado"]` em `regras.ts`. Grava a hora de antes (`reagendado_de`, `0015`) e, na loja, o `reagendado-cliente` e o `reagendado-loja` na mesma instrução. A mesma hora não grava nada.
 - `cancelarPedido(id, reembolsoCent, iniciativa, ctx)`, com `CANCELAVEIS_NA_LOJA = ["por-confirmar", "a-aguardar-aceite", "confirmado"]` em `regras.ts`. Grava `cancelado_por` com a iniciativa e, na loja, o email ao cliente: `recusado-cliente` (T16) quando a casa cancela o que nunca confirmou (`eRecusa`), senão `cancelado-cliente` (T11/T12).
-- Os botões estão em `src/components/painel/gestao/Decisoes.tsx` (Mudar a data e Cancelar), os dois presos a `pedido.estado === "pago"`. O cancelar passa `"gerente"` até a interface perguntar a iniciativa; o «ficar com este» dos duplicados (`Comparar.tsx`) passa `"cliente"`.
+- Os botões estão em `src/components/painel/gestao/Decisoes.tsx` (Mudar a data e Cancelar), os dois presos a `pedido.estado === "pago"`. O cancelar passa a iniciativa escolhida, `"cliente"` ou `"loja"`; o «ficar com este» dos duplicados (`Comparar.tsx`) passa `"cliente"`.
 
 ### C6. 💡 Propostas: o cliente pede alterações, e o pedido relacionado
 
@@ -429,11 +429,11 @@ que o modelo exige. Os textos estão em `src/lib/emails/textos.ts`, e a lista em
 | — | `lembrete-loja` | loja | por-confirmar às 24 h e às 40 h de espera | ✅ `prepararTarefaHoraria` | ✅ (salta se já respondido) | 🟡 tarefa horária por ativar |
 | T10 | `expirado-cliente` | cliente | 48 h sem resposta | ✅ `limparExpirados` (visitas e tarefa horária) | ✅ | 🟡 sem visitas só com a tarefa ativada |
 | T11 | `cancelado-cliente` (`canceladoPor=cliente`) | cliente | loja regista o cancelamento pedido pelo cliente | ✅ `cancelarPedido` com `cliente` | ✅ | ✅ |
-| T12 | `cancelado-cliente` (`canceladoPor=gerente`) | cliente | loja cancela | ✅ `cancelarPedido` com `gerente` | ✅ | ✅ |
+| T12 | `cancelado-cliente` (`canceladoPor=loja`) | cliente | loja cancela | ✅ `cancelarPedido` com `loja` | ✅ | ✅ |
 | T13 | `proposta-recusada-cliente` | cliente | cliente recusa | ✅ `bd-pedidos.ts:386` | ✅ | ✅ |
 | T14 | `proposta-expirada-cliente` | cliente | 24 h sem aceite | ✅ `limparExpirados` (visitas e tarefa horária) | ✅ | 🟡 sem visitas só com a tarefa ativada |
 | T15 | `cancelado-sem-pagamento-cliente` | cliente | prazo da transferência passou | ✅ `cancelarSemPagamento` | ✅ | 🟡 desligada |
-| T16 | `recusado-cliente` | cliente | loja recusa antes de confirmar | ✅ `cancelarPedido` com `gerente`, sem `confirmadoEm` | ✅ | ✅ |
+| T16 | `recusado-cliente` | cliente | loja recusa antes de confirmar | ✅ `cancelarPedido` com `loja`, sem `confirmadoEm` | ✅ | ✅ |
 | T17 | `alterado-cliente` | cliente | loja altera produtos | ❌ (não há operação) | ✅ | ❌ |
 
 **Os textos.** Os 17 modelos do código seguem o PDF, com duas diferenças
@@ -513,8 +513,8 @@ ultrapassado da mesma forma, pelo `reagendado_em`.
 ### 5. O painel faz tudo o que a fonte já deixa — fonte: Sobral ✅ (28/11); interface: Gonçalo
 
 **Feito na fonte (28/11, migração `0015` e o PR seguinte):**
-- `cancelarPedido(id, reembolsoCent, iniciativa, ctx)` recebe a iniciativa (`INICIATIVAS_CANCELAMENTO`: `cliente` ou `gerente`), grava-a no `cancelado_por` e põe na fila, na mesma instrução, o `cancelado-cliente` (T11, T12). Outra iniciativa é `dados-invalidos` com `campos: ["iniciativa"]`.
-- **Recusar (T16) é a mesma ação:** a iniciativa `gerente` num pedido na loja que nunca confirmou grava o `recusado-cliente`. A escolha é feita em SQL, com o pedido como a instrução o encontra. Para a interface: `eRecusa(pedido, "gerente")` diz se o botão é «Recusar»; `foiRecusado(pedido)` diz se um cancelado foi recusa (`src/lib/painel.ts`).
+- `cancelarPedido(id, reembolsoCent, iniciativa, ctx)` recebe a iniciativa (`INICIATIVAS_CANCELAMENTO`: `cliente` ou `loja`), grava-a no `cancelado_por` e põe na fila, na mesma instrução, o `cancelado-cliente` (T11, T12). Outra iniciativa é `dados-invalidos` com `campos: ["iniciativa"]`.
+- **Recusar (T16) é a mesma ação:** a iniciativa `loja` num pedido na loja que nunca confirmou grava o `recusado-cliente`. A escolha é feita em SQL, com o pedido como a instrução o encontra. Para a interface: `eRecusa(pedido, "loja")` diz se o botão é «Recusar»; `foiRecusado(pedido)` diz se um cancelado foi recusa (`src/lib/painel.ts`).
 - `reagendarPedido` grava a hora de antes (`reagendado_de`) e o `reagendado-cliente` e o `reagendado-loja`; o emissor passa-lhes essa hora e salta os de um reagendamento ultrapassado. A mesma hora não grava nada.
 - Com o Stripe, que dorme, nenhum destes grava email.
 
@@ -619,7 +619,7 @@ para os modelos `*-loja`. É uma decisão do Sobral.
 | 9 | A loja recusa (T16) | bolo por medida → Recusar | `recusado-cliente` | cancelado (loja) | 5, 7 |
 | 10 | Reagendar (T09) | cenário 1 → Mudar a data | `reagendado-cliente`, `reagendado-loja` | confirmado | 4, 5 |
 | 11 | O cliente cancela (T11) | cenário 1 → Cancelar, iniciativa «cliente» | `cancelado-cliente` (cliente) | cancelado | 5 |
-| 12 | A loja cancela (T12) | cenário 1 → Cancelar, iniciativa «loja» | `cancelado-cliente` (gerente) | cancelado | 5 |
+| 12 | A loja cancela (T12) | cenário 1 → Cancelar, iniciativa «loja» | `cancelado-cliente` (loja) | cancelado | 5 |
 | 13 | Entrega paga | entrega → proposta com taxa → Aceitar → «Transferência recebida» | T05, T07, T08 | confirmado | 8 |
 | 14 | Entrega sem pagamento | cenário 13 até ao T07 → deixar passar o prazo → «Cancelar por falta de pagamento» | T05, T07, T15 | cancelado | 8, 3 |
 

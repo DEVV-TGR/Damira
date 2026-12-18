@@ -64,7 +64,7 @@ export type DadosEmailPedido = {
   reagendadoEm?: Date;
   linkAceitar?: string;
   pedidoId?: string;
-  canceladoPor?: "cliente" | "gerente";
+  canceladoPor?: "cliente" | "loja";
   observacoes: string | null;
   /**
    * A mensagem da gerente ao confirmar ou propor (#213). Vai na proposta, na confirmação e no

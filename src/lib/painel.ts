@@ -121,7 +121,7 @@ export const porDevolverCent = (pedido: Pick<Pedido, "pagoOnlineCent" | "reembol
 export const eRecusa = (
   pedido: Pick<Pedido, "modoPagamento" | "confirmadoEm">,
   iniciativa: IniciativaCancelamento,
-): boolean => iniciativa === "gerente" && !pagoOnline(pedido.modoPagamento) && pedido.confirmadoEm === null;
+): boolean => iniciativa === "loja" && !pagoOnline(pedido.modoPagamento) && pedido.confirmadoEm === null;
 
 /** Um cancelado que foi uma recusa da casa (ver `eRecusa`): para o histórico e o detalhe. */
 export const foiRecusado = (pedido: Pick<Pedido, "estado" | "canceladoPor" | "modoPagamento" | "confirmadoEm">): boolean =>

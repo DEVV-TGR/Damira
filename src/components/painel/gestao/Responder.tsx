@@ -69,7 +69,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
      «Esta proposta expirou», e o painel diz o mesmo em vez de «à espera do cliente». */
   const [aRecusar, setARecusar] = useState(false);
   const [abertoEm] = useState(() => Date.now());
-  const podeRecusar = podeCancelar(pedido, new Date(abertoEm)) && eRecusa(pedido, "gerente");
+  const podeRecusar = podeCancelar(pedido, new Date(abertoEm)) && eRecusa(pedido, "loja");
   const expirou = aguarda && pedido.expiraEm !== null && pedido.expiraEm.getTime() <= abertoEm;
   useEffect(() => {
     /* Fora da espera o link não aparece: o `aguarda && link` do fim já o esconde. */

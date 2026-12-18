@@ -348,10 +348,10 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       if (!FORMATO_UUID.test(id)) return naoExiste;
       /* As três coisas da regra no `WHERE` (`pedidos.md` › O orçamento e o aceite): aceite, sem a
          transferência marcada, e com o prazo acabado. Uma transferência marcada no outro tablet um
-         segundo antes ganha. ⚠️ `canceladoPor = 'gerente'` é «a casa», seja quem tocar. Uma
+         segundo antes ganha. ⚠️ `canceladoPor = 'loja'` é «a casa», seja quem tocar. Uma
          entrega não ocupa vaga: não há vaga a descontar. */
       const mudou = await mudar(
-        sql`estado = 'cancelado', cancelado_em = ${instante(agora)}, cancelado_por = 'gerente'`,
+        sql`estado = 'cancelado', cancelado_em = ${instante(agora)}, cancelado_por = 'loja'`,
         sql`estado = 'confirmado' and modo_pagamento = 'transferencia'
           and transferencia_recebida_em is null
           and transferencia_prazo is not null and transferencia_prazo <= ${instante(agora)}`,
@@ -366,7 +366,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
          Cancelada por outra razão (o cliente desistiu), não é este botão que a cancela. */
       if (pedido.estado === "cancelado" && pedido.entrega && pedido.entrega.transferenciaRecebidaEm === null &&
         pedido.entrega.transferenciaPrazo !== null && pedido.canceladoEm !== null &&
-        pedido.canceladoPor === "gerente" && pedido.canceladoEm.getTime() >= pedido.entrega.transferenciaPrazo.getTime()) {
+        pedido.canceladoPor === "loja" && pedido.canceladoEm.getTime() >= pedido.entrega.transferenciaPrazo.getTime()) {
         return { ok: true, valor: pedido };
       }
       return { ok: false, erro: cancelavelSemPagamento(pedido, agora) === "ainda-no-prazo" ? "ainda-no-prazo" : "estado-mudou" };
@@ -484,7 +484,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       /* ⚠️ Recusa ou cancelamento decide-o o pedido **como a instrução o encontra**, e não a leitura
          de antes: o balcão pode tê-lo confirmado entretanto, e então já é o T12 e não o T16. É a
          mesma conta do `eRecusa`, em SQL. */
-      const modelo = de === "gerente"
+      const modelo = de === "loja"
         ? sql`case when mudado.confirmado_em is null then 'recusado-cliente' else 'cancelado-cliente' end`
         : sql`'cancelado-cliente'`;
       try {

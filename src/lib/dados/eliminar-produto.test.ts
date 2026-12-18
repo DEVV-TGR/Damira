@@ -64,6 +64,7 @@ const pedidoCom = (produtoId: string, nome: string): Pedido => ({
   levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9),
   impressoEm: null,
+  versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
   talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,

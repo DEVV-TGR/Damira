@@ -2,7 +2,7 @@
 import type { Locale } from "../../i18n/routing";
 import { MODELOS_EMAIL, type DadosCasa, type DadosEmailPedido, type ModeloEmail } from "./tipos";
 
-type VarianteExemplo = "confirmado" | "por-confirmar" | "cliente" | "gerente" | "entrega";
+type VarianteExemplo = "confirmado" | "por-confirmar" | "cliente" | "loja" | "entrega";
 
 /**
  * Os modelos que uma entrega ao domicílio recebe com texto próprio (`textos-entrega.ts`): cada um
@@ -18,7 +18,7 @@ export function exemplosEmail(): { modelo: ModeloEmail; locale: Locale; variante
     const linguas: Locale[] = modelo.endsWith("-loja") ? ["pt"] : ["pt", "en"];
     const variantes: (VarianteExemplo | undefined)[] = [
       ...(modelo === "criado-loja" ? ["por-confirmar", "confirmado"] as const
-        : modelo === "cancelado-cliente" ? ["cliente", "gerente"] as const : [undefined]),
+        : modelo === "cancelado-cliente" ? ["cliente", "loja"] as const : [undefined]),
       ...(COM_ENTREGA.includes(modelo) ? ["entrega"] as const : []),
     ];
     return linguas.flatMap((locale) => variantes.map((variante) => ({ modelo, locale, variante })));
@@ -105,7 +105,7 @@ export function exemploEmail(
       if (variante === "confirmado") Object.assign(dados, confirmado);
       break;
     case "cancelado-cliente":
-      dados.canceladoPor = variante === "gerente" ? "gerente" : "cliente";
+      dados.canceladoPor = variante === "loja" ? "loja" : "cliente";
       break;
     case "alterado-cliente":
     case "transferencia-recebida-cliente":
@@ -132,5 +132,5 @@ function entregaDoExemplo(modelo: ModeloEmail, dados: DadosEmailPedido) {
   if (modelo === "aceite-cliente") entrega.conta = CONTA_EXEMPLO;
   // Pago: o «pagamento recebido» e o cancelamento que tem de falar da devolução.
   entrega.transferenciaRecebida = modelo === "transferencia-recebida-cliente" || modelo === "cancelado-cliente";
-  if (modelo === "cancelado-cliente") dados.canceladoPor = "gerente";
+  if (modelo === "cancelado-cliente") dados.canceladoPor = "loja";
 }
