@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { eq } from "drizzle-orm";
 import { catalogoDeTeste } from "@/db/teste";
 import { loteEmTransacao } from "@/db/lote";
-import { emailsPorEnviar, pedidos, produtos, variantes, vagas } from "@/db/esquema";
+import { contas, emailsPorEnviar, pedidos, produtos, variantes, vagas } from "@/db/esquema";
 import { montarFonteBd } from "@/lib/dados/bd";
 import { comExemplo } from "@/lib/dados/exemplo";
 import type { FonteDeDados } from "@/lib/dados/tipos";
@@ -132,6 +132,8 @@ describe("o pedido do site na base de dados", () => {
 
   it("não aceita preços nem identidade ou IP vindos do formulário", async () => {
     dependencias.modoConta = "fornecedores";
+    /* O id da sessão é o de uma conta gravada: desde a 0026, o pedido aponta para `contas`. */
+    await base.db.insert(contas).values({ id: "pessoa-autenticada", email: "pessoa@exemplo.pt", criadaEm: AGORA, ultimaEntradaEm: AGORA });
     dependencias.sessao = { user: { id: "pessoa-autenticada" } };
     expect(await enviar({ contaId: "outra-pessoa", ip: "outro-ip" })).toMatchObject({ estado: "enviado" });
     expect((await base.db.select().from(pedidos))[0]).toMatchObject({ contaId: "pessoa-autenticada", ip: "203.0.113.8" });

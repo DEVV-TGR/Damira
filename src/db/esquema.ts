@@ -29,6 +29,7 @@ import {
   FORMATO_NIF,
   FORMATO_REFERENCIA,
   FORMATO_TELEFONE,
+  FORNECEDORES_CONTA,
   type GrupoComposicao,
   MODOS_ONLINE,
   type Personalizacao,
@@ -738,6 +739,67 @@ export const limites = pgTable(
   ],
 );
 
+// ——— As contas de cliente (`base-de-dados.md` › As contas de cliente) ———
+
+/**
+ * Uma conta de cliente: **uma por email**. Quem entra com o Google e depois com o
+ * Facebook, com o mesmo email confirmado, fica na mesma conta, com duas
+ * identidades (`contas_identidades`).
+ *
+ * ⚠️ **A conta nunca é obrigatória para encomendar** (`AGENTS.md` › A conta de
+ * cliente, regra 1). Nada nos pedidos depende de haver uma linha aqui.
+ *
+ * O `id` é texto e não `uuid` porque é o que vai no `pedidos.conta_id`, que já
+ * era texto (guardava o id do Google). Gera-o a base de dados.
+ */
+export const contas = pgTable(
+  "contas",
+  {
+    id: text("id").primaryKey().default(sql`gen_random_uuid()::text`),
+    /** Sempre em minúsculas e sem espaços à volta: é por ele que a conta encontra os pedidos. */
+    email: text("email").notNull(),
+    /** O nome que o fornecedor devolveu. Pode faltar. */
+    nome: text("nome"),
+    criadaEm: instante("criada_em").notNull(),
+    ultimaEntradaEm: instante("ultima_entrada_em").notNull(),
+  },
+  (t) => [
+    /* Um email com maiúsculas noutra linha era outra conta para a mesma pessoa,
+       e o histórico dela partia-se em dois. */
+    check("contas_email_normalizado", sql`${t.email} = lower(btrim(${t.email})) and ${t.email} like '%_@_%'`),
+    uniqueIndex("contas_email_unico").on(t.email),
+    check("contas_nome", sql`${t.nome} is null or (btrim(${t.nome}) <> '' and char_length(${t.nome}) <= 120)`),
+    check("contas_datas", sql`${t.ultimaEntradaEm} >= ${t.criadaEm}`),
+  ],
+);
+
+/**
+ * Por onde a conta entra: o fornecedor e o `sub` que ele dá à pessoa. É assim
+ * que se reconhece quem volta, mesmo que tenha mudado o email no Google.
+ *
+ * ⚠️ **Só se junta a uma conta existente pelo email quando o fornecedor diz que
+ * o email é da pessoa** (`email_verificado`). Sem isso, quem pusesse o email de
+ * outra pessoa num Facebook novo via os pedidos dela.
+ */
+export const contasIdentidades = pgTable(
+  "contas_identidades",
+  {
+    fornecedor: text("fornecedor").notNull(),
+    sujeito: text("sujeito").notNull(),
+    contaId: text("conta_id")
+      .notNull()
+      .references(() => contas.id),
+    emailVerificado: boolean("email_verificado").notNull(),
+    criadaEm: instante("criada_em").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.fornecedor, t.sujeito] }),
+    check("contas_identidades_fornecedor", sql`${t.fornecedor} in (${umDe(FORNECEDORES_CONTA)})`),
+    check("contas_identidades_sujeito", sql`btrim(${t.sujeito}) <> ''`),
+    index("contas_identidades_conta").on(t.contaId),
+  ],
+);
+
 // ——— Os pedidos (`pedidos.md`, o contrato) ———
 
 /**
@@ -811,8 +873,12 @@ export const pedidos = pgTable(
     clienteEmail: text("cliente_email").notNull(),
     clienteTelefone: text("cliente_telefone").notNull(),
     clienteNif: text("cliente_nif"),
-    /** O id da conta Google, se o cliente tinha sessão. Sai da sessão, nunca do formulário. */
-    contaId: text("conta_id"),
+    /**
+     * A conta de cliente, se tinha sessão ao encomendar. Sai da sessão, nunca do
+     * formulário. Desde a migração `0026` aponta para `contas`; antes guardava o id
+     * do Google, e em produção nunca chegou a ter nenhum (a conta esteve suspensa).
+     */
+    contaId: text("conta_id").references(() => contas.id),
     observacoes: text("observacoes"),
     /**
      * A mensagem da gerente para o cliente, ao confirmar ou propor (#213). Separada de
@@ -1074,6 +1140,11 @@ export const pedidos = pgTable(
     index("pedidos_criado_em_id").on(t.criadoEm, t.id),
     /* O histórico da conta e os possíveis duplicados. */
     index("pedidos_cliente_email").on(t.clienteEmail),
+    /* A conta encontra os pedidos pelo email, sem olhar a maiúsculas: o pedido
+       guarda o email como a pessoa o escreveu. */
+    index("pedidos_cliente_email_minusculas").on(sql`lower(${t.clienteEmail})`),
+    /* Os pedidos de uma conta, os mais recentes primeiro. */
+    index("pedidos_conta").on(t.contaId, t.criadoEm).where(sql`${t.contaId} is not null`),
     /* Os limites de criar pedidos (`robustez.md` › Limites): contam os pedidos
        ainda em curso — os `pendente` do Stripe e, com o pagamento na loja, os
        que esperam e os `confirmado` por levantar —, por isso os índices só os
