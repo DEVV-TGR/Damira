@@ -659,7 +659,7 @@ describe("a instrução da edição", () => {
     expect(await db.select().from(registoPedidos)).toHaveLength(0);
     expect((await fonte.editarPedido(id, entrada(1, 4), BALCAO)).ok).toBe(true);
     const resultado = await fonte.editarPedido(id, entrada(2, 2, SEXTA), BALCAO);
-    expect(resultado).toMatchObject({ valor: { pedido: { versao: 3, reagendadoDe: QUINTA, reagendadoEm: AGORA, levantamentoEm: SEXTA } } });
+    expect(resultado).toMatchObject({ valor: { pedido: { versao: 3, reagendadoDe: QUINTA, reagendadoEm: new Date(+AGORA + 1), levantamentoEm: SEXTA } } });
     expect(await ocupadas(QUINTA)).toBe(0);
     expect(await ocupadas(SEXTA)).toBe(1);
     expect(await versao()).toBe(inicial + 2);
