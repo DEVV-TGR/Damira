@@ -930,6 +930,8 @@ export type ErroCriarPedido =
   | "entrega-falha-servico"
   /** A hora pedida de uma entrega fora do horário das entregas (`HORARIO_ENTREGA`, em `src/lib/entregas.ts`). */
   | "entrega-fora-de-horas"
+  /** Uma entrega pedida para um dia sem entregas (`DIAS_SEM_ENTREGA`, em `src/lib/entregas.ts`). */
+  | "entrega-dia-sem-entregas"
   /** Uma entrega com menos de 20 € de produtos (`MINIMO_ENTREGA_CENT`, em `src/lib/entregas.ts`). */
   | "entrega-abaixo-do-minimo";
 
