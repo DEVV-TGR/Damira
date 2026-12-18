@@ -272,6 +272,8 @@ aquela encomenda»). Por isso:
 - o registo ganha `criado-no-balcao` sem mudar de forma;
 - **o seletor de produtos da edição é o mesmo da encomenda de balcão.** Vale a
   pena fazê-lo bem agora: em janeiro só se lhe junta a ficha do cliente.
+  Desde 18/12 procura-se pelo nome, com a lupa, como na loja e nos Esgotados
+  (`correspondeAProcura`: o início das palavras), em vez de uma lista para rolar.
 - A disponibilidade «só na loja / só online / as duas» (pedida a 9/12) é das
   encomendas de balcão, não desta parte.
 
