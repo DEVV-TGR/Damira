@@ -833,14 +833,16 @@ export const EsquemaFotografiaEdicao = z.object({
 });
 
 export const EsquemaRegistoPedido = z.object({
-  iniciativa: z.enum(INICIATIVAS_CANCELAMENTO),
   papel: z.enum(["funcionario", "gerente"]),
   sessaoId: z.uuid(),
   dispositivo: z.string().min(1),
   em: z.date(),
 }).and(z.discriminatedUnion("acao", [
-  z.object({ acao: z.literal("editado"), antes: EsquemaFotografiaEdicao, depois: EsquemaFotografiaEdicao }),
-  z.object({ acao: z.enum(["recusado", "cancelado", "cancelado-sem-pagamento"]), antes: z.null(), depois: z.null() }),
+  z.object({ acao: z.literal("editado"), iniciativa: z.enum(INICIATIVAS_CANCELAMENTO), antes: EsquemaFotografiaEdicao, depois: EsquemaFotografiaEdicao }),
+  z.object({ acao: z.enum(["recusado", "cancelado", "cancelado-sem-pagamento"]), iniciativa: z.enum(INICIATIVAS_CANCELAMENTO), antes: z.null(), depois: z.null() }),
+  /* Quem confirmou, e quem mandou a proposta (0027, 18/12): o balcão ou a gerente. Sem
+     iniciativa — quem confirma é sempre a loja. Não vão no talão (pedido de 18/12). */
+  z.object({ acao: z.enum(["confirmado", "respondido"]), iniciativa: z.null(), antes: z.null(), depois: z.null() }),
 ]));
 
 export type RegistoPedido = z.infer<typeof EsquemaRegistoPedido>;

@@ -1091,7 +1091,7 @@ Duas edições da mesma versão dão uma só alteração, sem efeitos da outra.
 
 **O registo.** Em `registo_pedidos` só se acrescentam linhas. Nunca se alteram
 nem se apagam. O pedido não ganha colunas de «quem»: `canceladoPor` continua
-a dizer de quem partiu a decisão. O histórico guarda onde foi registada. Cada edição aparece no cartão, no histórico da gerente, no arquivo e no talão como «Editado no balcão» ou «Editado pela gerente», seguido da iniciativa. Os cancelamentos e recusas usam o mesmo papel e a respetiva iniciativa. Mudar a data de uma entrega respeita os dias em que há entregas. O registo da sessão identifica o papel, sem identificar individualmente a pessoa.
+a dizer de quem partiu a decisão. O histórico guarda onde foi registada. Cada edição aparece no cartão, no histórico da gerente, no arquivo e no talão como «Editado no balcão» ou «Editado pela gerente», seguido da iniciativa. Os cancelamentos e recusas usam o mesmo papel e a respetiva iniciativa. Desde a 0027 (18/12) o registo guarda também quem confirmou e quem mandou a proposta («Confirmado no balcão», «Confirmado pela gerente», «Proposta enviada pela gerente»), sem iniciativa: aparece no cartão, no histórico e no arquivo, e **não vai no talão** (pedido de 18/12). Os pedidos confirmados antes disso não têm autor. Mudar a data de uma entrega respeita os dias em que há entregas. O registo da sessão identifica o papel, sem identificar individualmente a pessoa.
 
 | Coluna | O que guarda |
 |---|---|

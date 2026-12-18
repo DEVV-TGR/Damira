@@ -640,7 +640,8 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
                 observacoes_da_loja = ${plano.observacoesDaLoja}::text`,
             condicao,
             id,
-            [emailAoCliente("confirmado-cliente", agora)],
+            /* Quem confirmou, o balcão ou a gerente, na mesma instrução (0027, 18/12). */
+            [emailAoCliente("confirmado-cliente", agora), gravarRegisto(criarRegisto(ctx, null, "confirmado"))],
           );
           return mudou ? depoisDeMudar(id) : { ok: false, erro: "estado-mudou" };
         }
@@ -665,6 +666,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
             : []),
           ...(mudaHora ? moverVaga(pedido.levantamentoEm, plano.levantamentoEm, casa.limitePorVaga) : []),
           emailAoCliente("resposta-cliente", agora),
+          gravarRegisto(criarRegisto(ctx, null, "respondido")),
         ];
         const mudou = await mudar(
           sql`estado = 'a-aguardar-aceite',

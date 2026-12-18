@@ -786,7 +786,7 @@ export const CANCELAVEIS_NA_LOJA: readonly Pedido["estado"][] = ["por-confirmar"
 export const cancelamentoSoGerente = (pedido: Pedido) =>
   pagoOnline(pedido.modoPagamento) || !!pedido.entrega?.transferenciaRecebidaEm;
 
-export function criarRegisto(ctx: ContextoPainel, iniciativa: IniciativaCancelamento,
+export function criarRegisto(ctx: ContextoPainel, iniciativa: IniciativaCancelamento | null,
   acao: RegistoPedido["acao"], antes: RegistoPedido["antes"] = null, depois: RegistoPedido["depois"] = null): RegistoPedido {
   return EsquemaRegistoPedido.parse({ acao, iniciativa, antes, depois,
     em: ctx.agora, papel: ctx.papel, sessaoId: ctx.sessao.id, dispositivo: ctx.sessao.dispositivo });

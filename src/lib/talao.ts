@@ -1,5 +1,5 @@
 import type { Pedido } from "@/lib/dados/tipos";
-import { rotuloRegisto } from "@/lib/painel";
+import { registoDoTalao, rotuloRegisto } from "@/lib/painel";
 import { quantidadeDaLinha } from "@/lib/ao-peso";
 import { descontoCent } from "@/lib/desconto";
 import { totalAPagarCent } from "@/lib/entregas";
@@ -282,7 +282,7 @@ export function talaoDoPedido(pedido: Pedido, { agora, fundo }: OpcoesTalao): Li
     });
   }
   c.linhaPronta(pedido.referencia, { grande: true, negrito: true, centro: true });
-  for (const edicao of pedido.registo) {
+  for (const edicao of registoDoTalao(pedido)) {
     c.escrever(rotuloRegisto(edicao), { negrito: true });
     c.escrever(`${DATA_CURTA.format(edicao.em)} ${horaDeLisboa(edicao.em)}`);
   }
@@ -361,7 +361,7 @@ export function talaoDeCancelamento(pedido: Pedido, { agora, fundo }: OpcoesTala
   cabecalho(c, "Pedido online");
   c.linhaPronta("CANCELADO", { grande: true, negrito: true, invertido: true, centro: true });
   c.linhaPronta(pedido.referencia, { grande: true, negrito: true, centro: true });
-  for (const edicao of pedido.registo) {
+  for (const edicao of registoDoTalao(pedido)) {
     c.escrever(rotuloRegisto(edicao), { negrito: true });
     c.escrever(`${DATA_CURTA.format(edicao.em)} ${horaDeLisboa(edicao.em)}`);
   }

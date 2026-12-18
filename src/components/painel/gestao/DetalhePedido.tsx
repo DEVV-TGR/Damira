@@ -27,6 +27,8 @@ const O_QUE: Record<EventoHistorico["o"], string> = {
   reagendado: "Levantamento mudado",
   reembolso: "Reembolso",
   editado: "Editado",
+  confirmado: "Confirmado",
+  respondido: "Proposta enviada",
 };
 
 /**

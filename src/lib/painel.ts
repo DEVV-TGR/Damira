@@ -130,8 +130,11 @@ export const foiRecusado = (pedido: Pick<Pedido, "estado" | "canceladoPor" | "mo
 
 /** O papel é da sessão que gravou a ação. A iniciativa é de quem a pediu. */
 export function rotuloRegisto(registo: RegistoPedido): string {
-  const acao = registo.acao === "editado" ? "Editado" : registo.acao === "recusado" ? "Recusado" : "Cancelado";
   const papel = registo.papel === "gerente" ? "pela gerente" : "no balcão";
+  /* Confirmar e mandar a proposta não têm iniciativa: é sempre a loja (0027). */
+  if (registo.acao === "confirmado") return `Confirmado ${papel}`;
+  if (registo.acao === "respondido") return `Proposta enviada ${papel}`;
+  const acao = registo.acao === "editado" ? "Editado" : registo.acao === "recusado" ? "Recusado" : "Cancelado";
   const iniciativa = registo.iniciativa === "cliente" ? "a pedido do cliente" : "por iniciativa da loja";
   return `${acao} ${papel} · ${iniciativa}${registo.acao === "cancelado-sem-pagamento" ? " · falta de pagamento" : ""}`;
 }
@@ -140,9 +143,15 @@ export function edicoesDe(pedido: Pick<Pedido, "registo">) {
   return pedido.registo.filter(r => r.acao === "editado");
 }
 
+const CANCELAMENTOS: readonly RegistoPedido["acao"][] = ["cancelado", "recusado", "cancelado-sem-pagamento"];
+
+/** O que vai no talão: as edições e os cancelamentos. Quem confirmou fica no painel (18/12). */
+export const registoDoTalao = (pedido: Pick<Pedido, "registo">) =>
+  pedido.registo.filter(r => r.acao === "editado" || CANCELAMENTOS.includes(r.acao));
+
 export type EventoHistorico = {
   quando: Date;
-  o: "criado" | "pago" | "impresso" | "entregue" | "cancelado" | "reagendado" | "reembolso" | "editado";
+  o: "criado" | "pago" | "impresso" | "entregue" | "cancelado" | "reagendado" | "reembolso" | "editado" | "confirmado" | "respondido";
   rotulo?: string;
   /** O que o rótulo sozinho não diz: o valor e o estado de um reembolso. */
   detalhe?: string;
@@ -159,7 +168,7 @@ export function historicoDe(pedido: Pedido): EventoHistorico[] {
     [pedido.pagoEm, "pago"],
     [pedido.impressoEm, "impresso"],
     [pedido.entregueEm, "entregue"],
-    [pedido.registo.some(r => r.acao !== "editado") ? null : pedido.canceladoEm, "cancelado"],
+    [pedido.registo.some(r => CANCELAMENTOS.includes(r.acao)) ? null : pedido.canceladoEm, "cancelado"],
   ];
   const reembolsos: EventoHistorico[] = pedido.reembolsos.map((r) => ({
     quando: r.pedidoEm,
@@ -171,7 +180,8 @@ export function historicoDe(pedido: Pedido): EventoHistorico[] {
     ...(pedido.reagendadoEm && !edicoesDe(pedido).some(r => +r.em === +pedido.reagendadoEm!)
       ? [{ quando: pedido.reagendadoEm, o: "reagendado" as const }] : []),
     ...pedido.registo.map(r => ({
-      quando: r.em, o: r.acao === "editado" ? "editado" as const : "cancelado" as const, rotulo: rotuloRegisto(r), detalhe: r.dispositivo,
+      quando: r.em, o: r.acao === "editado" || r.acao === "confirmado" || r.acao === "respondido" ? r.acao : "cancelado" as const,
+      rotulo: rotuloRegisto(r), detalhe: r.dispositivo,
     })),
     ...reembolsos,
   ].sort((a, b) => a.quando.getTime() - b.quando.getTime());
