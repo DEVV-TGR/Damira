@@ -141,7 +141,7 @@ export function pedidoDeExemplo(agora: Date, exemplo: Exemplo): Pedido {
           codigoPostal: "4000-000",
           localidade: "Porto",
           distanciaM: 3_200,
-          /* 207,80 € em produtos: a partir de 100 € a entrega é grátis (`ENTREGA_GRATIS_CENT`). */
+          /* 207,80 € em produtos: a partir de 200 € a entrega é grátis (`ENTREGA_GRATIS_CENT`). */
           custoCent: 0,
           ate: asDuasEMeia(agora, 0, 16),
           transferenciaPrazo: null,

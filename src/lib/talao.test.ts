@@ -212,7 +212,7 @@ describe("a entrega ao domicílio", () => {
     expect(tudo).not.toContain("Levantamento:");
   });
 
-  it("a partir de 100 € em produtos, a entrega sai «grátis» e não soma nada", () => {
+  it("a partir de 200 € em produtos, a entrega sai «grátis» e não soma nada", () => {
     const t = textos(talao);
     expect(t.find((l) => l.startsWith("Entrega "))).toMatch(/ grátis$/);
     expect(t.find((l) => l.startsWith("TOTAL"))).toMatch(/ 207,80 €$/);

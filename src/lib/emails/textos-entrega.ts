@@ -27,7 +27,7 @@ export const BLOCOS_ENTREGA = {
   pt: {
     // Entre o desconto e o total, como no PDF: a taxa não leva desconto (`pedidos.md`).
     taxa: "Taxa de entrega: {taxaEntrega}",
-    // A zero: «grátis», e porquê quando foi a regra dos 100 € (`ENTREGA_GRATIS_CENT`).
+    // A zero: «grátis», e porquê quando foi a regra dos 200 € (`ENTREGA_GRATIS_CENT`).
     gratis: "grátis",
     gratisAPartir: "grátis (pedido a partir de {valor})",
     rodape: `Referência da encomenda: {referencia}

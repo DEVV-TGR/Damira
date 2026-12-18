@@ -64,7 +64,8 @@ frase vai à advogada com o resto das condições.
 
 **Acrescentado por nós a 02/12** (ponto 37 do feedback da Andreia): no mesmo
 parágrafo, a entrega gratuita a partir de 100 € em produtos, a preço normal
-(`ENTREGA_GRATIS_CENT`). Também vai à advogada.
+(`ENTREGA_GRATIS_CENT`). Também vai à advogada. **Subiu para 200 € a 18/12**
+(a Andreia), e a frase das condições mudou com ele.
 
 A aprovação jurídica é da **política de privacidade**. As condições de
 encomenda não vieram nestes comentários. E a aprovação não resolve os
