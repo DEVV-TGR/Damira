@@ -16,7 +16,7 @@ const SEM_SESSAO = { ok: false, erro: "sem-permissao" } as const;
 export async function contextoDoPainel(): Promise<ContextoPainel | null> {
   const agora = new Date();
   const atual = await sessao.sessaoAtual(agora);
-  return atual ? { papel: atual.papel, agora } : null;
+  return atual ? { papel: atual.papel, agora, sessao: { id: atual.id, dispositivo: atual.dispositivo } } : null;
 }
 
 /**

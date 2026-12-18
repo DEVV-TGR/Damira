@@ -739,7 +739,7 @@ estrangeira e o aparelho continua identificável. O gatilho recusa `UPDATE` e `D
 As ações admitidas são `editado`, `cancelado`, `recusado` e `cancelado-sem-pagamento`.
 O papel é `funcionario` ou `gerente`. A iniciativa é `cliente` ou `loja`, obrigatória
 nas três primeiras ações. Só a edição guarda `antes` e `depois` em JSONB, ambos
-obrigatórios nesse caso. A escrita do histórico e a impressão pertencem às fatias seguintes.
+obrigatórios nesse caso. A edição e os cancelamentos do painel acrescentam o histórico na mesma instrução SQL. A fila de impressão usa a marca da edição impressa para distinguir edições sucessivas.
 
 ### A credencial do aceite — uma assinatura, e não um segredo guardado
 
@@ -801,6 +801,11 @@ nenhum, exceto ao kg com unidades (`0023`): guarda o preço do kg, sem total. �
 a base de dados**: é uma regra entre duas tabelas, e um `CHECK` só vê a linha.
 Garante-o o código para os preços sob orçamento; as linhas ao kg com unidades
 e total por saber não são sob orçamento e não exigem essa confirmação.
+
+A edição identifica cada linha pela sua posição estável. Uma linha retirada
+pode sair desta tabela porque a fotografia `antes` do registo conserva o que
+estava combinado. As linhas novas recebem posições depois das já usadas,
+incluindo as posições entretanto retiradas.
 
 Chave primária `(pedido_id, posicao)`. A ligação a `produtos` é segura porque
 um produto que já esteve num pedido nunca se apaga — o «Eliminar» marca-o
@@ -919,9 +924,9 @@ o contador bate sempre com a soma dos reembolsos `pendente` e `concluido`.
 - **Os pedidos pagos na loja** (`modo_pagamento = 'na-loja'`) seguem as mesmas
   ações do painel, com o estado de partida deles: entrega-se um `confirmado`
   com um toque, sem «dinheiro em falta» a perguntar (paga-se nesse toque);
-  desfazer o «entregue» volta a `confirmado`, e não a `pago`; a gerente cancela
+  desfazer o «entregue» volta a `confirmado`, e não a `pago`; a equipa cancela
   um `por-confirmar`, um `a-aguardar-aceite` ou um `confirmado`, sem reembolso,
-  e a vaga liberta-se; e reagenda um `confirmado`. As listas de estados vivem no
+  e a vaga liberta-se; a gerente pode ainda reagendar um `confirmado`. As listas de estados vivem no
   `regras.ts` (`podeCancelar`, `REAGENDAVEIS`, `estadoAntesDeEntregue`), para as
   duas fontes decidirem igual. Responder e confirmar são o
   `responderPedido` (#139), que o balcão também usa para o «sim» tal como está
@@ -939,12 +944,17 @@ o contador bate sempre com a soma dos reembolsos `pendente` e `concluido`.
 - **Cada escrita num pedido sobe `casa.versao_pedidos` na mesma instrução**, e a
   ação chama a seguir o `avisarQuePedidosMudaram()`. Assim o polling do painel
   não falha uma alteração e a base de dados continua a dormir (`painel.md`).
+- **Editar conserva o estado e o prazo.** Um único `UPDATE` verifica a versão
+  recebida e aceita um confirmado ou um pedido ainda dentro do prazo para
+  confirmar. Os passos que dependem de `mudado` acertam as linhas e a vaga, acrescentam o histórico e, num confirmado, põem o T17
+  na fila. O gatilho incrementa a versão. Uma alteração só da hora guarda
+  também o levantamento anterior. Uma edição sem diferenças termina na leitura.
 - **A paginação é por cursor** — `(levantamento_em, id)` ou `(criado_em, id)`,
   conforme a `ordem` — e o cursor vai para o browser codificado e opaco, como o
   contrato pede. Nunca `OFFSET`: com pedidos a entrar, uma página saltava ou
   repetia linhas.
-- **Sem N+1**: a lista do painel traz os pedidos, as linhas e os reembolsos em
-  três consultas em lote, nunca uma por pedido.
+- **Sem N+1**: a lista do painel traz os pedidos, as linhas, os reembolsos e o
+  registo em quatro consultas em lote. O histórico é ordenado por instante.
 
 ## Vagas e quantidades — os contadores
 
@@ -1218,4 +1228,6 @@ da visita.
    (`quantidades_dia`, `quantidades_total`) existem, mas o `criarPedido` só
    reserva a vaga: nenhum produto tem limite hoje, e o contrato não tem erro
    para «este artigo esgotou» (`ErroCriarPedido`). Quando a gerente puser o
-   primeiro limite, falta esse erro e a soma no mesmo lote. *(Gonçalo)*
+   primeiro limite, falta esse erro e a soma no mesmo lote. Quando o limite por produto for ligado,
+   a edição e os cancelamentos do painel entram no mesmo trabalho que a compra
+   e a expiração. *(Gonçalo)*

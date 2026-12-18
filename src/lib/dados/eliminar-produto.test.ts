@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -22,8 +23,8 @@ import type { ContextoPainel, EntradaProduto, FonteDeDados, Pedido } from "./tip
 
 /* Quarta, 7 de outubro de 2026, às 10h00 de Lisboa. */
 const AGORA = new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon");
-const GERENTE: ContextoPainel = { papel: "gerente", agora: AGORA };
-const BALCAO: ContextoPainel = { papel: "funcionario", agora: AGORA };
+const GERENTE: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA };
+const BALCAO: ContextoPainel = { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA };
 const lisboa = (dia: number, h: number) => new TZDate(2026, 9, dia, h, 0, "Europe/Lisbon");
 
 /** Um pedido já pago, com uma linha do produto dado. */
@@ -64,7 +65,7 @@ const pedidoCom = (produtoId: string, nome: string): Pedido => ({
   levantamentoAnteriorEm: null,
   pagoEm: lisboa(6, 9),
   impressoEm: null,
-  versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
+  registo: [], versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
   talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,

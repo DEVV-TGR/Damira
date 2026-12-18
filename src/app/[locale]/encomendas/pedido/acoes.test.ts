@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { linhasDoCesto, normalizarCesto } from "@/lib/cesto";
 import { formatarCent } from "@/lib/preco";
@@ -99,7 +100,7 @@ describe("enviarCompra: o email por secções, com os preços do servidor", () =
 describe("enviarCompra: com a loja em pausa", () => {
   it("não segue, e diz até quando - a cozinha está cheia", async () => {
     const { pausarLoja } = await import("@/lib/dados");
-    const gerente = { papel: "gerente" as const, agora: new Date() };
+    const gerente = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: new Date() };
     await pausarLoja(new Date(Date.now() + 30 * 60_000), gerente);
     try {
       const resultado = await enviar({});

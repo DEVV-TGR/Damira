@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
@@ -28,7 +29,7 @@ afterAll(() => modelo.fechar());
 /* Segunda, 5 de outubro de 2026, às 10h00 de Lisboa. */
 const AGORA = new TZDate(2026, 9, 5, 10, 0, "Europe/Lisbon");
 const DEPOIS = new TZDate(2026, 9, 6, 9, 0, "Europe/Lisbon");
-const GERENTE: ContextoPainel = { papel: "gerente", agora: AGORA };
+const GERENTE: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA };
 
 async function montar() {
   const { db } = await modelo.copia();

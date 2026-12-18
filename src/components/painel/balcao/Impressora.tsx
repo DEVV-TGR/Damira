@@ -62,9 +62,9 @@ const CHAVE = "damira-este-aparelho-imprime";
  * passar o aviso a vermelho. O pior caso é o `impressoEm` ficar vazio e o talão
  * sair outra vez quando o aparelho recarregar — melhor do que nenhum.
  */
-async function registar(id: string, cancelamento: boolean) {
+async function registar(pedido: Pedido, cancelamento: boolean) {
   try {
-    await (cancelamento ? talaoCancelamentoImpresso(id) : talaoImpresso(id));
+    await (cancelamento ? talaoCancelamentoImpresso(pedido.id) : talaoImpresso(pedido.id, pedido.alteradoEm ?? undefined));
   } catch {
     /* Fica por registar; ver acima. */
   }
@@ -72,13 +72,16 @@ async function registar(id: string, cancelamento: boolean) {
 
 /** O pedido está na fila de um dos dois talões: o da cozinha, ou o de cancelamento. */
 const porImprimir = (p: Pedido): Trabalho | null => {
-  if (aFazer(p) && !p.impressoEm) return { pedido: p, cancelamento: false };
+  if (aFazer(p) && (!p.impressoEm || (p.alteradoEm && (!p.talaoAlteracaoEm || p.alteradoEm > p.talaoAlteracaoEm)))) return { pedido: p, cancelamento: false };
   /* Só se o primeiro saiu: um pedido que nunca teve talão não está na cozinha. */
   if (p.estado === "cancelado" && p.impressoEm && !p.talaoCancelamentoEm) return { pedido: p, cancelamento: true };
   return null;
 };
 
 type Trabalho = { pedido: Pedido; cancelamento: boolean };
+
+const chaveDoTrabalho = (p: Pedido, cancelamento: boolean) =>
+  cancelamento ? `cancelado-${p.id}` : p.alteradoEm ? `alterado-${p.id}-${+p.alteradoEm}` : p.id;
 
 export type AoImprimir = {
   /** Saiu: um pedido da fila ou um cancelamento (`fila`), ou alguém carregou em «Reimprimir». */
@@ -136,11 +139,11 @@ export function useMotorDaImpressora(ip: string | null, pedidos: Pedido[], ao: A
        pedidos ao mesmo tempo podiam sair intercalados. */
     for (let trabalho = fila.current.shift(); trabalho; trabalho = fila.current.shift()) {
       const { pedido, cancelamento } = trabalho;
-      const chave = cancelamento ? `cancelado-${pedido.id}` : pedido.id;
+      const chave = chaveDoTrabalho(pedido, cancelamento);
       setEstados((e) => ({ ...e, [chave]: "a-imprimir" }));
       const resposta = await imprimirNoBrowser(ip, talaoPara(pedido, new Date()));
       if (resposta.ok) {
-        await registar(pedido.id, cancelamento);
+        await registar(pedido, cancelamento);
         algumSaiu = true;
         setEstados((e) => ({ ...e, [chave]: "impresso" }));
         aoAtual.current.impresso(pedido, cancelamento, "fila");
@@ -157,7 +160,7 @@ export function useMotorDaImpressora(ip: string | null, pedidos: Pedido[], ao: A
     if (!esteImprime || !ip) return;
     for (const pedido of pedidos) {
       const trabalho = porImprimir(pedido);
-      const chave = trabalho?.cancelamento ? `cancelado-${pedido.id}` : pedido.id;
+      const chave = chaveDoTrabalho(pedido, trabalho?.cancelamento ?? false);
       if (trabalho && !tentados.current.has(chave)) {
         tentados.current.add(chave);
         fila.current.push(trabalho);
@@ -173,11 +176,11 @@ export function useMotorDaImpressora(ip: string | null, pedidos: Pedido[], ao: A
       const resposta = await imprimirNoBrowser(ip, talaoPara(pedido, new Date()));
       if (!resposta.ok) return descreverFalha(resposta);
       /* Um reimprimir de um talão que nunca tinha saído é o primeiro: tira-o da fila. */
-      if (cancelamento ? !pedido.talaoCancelamentoEm : !pedido.impressoEm) {
-        await registar(pedido.id, cancelamento);
+      if (porImprimir(pedido)) {
+        await registar(pedido, cancelamento);
         router.refresh();
       }
-      setEstados((e) => ({ ...e, [cancelamento ? `cancelado-${pedido.id}` : pedido.id]: "impresso" }));
+      setEstados((e) => ({ ...e, [chaveDoTrabalho(pedido, cancelamento)]: "impresso" }));
       aoAtual.current.impresso(pedido, cancelamento, "reimprimir");
       return null;
     },

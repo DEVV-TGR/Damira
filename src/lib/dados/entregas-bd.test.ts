@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -305,7 +306,7 @@ describe("depois de criada, a entrega nunca desconta a vaga de outro pedido", ()
 
   it("ao ser recusada pela casa, com o email da recusa", async () => {
     const { fonte, db, entrega } = await lado();
-    const recusada = await fonte.cancelarPedido(entrega.id, 0, "loja", { papel: "gerente", agora: AGORA });
+    const recusada = await fonte.cancelarPedido(entrega.id, 0, "loja", { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA });
     expect(recusada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "loja" } });
     expect(await ocupadas(db)).toBe(1);
     const emails = await db.select().from(emailsPorEnviar).where(eq(emailsPorEnviar.pedidoId, entrega.id));
@@ -314,7 +315,7 @@ describe("depois de criada, a entrega nunca desconta a vaga de outro pedido", ()
 
   it("ao ser cancelada a pedido do cliente", async () => {
     const { fonte, db, entrega } = await lado();
-    expect(await fonte.cancelarPedido(entrega.id, 0, "cliente", { papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
+    expect(await fonte.cancelarPedido(entrega.id, 0, "cliente", { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
     expect(await ocupadas(db)).toBe(1);
   });
 });
@@ -322,7 +323,7 @@ describe("depois de criada, a entrega nunca desconta a vaga de outro pedido", ()
 describe("o orçamento da entrega (etapa 4)", () => {
   const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
   const QUARTA_8H30 = new TZDate(2026, 9, 7, 8, 30, "Europe/Lisbon");
-  const gerente = { papel: "gerente" as const, agora: AGORA };
+  const gerente = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
   const orcamento = (custoCent: number, ate: Date | null = null, levantamentoEm: Date | null = null) => ({
     precos: [],
     levantamentoEm: levantamentoEm?.toISOString() ?? null,
@@ -476,7 +477,7 @@ describe("o orçamento da entrega (etapa 4)", () => {
 
   it("o balcão não faz orçamentos: fixa dinheiro", async () => {
     const { fonte, entrega } = await comEntrega();
-    expect(await fonte.responderPedido(entrega.id, orcamento(300), { papel: "funcionario", agora: AGORA })).toEqual({
+    expect(await fonte.responderPedido(entrega.id, orcamento(300), { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA })).toEqual({
       ok: false,
       erro: "sem-permissao",
     });
@@ -577,8 +578,8 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
   const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
   const ACEITE_EM = new Date(AGORA.getTime() + 3_600_000);
   const PRAZO = new Date(ACEITE_EM.getTime() + PRAZO_DA_TRANSFERENCIA_MS);
-  const gerente = { papel: "gerente" as const, agora: AGORA };
-  const balcao = (agora: Date) => ({ papel: "funcionario" as const, agora });
+  const gerente = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
+  const balcao = (agora: Date) => ({ sessao: sessaoDeTeste, papel: "funcionario" as const, agora });
 
   /* Uma entrega às 9h00 de quarta, orçamentada e aceite segunda às 11h00: a transferência tem até
      terça às 11h00. */
@@ -602,6 +603,24 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
   const vagasGravadas = async (db: Awaited<ReturnType<typeof montar>>["db"]) =>
     (await db.select({ inicio: vagas.inicio, ocupadas: vagas.ocupadas }).from(vagas)).map((v) => [v.inicio.toISOString(), v.ocupadas]);
 
+  it("editar a entrega paga conserva a taxa e a duração e devolve a diferença a acertar", async () => {
+    const { fonte, db, entrega } = await aceite(true, new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon"));
+    const ctx = balcao(ACEITE_EM);
+    const recebida = await fonte.marcarTransferenciaRecebida(entrega.id, ctx);
+    if (!recebida.ok) throw new Error("a transferência devia ter ficado marcada");
+    const vagasAntes = await vagasGravadas(db);
+    const hora = new TZDate(2026, 9, 7, 11, 0, "Europe/Lisbon");
+    const e = { versao: recebida.valor.versao, iniciativa: "cliente", linhas: [{ linhaId: 0, quantidade: 180 }],
+      levantamentoEm: hora.toISOString() };
+    expect(await fonte.editarPedido(entrega.id, { ...e, levantamentoEm: new TZDate(2026, 9, 7, 19, 0, "Europe/Lisbon").toISOString() }, ctx))
+      .toMatchObject({ erro: "dados-invalidos" });
+    const r = await fonte.editarPedido(entrega.id, e, ctx);
+    expect(r).toMatchObject({ valor: { pedido: { totalCent: 21600, entrega: {
+      custoCent: 450, ate: new TZDate(2026, 9, 7, 12, 0, "Europe/Lisbon") } },
+      avisos: expect.arrayContaining([{ tipo: "entrega-gratis" }, { tipo: "diferenca-a-acertar", diferencaCent: 18000 }]) } });
+    expect(await vagasGravadas(db)).toEqual(vagasAntes);
+  });
+
   describe("transferência recebida", () => {
     it("o balcão marca-a: guarda quando e quem, não muda o estado, e o cliente é avisado uma vez", async () => {
       const { fonte, db, entrega } = await aceite();
@@ -615,7 +634,7 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
         },
       });
       /* O segundo toque, ou o outro tablet: o que se queria aconteceu, e a primeira marca fica. */
-      const outra = await fonte.marcarTransferenciaRecebida(entrega.id, { papel: "gerente", agora: new Date(quando.getTime() + 60_000) });
+      const outra = await fonte.marcarTransferenciaRecebida(entrega.id, { sessao: sessaoDeTeste, papel: "gerente", agora: new Date(quando.getTime() + 60_000) });
       expect(outra).toMatchObject({
         ok: true,
         valor: { entrega: { transferenciaRecebidaEm: quando, transferenciaRecebidaPor: "funcionario" } },
@@ -682,6 +701,8 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
       expect(cancelada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "loja", canceladoEm: PRAZO } });
       const [gravada] = await db.select({ iniciativa: pedidos.canceladoPor }).from(pedidos).where(eq(pedidos.id, entrega.id));
       expect(gravada.iniciativa).toBe("loja");
+      expect(cancelada).toMatchObject({ valor: { registo: [{ acao: "cancelado-sem-pagamento", iniciativa: "loja",
+        papel: "funcionario", sessaoId: sessaoDeTeste.id, dispositivo: sessaoDeTeste.dispositivo, em: PRAZO }] } });
       expect(await vagasGravadas(db)).toEqual(vagasAntes);
       /* O segundo toque encontra-a cancelada: nada a fazer, e nenhum email a mais. */
       expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toMatchObject({ ok: true, valor: { estado: "cancelado" } });
@@ -691,6 +712,7 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
     it("com a transferência marcada, este botão não cancela: o pedido está pago", async () => {
       const { fonte, db, entrega } = await aceite();
       await fonte.marcarTransferenciaRecebida(entrega.id, balcao(AGORA));
+      expect(await fonte.cancelarPedido(entrega.id, 0, "cliente", balcao(PRAZO))).toMatchObject({ erro: "sem-permissao" });
       expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toEqual({ ok: false, erro: "estado-mudou" });
       expect(await modelosDe(db, entrega.id)).not.toContain("cancelado-sem-pagamento-cliente");
     });
@@ -741,7 +763,7 @@ describe("reagendar uma entrega com intervalo", () => {
   /* Das 9h00 às 10h00 de quarta, aceite: a gerente combina outra hora com o cliente. */
   const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
   const QUARTA_10H = new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon");
-  const gerente = { papel: "gerente" as const, agora: AGORA };
+  const gerente = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
 
   async function aceiteComIntervalo() {
     const montada = await montar();

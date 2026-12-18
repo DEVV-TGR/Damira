@@ -149,7 +149,7 @@ const pedido = (id: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(10, 5, 9, 5),
   impressoEm: null,
-  versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
+  registo: [], versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
   talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,

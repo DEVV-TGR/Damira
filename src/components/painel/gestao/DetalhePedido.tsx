@@ -26,6 +26,7 @@ const O_QUE: Record<EventoHistorico["o"], string> = {
   cancelado: "Cancelado",
   reagendado: "Levantamento mudado",
   reembolso: "Reembolso",
+  editado: "Editado",
 };
 
 /**
@@ -95,10 +96,10 @@ export function DetalhePedido({ id, onVoltar, papel = "gerente", inicial }: {
             <div className="rounded-2xl border border-tinta/15 bg-papel p-5">
               <h3 className="titulo-display text-xl">Histórico</h3>
               <ol className="mt-3 space-y-2">
-                {historicoDe(pedido).map((evento) => (
-                  <li key={`${evento.o}-${evento.quando.getTime()}`} className="flex justify-between gap-4">
+                {historicoDe(pedido).map((evento, i) => (
+                  <li key={`${evento.o}-${evento.quando.getTime()}-${i}`} className="flex justify-between gap-4">
                     <span>
-                      {O_QUE[evento.o]}
+                      {evento.rotulo ?? O_QUE[evento.o]}
                       {evento.detalhe && <span className="block text-sm text-tinta-suave">{evento.detalhe}</span>}
                     </span>
                     <span className="text-right text-sm text-tinta-suave">

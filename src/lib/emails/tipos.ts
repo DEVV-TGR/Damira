@@ -37,6 +37,7 @@ export type DadosEmailPedido = {
   criadoEm: Date;
   levantamentoEm: Date;
   levantamentoAnteriorEm?: Date;
+  edicao?: Pick<Extract<import("@/lib/dados/tipos").RegistoPedido, { acao: "editado" }>, "antes" | "depois">;
   /**
    * Uma entrega ao domicílio (#186). Com ela, os modelos que diziam «Na loja» e «levantamento»
    * escrevem-se com os textos de entrega (`textos-entrega.ts`), e o total leva a taxa por cima.

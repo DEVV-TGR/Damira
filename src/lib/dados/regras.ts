@@ -26,7 +26,7 @@ import type {
   Variante,
   OpcoesBolo,
 } from "./tipos";
-import { pagoOnline } from "./tipos";
+import { EsquemaRegistoPedido, type RegistoPedido, type ContextoPainel, type IniciativaCancelamento, pagoOnline } from "./tipos";
 
 /**
  * # As regras da fronteira, num sítio só
@@ -40,7 +40,7 @@ import { pagoOnline } from "./tipos";
 /* Um passo de 0,5 kg em vírgula flutuante: 1,5 / 0,5 dá 3 certinho, mas não é
    preciso esperar muito por um 0,1 + 0,2. */
 const EPSILON = 1e-9;
-const noMultiplo = (quantidade: number, minimo: number, multiplo: number) => {
+export const noMultiplo = (quantidade: number, minimo: number, multiplo: number) => {
   const passos = (quantidade - minimo) / multiplo;
   return Math.abs(passos - Math.round(passos)) < EPSILON;
 };
@@ -636,32 +636,34 @@ export async function conferirPedido(
     /* O servidor trata uma linha sem preço como «necessita de confirmação»,
        diga a caixa o que disser (`pedidos.md` › Confirmar). */
     porConfirmar: cotacao.semPreco > 0 || produtos.some((p) => p.pedeConfirmacao),
-    linhas: dados.linhas.map((linha, i) => {
-      const produto = produtos[i];
-      const variante = produto.variantes.find((v) => v.id === linha.varianteId)!;
-      const cotada = cotacao.linhas[i];
-      /* Já passou na cotação: aqui só se tira a cópia do que se escolheu. */
-      const personalizado = cotarUma(linha, produtoDe, fontes.opcoesBolo).personalizado!;
-      return {
-        produtoId: produto.id,
-        varianteId: variante.id,
-        /* Em português: a língua do pedido ainda não está decidida (`pedidos.md`
-           não tem `locale`). */
-        nome: produto.nome.pt,
-        variante: variante.rotulo?.pt ?? null,
-        escolhas: personalizado.texto,
-        personalizacao: personalizado.personalizacao,
-        unidade: produto.unidade,
-        /* Sem peso estimado: a cozinha recebe a contagem, e o total fica por saber. */
-        quantidade: linha.quantidade,
-        ...(encomendaAUnidade(produto) ? { unidades: linha.quantidade } : {}),
-        /* `null` numa linha sem preço, até a gerente o fixar. */
-        precoUnitarioCent: cotada.precoUnitarioCent,
-        totalCent: cotada.totalCent,
-        notas: linha.notas,
-        precoDaProposta: false,
-      };
-    }),
+    linhas: dados.linhas.map((linha) => fotografarLinha(linha, produtoDe, fontes.opcoesBolo)!),
+  };
+}
+
+export function fotografarLinha(linha: DadosDoPedido["linhas"][number], produtoDe: (id: string) => Produto | undefined,
+  opcoesBolo?: OpcoesBolo): Pedido["linhas"][number] | null {
+  const { cotada, personalizado } = cotarUma(linha, produtoDe, opcoesBolo);
+  if (cotada.erro || !personalizado) return null;
+  const produto = produtoDe(linha.produtoId)!;
+  const variante = produto.variantes.find((v) => v.id === linha.varianteId)!;
+  return {
+    produtoId: produto.id,
+    varianteId: variante.id,
+    /* Em português: a língua do pedido ainda não está decidida (`pedidos.md`
+       não tem `locale`). */
+    nome: produto.nome.pt,
+    variante: variante.rotulo?.pt ?? null,
+    escolhas: personalizado.texto,
+    personalizacao: personalizado.personalizacao,
+    unidade: produto.unidade,
+    /* Sem peso estimado: a cozinha recebe a contagem, e o total fica por saber. */
+    quantidade: linha.quantidade,
+    ...(encomendaAUnidade(produto) ? { unidades: linha.quantidade } : {}),
+    /* `null` numa linha sem preço, até a gerente o fixar. */
+    precoUnitarioCent: cotada.precoUnitarioCent,
+    totalCent: cotada.totalCent,
+    notas: linha.notas,
+    precoDaProposta: false,
   };
 }
 
@@ -751,7 +753,7 @@ export const pedidoNovo = (
     chegouTarde: false,
     pagoEm: null,
     impressoEm: null,
-    versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
+    registo: [], versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
     talaoCancelamentoEm: null,
     entregueEm: null,
     canceladoEm: null,
@@ -779,6 +781,16 @@ export const pedidoNovo = (
  * O prazo já passado vale mesmo antes de a limpeza gravar a expiração.
  */
 export const CANCELAVEIS_NA_LOJA: readonly Pedido["estado"][] = ["por-confirmar", "a-aguardar-aceite", "confirmado"];
+
+// Há dinheiro a devolver: o papel sozinho não decide a permissão.
+export const cancelamentoSoGerente = (pedido: Pedido) =>
+  pagoOnline(pedido.modoPagamento) || !!pedido.entrega?.transferenciaRecebidaEm;
+
+export function criarRegisto(ctx: ContextoPainel, iniciativa: IniciativaCancelamento,
+  acao: RegistoPedido["acao"], antes: RegistoPedido["antes"] = null, depois: RegistoPedido["depois"] = null): RegistoPedido {
+  return EsquemaRegistoPedido.parse({ acao, iniciativa, antes, depois,
+    em: ctx.agora, papel: ctx.papel, sessaoId: ctx.sessao.id, dispositivo: ctx.sessao.dispositivo });
+}
 
 export const podeCancelar = (pedido: Pick<Pedido, "estado" | "modoPagamento" | "expiraEm">, agora: Date): boolean =>
   (pedido.estado === "pago" || (!pagoOnline(pedido.modoPagamento) && CANCELAVEIS_NA_LOJA.includes(pedido.estado))) &&

@@ -74,7 +74,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     );
   }
 
-  const ctx: ContextoPainel = { papel: atual.papel, agora };
+  const ctx: ContextoPainel = { papel: atual.papel, agora, sessao: { id: atual.id, dispositivo: atual.dispositivo } };
   if (pedidoId) {
     return (
       <>

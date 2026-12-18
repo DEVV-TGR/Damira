@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { describe, expect, it } from "vitest";
 import { compararNomes, listarPelaOrdem, moverNaLista, ordenarProdutos } from "@/lib/ordenar";
 import { fonteDaLoja } from "./fontes-de-teste";
@@ -13,8 +14,8 @@ import type { ContextoPainel, FonteDeDados, Produto } from "./tipos";
  */
 
 const AGORA = new Date("2026-10-16T09:00:00Z");
-const GERENTE: ContextoPainel = { papel: "gerente", agora: AGORA };
-const BALCAO: ContextoPainel = { papel: "funcionario", agora: AGORA };
+const GERENTE: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA };
+const BALCAO: ContextoPainel = { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA };
 
 const fonte = async (): Promise<FonteDeDados> => {
   const base = await fonteDaLoja();

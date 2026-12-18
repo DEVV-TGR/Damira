@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
 import { fonteDaLoja } from "./fontes-de-teste";
@@ -14,7 +15,7 @@ import type { ContextoPainel, EntradaProduto, FonteDeDados, LinhaCesto, Produto 
  */
 
 const AGORA = new TZDate(2026, 10, 26, 10, 0, "Europe/Lisbon");
-const GERENTE: ContextoPainel = { papel: "gerente", agora: AGORA };
+const GERENTE: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA };
 
 const fonte = async (): Promise<FonteDeDados> => {
   const base = await fonteDaLoja();
