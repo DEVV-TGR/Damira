@@ -1111,9 +1111,17 @@ export const registoPedidos = pgTable(
     depois: jsonb("depois"),
   },
   (t) => [
-    check("registo_pedidos_acao", sql`${t.acao} in ('editado', 'cancelado', 'recusado', 'cancelado-sem-pagamento')`),
+    /* `confirmado` e `respondido` (a proposta) desde a 0027 (18/12): o painel diz quem confirmou,
+       o balcão ou a gerente. Nestas duas não há iniciativa a perguntar — quem confirma é a loja. */
+    check(
+      "registo_pedidos_acao",
+      sql`${t.acao} in ('editado', 'cancelado', 'recusado', 'cancelado-sem-pagamento', 'confirmado', 'respondido')`,
+    ),
     check("registo_pedidos_iniciativa", sql`${t.iniciativa} in ('cliente', 'loja')`),
-    check("registo_pedidos_iniciativa_obrigatoria", sql`${t.acao} = 'cancelado-sem-pagamento' or ${t.iniciativa} is not null`),
+    check(
+      "registo_pedidos_iniciativa_obrigatoria",
+      sql`${t.acao} in ('cancelado-sem-pagamento', 'confirmado', 'respondido') or ${t.iniciativa} is not null`,
+    ),
     check("registo_pedidos_papel", sql`${t.papel} in ('funcionario', 'gerente')`),
     check(
       "registo_pedidos_edicao",

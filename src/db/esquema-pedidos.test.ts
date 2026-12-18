@@ -188,13 +188,16 @@ describe("o registo dos pedidos (0026)", () => {
     sessaoId: "00000000-0000-4000-8000-000000000003", dispositivo: "Aparelho de teste", em: PAGO,
   };
 
-  it("admite as quatro ações sem depender da sessão e protege o histórico", async () => {
+  it("admite as seis ações sem depender da sessão e protege o histórico", async () => {
     await db.insert(pedidos).values(NA_LOJA);
     const linhas = await db.insert(registoPedidos).values([
       registo,
       { ...registo, acao: "editado", iniciativa: "cliente", antes: { totalCent: 100 }, depois: { totalCent: 200 } },
       { ...registo, acao: "recusado", papel: "gerente" },
       { ...registo, acao: "cancelado-sem-pagamento", iniciativa: null },
+      /* A 0027: confirmar e responder sem iniciativa, do balcão ou da gerente. */
+      { ...registo, acao: "confirmado", iniciativa: null },
+      { ...registo, acao: "respondido", iniciativa: null, papel: "gerente" },
     ]).returning();
     expect(await recusa(db.update(registoPedidos).set({ dispositivo: "Outro" }))).toBe("registo_pedidos_imutavel");
     expect(await recusa(db.delete(registoPedidos))).toBe("registo_pedidos_imutavel");
@@ -208,6 +211,7 @@ describe("o registo dos pedidos (0026)", () => {
     [{ iniciativa: null }, "registo_pedidos_iniciativa_obrigatoria"],
     [{ acao: "recusado", iniciativa: null }, "registo_pedidos_iniciativa_obrigatoria"],
     [{ acao: "editado", iniciativa: null, antes: {}, depois: {} }, "registo_pedidos_iniciativa_obrigatoria"],
+    [{ acao: "confirmado", antes: {} }, "registo_pedidos_edicao"],
     [{ papel: "loja" }, "registo_pedidos_papel"],
     [{ acao: "editado", antes: {} }, "registo_pedidos_edicao"],
     [{ acao: "editado", depois: {} }, "registo_pedidos_edicao"],
