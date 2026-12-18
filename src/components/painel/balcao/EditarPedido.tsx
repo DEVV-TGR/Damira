@@ -1,14 +1,14 @@
 "use client";
 
 import { TZDate } from "@date-fns/tz";
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { catalogoParaEdicao, guardarAlteracao, preverAlteracao } from "@/app/painel/acoes-balcao";
 import type { EdicaoPedido, LinhaCesto, Pedido, Produto, IniciativaCancelamento } from "@/lib/dados/tipos";
 import { diaDeLisboa } from "@/lib/painel";
 import { FUSO } from "@/lib/horarios";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
-import { paraPersonalizar } from "@/lib/vista";
+import { comecaPelaProcura, correspondeAProcura, paraPersonalizar } from "@/lib/vista";
 import { perguntas } from "@/components/encomendas/Personalizar";
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, MENSAGENS, quantidade } from "./comum";
 import { usePainel } from "../PainelAberto";
@@ -24,18 +24,62 @@ const AVISOS: Record<EdicaoPedido["avisos"][number]["tipo"], string> = {
   "diferenca-a-acertar": "Há uma diferença a acertar com o cliente",
 };
 
+/**
+ * Juntar um produto ao pedido: procura-se pelo nome, como na loja e nos Esgotados (pedido de
+ * 18/12). Uma lista de setenta produtos num `<select>` obrigava a rolar até ao que se queria.
+ * Procura o início das palavras (`correspondeAProcura`, em `vista.ts`): «t» encontra «Tarte» e
+ * não «Croissant»; os que começam pelo que se escreveu vêm primeiro, e o resto por ordem
+ * alfabética, como a lista de produtos do painel.
+ */
 function ProdutoNovo({ catalogo, juntar }: { catalogo: Produto[]; juntar: (linha: LinhaCesto) => void }) {
   const [id, setId] = useState("");
+  const [procura, setProcura] = useState("");
+  const idLista = useId();
   const vendaveis = catalogo.filter(p => !p.arquivado && !p.familiaOculta && !p.foraDeVenda && p.aVendaOnline && p.familia !== "medida" && p.variantes.some(v => v.ativa && v.precoCent !== null));
   const produto = vendaveis.find(p => p.id === id);
+  const encontrados = vendaveis
+    .filter(p => correspondeAProcura(p.nome.pt, procura))
+    .sort((a, b) =>
+      Number(comecaPelaProcura(b.nome.pt, procura)) - Number(comecaPelaProcura(a.nome.pt, procura)) ||
+      a.nome.pt.localeCompare(b.nome.pt, "pt"));
   return (
     <div className="space-y-2 rounded-xl border border-tinta/15 p-3">
-      <label className="block font-semibold">Juntar produto
-        <select className={CAMPO} value={id} onChange={e => setId(e.target.value)}>
-          <option value="">Escolher produto…</option>
-          {vendaveis.map(p => <option key={p.id} value={p.id}>{p.nome.pt}</option>)}
-        </select>
-      </label>
+      {produto ? (
+        <div className="flex items-center justify-between gap-2">
+          <p className="font-semibold">Juntar {produto.nome.pt}</p>
+          <button type="button" className="underline" onClick={() => setId("")}>Trocar de produto</button>
+        </div>
+      ) : (
+        <div role="search">
+          <label className="block font-semibold" htmlFor={`${idLista}-procura`}>Juntar produto</label>
+          <div className="relative mt-2">
+            <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-tinta-suave">
+              <circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="m13 13 4.25 4.25" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <input
+              id={`${idLista}-procura`}
+              type="search"
+              value={procura}
+              onChange={e => setProcura(e.target.value)}
+              placeholder="Procurar pelo nome…"
+              autoComplete="off"
+              aria-controls={idLista}
+              className={`${CAMPO} pl-10`}
+            />
+          </div>
+          <ul id={idLista} aria-label="Produtos encontrados" className="mt-2 max-h-64 divide-y divide-tinta/10 overflow-y-auto rounded-lg border border-tinta/15">
+            {encontrados.map(p => (
+              <li key={p.id}>
+                <button type="button" className="w-full px-3 py-2 text-left hover:bg-tinta/5" onClick={() => { setId(p.id); setProcura(""); }}>
+                  {p.nome.pt}
+                </button>
+              </li>
+            ))}
+            {encontrados.length === 0 && <li className="px-3 py-2 text-tinta-suave">Nenhum produto com esse nome.</li>}
+          </ul>
+        </div>
+      )}
       {produto && <Configurar key={produto.id} produto={produto} catalogo={catalogo} juntar={linha => { juntar(linha); setId(""); }} />}
     </div>
   );
