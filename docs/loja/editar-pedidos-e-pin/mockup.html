@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup - editar, cancelar e PIN no painel da Damira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Mockup estático do plano `docs/loja/editar-pedidos-e-pin.md`. As cores e as
+   letras são as do painel (`globals.css`, `src/lib/fontes.ts`); os dados são
+   de exemplo. Os textos do ecrã seguem a regra das aspas “ ” e do hífen. */
+:root {
+  --papel: #fafbfb; --papel-fundo: #f1efec; --branco: #ffffff;
+  --tinta: #1f1d1b; --tinta-suave: #6b6461; --linha: #e4e0dc;
+  --tijolo: #923d38; --tijolo-fundo: #f7e9e8;
+  --aviso: #8a5a00; --aviso-fundo: #fff4d6;
+  --ok: #2e6b3a; --ok-fundo: #e6f4ea;
+  --nota: #1a5fb4; --nota-fundo: #eef4fd;
+  --f-titulo: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-texto: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+/* Um `display` das classes ganhava ao atributo e deixava à vista o que se escondeu. */
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.5 var(--f-texto); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--tijolo); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--f-titulo); font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* A barra da mockup: não faz parte do painel, por isso tem outro desenho. */
+.mock { position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 2px dashed var(--nota); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.mock__titulo { font: 600 12px/1.2 var(--f-mono); color: var(--nota); text-transform: uppercase; letter-spacing: .08em; }
+.mock__ecras { display: flex; flex-wrap: wrap; gap: 6px; }
+.mock__fase { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--tinta-suave); }
+.mock button { border: 1px solid var(--nota); background: #fff; color: var(--nota); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+.mock button[aria-pressed="true"] { background: var(--nota); color: #fff; }
+
+/* O topo do painel, como no tablet. */
+.topo { background: var(--tinta); color: var(--papel); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.topo strong { font-family: var(--f-titulo); font-size: 20px; }
+.topo small { display: block; color: #cfc8c2; font-size: 13px; }
+.pilula { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border-radius: 999px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; border: 1px solid rgba(31,29,27,.2); background: var(--papel); }
+.pilula--escura { background: transparent; color: var(--papel); border-color: rgba(250,251,251,.45); }
+.pilula--tijolo { background: var(--tijolo); color: var(--papel); border-color: var(--tijolo); }
+.pilula--contorno { color: var(--tijolo); border-color: var(--tijolo); background: var(--papel); }
+.pilula--tinta { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.pilula:disabled { opacity: .45; cursor: not-allowed; }
+
+main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 80px; }
+.migalhas { font-size: 13px; color: var(--tinta-suave); margin-bottom: 12px; }
+.migalhas b { color: var(--tinta); }
+.ecra { display: none; }
+.ecra.ativo { display: block; }
+.grelha { display: grid; gap: 20px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 820px) { .grelha { grid-template-columns: minmax(0, 1fr); } }
+
+.cartao { background: var(--branco); border: 1px solid var(--linha); border-radius: 18px; overflow: hidden; }
+.cartao__cabeca { background: var(--papel-fundo); padding: 14px 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.cartao__hora { font-family: var(--f-titulo); font-size: 28px; font-weight: 700; }
+.cartao__ref { font-weight: 700; letter-spacing: .04em; }
+.cartao__corpo { padding: 16px 18px; }
+.cartao__acoes { padding: 14px 18px; border-top: 1px solid var(--linha); display: flex; flex-wrap: wrap; gap: 10px; }
+.linha-artigo { padding: 3px 0; }
+.dinheiro { margin-top: 12px; font-weight: 700; color: var(--tijolo); text-transform: uppercase; letter-spacing: .03em; }
+.etiqueta { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: var(--papel-fundo); }
+.etiqueta--ok { background: var(--ok-fundo); color: var(--ok); }
+.etiqueta--tijolo { background: var(--tijolo-fundo); color: var(--tijolo); }
+.lado { background: var(--branco); border: 1px solid var(--linha); border-radius: 18px; padding: 16px 18px; }
+.lado h3 { font-size: 17px; margin-bottom: 10px; }
+.suave { color: var(--tinta-suave); font-size: 14px; }
+
+/* As notas da mockup: explicam a decisão; não aparecem no painel. */
+.nota { border: 2px dashed var(--nota); background: var(--nota-fundo); color: #173a66; border-radius: 14px; padding: 10px 14px; font-size: 13.5px; margin: 14px 0; }
+.nota b { color: var(--nota); }
+.nota::before { content: "Nota da mockup"; display: block; font: 600 11px/1.4 var(--f-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--nota); margin-bottom: 2px; }
+
+/* Editor. */
+.editor-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.editor-linha:last-child { border-bottom: 0; }
+.editor-linha__nome { font-weight: 600; }
+.editor-linha__det { font-size: 13px; color: var(--tinta-suave); }
+.editor-linha__mudou { font-size: 12px; font-weight: 700; color: var(--tijolo); text-transform: uppercase; letter-spacing: .06em; }
+.editor-linha.removida .editor-linha__nome { text-decoration: line-through; color: var(--tinta-suave); }
+.qtd { display: inline-flex; align-items: center; border: 1px solid rgba(31,29,27,.2); border-radius: 999px; }
+.qtd button { width: 48px; height: 48px; border: 0; background: transparent; font-size: 22px; border-radius: 999px; }
+.qtd span { min-width: 48px; text-align: center; font-weight: 700; }
+.tirar { width: 48px; height: 48px; border-radius: 999px; border: 1px solid var(--linha); background: var(--papel); color: var(--tijolo); font-weight: 700; }
+.juntar { margin-top: 14px; }
+.pesquisa { width: 100%; min-height: 52px; border: 1px solid rgba(31,29,27,.2); border-radius: 999px; padding: 0 20px; font: inherit; background: var(--papel); }
+.resultados { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--linha); border-radius: 14px; overflow: hidden; }
+/* O texto encolhe e parte linha; o botão nunca: tem sempre a mesma largura. */
+.resultados li { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--linha); background: var(--branco); }
+.resultados li > :last-child { width: 9.5rem; }
+.resultados .pilula { width: 100%; padding: 0 12px; }
+.resultados .lugar { min-height: 48px; display: grid; place-items: center; text-align: center; font-size: 12px; line-height: 1.25; border: 1px dashed var(--linha); border-radius: 999px; padding: 0 10px; }
+.resultados mark { background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.resultados__vazio { display: block !important; }
+.resultados li:last-child { border-bottom: 0; }
+.resultados li.semPreco { color: var(--tinta-suave); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(31,29,27,.2); background: var(--papel); font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.chip.era { border-style: dashed; }
+.aviso { border-left: 4px solid var(--aviso); background: var(--aviso-fundo); color: #4d3500; padding: 10px 14px; border-radius: 10px; font-size: 14px; margin-top: 12px; }
+.totais { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 15px; }
+.totais .grande { font-family: var(--f-titulo); font-size: 22px; font-weight: 700; }
+.riscado { text-decoration: line-through; color: var(--tinta-suave); }
+.rodape-fixo { position: sticky; bottom: 0; background: var(--papel); border-top: 1px solid var(--linha); padding: 12px 0; margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* A janela dos três passos. */
+.fundo-janela { position: fixed; inset: 0; background: rgba(31,29,27,.55); display: none; align-items: flex-end; justify-content: center; z-index: 50; padding: 16px; }
+.fundo-janela.aberta { display: flex; }
+@media (min-width: 700px) { .fundo-janela { align-items: center; } }
+.janela { background: var(--papel); width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 22px; padding: 22px 22px 0; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.janela h2 { font-size: 22px; }
+.passo { margin-top: 18px; }
+.passo__n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: var(--tinta); color: var(--papel); font-size: 13px; font-weight: 700; margin-right: 8px; }
+.passo__titulo { font-weight: 700; display: flex; align-items: center; }
+.resumo { margin: 10px 0 0; padding: 12px 14px; background: var(--branco); border: 1px solid var(--linha); border-radius: 14px; font-size: 15px; }
+.resumo ul { margin: 0; padding-left: 18px; }
+.escolhas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.escolha { min-height: 64px; border-radius: 16px; border: 2px solid rgba(31,29,27,.15); background: var(--branco); font-weight: 700; padding: 8px 12px; text-align: left; }
+.escolha small { display: block; font-weight: 400; color: var(--tinta-suave); font-size: 13px; }
+.escolha[aria-pressed="true"] { border-color: var(--tinta); background: var(--tinta); color: var(--papel); }
+.escolha[aria-pressed="true"] small { color: #d9d3ce; }
+.pontos { display: flex; gap: 14px; justify-content: center; margin: 14px 0 8px; }
+.pontos span { width: 18px; height: 18px; border-radius: 999px; border: 2px solid var(--tinta); }
+.pontos span.cheio { background: var(--tinta); }
+.teclado { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 300px; margin: 0 auto; }
+.teclado button { min-height: 52px; border-radius: 16px; border: 1px solid var(--linha); background: var(--branco); font-size: 22px; font-weight: 600; }
+.teclado button.vazio { visibility: hidden; }
+.erro { color: var(--tijolo); font-weight: 700; text-align: center; margin: 0 0 10px; }
+/* Os botões ficam sempre à vista: no tablet, a janela com o teclado passa a altura do ecrã. */
+.janela__acoes { position: sticky; bottom: 0; display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding: 14px 0 18px; background: var(--papel); border-top: 1px solid var(--linha); }
+.janela__acoes .pilula { flex: 1 1 200px; }
+.feito { background: var(--ok-fundo); color: var(--ok); border-radius: 14px; padding: 14px; font-weight: 600; margin: 16px 0 22px; }
+
+/* Histórico e talão. */
+.registo { list-style: none; margin: 0; padding: 0; }
+.registo li { padding: 10px 0; border-bottom: 1px solid var(--linha); font-size: 14px; }
+.registo li:last-child { border-bottom: 0; }
+.registo b { display: block; font-size: 15px; }
+.registo .det { color: var(--tinta-suave); }
+.talao { font-family: var(--f-mono); font-size: 13px; background: #fff; width: 300px; max-width: 100%; padding: 16px 14px; border: 1px solid var(--linha); box-shadow: 0 6px 20px rgba(0,0,0,.08); line-height: 1.45; }
+.talao .inv { background: #000; color: #fff; text-align: center; font-weight: 600; padding: 4px; letter-spacing: .1em; }
+.talao hr { border: 0; border-top: 1px dashed #999; margin: 8px 0; }
+.talao .gr { font-size: 18px; font-weight: 600; }
+.arquivo-linha { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 16px; background: var(--branco); border: 1px solid var(--linha); border-radius: 14px; flex-wrap: wrap; }
+
+/* Equipa. */
+.pessoa { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--linha); flex-wrap: wrap; }
+.pessoa:last-child { border-bottom: 0; }
+.pessoa__nome { font-weight: 700; flex: 1 1 140px; }
+.pessoa.inativa .pessoa__nome { color: var(--tinta-suave); }
+.pin-novo { font-family: var(--f-mono); font-size: 30px; letter-spacing: .4em; font-weight: 600; text-align: center; padding: 10px; background: var(--branco); border: 2px solid var(--tinta); border-radius: 14px; margin: 10px 0; }
+.campo { min-height: 48px; border: 1px solid rgba(31,29,27,.2); border-radius: 12px; padding: 0 14px; font: inherit; background: var(--papel); flex: 1 1 200px; }
+</style>
+</head>
+<body>
+
+<nav class="mock" aria-label="Ecrãs da mockup">
+  <span class="mock__titulo">Mockup · não é o painel</span>
+  <div class="mock__ecras">
+    <button data-ecra="balcao" aria-pressed="true">1 · Balcão</button>
+    <button data-ecra="editar" aria-pressed="false">2 · Editar</button>
+    <button data-ecra="historico" aria-pressed="false">3 · Histórico e talão</button>
+    <button data-ecra="equipa" aria-pressed="false">4 · Loja › Equipa</button>
+  </div>
+  <div class="mock__fase" role="group" aria-label="PIN">
+    <span>PIN:</span>
+    <button data-pin="nao" aria-pressed="true">Agora · sem PIN</button>
+    <button data-pin="sim" aria-pressed="false">Guardado · com PIN</button>
+  </div>
+</nav>
+
+<header class="topo">
+  <div><strong>Damira · <span id="papelTopo">Balcão</span></strong><small>Ligado · atualizado às 15:30</small></div>
+  <button class="pilula pilula--escura" type="button">Esquecer este dispositivo</button>
+</header>
+
+<main>
+
+<!-- 1 · O cartão do balcão, com Editar e Cancelar -->
+<section class="ecra ativo" id="ecra-balcao" aria-label="Balcão">
+  <p class="migalhas">Balcão › <b>Próximos</b></p>
+  <div class="grelha">
+    <article class="cartao" aria-label="Pedido DAM-1812-4F7K">
+      <div class="cartao__cabeca">
+        <span class="cartao__hora num" id="cHora">07:00</span>
+        <span><span class="suave" id="cDia">sexta, 18/12</span> · <span class="cartao__ref">DAM-1812-4F7K</span></span>
+      </div>
+      <div class="cartao__corpo">
+        <p style="margin:0 0 8px"><b>Marco Exemplo</b> · <span class="suave">+351 910 001 014</span></p>
+        <div id="cLinhas"></div>
+        <p class="dinheiro num" id="cTotal"></p>
+        <p id="cEstado" style="margin:10px 0 0"><span class="etiqueta etiqueta--ok">Confirmado</span></p>
+      </div>
+      <div class="cartao__acoes" id="cAcoes">
+        <button class="pilula pilula--tijolo" type="button" disabled>Entregue</button>
+        <button class="pilula" type="button" data-ir="editar">Editar</button>
+        <button class="pilula pilula--contorno" type="button" id="btCancelar">Cancelar</button>
+        <button class="pilula" type="button">Reimprimir</button>
+      </div>
+    </article>
+    <aside>
+      <div class="nota"><b>Editar e Cancelar passam a estar no cartão do balcão</b>, e não só em Pedidos › Todos os pedidos. Na reunião de 9/12 a Andreia não encontrou onde cancelar. Os dois botões existem para a equipa toda; o servidor verifica o papel (regra 8).</div>
+      <div class="nota">Editar e cancelar só aparecem em pedidos <b>por confirmar</b> ou <b>confirmados</b>. Num pedido à espera do aceite do cliente, pago online, entregue ou cancelado não aparecem.</div>
+    </aside>
+  </div>
+</section>
+
+<!-- 2 · O editor -->
+<section class="ecra" id="ecra-editar" aria-label="Editar o pedido">
+  <p class="migalhas">Balcão › Próximos › <b>Editar DAM-1812-4F7K</b></p>
+  <div class="grelha">
+    <div>
+      <div class="cartao">
+        <div class="cartao__cabeca"><h2 style="font-size:20px">Produtos</h2><span class="suave">Marco Exemplo · DAM-1812-4F7K</span></div>
+        <div class="cartao__corpo">
+          <div id="eLinhas"></div>
+          <div class="juntar">
+            <label for="ePesquisa" class="passo__titulo" style="margin-bottom:6px">Juntar produto</label>
+            <input id="ePesquisa" class="pesquisa" type="search" placeholder="Procurar no catálogo" autocomplete="off">
+            <ul class="resultados" id="eResultados" hidden></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="cartao" style="margin-top:16px">
+        <div class="cartao__cabeca"><h2 style="font-size:20px">Levantamento</h2><span class="suave" id="eEra">Era sexta, 18/12, às 07:00</span></div>
+        <div class="cartao__corpo">
+          <div class="suave">Dia</div>
+          <div class="chips" id="eDias"></div>
+          <div class="suave" style="margin-top:12px">Hora</div>
+          <div class="chips" id="eHoras"></div>
+          <div class="aviso" id="eAvisoProducao" hidden></div>
+        </div>
+      </div>
+
+      <div class="rodape-fixo">
+        <button class="pilula" type="button" data-ir="balcao">Voltar sem guardar</button>
+        <button class="pilula pilula--tinta" type="button" id="btGuardar">Guardar alterações</button>
+      </div>
+    </div>
+
+    <aside>
+      <div class="lado">
+        <h3>Total</h3>
+        <div class="totais num" id="eTotais"></div>
+        <p class="suave" style="margin:10px 0 0">A pagar na loja. O valor final confirma-se ao guardar.</p>
+      </div>
+      <div class="nota">O browser manda <b>ids e quantidades</b>; o total faz-se no servidor (regra 1). As linhas que já estavam guardam o preço com que nasceram; as novas levam o de hoje.</div>
+      <div class="nota">O <b>tempo de produção avisa e não bloqueia</b>: quando é a loja a editar, foi a loja que disse ao cliente que conseguia (Andreia, 9/12). As vagas e os limites do dia continuam a ser da base de dados.</div>
+      <div class="nota"><b>A pesquisa procura o início das palavras</b>, sem acentos nem maiúsculas: "t" dá Tarte, Torta, Tronco, e não Croissant nem Pastel de nata. Cada palavra escrita tem de começar uma palavra do nome, por qualquer ordem ("choc bolo"). Primeiro os nomes que começam pelo que se escreveu, depois os outros, por ordem alfabética.</div>
+      <div class="nota">Os botões têm <b>sempre a mesma largura</b>: um nome comprido parte linha do lado esquerdo, e o botão não encolhe. O botão diz sempre "Juntar"; o mínimo está no texto.</div>
+      <div class="nota">Os produtos <b>sob orçamento</b> não se juntam aqui: aparecem na pesquisa, mas sem botão. O mínimo e o múltiplo de cada produto continuam a valer no seletor.</div>
+    </aside>
+  </div>
+</section>
+
+<!-- 3 · Histórico, arquivo e talão -->
+<section class="ecra" id="ecra-historico" aria-label="Histórico e talão">
+  <p class="migalhas">Pedidos › Todos os pedidos › <b>DAM-1812-4F7K</b></p>
+  <div class="grelha">
+    <div>
+      <div class="lado">
+        <h3>Histórico</h3>
+        <ul class="registo" id="hRegisto"></ul>
+      </div>
+      <h3 style="margin:22px 0 8px;font-size:17px">No arquivo, depois de cancelado</h3>
+      <div class="arquivo-linha">
+        <span><b>DAM-1812-4F7K</b> · Marco Exemplo<br><span class="suave num" id="hArquivo"></span></span>
+        <span class="etiqueta etiqueta--tijolo">Cancelado</span>
+      </div>
+      <div class="nota">É o que faltava a 9/12: <b>"não diz é por quem é que foi cancelado"</b>. A iniciativa já se grava; o nome vem do PIN. O registo nunca se altera nem se apaga. Sem PIN, diz o papel e o aparelho; com o PIN guardado, diz o nome.</div>
+    </div>
+    <aside>
+      <h3 style="margin:0 0 8px;font-size:17px">Talão de alteração</h3>
+      <div class="talao" id="hTalao"></div>
+      <div class="nota">Só num pedido <b>confirmado</b>: a cozinha já tem o talão antigo no quadro. Um pedido por confirmar ainda não tem talão. A Andreia quer o nome de quem fez no talão.</div>
+    </aside>
+  </div>
+</section>
+
+<!-- 4 · Loja › Equipa -->
+<section class="ecra" id="ecra-equipa" aria-label="Equipa">
+  <p class="migalhas">Loja › <b>Equipa</b></p>
+  <div class="grelha">
+    <div>
+      <div class="lado" id="qSemPin">
+        <h3>Pessoas da equipa</h3>
+        <p class="suave" style="margin:0">Guardado: chega com o PIN por funcionário, quando o Gonçalo disser. Até lá, o histórico diz o papel e o aparelho.</p>
+      </div>
+      <div class="lado" id="qComPin" hidden>
+        <h3>Pessoas da equipa</h3>
+        <p class="suave" style="margin:0 0 6px">O PIN serve para assinar o que se cancela e edita. Não serve para entrar no painel.</p>
+        <div id="qPessoas"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <input class="campo" id="qNome" placeholder="Nome, como aparece no talão" aria-label="Nome da pessoa">
+          <button class="pilula pilula--tinta" type="button" id="btJuntarPessoa">Juntar e gerar PIN</button>
+        </div>
+        <div id="qPinNovo" hidden></div>
+      </div>
+      <div class="lado" style="margin-top:16px">
+        <h3>Dispositivos e PIN de entrada</h3>
+        <p class="suave" style="margin:0">Fica como está hoje: a sessão do tablet e o PIN da equipa para entrar.</p>
+      </div>
+    </div>
+    <aside>
+      <div class="nota"><b>Só uma sessão de gerente</b> vê este ecrã e mexe nas pessoas.</div>
+      <div class="nota">O PIN é <b>gerado pelo site e mostrado uma vez</b>. Se fosse a pessoa a escolher, recusar um PIN repetido dizia-lhe que esse PIN é de outra pessoa.</div>
+      <div class="nota"><b>Desativar, nunca apagar</b>: quem sai deixa de assinar, e o histórico continua a dizer o nome.</div>
+    </aside>
+  </div>
+</section>
+
+</main>
+
+<!-- A janela dos três passos, a mesma para editar e cancelar -->
+<div class="fundo-janela" id="janela" role="dialog" aria-modal="true" aria-labelledby="jTitulo">
+  <div class="janela">
+    <h2 id="jTitulo">Guardar a alteração</h2>
+
+    <div class="passo">
+      <div class="passo__titulo"><span class="passo__n">1</span>O que vai mudar</div>
+      <div class="resumo" id="jResumo"></div>
+    </div>
+
+    <div class="passo">
+      <div class="passo__titulo"><span class="passo__n">2</span>De quem foi a iniciativa?</div>
+      <div class="escolhas">
+        <button class="escolha" type="button" data-iniciativa="cliente" aria-pressed="false">O cliente pediu<small>por telefone ou na loja</small></button>
+        <button class="escolha" type="button" data-iniciativa="loja" aria-pressed="false">A loja decidiu<small>e combinou com o cliente</small></button>
+      </div>
+    </div>
+
+    <div class="passo" id="jPassoPin">
+      <div class="passo__titulo"><span class="passo__n">3</span>Quem está a fazer isto?</div>
+      <p class="suave" style="margin:6px 0 0">Escreva o seu PIN. <span style="color:var(--nota)">(Mockup: 1234 é a Beatriz, 5678 o João.)</span></p>
+      <div class="pontos" aria-hidden="true" id="jPontos"><span></span><span></span><span></span><span></span></div>
+      <p class="erro" id="jErro" role="alert" hidden></p>
+      <div class="teclado" id="jTeclado" aria-label="Teclado do PIN"></div>
+    </div>
+
+    <div id="jFeito" class="feito" role="status" hidden></div>
+
+    <div class="janela__acoes" id="jAcoes">
+      <button class="pilula" type="button" id="btJVoltar">Voltar</button>
+      <button class="pilula pilula--tinta" type="button" id="btJConfirmar" disabled>Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Dados de exemplo: nada daqui é um preço ou um cliente da casa. */
+const CATALOGO = [
+  { id: "pao-agua", nome: "Pão de água", det: "à unidade", precoCent: 30, min: 10, passo: 10 },
+  { id: "croissant", nome: "Croissant simples", det: "à unidade", precoCent: 110, min: 6, passo: 6 },
+  { id: "tronco", nome: "Tronco de Natal", det: "chocolate · 1 kg", precoCent: 2200, min: 1, passo: 1 },
+  { id: "bolo-rei", nome: "Bolo-rei", det: "750 g", precoCent: 1650, min: 1, passo: 1 },
+  { id: "pastel-nata", nome: "Pastel de nata", det: "à unidade", precoCent: 120, min: 6, passo: 6 },
+  { id: "bolo-medida", nome: "Bolo personalizado", det: "sob orçamento", precoCent: null, min: 1, passo: 1 },
+  { id: "tarte-maca", nome: "Tarte de maçã", det: "inteira", precoCent: 1400, min: 1, passo: 1 },
+  { id: "torta-laranja", nome: "Torta de laranja", det: "inteira", precoCent: 1250, min: 1, passo: 1 },
+  { id: "bolo-chocolate", nome: "Bolo de chocolate", det: "ao quilo", precoCent: 1900, min: 1, passo: 1 },
+  { id: "brioche", nome: "Brioche com chocolate e avelã tostada", det: "à unidade", precoCent: 180, min: 6, passo: 6 },
+];
+const ORIGINAL = { linhas: [["pao-agua", 50], ["croissant", 12], ["tronco", 1]], dia: "sexta, 18/12", hora: "07:00" };
+const PIN = { "1234": { nome: "Beatriz", papel: "balcão" }, "5678": { nome: "João", papel: "gerente" } };
+const DIAS = ["quinta, 17/12", "sexta, 18/12", "sábado, 19/12"];
+const HORAS = ["07:00", "07:30", "08:00", "09:00", "10:00", "11:00"];
+
+const estado = {
+  linhas: ORIGINAL.linhas.map(([id, q]) => ({ ...CATALOGO.find((p) => p.id === id), qtd: q, era: q, nova: false })),
+  dia: ORIGINAL.dia, hora: ORIGINAL.hora,
+  acao: null, iniciativa: null, pin: "", tentativas: 5, comPin: false, ultimaIniciativa: "cliente", ultimoNome: "Beatriz",
+  cancelado: false,
+  registo: [
+    { titulo: "Criado no site", det: "quarta, 9/12 às 10:02" },
+    { titulo: "Confirmado no balcão", det: "quarta, 9/12 às 11:20 · tablet do balcão" },
+  ],
+  pessoas: [
+    { nome: "Beatriz", ativa: true }, { nome: "João", ativa: true }, { nome: "Marta", ativa: false },
+  ],
+};
+
+const $ = (s) => document.querySelector(s);
+const euros = (c) => (c / 100).toFixed(2).replace(".", ",") + " €";
+const total = (ls) => ls.reduce((s, l) => s + (l.precoCent ?? 0) * l.qtd, 0);
+const totalOriginal = () => ORIGINAL.linhas.reduce((s, [id, q]) => s + CATALOGO.find((p) => p.id === id).precoCent * q, 0);
+
+function irPara(ecra) {
+  document.querySelectorAll(".ecra").forEach((e) => e.classList.toggle("ativo", e.id === "ecra-" + ecra));
+  document.querySelectorAll("[data-ecra]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ecra === ecra)));
+  $("#papelTopo").textContent = ecra === "equipa" || ecra === "historico" ? "Gerente" : "Balcão";
+  window.scrollTo({ top: 0 });
+}
+
+/* As mudanças, em linguagem do balcão: é o que vai no passo 1, no histórico e no talão. */
+function mudancas() {
+  const m = [];
+  for (const l of estado.linhas) {
+    if (l.nova && l.qtd > 0) m.push(`+ ${l.qtd}× ${l.nome}`);
+    else if (!l.nova && l.qtd === 0) m.push(`Sai: ${l.era}× ${l.nome}`);
+    else if (!l.nova && l.qtd !== l.era) m.push(`${l.nome}: ${l.era} → ${l.qtd}`);
+  }
+  if (estado.dia !== ORIGINAL.dia || estado.hora !== ORIGINAL.hora)
+    m.push(`Levantamento: ${ORIGINAL.dia}, ${ORIGINAL.hora} → ${estado.dia}, ${estado.hora}`);
+  return m;
+}
+
+function desenharCartao() {
+  const ls = estado.linhas.filter((l) => l.qtd > 0);
+  $("#cLinhas").innerHTML = ls.map((l) => `<div class="linha-artigo"><b>${l.qtd}×</b> ${l.nome} <span class="suave">${l.det}</span></div>`).join("");
+  $("#cTotal").textContent = `A pagar na loja · ${euros(total(ls))}`;
+  $("#cHora").textContent = estado.hora;
+  $("#cDia").textContent = estado.dia;
+  $("#cEstado").innerHTML = estado.cancelado
+    ? '<span class="etiqueta etiqueta--tijolo">Cancelado</span>'
+    : '<span class="etiqueta etiqueta--ok">Confirmado</span>';
+  $("#cAcoes").hidden = estado.cancelado;
+}
+
+function desenharEditor() {
+  $("#eLinhas").innerHTML = estado.linhas.map((l, i) => {
+    const mudou = l.nova ? "novo" : l.qtd === 0 ? "sai" : l.qtd !== l.era ? `era ${l.era}` : "";
+    return `<div class="editor-linha ${l.qtd === 0 ? "removida" : ""}">
+      <div><div class="editor-linha__nome">${l.nome}</div>
+      <div class="editor-linha__det">${l.det} · ${euros(l.precoCent)} · mínimo ${l.min}, de ${l.passo} em ${l.passo}</div>
+      ${mudou ? `<div class="editor-linha__mudou">${mudou}</div>` : ""}</div>
+      <div class="qtd" role="group" aria-label="Quantidade de ${l.nome}">
+        <button type="button" data-menos="${i}" aria-label="Menos">−</button><span class="num">${l.qtd}</span><button type="button" data-mais="${i}" aria-label="Mais">+</button>
+      </div>
+      <button class="tirar" type="button" data-tirar="${i}" aria-label="${l.qtd === 0 ? "Repor" : "Tirar"} ${l.nome}">${l.qtd === 0 ? "↺" : "✕"}</button>
+    </div>`;
+  }).join("");
+
+  $("#eDias").innerHTML = DIAS.map((d) => `<button type="button" class="chip ${d === ORIGINAL.dia ? "era" : ""}" data-dia="${d}" aria-pressed="${d === estado.dia}">${d}</button>`).join("");
+  $("#eHoras").innerHTML = HORAS.map((h) => `<button type="button" class="chip num ${h === ORIGINAL.hora ? "era" : ""}" data-hora="${h}" aria-pressed="${h === estado.hora}">${h}</button>`).join("");
+
+  /* O aviso do tempo de produção: a conta é fingida, mas é a forma do texto. */
+  const pao = estado.linhas.find((l) => l.id === "pao-agua");
+  const apertado = pao && pao.qtd > 100 && estado.hora < "08:00" && estado.dia === ORIGINAL.dia;
+  const aviso = $("#eAvisoProducao");
+  aviso.hidden = !apertado;
+  if (apertado) aviso.innerHTML = `<b>Pelas contas da cozinha</b>, ${pao.qtd} pães para as ${estado.hora} deviam ter começado às 03:00. Se já combinou com o cliente, pode guardar.`;
+
+  const antes = totalOriginal(), depois = total(estado.linhas);
+  $("#eTotais").innerHTML = depois === antes
+    ? `<span>Total</span><span class="grande">${euros(depois)}</span>`
+    : `<span>Antes</span><span class="riscado">${euros(antes)}</span><span>Depois</span><span class="grande">${euros(depois)}</span>`;
+  $("#btGuardar").disabled = mudancas().length === 0;
+}
+
+/* A pesquisa procura o INÍCIO das palavras, sem acentos nem maiúsculas: "t"
+   encontra "Tronco" e "Tarte", e não "Croissant" nem "Pastel de nata". Cada
+   palavra escrita tem de começar uma palavra do nome, por qualquer ordem:
+   "choc bolo" encontra "Bolo de chocolate". */
+const semAcentos = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const palavras = (t) => semAcentos(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+function procurar(q) {
+  const termos = palavras(q);
+  if (!termos.length) return [];
+  return CATALOGO
+    .map((p) => {
+      const ps = palavras(p.nome);
+      if (!termos.every((t) => ps.some((w) => w.startsWith(t)))) return null;
+      /* Primeiro os que começam pelo que se escreveu, depois os outros; dentro de cada grupo, por ordem alfabética. */
+      return { p, ordem: ps[0].startsWith(termos[0]) ? 0 : 1 };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.ordem - b.ordem || a.p.nome.localeCompare(b.p.nome, "pt"))
+    .map((x) => x.p);
+}
+/* Sublinha o início de cada palavra que corresponde, para se ver porque apareceu. */
+function marcar(nome, q) {
+  const termos = palavras(q);
+  return nome.replace(/[\p{L}\p{N}]+/gu, (w) => {
+    const t = termos.filter((x) => semAcentos(w).startsWith(x)).sort((a, b) => b.length - a.length)[0];
+    return t ? `<mark>${w.slice(0, t.length)}</mark>${w.slice(t.length)}` : w;
+  });
+}
+function desenharResultados() {
+  const q = $("#ePesquisa").value;
+  const ul = $("#eResultados");
+  if (!q.trim()) { ul.hidden = true; return; }
+  const achados = procurar(q);
+  ul.hidden = false;
+  ul.innerHTML = achados.length ? achados.map((p) => p.precoCent === null
+    ? `<li class="semPreco"><span><b>${marcar(p.nome, q)}</b><br><span class="suave">sob orçamento</span></span><span class="lugar">Pedido novo ou resposta da gerente</span></li>`
+    : `<li><span><b>${marcar(p.nome, q)}</b><br><span class="suave">${p.det} · ${euros(p.precoCent)} · mín. ${p.min}</span></span><button class="pilula" type="button" data-juntar="${p.id}">Juntar</button></li>`).join("")
+    : `<li class="semPreco resultados__vazio">Nenhum produto começa por "${q.trim()}".</li>`;
+}
+
+function desenharHistorico() {
+  $("#hRegisto").innerHTML = estado.registo.map((r) => `<li><b>${r.titulo}</b><span class="det">${r.det}</span>${r.mudou ? `<div class="det" style="margin-top:4px">${r.mudou.join("<br>")}</div>` : ""}</li>`).join("");
+  $("#hArquivo").textContent = `Cancelado a 10/12 às 15:41 ${estado.comPin ? "por João (gerente)" : "no tablet do balcão"} · a pedido do cliente`;
+  const m = mudancas();
+  const alt = m.length ? m : ["Pão de água: 50 → 150", "Levantamento: sexta, 18/12, 07:00 → sexta, 18/12, 08:00"];
+  const assin = estado.comPin ? `Alterado por: ${estado.ultimoNome}` : "Alterado no: tablet do balcão";
+  $("#hTalao").innerHTML = `<div class="inv">ALTERADO</div>
+    <div class="gr" style="margin-top:8px">DAM-1812-4F7K</div>
+    <div>SEX 18/12 · ${estado.hora}</div><div>Marco Exemplo</div>
+    <hr>${estado.linhas.filter((l) => l.qtd > 0).map((l) => `${String(l.qtd).padStart(3)}  ${l.nome}`).join("<br>")}
+    <hr><b>O QUE MUDOU</b><br>${alt.map((x) => "* " + x).join("<br>")}
+    <hr>${assin}<br>${estado.ultimaIniciativa === "cliente" ? "A pedido do cliente" : "Decisão da loja"}<br>10/12 15:32
+    <hr>Tire do quadro o talão anterior.`;
+}
+
+function desenharEquipa() {
+  $("#qComPin").hidden = !estado.comPin;
+  $("#qSemPin").hidden = estado.comPin;
+  $("#qPessoas").innerHTML = estado.pessoas.map((p, i) => `<div class="pessoa ${p.ativa ? "" : "inativa"}">
+    <span class="pessoa__nome">${p.nome} ${p.ativa ? "" : '<span class="etiqueta">Desativada</span>'}</span>
+    ${p.ativa ? `<button class="pilula" type="button" data-pin-novo="${i}">PIN novo</button><button class="pilula pilula--contorno" type="button" data-desativar="${i}">Desativar</button>`
+      : `<span class="suave">Continua no histórico</span><button class="pilula" type="button" data-ativar="${i}">Reativar</button>`}
+  </div>`).join("");
+}
+
+function mostrarPinNovo(nome) {
+  const pin = String(Math.floor(1000 + Math.random() * 9000));
+  const caixa = $("#qPinNovo");
+  caixa.hidden = false;
+  caixa.innerHTML = `<p style="margin:14px 0 0"><b>PIN da ${nome}</b> · mostre-o só à pessoa. Não volta a aparecer.</p>
+    <div class="pin-novo num">${pin}</div><button class="pilula" type="button" id="btPinVisto">Já anotei</button>`;
+  $("#btPinVisto").onclick = () => { caixa.hidden = true; };
+}
+
+/* A janela. */
+function abrirJanela(acao) {
+  Object.assign(estado, { acao, iniciativa: null, pin: "" });
+  $("#jTitulo").textContent = acao === "cancelar" ? "Cancelar o pedido" : "Guardar a alteração";
+  $("#jResumo").innerHTML = acao === "cancelar"
+    ? `<b>DAM-1812-4F7K</b> · Marco Exemplo · ${estado.dia}, ${estado.hora} · ${euros(total(estado.linhas))}
+       <p class="suave" style="margin:8px 0 0">Faltam 2 dias e 15 h para o levantamento. O talão de cancelamento sai na impressora e o cliente recebe o email.</p>`
+    : `<ul>${mudancas().map((x) => `<li>${x}</li>`).join("")}</ul>
+       <p class="suave" style="margin:8px 0 0">Total: ${euros(totalOriginal())} → <b>${euros(total(estado.linhas))}</b>. O cliente recebe o email com a encomenda atualizada; sai o talão de alteração.</p>`;
+  document.querySelectorAll("[data-iniciativa]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  $("#jPassoPin").hidden = !estado.comPin;
+  $("#jErro").hidden = true;
+  $("#jFeito").hidden = true;
+  $("#jAcoes").hidden = false;
+  $("#btJConfirmar").textContent = acao === "cancelar" ? "Cancelar o pedido" : "Guardar";
+  $("#btJConfirmar").className = "pilula " + (acao === "cancelar" ? "pilula--tijolo" : "pilula--tinta");
+  desenharPin();
+  $("#janela").classList.add("aberta");
+  $("#janela .escolha").focus();
+}
+const fecharJanela = () => $("#janela").classList.remove("aberta");
+
+function desenharPin() {
+  document.querySelectorAll("#jPontos span").forEach((s, i) => s.classList.toggle("cheio", i < estado.pin.length));
+  const pronto = estado.iniciativa && (!estado.comPin || estado.pin.length === 4);
+  $("#btJConfirmar").disabled = !pronto;
+}
+
+$("#jTeclado").innerHTML = ["1","2","3","4","5","6","7","8","9","","0","⌫"].map((k) =>
+  `<button type="button" class="${k ? "" : "vazio"}" data-tecla="${k}" aria-label="${k === "⌫" ? "Apagar" : k}">${k}</button>`).join("");
+
+function confirmar() {
+  const quem = estado.comPin ? PIN[estado.pin] : null;
+  if (estado.comPin && !quem) {
+    estado.tentativas -= 1;
+    estado.pin = "";
+    $("#jErro").hidden = false;
+    $("#jErro").textContent = estado.tentativas > 0
+      ? `PIN não reconhecido. Nada foi guardado. Restam ${estado.tentativas} tentativas.`
+      : "Demasiadas tentativas. A assinatura fica fechada neste aparelho durante 15 minutos.";
+    desenharPin();
+    return;
+  }
+  const assin = quem ? `por ${quem.nome} (${quem.papel})` : "no tablet do balcão";
+  const inic = estado.iniciativa === "cliente" ? "a pedido do cliente" : "decisão da loja";
+  if (estado.acao === "editar") Object.assign(estado, { ultimaIniciativa: estado.iniciativa, ultimoNome: quem ? quem.nome : estado.ultimoNome });
+  if (estado.acao === "cancelar") {
+    estado.cancelado = true;
+    estado.registo.push({ titulo: `Cancelado ${assin}`, det: `quinta, 10/12 às 15:41 · ${inic}` });
+  } else {
+    estado.registo.push({ titulo: `Alterado ${assin}`, det: `quinta, 10/12 às 15:32 · ${inic}`, mudou: mudancas() });
+  }
+  $("#jFeito").hidden = false;
+  $("#jFeito").textContent = (estado.acao === "cancelar" ? "Pedido cancelado " : "Alteração guardada ") + `${assin} · ${inic}.`;
+  $("#jAcoes").hidden = true;
+  $("#jPassoPin").hidden = true;
+  desenharCartao(); desenharHistorico();
+  setTimeout(() => { fecharJanela(); irPara(estado.acao === "cancelar" ? "historico" : "balcao"); }, 1600);
+}
+
+/* Os toques. */
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if (d.ecra) irPara(d.ecra);
+  if (d.ir) irPara(d.ir);
+  if (d.pin) {
+    estado.comPin = d.pin === "sim";
+    document.querySelectorAll("[data-pin]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    desenharHistorico(); desenharEquipa();
+  }
+  if (d.mais !== undefined) { const l = estado.linhas[d.mais]; l.qtd = l.qtd === 0 ? l.min : l.qtd + l.passo; desenharEditor(); }
+  if (d.menos !== undefined) { const l = estado.linhas[d.menos]; l.qtd = l.qtd - l.passo < l.min ? 0 : l.qtd - l.passo; desenharEditor(); }
+  if (d.tirar !== undefined) {
+    const l = estado.linhas[d.tirar];
+    if (l.nova && l.qtd > 0) estado.linhas.splice(Number(d.tirar), 1); else l.qtd = l.qtd === 0 ? (l.era || l.min) : 0;
+    desenharEditor();
+  }
+  if (d.juntar) {
+    const p = CATALOGO.find((x) => x.id === d.juntar);
+    const ja = estado.linhas.find((l) => l.id === p.id);
+    if (ja) ja.qtd += ja.qtd === 0 ? p.min : p.passo; else estado.linhas.push({ ...p, qtd: p.min, era: 0, nova: true });
+    $("#ePesquisa").value = ""; desenharResultados(); desenharEditor();
+  }
+  if (d.dia) { estado.dia = d.dia; desenharEditor(); }
+  if (d.hora) { estado.hora = d.hora; desenharEditor(); }
+  if (d.iniciativa) {
+    estado.iniciativa = d.iniciativa;
+    document.querySelectorAll("[data-iniciativa]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    desenharPin();
+  }
+  if (d.tecla !== undefined && d.tecla !== "") {
+    if (d.tecla === "⌫") estado.pin = estado.pin.slice(0, -1);
+    else if (estado.pin.length < 4) estado.pin += d.tecla;
+    $("#jErro").hidden = true; desenharPin();
+  }
+  if (d.pinNovo !== undefined) mostrarPinNovo(estado.pessoas[d.pinNovo].nome);
+  if (d.desativar !== undefined) { estado.pessoas[d.desativar].ativa = false; desenharEquipa(); }
+  if (d.ativar !== undefined) { estado.pessoas[d.ativar].ativa = true; desenharEquipa(); }
+});
+$("#btGuardar").onclick = () => abrirJanela("editar");
+$("#btCancelar").onclick = () => abrirJanela("cancelar");
+$("#btJVoltar").onclick = fecharJanela;
+$("#btJConfirmar").onclick = confirmar;
+$("#ePesquisa").addEventListener("input", desenharResultados);
+$("#btJuntarPessoa").onclick = () => {
+  const nome = $("#qNome").value.trim();
+  if (!nome) return $("#qNome").focus();
+  estado.pessoas.push({ nome, ativa: true }); $("#qNome").value = "";
+  desenharEquipa(); mostrarPinNovo(nome);
+};
+document.addEventListener("keydown", (ev) => {
+  if (!$("#janela").classList.contains("aberta")) return;
+  if (ev.key === "Escape") fecharJanela();
+  if (/^[0-9]$/.test(ev.key) && estado.comPin && estado.pin.length < 4) { estado.pin += ev.key; $("#jErro").hidden = true; desenharPin(); }
+  if (ev.key === "Backspace") { estado.pin = estado.pin.slice(0, -1); desenharPin(); }
+});
+
+desenharCartao(); desenharEditor(); desenharHistorico(); desenharEquipa();
+</script>
+</body>
+</html>
