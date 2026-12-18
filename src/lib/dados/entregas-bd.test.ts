@@ -701,8 +701,10 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
       expect(cancelada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "loja", canceladoEm: PRAZO } });
       const [gravada] = await db.select({ iniciativa: pedidos.canceladoPor }).from(pedidos).where(eq(pedidos.id, entrega.id));
       expect(gravada.iniciativa).toBe("loja");
-      expect(cancelada).toMatchObject({ valor: { registo: [{ acao: "cancelado-sem-pagamento", iniciativa: "loja",
-        papel: "funcionario", sessaoId: sessaoDeTeste.id, dispositivo: sessaoDeTeste.dispositivo, em: PRAZO }] } });
+      /* Antes do cancelamento, a proposta que a gerente mandou (0027). */
+      expect(cancelada).toMatchObject({ valor: { registo: [{ acao: "respondido", iniciativa: null, papel: "gerente" },
+        { acao: "cancelado-sem-pagamento", iniciativa: "loja",
+          papel: "funcionario", sessaoId: sessaoDeTeste.id, dispositivo: sessaoDeTeste.dispositivo, em: PRAZO }] } });
       expect(await vagasGravadas(db)).toEqual(vagasAntes);
       /* O segundo toque encontra-a cancelada: nada a fazer, e nenhum email a mais. */
       expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toMatchObject({ ok: true, valor: { estado: "cancelado" } });

@@ -621,7 +621,8 @@ export function criarPainelJson(
       return gravarPedido(comReembolso(cancelado, reembolsoCent, agora));
     },
 
-    async responderPedido(id, entrada, { agora, papel }) {
+    async responderPedido(id, entrada, ctx) {
+      const { agora, papel } = ctx;
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;
       if (!podeResponder(pedido, agora)) return { ok: false, erro: "estado-mudou" };
@@ -645,7 +646,10 @@ export function criarPainelJson(
         const validacao = validarLevantamento([], plano.levantamentoEm, agora, { ...casa, cozinha: casa.loja }, ocupadas);
         if (!validacao.ok) return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
       }
-      return gravarPedido(pedidoRespondido(pedido, plano, agora));
+      /* Quem confirmou ou mandou a proposta, o balcão ou a gerente, como na base de dados (0027). */
+      const respondido = pedidoRespondido(pedido, plano, agora);
+      const registo = criarRegisto(ctx, null, plano.tipo === "confirmar" ? "confirmado" : "respondido");
+      return gravarPedido({ ...respondido, registo: [...respondido.registo, registo] });
     },
 
     async reembolsarPedido(id, valorCent, { agora }) {

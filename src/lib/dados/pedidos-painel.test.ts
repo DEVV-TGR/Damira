@@ -539,6 +539,23 @@ describe("a resposta da casa e o aceite do cliente (pedidos.md › O aceite do c
     expect(resposta.ok && resposta.valor).toMatchObject({ estado: "confirmado", confirmadoEm: AGORA, propostaVersao: 0 });
   });
 
+  it("regista quem confirmou e quem mandou a proposta, e o talão não o diz (0027, 18/12)", async () => {
+    const f = await fonte([
+      naLoja("a", { estado: "por-confirmar", confirmadoEm: null, expiraEm: lisboa(8, 9) }),
+      comBolo("b"),
+    ]);
+    const noBalcao = await f.responderPedido(u("a"), SEM_NADA, BALCAO);
+    if (!noBalcao.ok) throw new Error(noBalcao.erro);
+    expect(noBalcao.valor.registo).toMatchObject([{ acao: "confirmado", papel: "funcionario", iniciativa: null, em: AGORA }]);
+    expect(historicoDe(noBalcao.valor).find(e => e.o === "confirmado")?.rotulo).toBe("Confirmado no balcão");
+    const papel = talaoDoPedido(noBalcao.valor, { agora: AGORA, fundo: "bloco" }).map(l => l.texto).join(" ");
+    expect(papel).not.toContain("Confirmado");
+
+    const proposta = await f.responderPedido(u("b"), PRECO_DO_BOLO, GERENTE);
+    if (!proposta.ok) throw new Error(proposta.erro);
+    expect(proposta.valor.registo.map(rotuloRegisto)).toEqual(["Proposta enviada pela gerente"]);
+  });
+
   describe("observações da gerente (#213)", () => {
     it("confirma com uma nota sem mudar as observações do cliente", async () => {
       const f = await fonte([naLoja("a", { estado: "por-confirmar", confirmadoEm: null,
