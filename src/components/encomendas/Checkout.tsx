@@ -237,11 +237,19 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   /* Os dias sem entregas (`DIAS_SEM_ENTREGA`, a Andreia a 18/12) somem do calendário da entrega,
      e a opção diz quais são — só os que o calendário alcança, para a frase sair sozinha quando
      os dias passarem. Lê-se das vagas, que chegam depois de montar: sem desacertos com o
-     servidor à meia-noite. */
-  const diasSemEntrega = useMemo(
-    () => (vagas?.ok ? [...new Set(vagas.vagas.map((v) => v.data).filter((dia) => !diaComEntregas(dia)))] : []),
-    [vagas],
-  );
+     servidor à meia-noite.
+     ⚠️ Somem também dos dias sem encomenda: um dia em que um produto pede mais quantidade (o
+     Bolo-Rei a 23 e 24) não traz vagas, e oferecia «Passar para 2 kg» para um dia sem horas de
+     entrega. E entra na frase, ou ela calava-se justamente nesses dias. */
+  const diasSemEncomendaDoModo = useMemo(() => {
+    if (!vagas?.ok) return [];
+    return entrega ? vagas.diasSemEncomenda.filter((dia) => diaComEntregas(dia.data)) : vagas.diasSemEncomenda;
+  }, [vagas, entrega]);
+  const diasSemEntrega = useMemo(() => {
+    if (!vagas?.ok) return [];
+    const dias = [...vagas.vagas.map((v) => v.data), ...vagas.diasSemEncomenda.map((dia) => dia.data)];
+    return [...new Set(dias.filter((dia) => !diaComEntregas(dia)))];
+  }, [vagas]);
   const escolhidaValida =
     escolhida && vagasDoModo?.some((v) => v.inicio === escolhida.inicio && v.livre) ? escolhida : null;
 
@@ -571,7 +579,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                 /* Trocar de modo recomeça o calendário: o dia aberto e o período eram do outro. */
                 key={entrega ? "entrega" : "loja"}
                 vagas={vagasDoModo}
-                diasSemEncomenda={vagas.diasSemEncomenda}
+                diasSemEncomenda={diasSemEncomendaDoModo}
                 aConfirmar={entrega || vagas.aConfirmar}
                 entrega={entrega}
                 escolhida={escolhidaValida?.inicio ?? null}
