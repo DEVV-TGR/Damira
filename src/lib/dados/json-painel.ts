@@ -230,7 +230,7 @@ export function criarPainelJson(
         (ocupacaoEntre(hora, hora)[0]?.pedidos ?? 0) >= casa.limitePorVaga) return { ok: false, erro: "vaga-cheia" } as const;
 
     // Sem await entre a fila e o pedido: outro pedido só pode ver a mudança completa.
-    if (pedido.estado === "confirmado") enfileirar(depois, "alterado-cliente", ctx.agora);
+    if (pedido.estado === "confirmado") enfileirar(depois, "alterado-cliente", depois.alteradoEm!);
     return { ok: true, valor: { ...plano.valor, pedido: guardarAlteracaoJson(estado, depois) } } as const;
   }
 
@@ -494,12 +494,16 @@ export function criarPainelJson(
       return gravarPedido({ ...pedido, estado: "entregue", entregueEm: agora });
     },
 
-    async marcarImpresso(id, { agora }) {
+    async marcarImpresso(id, { agora }, edicao) {
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;
       /* Só a primeira, como na base de dados: reimprimir não a muda. */
-      if (pedido.impressoEm) return { ok: true, valor: pedido };
-      return gravarPedido({ ...pedido, impressoEm: agora });
+      if (edicao && !pedido.registo.some(r => r.acao === "editado" && +r.em === +edicao)) {
+        return { ok: false, erro: "dados-invalidos" };
+      }
+      const marca = edicao && (!pedido.talaoAlteracaoEm || edicao > pedido.talaoAlteracaoEm) ? edicao : pedido.talaoAlteracaoEm;
+      if (pedido.impressoEm && marca === pedido.talaoAlteracaoEm) return { ok: true, valor: pedido };
+      return gravarPedido({ ...pedido, impressoEm: pedido.impressoEm ?? agora, talaoAlteracaoEm: marca });
     },
 
     async marcarCancelamentoImpresso(id, { agora }) {

@@ -1529,7 +1529,7 @@ export type FontePainel = {
    * como está, sem erro — a primeira impressão não se reescreve. Qualquer pessoa
    * da equipa.
    */
-  marcarImpresso(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  marcarImpresso(id: string, ctx: ContextoPainel, edicao?: Date): Promise<ResultadoPainel<Pedido>>;
   /**
    * Grava o `talaoCancelamentoEm`: a impressora confirmou o talão de cancelamento. Só num
    * `cancelado` que teve o primeiro talão (`estado-mudou` nos outros); **condicional** como o

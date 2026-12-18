@@ -1,6 +1,6 @@
 import { encomendaAUnidade } from "@/lib/ao-peso";
 import { aplicarDesconto } from "@/lib/desconto";
-import { entregaGratis, fimDaEntregaReagendada, faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
+import { diaComEntregas, entregaGratis, fimDaEntregaReagendada, faltaParaEntregarCent, naJanelaDeEntrega } from "@/lib/entregas";
 import { bloqueioDaLinha, prontoEm, validarLevantamento } from "@/lib/horarios";
 import { diaDeLisboa } from "@/lib/painel";
 import { artigosParaHorarios } from "./artigos-horarios";
@@ -93,7 +93,7 @@ export function planearEdicao(pedido: Pedido, entrada: unknown, ctx: ContextoPai
   const levantamentoEm = new Date(dados.levantamentoEm);
   const mudaHora = +levantamentoEm !== +pedido.levantamentoEm;
   const ate = pedido.entrega && fimDaEntregaReagendada(pedido.levantamentoEm, levantamentoEm, pedido.entrega.ate);
-  if (mudaHora && (levantamentoEm <= ctx.agora || (pedido.entrega && !naJanelaDeEntrega(levantamentoEm, ate)) ||
+  if (mudaHora && (levantamentoEm <= ctx.agora || (pedido.entrega && (!diaComEntregas(diaDeLisboa(levantamentoEm)) || !naJanelaDeEntrega(levantamentoEm, ate))) ||
     !validarLevantamento([], levantamentoEm, ctx.agora, { ...casa, cozinha: casa.loja, limitePorVaga: null }, []).ok)) {
     return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
   }
@@ -124,13 +124,16 @@ export function planearEdicao(pedido: Pedido, entrada: unknown, ctx: ContextoPai
     }
   }
   if (!mudouLinhas && !mudaHora) return { ok: true, valor: { pedido, avisos, mudou: false } };
-  const depois: Pedido = { ...pedido, linhas, levantamentoEm, alteradoEm: ctx.agora,
+  // A marca do talão e da fila de email identifica uma edição. Duas escritas com
+  // o mesmo milissegundo ou relógios ligeiramente atrasados têm marcas distintas.
+  const alteradoEm = new Date(Math.max(+ctx.agora, pedido.alteradoEm ? +pedido.alteradoEm + 1 : +ctx.agora));
+  const depois: Pedido = { ...pedido, linhas, levantamentoEm, alteradoEm,
     totalCent: valores.totalCent, descontoCent: valores.descontoCent,
-    ...(mudaHora && { reagendadoEm: ctx.agora, reagendadoDe: pedido.levantamentoEm,
+    ...(mudaHora && { reagendadoEm: alteradoEm, reagendadoDe: pedido.levantamentoEm,
       entrega: pedido.entrega && { ...pedido.entrega, ate } }),
   };
   if (gravar && dados.iniciativa) {
-    depois.registo = [...pedido.registo, criarRegisto(ctx, dados.iniciativa, "editado", fotografiaEdicao(pedido), fotografiaEdicao(depois))];
+    depois.registo = [...pedido.registo, criarRegisto({ ...ctx, agora: alteradoEm }, dados.iniciativa, "editado", fotografiaEdicao(pedido), fotografiaEdicao(depois))];
   }
   return { ok: true, valor: { pedido: depois, avisos, mudou: true } };
 }

@@ -2,6 +2,7 @@
 
 import {
   cancelarSemPagamento,
+  produtosDoPainel,
   editarPedido,
   preverEdicao,
   configuracaoDaCasa,
@@ -38,8 +39,8 @@ export async function entregar(id: string, faltaCobrada: boolean) {
  * balcão, e o servidor só regista que saiu. Avisa o polling, para os outros
  * aparelhos deixarem de dizer que está por sair.
  */
-export async function talaoImpresso(id: string) {
-  return comSessao((ctx) => marcarImpresso(id, ctx), true);
+export async function talaoImpresso(id: string, edicao?: Date) {
+  return comSessao((ctx) => marcarImpresso(id, ctx, edicao), true);
 }
 
 /** O talão de cancelamento saiu: o pedido sai da fila dele (migração `0018`). */
@@ -152,4 +153,8 @@ export async function guardarAlteracao(id: string, entrada: unknown) {
     if (resultado.valor.pedido.estado === "confirmado") enviarDepois();
   }
   return resultado;
+}
+
+export async function catalogoParaEdicao() {
+  return comSessao(async ctx => ({ ok: true, valor: await produtosDoPainel(ctx) }));
 }

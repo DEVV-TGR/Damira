@@ -578,7 +578,7 @@ entregas a 23 e 24 de dezembro (`DIAS_SEM_ENTREGA`).
 
 ### 9. Editar um confirmado (T17)
 
-A fronteira grava a edição e o T17 ao cliente na mesma instrução. A ação pede o envio depois de a escrita ter sucesso. Faltam o editor no painel, o talão de alteração e o detalhe das diferenças no email.
+A fronteira grava a edição e o T17 ao cliente na mesma instrução. A ação pede o envio depois de a escrita ter sucesso. O editor do painel revê a alteração antes de gravar. O T17 leva as diferenças registadas e o resumo atualizado. Se já tinha talão, a fila de impressão leva o pedido inteiro com indicação de alteração. O cartão, histórico, arquivo e talão identificam o papel e iniciativa da edição.
 
 ### 10. 💡 Pedir alterações e pedido relacionado — decide o Gonçalo com a Andreia (Em aberto 9)
 

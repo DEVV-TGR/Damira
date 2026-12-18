@@ -248,8 +248,8 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
     const mudaHora = +depois.levantamentoEm !== +pedido.levantamentoEm;
     try {
       const mudou = await mudar(sql`total_cent = ${depois.totalCent}, desconto_cent = ${depois.descontoCent},
-          alterado_em = ${instante(ctx.agora)}
-          ${mudaHora ? sql`, reagendado_em = ${instante(ctx.agora)}, reagendado_de = levantamento_em,
+          alterado_em = ${instante(registo.em)}
+          ${mudaHora ? sql`, reagendado_em = ${instante(registo.em)}, reagendado_de = levantamento_em,
             levantamento_em = ${instante(depois.levantamentoEm)},
             entrega_ate = ${depois.entrega?.ate ? instante(depois.entrega.ate) : sql`null`}` : sql``}`,
         sql`versao = ${pedido.versao} and (estado = 'confirmado' or
@@ -257,7 +257,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
           ...linhasDaEdicao(pedido, depois),
           ...(mudaHora ? moverVaga(pedido.levantamentoEm, depois.levantamentoEm, casa.limitePorVaga) : []),
           gravarRegisto(registo),
-          emailAoCliente("alterado-cliente", ctx.agora, sql`mudado.estado = 'confirmado'`),
+          emailAoCliente("alterado-cliente", registo.em, sql`mudado.estado = 'confirmado'`),
         ]);
       if (!mudou) {
         const atual = await lerUm(id);
@@ -342,12 +342,18 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       return { ok: false, erro: pedido.estado === "pago" ? "falta-cobrar" : "estado-mudou" };
     },
 
-    async marcarImpresso(id, { agora }) {
+    async marcarImpresso(id, { agora }, edicao) {
       if (!FORMATO_UUID.test(id)) return naoExiste;
       /* Só a primeira: o `impresso_em` é quando a cozinha recebeu a ordem, e um
          reimprimir não a muda. A versão sobe, para os outros aparelhos deixarem
          de dizer que o talão está por sair. */
-      const mudou = await mudar(sql`impresso_em = ${instante(agora)}`, sql`impresso_em is null`, id);
+      if (edicao && !Number.isFinite(+edicao)) return { ok: false, erro: "dados-invalidos" };
+      const marcou = edicao ? sql`, talao_alteracao_em = greatest(talao_alteracao_em, ${instante(edicao)})` : sql``;
+      const condicao = edicao
+        ? sql`exists (select 1 from registo_pedidos r where r.pedido_id = pedidos.id and r.acao = 'editado' and r.em = ${instante(edicao)})
+            and (impresso_em is null or talao_alteracao_em is null or talao_alteracao_em < ${instante(edicao)})`
+        : sql`impresso_em is null`;
+      const mudou = await mudar(sql`impresso_em = coalesce(impresso_em, ${instante(agora)}) ${marcou}`, condicao, id);
       if (mudou) return depoisDeMudar(id);
       const pedido = await lerUm(id);
       return pedido ? { ok: true, valor: pedido } : naoExiste;

@@ -1060,7 +1060,7 @@ calcula os valores em cêntimos inteiros:
 - Um produto sob orçamento pode ser retirado, mas não acrescentado: fixar um
   preço cabe à gerente em «Responder». Um produto ao quilo encomendado à
   unidade tem preço por kg, mas o total da linha fica `null`. Pesa-se na loja.
-- A taxa de entrega fica a gravada. Se os produtos atingirem os 100 € com taxa
+- A taxa de entrega fica a gravada. Se os produtos atingirem os 200 € com taxa
   ou descerem abaixo desse valor com taxa zero, o painel avisa a equipa. Só a
   gerente pode rever a taxa. Numa entrega já paga por transferência, o acerto
   da diferença está em aberto (n.º 12).
@@ -1089,7 +1089,7 @@ Duas edições da mesma versão dão uma só alteração, sem efeitos da outra.
 
 **O registo.** Em `registo_pedidos` só se acrescentam linhas. Nunca se alteram
 nem se apagam. O pedido não ganha colunas de «quem»: `canceladoPor` continua
-a dizer de quem partiu a decisão. O histórico guarda onde foi registada.
+a dizer de quem partiu a decisão. O histórico guarda onde foi registada. Cada edição aparece no cartão, no histórico da gerente, no arquivo e no talão como «Editado no balcão» ou «Editado pela gerente», seguido da iniciativa. Os cancelamentos e recusas usam o mesmo papel e a respetiva iniciativa. Mudar a data de uma entrega respeita os dias em que há entregas. O registo da sessão identifica o papel, sem identificar individualmente a pessoa.
 
 | Coluna | O que guarda |
 |---|---|
@@ -1099,7 +1099,7 @@ a dizer de quem partiu a decisão. O histórico guarda onde foi registada.
 | `papel` | obrigatório, `funcionario` (balcão) ou `gerente`, da sessão |
 | `sessao_id` | obrigatório, o id da sessão em que se registou a ação |
 | `dispositivo` | uma cópia do nome do aparelho nessa sessão, por exemplo «iPad · Safari» |
-| `em` | o instante da ação, dado pelo `agora` do contexto do painel |
+| `em` | o instante da ação, dado pelo `agora` do contexto do painel (numa edição, sobe pelo menos um milissegundo em relação à edição anterior) |
 | `antes`, `depois` | numa edição, as linhas, a data e hora (com o fim do intervalo numa entrega) e o total antes e depois |
 
 ⚠️ O servidor tira da sessão o papel, o id e o nome do aparelho. As sessões

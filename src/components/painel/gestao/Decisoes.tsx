@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
 import { cancelar, horasParaMudar, reagendar, reembolsar } from "@/app/painel/acoes-gestao";
-import { podeCancelar, REAGENDAVEIS } from "@/lib/dados/regras";
+import { cancelamentoSoGerente, podeCancelar, REAGENDAVEIS } from "@/lib/dados/regras";
 import type { IniciativaCancelamento, Pedido } from "@/lib/dados/tipos";
 import { diaDeLisboa, diaPorExtenso, eRecusa, paraCent, porDevolverCent } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
@@ -272,8 +272,8 @@ export function DecisoesDoPedido({ pedido, onFeito }: { pedido: Pedido; onFeito?
     onFeito?.(p);
   };
   const [agora] = useState(() => new Date());
-  const podeMudarData = REAGENDAVEIS.includes(pedido.estado);
-  const cancelavel = podeCancelar(pedido, agora);
+  const podeMudarData = REAGENDAVEIS.includes(pedido.estado) && pedido.estado !== "confirmado";
+  const cancelavel = cancelamentoSoGerente(pedido) && podeCancelar(pedido, agora);
   const podeReembolsar = porDevolverCent(pedido) > 0 && ["pago", "entregue", "cancelado"].includes(pedido.estado);
   return (
     <div>

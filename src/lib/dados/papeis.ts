@@ -66,7 +66,7 @@ export function protegerPainel(fonte: FontePainel): FontePainel {
       fonte.marcarEntregue(id, faltaCobrada, ctx),
     ),
     /* Quem estiver ao pé da impressora: o balcão imprime, e regista que saiu. */
-    marcarImpresso: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarImpresso(id, ctx)),
+    marcarImpresso: (id, ctx, edicao) => exigirPapel(EQUIPA, (id: string, edicao: Date | undefined, ctx: ContextoPainel) => fonte.marcarImpresso(id, ctx, edicao))(id, edicao, ctx),
     marcarCancelamentoImpresso: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarCancelamentoImpresso(id, ctx)),
     /* Os dois papéis entram; os 5 minutos do balcão verifica-os a fonte, porque
        dependem do pedido. */

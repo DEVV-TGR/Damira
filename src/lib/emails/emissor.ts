@@ -120,6 +120,14 @@ export function dadosDoEmail(
     const saltar = reagendamentoPorEnviar(pedido, linha);
     if (saltar) return saltar;
   }
+  const edicao = linha.modelo === "alterado-cliente"
+    ? pedido.registo.find(r => r.acao === "editado" && +r.em === +linha.criadoEm)
+    : undefined;
+  if (linha.modelo === "alterado-cliente") {
+    if (pedido.estado !== "confirmado") return { saltar: "edicao-fechada" };
+    if (pedido.alteradoEm && +pedido.alteradoEm > +linha.criadoEm) return { saltar: "edicao-substituida" };
+    if (!edicao || edicao.acao !== "editado") throw new Error("sem-registo-de-edicao");
+  }
   const proposta = linha.modelo === "resposta-cliente";
   if (proposta) {
     const saltar = propostaPorEnviar(pedido, linha, agora);
@@ -132,6 +140,7 @@ export function dadosDoEmail(
     : linha.modelo === "criado-confirmado-cliente" || pedido.confirmadoEm !== null ? "confirmado" : "por-confirmar";
   return {
     referencia: pedido.referencia as DadosEmailPedido["referencia"], estado,
+    ...(edicao?.acao === "editado" ? { edicao: { antes: edicao.antes, depois: edicao.depois } } : {}),
     ...(linha.modelo.endsWith("-loja") ? { pedidoId: pedido.id } : {}),
     cliente: pedido.cliente,
     linhas: pedido.linhas.map(l => ({

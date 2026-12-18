@@ -129,7 +129,7 @@ describe("emails de entrega", () => {
     expect(texto).toContain("Não será necessário efetuar qualquer pagamento.");
   });
 
-  it.each<ModeloEmail>(["confirmado-cliente", "criado-confirmado-cliente", "alterado-cliente"])(
+  it.each<ModeloEmail>(["confirmado-cliente", "criado-confirmado-cliente"])(
     "recusa %s numa entrega em vez de mandar o cliente à loja",
     (modelo) => {
       const dados = { ...exemploEmail(modelo), entrega: { morada, taxaCent: 700 } };

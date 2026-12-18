@@ -1,7 +1,8 @@
 import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
-import { foiRecusado, porDevolverCent } from "@/lib/painel";
+import { edicoesDe, historicoDe, rotuloRegisto, foiRecusado, porDevolverCent } from "@/lib/painel";
+import { talaoDoPedido } from "@/lib/talao";
 import { fonteComPedidos, idDeTeste as u, type CasaDeTeste } from "./fontes-de-teste";
 import { protegerPainel } from "./papeis";
 import type { ContextoPainel, FonteDeDados, Papel, Pedido } from "./tipos";
@@ -786,6 +787,30 @@ describe("editar no balcão", () => {
       } } });
     expect(await f.listarPedidos({}, BALCAO)).toMatchObject({ valor: { pedidos: [{ registo: [{ acao: "editado" }] }] } });
     expect(await f.emailsPendentes({ agora: AGORA, limite: 10 })).toMatchObject([{ pedidoId: p.id, modelo: "alterado-cliente" }]);
+  });
+
+  it("distingue as duas iniciativas e só regista como impresso o talão da edição recebida", async () => {
+    const p = naLoja("a", { impressoEm: lisboa(7, 9) });
+    const f = await fonte([p]);
+    const primeira = await f.editarPedido(p.id, entrada(p, 2), BALCAO);
+    if (!primeira.ok) throw new Error(primeira.erro);
+    const segundoContexto = { ...GERENTE, agora: AGORA };
+    const segunda = await f.editarPedido(p.id, { ...entrada(primeira.valor.pedido, 3), iniciativa: "loja" }, segundoContexto);
+    if (!segunda.ok) throw new Error(segunda.erro);
+    const atual = segunda.valor.pedido;
+    const marca = new Date(+AGORA + 1);
+    expect(atual.alteradoEm).toEqual(marca);
+    const rotulos = ["Editado no balcão · a pedido do cliente", "Editado pela gerente · por iniciativa da loja"];
+    expect(edicoesDe(atual).map(rotuloRegisto)).toEqual(rotulos);
+    expect(historicoDe(atual).filter(e => e.o === "editado").map(e => e.rotulo)).toEqual(rotulos);
+    const papel = talaoDoPedido(atual, { agora: segundoContexto.agora, fundo: "bloco" }).map(l => l.texto.trim()).join(" ");
+    expect(papel).toContain("ALTERAÇÃO DE PEDIDO");
+    expect(papel).toContain("Substitui o talão anterior");
+    expect(papel).toContain("Editado no balcão");
+    expect(papel).toContain("Editado pela gerente");
+    expect(await f.marcarImpresso(p.id, BALCAO, AGORA)).toMatchObject({ ok: true, valor: { talaoAlteracaoEm: new Date(+AGORA) } });
+    expect(await f.marcarImpresso(p.id, segundoContexto, marca)).toMatchObject({ ok: true, valor: { talaoAlteracaoEm: marca } });
+    expect(await f.marcarImpresso(p.id, BALCAO, AGORA)).toMatchObject({ ok: true, valor: { talaoAlteracaoEm: marca } });
   });
 
   it("recusa linhas omissas, repetidas ou desconhecidas, iniciativa vazia e papel inválido", async () => {

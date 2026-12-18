@@ -610,14 +610,14 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
     if (!recebida.ok) throw new Error("a transferência devia ter ficado marcada");
     const vagasAntes = await vagasGravadas(db);
     const hora = new TZDate(2026, 9, 7, 11, 0, "Europe/Lisbon");
-    const e = { versao: recebida.valor.versao, iniciativa: "cliente", linhas: [{ linhaId: 0, quantidade: 120 }],
+    const e = { versao: recebida.valor.versao, iniciativa: "cliente", linhas: [{ linhaId: 0, quantidade: 180 }],
       levantamentoEm: hora.toISOString() };
     expect(await fonte.editarPedido(entrega.id, { ...e, levantamentoEm: new TZDate(2026, 9, 7, 19, 0, "Europe/Lisbon").toISOString() }, ctx))
       .toMatchObject({ erro: "dados-invalidos" });
     const r = await fonte.editarPedido(entrega.id, e, ctx);
-    expect(r).toMatchObject({ valor: { pedido: { totalCent: 14400, entrega: {
+    expect(r).toMatchObject({ valor: { pedido: { totalCent: 21600, entrega: {
       custoCent: 450, ate: new TZDate(2026, 9, 7, 12, 0, "Europe/Lisbon") } },
-      avisos: expect.arrayContaining([{ tipo: "entrega-gratis" }, { tipo: "diferenca-a-acertar", diferencaCent: 10800 }]) } });
+      avisos: expect.arrayContaining([{ tipo: "entrega-gratis" }, { tipo: "diferenca-a-acertar", diferencaCent: 18000 }]) } });
     expect(await vagasGravadas(db)).toEqual(vagasAntes);
   });
 

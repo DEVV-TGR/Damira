@@ -10,7 +10,7 @@ type VarianteExemplo = "confirmado" | "por-confirmar" | "cliente" | "loja" | "en
  */
 const COM_ENTREGA: ModeloEmail[] = [
   "criado-loja", "criado-por-confirmar-cliente", "resposta-cliente", "aceite-cliente", "aceite-loja",
-  "reagendado-cliente", "reagendado-loja", "lembrete-loja", "cancelado-cliente",
+  "reagendado-cliente", "reagendado-loja", "lembrete-loja", "cancelado-cliente", "alterado-cliente",
 ];
 
 export function exemplosEmail(): { modelo: ModeloEmail; locale: Locale; variante: VarianteExemplo | undefined }[] {
@@ -107,7 +107,16 @@ export function exemploEmail(
     case "cancelado-cliente":
       dados.canceladoPor = variante === "loja" ? "loja" : "cliente";
       break;
-    case "alterado-cliente":
+    case "alterado-cliente": {
+      Object.assign(dados, confirmado);
+      const depois = {
+        linhas: dados.linhas.map((l, i) => ({ linhaId: i, produtoId: String(i), varianteId: "unica",
+          nome: l.nome, variante: null, quantidade: l.quantidade, unidades: null, totalCent: l.totalCent })),
+        levantamentoEm: dados.levantamentoEm.toISOString(), entregaAte: null, totalCent: dados.totalCent,
+      };
+      dados.edicao = { antes: { ...depois, linhas: [{ ...depois.linhas[0], quantidade: 6, totalCent: 780 }, depois.linhas[1]], totalCent: 4180 }, depois };
+      break;
+    }
     case "transferencia-recebida-cliente":
       Object.assign(dados, confirmado);
       break;
