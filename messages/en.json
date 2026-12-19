@@ -11,11 +11,11 @@
   "nav": {
     "inicio": "Home",
     "encomendas": "Catalogue",
-    "abrirSeccoes": "See the catalogue sections",
     "todosProdutos": "See all products",
     "voltarAtras": "Go back",
     "saltarParaConteudo": "Skip to content",
-    "mudarIdioma": "Português"
+    "mudarIdioma": "Português",
+    "perguntas": "FAQ"
   },
   "cartaz": {
     "capa": {
@@ -317,6 +317,7 @@
         "entrega-falha-servico": "We couldn't check the address right now. Try again shortly, or choose to collect in store.",
         "entrega-campo-invalido": "Please check this part of the address.",
         "entrega-fora-de-horas": "We deliver every day from {abre} to {fecha}. Choose a time within those hours.",
+        "entrega-dia-sem-entregas": "We don't deliver on {dias}. Choose another day, or collect in store.",
         "entrega-abaixo-do-minimo": "Delivery is available for orders from {minimo}. Add something else to your basket, or choose to collect in store."
       },
       "sucesso": {
@@ -402,8 +403,8 @@
       "rotulo": "Search products",
       "exemplo": "Kit, cake, croissant…",
       "limpar": "Clear",
-      "resultados": "{n, plural, one {# product} other {# products}} matching “{texto}”",
-      "nenhum": "No product matches “{texto}”. Try another word, or give us a call."
+      "resultados": "{n, plural, one {# product} other {# products}} starting with “{texto}”",
+      "nenhum": "No product starts with “{texto}”. Try another word, or give us a call."
     },
     "daEmenta": {
       "titulo": "From the menu, to order",
@@ -482,6 +483,7 @@
         "domicilioAjuda": "We come to you! Daily deliveries from {abre} to {fecha}, within a {km} km radius, subject to a quote sent by email.",
         "domicilioMinimo": "For orders from {minimo}.",
         "domicilioGratis": "Free delivery from {valor}.",
+        "domicilioSemDias": "No deliveries on {dias}.",
         "morada": "Delivery address",
         "rua": "Street",
         "porta": "Door number, floor",
@@ -523,6 +525,10 @@
     "condicoes": {
       "titulo": "Ordering terms",
       "descricao": "How ordering works at Confeitaria e Pão Quente Damira: confirmation, pickup and payment in store, delivery, changes and cancellations."
+    },
+    "perguntas": {
+      "titulo": "Frequently asked questions",
+      "descricao": "Answers from Confeitaria e Pão Quente Damira about online orders, custom cakes, allergens, party kits, pickup, delivery, payment and cancellations."
     }
   },
   "rodape": {
@@ -896,5 +902,11 @@
     "mais": "More {nome}",
     "leva": "Includes",
     "juntar": "Customise"
+  },
+  "perguntas": {
+    "subtitulo": "What people ask us most",
+    "introducao": "About orders, cakes and delivery. Tap a question to see the answer.",
+    "temas": "Topics",
+    "apenasPortugues": "The answers on this page are only available in Portuguese, as written by the shop. If you have any questions, write to us at the address below - in English, if you prefer."
   }
 }

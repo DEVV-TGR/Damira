@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { catalogoDeTeste } from "@/db/teste";
@@ -115,7 +116,7 @@ describe("o pedido do site na base de dados", () => {
     const primeiro = await enviar();
     await base.db.update(variantes).set({ precoCent: 99900 }).where(eq(variantes.produtoId, "festa-premium"));
     await base.db.update(vagas).set({ limite: 1 }).where(eq(vagas.inicio, new Date("2026-10-07T06:30:00Z")));
-    await dependencias.fonte!.pausarLoja(new Date("2026-10-05T12:00:00Z"), { papel: "gerente", agora: AGORA });
+    await dependencias.fonte!.pausarLoja(new Date("2026-10-05T12:00:00Z"), { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA });
     expect(await enviar()).toEqual(primeiro);
     expect(await base.db.select().from(pedidos)).toHaveLength(1);
     expect(await base.db.select().from(emailsPorEnviar)).toHaveLength(2);
@@ -125,14 +126,14 @@ describe("o pedido do site na base de dados", () => {
   it("repetir um pedido que a loja entretanto cancelou diz o estado de agora, não “confirmado”", async () => {
     await enviar();
     const [gravado] = await base.db.select().from(pedidos);
-    expect(await dependencias.fonte!.cancelarPedido(gravado.id, 0, "gerente", { papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
+    expect(await dependencias.fonte!.cancelarPedido(gravado.id, 0, "loja", { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
     expect(await enviar()).toMatchObject({ estado: "enviado", estadoPedido: "cancelado", registo: { referencia: gravado.referencia } });
     expect(await base.db.select().from(pedidos)).toHaveLength(1);
   });
 
   it("não aceita preços nem identidade ou IP vindos do formulário", async () => {
     dependencias.modoConta = "fornecedores";
-    /* O id da sessão é o de uma conta gravada: desde a 0026, o pedido aponta para `contas`. */
+    /* O id da sessão é o de uma conta gravada: desde a 0028, o pedido aponta para `contas`. */
     await base.db.insert(contas).values({ id: "pessoa-autenticada", email: "pessoa@exemplo.pt", criadaEm: AGORA, ultimaEntradaEm: AGORA });
     dependencias.sessao = { user: { id: "pessoa-autenticada" } };
     expect(await enviar({ contaId: "outra-pessoa", ip: "outro-ip" })).toMatchObject({ estado: "enviado" });
@@ -142,7 +143,7 @@ describe("o pedido do site na base de dados", () => {
   });
 
   it("uma sessão cuja conta já não existe não impede a encomenda: o pedido entra sem conta", async () => {
-    /* Uma conta apagada com o cookie ainda válido, ou um cookie de antes da 0026
+    /* Uma conta apagada com o cookie ainda válido, ou um cookie de antes da 0028
        com o id do Google: a chave estrangeira recusava o pedido inteiro. */
     dependencias.modoConta = "fornecedores";
     dependencias.sessao = { user: { id: "109876543210" } };

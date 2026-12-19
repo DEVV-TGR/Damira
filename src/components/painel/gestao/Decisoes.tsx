@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
 import { cancelar, horasParaMudar, reagendar, reembolsar } from "@/app/painel/acoes-gestao";
-import { podeCancelar, REAGENDAVEIS } from "@/lib/dados/regras";
+import { cancelamentoSoGerente, podeCancelar, REAGENDAVEIS } from "@/lib/dados/regras";
 import type { IniciativaCancelamento, Pedido } from "@/lib/dados/tipos";
 import { diaDeLisboa, diaPorExtenso, eRecusa, paraCent, porDevolverCent } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
@@ -133,7 +133,7 @@ export function Cancelar({ pedido, onFeito, onFechar, recusar = false }: {
   recusar?: boolean;
 }) {
   const formulario = useId();
-  const [iniciativa, setIniciativa] = useState<IniciativaCancelamento | null>(recusar ? "gerente" : null);
+  const [iniciativa, setIniciativa] = useState<IniciativaCancelamento | null>(recusar ? "loja" : null);
   const recusa = iniciativa !== null && eRecusa(pedido, iniciativa);
   const verbo = recusa ? "Recusar" : "Cancelar";
   const maximo = porDevolverCent(pedido);
@@ -146,8 +146,6 @@ export function Cancelar({ pedido, onFeito, onFechar, recusar = false }: {
     if (valor === null || valor > maximo) {
       return setErro(`O reembolso vai de 0 a ${formatarCent(maximo, "pt")}.`);
     }
-    /* Até a interface perguntar de quem foi a iniciativa (ponto 5, Gonçalo): a da casa, que é o
-       que o cancelar gravava sempre. Hoje este botão só aparece num `pago` do Stripe, sem emails. */
     if (iniciativa !== null) correr(() => cancelar(pedido.id, valor, iniciativa));
   };
 
@@ -165,7 +163,7 @@ export function Cancelar({ pedido, onFeito, onFechar, recusar = false }: {
           <legend className="text-sm font-semibold">De quem foi a iniciativa?</legend>
           {([
             ["cliente", "Do cliente"],
-            ["gerente", "Da loja"],
+            ["loja", "Da loja"],
           ] as const).map(([id, rotulo]) => (
             <label key={id} className="flex min-h-11 items-center gap-3">
               <input type="radio" name={`iniciativa-${formulario}`} checked={iniciativa === id} onChange={() => setIniciativa(id)} className="size-5 accent-tijolo" />
@@ -274,8 +272,8 @@ export function DecisoesDoPedido({ pedido, onFeito }: { pedido: Pedido; onFeito?
     onFeito?.(p);
   };
   const [agora] = useState(() => new Date());
-  const podeMudarData = REAGENDAVEIS.includes(pedido.estado);
-  const cancelavel = podeCancelar(pedido, agora);
+  const podeMudarData = REAGENDAVEIS.includes(pedido.estado) && pedido.estado !== "confirmado";
+  const cancelavel = cancelamentoSoGerente(pedido) && podeCancelar(pedido, agora);
   const podeReembolsar = porDevolverCent(pedido) > 0 && ["pago", "entregue", "cancelado"].includes(pedido.estado);
   return (
     <div>

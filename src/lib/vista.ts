@@ -190,12 +190,41 @@ export const porOrdemAlfabetica = (produtos: readonly Produto[], locale: Locale)
     nomeDe(a, locale).localeCompare(nomeDe(b, locale), locale, { sensitivity: "base", numeric: true }),
   );
 
-/** O texto em que a pesquisa da página procura: os dois nomes, sem acentos nem maiúsculas. */
-export const textoDeProcura = (produto: Produto): string => paraProcura(`${produto.nome.pt} ${produto.nome.en ?? ""}`);
+/**
+ * O texto em que a pesquisa da página procura: o nome **na língua da página**,
+ * sem acentos nem maiúsculas. Só um nome: com o inglês ao lado, «t» em
+ * português encontrava o pastel de nata pelo «tart» que ninguém vê no cartão.
+ */
+export const textoDeProcura = (produto: Produto, locale: Locale): string => paraProcura(nomeDe(produto, locale));
 
 /** «Pão de Ló» encontra-se com «pao de lo». */
 export const paraProcura = (texto: string): string =>
   texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+
+/* As palavras de um texto, sem acentos: «Bolo-rei» são «bolo» e «rei». */
+const palavrasDe = (texto: string): string[] => paraProcura(texto).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * # A pesquisa procura o início das palavras (13/12)
+ *
+ * Cada palavra escrita tem de **começar** uma palavra do nome, por qualquer
+ * ordem: «t» encontra «Tronco de Natal» e «Tarte», e não «Croissant» nem
+ * «Pastel de nata» só por terem um t no meio; «choc bolo» encontra «Bolo de
+ * chocolate». Antes procurava letras soltas (`includes`), e a primeira letra
+ * trazia meio catálogo. Vale para a loja e para o painel.
+ */
+export const correspondeAProcura = (nome: string, procura: string): boolean => {
+  const termos = palavrasDe(procura);
+  if (termos.length === 0) return true;
+  const palavras = palavrasDe(nome);
+  return termos.every((termo) => palavras.some((palavra) => palavra.startsWith(termo)));
+};
+
+/** O nome começa pelo que se escreveu: esses vêm antes dos outros resultados. */
+export const comecaPelaProcura = (nome: string, procura: string): boolean => {
+  const [primeiro] = palavrasDe(procura);
+  return primeiro !== undefined && (palavrasDe(nome)[0] ?? "").startsWith(primeiro);
+};
 
 /**
  * A grelha de todos os cartões das encomendas — kits, bolos, boxes e a carta.

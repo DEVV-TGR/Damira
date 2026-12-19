@@ -48,7 +48,7 @@ describe("o estado como o cliente o lê", () => {
     ["levantado", { estado: "entregue" }, "entregue"],
     ["expirado", { estado: "expirado", confirmadoEm: null }, "expirado"],
     ["cancelado depois de confirmado", { estado: "cancelado", canceladoPor: "cliente" }, "cancelado"],
-    ["recusado pela casa antes de confirmar", { estado: "cancelado", canceladoPor: "gerente", confirmadoEm: null }, "recusado"],
+    ["recusado pela casa antes de confirmar", { estado: "cancelado", canceladoPor: "loja", confirmadoEm: null }, "recusado"],
     ["pendente do pagamento online, que dorme", { estado: "pendente" }, "por-pagar"],
   ] as const)("%s", (_, mudanca, esperado) => {
     expect(estadoDoCliente({ ...NA_LOJA, ...mudanca })).toBe(esperado);

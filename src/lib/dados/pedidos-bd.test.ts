@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { dadosDoEmail } from "@/lib/emails/emissor";
 import { escreverEmail } from "@/lib/emails/modelos";
 import { CASA_EXEMPLO } from "@/lib/emails/exemplo";
@@ -228,7 +229,7 @@ describe("criar o pedido", () => {
 
   it("recusa a loja em pausa", async () => {
     const { fonte } = await montar();
-    await fonte.pausarLoja(new Date(AGORA.getTime() + 30 * 60_000), { papel: "funcionario", agora: AGORA });
+    await fonte.pausarLoja(new Date(AGORA.getTime() + 30 * 60_000), { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA });
     expect(await fonte.criarPedido(entrada(), CONTEXTO)).toEqual({ ok: false, erro: "loja-em-pausa" });
   });
 
@@ -294,7 +295,7 @@ describe("criar o pedido", () => {
 
   it("confere o bolo contra as opções que a gerente gravou (#152), e escreve os nomes dela", async () => {
     const { fonte, db } = await montar();
-    const gerente = { papel: "gerente" as const, agora: AGORA };
+    const gerente = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
     const opcoes = await fonte.opcoesDoBolo();
     const linhas = [{ produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: BOLO_DE_TESTE }];
     const levantamentoEm = new TZDate(2026, 9, 14, 7, 30, "Europe/Lisbon").toISOString();
@@ -386,7 +387,7 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
     await emUnidades(db);
     await pedeConfirmacao(db, "vegan-tarte-de-maca");
     const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
-    const ctx = { papel: "gerente" as const, agora: AGORA };
+    const ctx = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
     const confirmado = await fonte.responderPedido(pedido.id, { precos: [], levantamentoEm: null }, ctx);
     expect(confirmado).toMatchObject({ ok: true, valor: { estado: "confirmado", totalCent: 33500 } });
     const reagendado = await fonte.reagendarPedido(pedido.id, QUINTA_7H30.toISOString(), ctx);
@@ -401,7 +402,7 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
     await db.update(variantes).set({ precoCent: null }).where(eq(variantes.produtoId, "vegan-tarte-de-maca"));
     const pedido = await criado(await fonte.criarPedido(entrada({ linhas: [linha(10), comPreco] }), CONTEXTO));
     expect(pedido.estado).toBe("por-confirmar");
-    const r = await fonte.responderPedido(pedido.id, { precos: [{ posicao: 0, precoUnitarioCent: 1700 }], levantamentoEm: null }, { papel: "gerente", agora: AGORA });
+    const r = await fonte.responderPedido(pedido.id, { precos: [{ posicao: 0, precoUnitarioCent: 1700 }], levantamentoEm: null }, { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA });
     expect(r).toMatchObject({ ok: true, valor: { estado: "a-aguardar-aceite", totalCent: 33500, descontoCent: 0 } });
     const lido = await fonte.pedidoPorReferencia(pedido.referencia);
     expect(lido?.linhas[0]).toMatchObject({ unidades: 10, quantidade: 10, precoUnitarioCent: 1700, totalCent: null, precoDaProposta: true });
@@ -430,10 +431,10 @@ describe("ao kg, encomendado à unidade sem peso (03/12)", () => {
     expect(entregaGratis(r.cotacao.subtotalCent)).toBe(false);
     expect(await fonte.criarPedido(entrada({ linhas: [linha(10)], entrega: { rua: "Rua de teste", porta: "1", codigoPostal: "4445-001", localidade: "Ermesinde" } }), CONTEXTO)).toMatchObject({ ok: false, erro: "entrega-abaixo-do-minimo" });
   });
-  it("os limites de 20 e 100 euros só contam os valores conhecidos", async () => {
+  it("os limites de 20 e 200 euros só contam os valores conhecidos", async () => {
     const { fonte, db } = await montar();
     await emUnidades(db);
-    for (const [precoCent, falta, gratis] of [[1999, 1, false], [9999, 0, false], [10000, 0, true]] as const) {
+    for (const [precoCent, falta, gratis] of [[1999, 1, false], [19999, 0, false], [20000, 0, true]] as const) {
       await db.update(variantes).set({ precoCent }).where(eq(variantes.produtoId, "festa-premium"));
       const r = await fonte.cotarCesto([linha(1000), comPreco]);
       if (!r.ok) throw new Error("cotação inválida");

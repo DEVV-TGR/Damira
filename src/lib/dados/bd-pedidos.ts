@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import type { BaseDeDados } from "@/db/catalogo";
-import { casa as tabelaCasa, emailsPorEnviar, linhasPedido, pedidos, reembolsos, vagas } from "@/db/esquema";
+import { casa as tabelaCasa, emailsPorEnviar, linhasPedido, pedidos, reembolsos, registoPedidos, vagas } from "@/db/esquema";
 import { erroDoPostgres } from "@/db/erros";
 import type { ExecutarLote } from "@/db/lote";
 import {
@@ -268,20 +268,20 @@ async function limparSemTravar(db: BaseDeDados, agora: Date): Promise<void> {
 
 /**
  * Os pedidos que a condição escolhe, inteiros: três consultas em lote — os
- * pedidos, as linhas, os reembolsos —, nunca uma por pedido
+ * pedidos, as linhas, os reembolsos — e, no painel, uma quarta para o histórico, nunca uma por pedido
  * (`robustez.md` › Consultas). Valida-os com o `EsquemaPedido`: uma coluna que
  * deixe de bater com o contrato rebenta aqui, e não numa página.
  */
 export async function lerPedidos(
   db: BaseDeDados,
   condicao: SQL,
-  { ordem = [asc(pedidos.criadoEm), asc(pedidos.id)], limite }: { ordem?: SQL[]; limite?: number } = {},
+  { ordem = [asc(pedidos.criadoEm), asc(pedidos.id)], limite, painel }: { ordem?: SQL[]; limite?: number; painel?: boolean } = {},
 ): Promise<Pedido[]> {
   const consulta = db.select().from(pedidos).where(condicao).orderBy(...ordem);
   const linhas = await (limite === undefined ? consulta : consulta.limit(limite));
   if (linhas.length === 0) return [];
   const ids = linhas.map((p) => p.id);
-  const [doCesto, devolvidos] = await Promise.all([
+  const [doCesto, devolvidos, historico] = await Promise.all([
     db
       .select()
       .from(linhasPedido)
@@ -292,12 +292,15 @@ export async function lerPedidos(
       .from(reembolsos)
       .where(inArray(reembolsos.pedidoId, ids))
       .orderBy(asc(reembolsos.pedidoEm), asc(reembolsos.id)),
+    painel ? db.select().from(registoPedidos).where(inArray(registoPedidos.pedidoId, ids))
+      .orderBy(asc(registoPedidos.em), asc(registoPedidos.id)) : [],
   ]);
 
   return linhas.map((p) => {
     const dele = devolvidos.filter((r) => r.pedidoId === p.id);
     const falhas = dele.filter((r) => r.estado === "falhado");
     return EsquemaPedido.parse({
+      registo: historico.filter((r) => r.pedidoId === p.id),
       id: p.id,
       referencia: p.referencia,
       estado: p.estado,
@@ -313,6 +316,7 @@ export async function lerPedidos(
       linhas: doCesto
         .filter((l) => l.pedidoId === p.id)
         .map((l) => ({
+          ...(painel ? { posicao: l.posicao } : {}),
           produtoId: l.produtoId,
           varianteId: l.varianteId,
           nome: l.nome,
@@ -365,6 +369,9 @@ export async function lerPedidos(
       pagoEm: p.pagoEm,
       impressoEm: p.impressoEm,
       talaoCancelamentoEm: p.talaoCancelamentoEm,
+      versao: p.versao,
+      alteradoEm: p.alteradoEm,
+      talaoAlteracaoEm: p.talaoAlteracaoEm,
       entregueEm: p.entregueEm,
       canceladoEm: p.canceladoEm,
       canceladoPor: p.canceladoPor,
@@ -607,7 +614,7 @@ function decidirPropostaBd(db: BaseDeDados) {
  *
  * ⚠️ **O `conta_id` só entra se a conta existir.** A sessão é um JWT que dura
  * 30 dias e não volta a ler a conta: uma conta apagada, ou um cookie de antes da
- * `0026` (com o id do Google), traziam um id que a chave estrangeira recusava, e
+ * `0028` (com o id do Google), traziam um id que a chave estrangeira recusava, e
  * a pessoa ficava sem conseguir encomendar. Uma conta que não existe fica `NULL`
  * e o pedido entra (regra 1 da conta: nunca impede uma encomenda), sem mais uma
  * ida à base de dados.

@@ -22,7 +22,7 @@ import { useHistorico } from "./ProvedorHistorico";
 import { chaveDaCompra, concluirCompra } from "@/lib/chave-compra";
 import { apagarTentativa, guardarTentativa, lerTentativa, podeEsvaziarCesto, type TentativaCompra } from "@/lib/tentativa-compra";
 import { DetalhesDoBolo } from "./DetalhesDoBolo";
-import { CAMPOS_MORADA, ENTREGA_GRATIS_CENT, LIMITES_MORADA, MINIMO_ENTREGA_CENT, entregaGratis, faltaParaEntregarCent, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
+import { CAMPOS_MORADA, ENTREGA_GRATIS_CENT, LIMITES_MORADA, MINIMO_ENTREGA_CENT, diaComEntregas, diasEmTexto, entregaGratis, faltaParaEntregarCent, horarioEntregaEmTexto, naHoraDeEntrega } from "@/lib/entregas";
 
 /**
  * # A página de compra
@@ -230,8 +230,26 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
   const vagasDoModo = useMemo(() => {
     if (!vagas?.ok) return null;
     if (!entrega) return vagas.vagas;
-    return vagas.vagas.filter((v) => naHoraDeEntrega(v.hora)).map((v) => ({ ...v, livre: true, afluencia: null }));
+    return vagas.vagas
+      .filter((v) => naHoraDeEntrega(v.hora) && diaComEntregas(v.data))
+      .map((v) => ({ ...v, livre: true, afluencia: null }));
   }, [vagas, entrega]);
+  /* Os dias sem entregas (`DIAS_SEM_ENTREGA`, a Andreia a 18/12) somem do calendário da entrega,
+     e a opção diz quais são — só os que o calendário alcança, para a frase sair sozinha quando
+     os dias passarem. Lê-se das vagas, que chegam depois de montar: sem desacertos com o
+     servidor à meia-noite.
+     ⚠️ Somem também dos dias sem encomenda: um dia em que um produto pede mais quantidade (o
+     Bolo-Rei a 23 e 24) não traz vagas, e oferecia «Passar para 2 kg» para um dia sem horas de
+     entrega. E entra na frase, ou ela calava-se justamente nesses dias. */
+  const diasSemEncomendaDoModo = useMemo(() => {
+    if (!vagas?.ok) return [];
+    return entrega ? vagas.diasSemEncomenda.filter((dia) => diaComEntregas(dia.data)) : vagas.diasSemEncomenda;
+  }, [vagas, entrega]);
+  const diasSemEntrega = useMemo(() => {
+    if (!vagas?.ok) return [];
+    const dias = [...vagas.vagas.map((v) => v.data), ...vagas.diasSemEncomenda.map((dia) => dia.data)];
+    return [...new Set(dias.filter((dia) => !diaComEntregas(dia)))];
+  }, [vagas]);
   const escolhidaValida =
     escolhida && vagasDoModo?.some((v) => v.inicio === escolhida.inicio && v.livre) ? escolhida : null;
 
@@ -422,7 +440,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
         {cesto.some(encomendaAUnidade) && <p className="mt-2 text-sm text-tinta-suave">{tc("foraDoTotal")}</p>}
             {temProdutosAoKg && <p className="mt-2 text-sm text-tinta-suave">{tc("avisoPeso")}</p>}
         {/* As entregas mantêm o pagamento por transferência; os levantamentos pagam-se na loja. */}
-        {/* Com 100 € em produtos já à vista, a entrega é grátis, e o servidor garante-o na resposta da
+        {/* Com 200 € em produtos já à vista, a entrega é grátis, e o servidor garante-o na resposta da
             gerente (`planearResposta`): diz-se já. Com o bolo personalizado por orçar, o que falta só
             soma, por isso a parte conhecida também chega. */}
         <p className="mt-2 text-sm text-tinta-suave">
@@ -477,6 +495,9 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                         {/* A Andreia: «visível, mas sem a incentivar» (F3). Uma frase, sem «faltam X». */}
                         {modo === "domicilio" && (
                           <span className="mt-1 block">{t("entrega.domicilioGratis", { valor: formatarCent(ENTREGA_GRATIS_CENT, locale) })}</span>
+                        )}
+                        {modo === "domicilio" && diasSemEntrega.length > 0 && (
+                          <span className="mt-1 block font-semibold">{t("entrega.domicilioSemDias", { dias: diasEmTexto(diasSemEntrega, locale) })}</span>
                         )}
                       </span>
                     </span>
@@ -563,7 +584,7 @@ export function Checkout({ locale, telefone, comBaseDeDados = false, entregas = 
                 /* Trocar de modo recomeça o calendário: o dia aberto e o período eram do outro. */
                 key={entrega ? "entrega" : "loja"}
                 vagas={vagasDoModo}
-                diasSemEncomenda={vagas.diasSemEncomenda}
+                diasSemEncomenda={diasSemEncomendaDoModo}
                 aConfirmar={entrega || vagas.aConfirmar}
                 entrega={entrega}
                 escolhida={escolhidaValida?.inicio ?? null}

@@ -3,17 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cancelarPorFaltaDePagamento, confirmar, entregar, transferenciaRecebida } from "@/app/painel/acoes-balcao";
-import { cancelavelSemPagamento, podeMarcarTransferencia } from "@/lib/dados/regras";
+import { cancelamentoSoGerente, podeCancelar, cancelavelSemPagamento, podeMarcarTransferencia } from "@/lib/dados/regras";
 import { moradaNumaLinha, totalAPagarCent } from "@/lib/entregas";
 import { pagoOnline, type Pedido } from "@/lib/dados/tipos";
 import { caminhoDaFotoDoBolo } from "@/lib/bolo-personalizado";
-import { aFazer, balcaoPodeConfirmar, diaPorExtenso, faltaPagarCent, rotuloPagamento } from "@/lib/painel";
+import { aFazer, rotuloRegisto, balcaoPodeConfirmar, diaPorExtenso, faltaPagarCent, rotuloPagamento } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { formatarCent } from "@/lib/preco";
 import { telefoneArrumado } from "@/lib/telefone";
+import { Cancelar } from "../gestao/Decisoes";
 import { Responder } from "../gestao/Responder";
 import { usePainel } from "../PainelAberto";
 import { BOTAO_PRINCIPAL, BOTAO_SECUNDARIO, MENSAGENS, quantidade } from "./comum";
+import { EditarPedido } from "./EditarPedido";
 import { BotaoReimprimir } from "./Impressora";
 
 /**
@@ -51,6 +53,8 @@ export function PedidoCartao({
 }) {
   const router = useRouter();
   const { ocupado, atualizadoEm } = usePainel();
+  const [aCancelar, setACancelar] = useState(false);
+  const [aEditar, setAEditar] = useState(false);
   const [decisao, setDecisao] = useState<"receber" | "cancelar" | null>(null);
   const [confirmarFalta, setConfirmarFalta] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -149,6 +153,11 @@ export function PedidoCartao({
       </header>
 
       <div className="px-5 py-4">
+        {pedido.registo.map((r, i) => (
+          <p key={i} className="mb-2 rounded-lg bg-tinta/5 px-3 py-2 text-sm font-semibold">
+            {rotuloRegisto(r)} · {diaPorExtenso(r.em)}, {horaDeLisboa(r.em)}
+          </p>
+        ))}
         {cancelado && (
           <p className="mb-3 inline-block rounded-full bg-tijolo px-3 py-1 text-xs font-semibold uppercase tracking-widest text-papel">
             Cancelado
@@ -307,6 +316,20 @@ export function PedidoCartao({
           </p>
         )}
 
+        {!soLeitura && !aCancelar && (pedido.estado === "confirmado" || (pedido.estado === "por-confirmar" && pedido.expiraEm && pedido.expiraEm > atualizadoEm)) && (
+          aEditar ? <EditarPedido pedido={pedido} onFechar={() => setAEditar(false)} onFeito={p => {
+            setAEditar(false);
+            onAlterarTransferencia?.(p);
+            router.refresh();
+          }} /> : <button type="button" className={`${BOTAO_SECUNDARIO} mt-4`} onClick={() => setAEditar(true)}>Editar pedido</button>
+        )}
+        {!soLeitura && !aEditar && !cancelamentoSoGerente(pedido) && podeCancelar(pedido, atualizadoEm) && (
+          aCancelar ? <Cancelar pedido={pedido} onFechar={() => setACancelar(false)} onFeito={p => {
+            setACancelar(false);
+            onAlterarTransferencia?.(p);
+            router.refresh();
+          }} /> : <button type="button" className={`${BOTAO_SECUNDARIO} mt-4`} onClick={() => setACancelar(true)}>Cancelar / recusar</button>
+        )}
         {aFazer(pedido) && !soLeitura && (
           <div className="mt-4">
             {confirmarFalta ? (

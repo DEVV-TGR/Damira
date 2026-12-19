@@ -69,7 +69,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
      «Esta proposta expirou», e o painel diz o mesmo em vez de «à espera do cliente». */
   const [aRecusar, setARecusar] = useState(false);
   const [abertoEm] = useState(() => Date.now());
-  const podeRecusar = podeCancelar(pedido, new Date(abertoEm)) && eRecusa(pedido, "gerente");
+  const podeRecusar = podeCancelar(pedido, new Date(abertoEm)) && eRecusa(pedido, "loja");
   const expirou = aguarda && pedido.expiraEm !== null && pedido.expiraEm.getTime() <= abertoEm;
   useEffect(() => {
     /* Fora da espera o link não aparece: o `aguarda && link` do fim já o esconde. */
@@ -100,7 +100,7 @@ export function Responder({ pedido, onFeito }: { pedido: Pedido; onFeito?: (pedi
   const observacoesDaLoja = observacoes.trim() || null;
   const mudouObservacoes = observacoesDaLoja !== (pedido.observacoesDaLoja ?? null);
   const inicio = novaHora ? new Date(novaHora) : pedido.levantamentoEm;
-  /* A partir de 100 € em produtos, antes do desconto, a entrega é grátis (`ENTREGA_GRATIS_CENT`):
+  /* A partir de 200 € em produtos, antes do desconto, a entrega é grátis (`ENTREGA_GRATIS_CENT`):
      o campo tranca-se a zero, porque o servidor recusa outra taxa. Conta com os preços que ela
      está a escrever, como o servidor contará: é aqui que o bolo personalizado ganha preço. */
   const gratis = entrega !== null && entregaGratis(subtotalNovo);

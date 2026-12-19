@@ -234,7 +234,7 @@ export function criarSessaoBd(opcoes: OpcoesSessaoBd): FonteSessao {
         })
         .where(eq(sessoesPainel.id, sessao.id));
     }
-    return { papel: sessao.papel as Papel, desde: sessao.criadaEm, lembrar: sessao.lembrar };
+    return { id: sessao.id, dispositivo: sessao.dispositivo ?? APARELHO_DESCONHECIDO, papel: sessao.papel as Papel, desde: sessao.criadaEm, lembrar: sessao.lembrar };
   };
 
   return {

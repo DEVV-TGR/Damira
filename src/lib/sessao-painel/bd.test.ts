@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { encode } from "next-auth/jwt";
 import { afterAll, describe, expect, it } from "vitest";
 import { codigosGerente, sessoesPainel } from "@/db/esquema";
 import { loteEmTransacao } from "@/db/lote";
@@ -89,7 +90,7 @@ describe("a equipa, com o PIN", () => {
   it("o PIN certo abre o balcão e lembra o tablet; o cookie é só do painel", async () => {
     const { sessao, b } = await criar();
     expect(await sessao.entrarComPin(PIN, CTX)).toEqual({ ok: true, papel: "funcionario" });
-    expect(await sessao.sessaoAtual(AGORA)).toEqual({ papel: "funcionario", desde: AGORA, lembrar: true });
+    expect(await sessao.sessaoAtual(AGORA)).toEqual({ id: expect.any(String), dispositivo: "iPad · Safari", papel: "funcionario", desde: AGORA, lembrar: true });
 
     const cookie = b.guardados.get("painel_equipa")!;
     expect(cookie.opcoes).toMatchObject({ httpOnly: true, secure: true, sameSite: "strict", path: "/painel" });
@@ -170,6 +171,25 @@ describe("as sessões vivem na base de dados", () => {
     const cookie = b.guardados.get("painel_equipa")!;
     b.guardados.set("painel_equipa", { ...cookie, valor: `${cookie.valor}x` });
     expect(await sessao.sessaoAtual(AGORA)).toBeNull();
+  });
+
+  /* A conta de cliente (#234) e o painel são duas entradas que não se tocam: o painel só
+     conhece os seus cookies, e só os tokens que a base de dados lhe guardou. Uma pessoa que
+     entra na conta com o Google da gerente continua sem gestão. */
+  it("a sessão da conta de cliente não abre o painel, nem com o email da gerente", async () => {
+    const { sessao, b } = await criar();
+    const daConta = await encode({
+      token: { sub: "conta-1", email: "ana@example.com", name: "Ana" },
+      secret: "segredo-de-teste-da-conta-de-cliente",
+      salt: "authjs.session-token",
+    });
+    const opcoes: OpcoesCookie = { httpOnly: true, sameSite: "strict", secure: true, path: "/" };
+    b.guardados.set("authjs.session-token", { valor: daConta, opcoes });
+    expect(await sessao.sessaoAtual(AGORA)).toBeNull();
+    b.guardados.set("painel_gerente", { valor: daConta, opcoes });
+    b.guardados.set("painel_equipa", { valor: daConta, opcoes });
+    expect(await sessao.sessaoAtual(AGORA)).toBeNull();
+    expect(await sessao.temSessaoDeEquipa(AGORA)).toBe(false);
   });
 
   it("um cookie de equipa no lugar do da gerente não dá a gestão", async () => {

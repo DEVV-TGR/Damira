@@ -1,3 +1,5 @@
+import { planearEdicao } from "./edicao";
+import { linhasDaEdicao } from "./bd-edicao";
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, gte, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import type { BaseDeDados } from "@/db/catalogo";
@@ -9,6 +11,8 @@ import { avisosDosPedidos, porDevolverCent } from "@/lib/painel";
 import { DESTINO_PEDIDOS } from "@/lib/pedidos";
 import { lerPedidos } from "./bd-pedidos";
 import {
+  criarRegisto,
+  cancelamentoSoGerente,
   cancelavelSemPagamento,
   datasDaResposta,
   invalido,
@@ -24,6 +28,7 @@ import {
   EsquemaFiltroPedidos,
   EsquemaResposta,
   INICIATIVAS_CANCELAMENTO,
+  type RegistoPedido,
   type ConfiguracaoDaCasa,
   type IniciativaCancelamento,
   type ContextoPainel,
@@ -47,6 +52,8 @@ import {
  */
 
 export type LeiturasDoPainel = {
+  catalogo: FontePainel["produtosDoPainel"];
+  minimo: () => Promise<number | null>;
   configuracao: (ctx: ContextoPainel) => Promise<ConfiguracaoDaCasa>;
   /** A ocupação de uma vaga, com os expirados já limpos. */
   ocupacao: (desde: Date, ate: Date) => Promise<VagaOcupada[]>;
@@ -65,6 +72,8 @@ export type FontePedidosDoPainelBd = Pick<
   | "precisaDeAtencao"
   | "tratarAviso"
   | "reagendarPedido"
+  | "editarPedido"
+  | "preverEdicao"
   | "cancelarPedido"
   | "reembolsarPedido"
   | "responderPedido"
@@ -110,7 +119,7 @@ const escaparLike = (texto: string) => texto.replace(/[\\%_]/g, "\\$&");
 
 export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPainel): FontePedidosDoPainelBd {
   const lerUm = async (id: string): Promise<Pedido | null> =>
-    FORMATO_UUID.test(id) ? ((await lerPedidos(db, eq(pedidos.id, id)))[0] ?? null) : null;
+    FORMATO_UUID.test(id) ? ((await lerPedidos(db, eq(pedidos.id, id), { painel: true }))[0] ?? null) : null;
 
   /**
    * Muda o pedido, e na mesma instrução sobe a versão do painel, se mudou. Devolve
@@ -149,6 +158,15 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       update vagas set ocupadas = vagas.ocupadas - 1
       from mudado where vagas.inicio = mudado.levantamento_em and mudado.entrega_rua is null
       returning 1
+    )`;
+
+  const gravarRegisto = (registo: RegistoPedido, acao = sql`${registo.acao}`) => sql`
+    registado as (
+      insert into registo_pedidos (pedido_id, acao, iniciativa, papel, sessao_id, dispositivo, em, antes, depois)
+      select id, ${acao}, ${registo.iniciativa}, ${registo.papel}, ${registo.sessaoId}::uuid,
+        ${registo.dispositivo}, ${instante(registo.em)},
+        ${registo.antes && JSON.stringify(registo.antes)}::jsonb,
+        ${registo.depois && JSON.stringify(registo.depois)}::jsonb from mudado
     )`;
 
   /* O reembolso nasce `pendente`, e o estado vem depois do webhook. Pedido e sem
@@ -213,7 +231,48 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
      `CHECK`. Vê-se antes, na leitura, para responder depressa; decide-o isto. */
   const passouDoPago = (erro: unknown) => erroDoPostgres(erro).constraint === "pedidos_reembolso_reservado";
 
+  async function edicao(id: string, entrada: unknown, ctx: ContextoPainel, gravar: boolean) {
+    const pedido = await lerUm(id);
+    if (!pedido) return naoExiste;
+    const [catalogo, casa, minimo] = await Promise.all([leituras.catalogo(ctx), leituras.configuracao(ctx), leituras.minimo()]);
+    const plano = planearEdicao(pedido, entrada, ctx, catalogo, casa, minimo, gravar);
+    if (!plano.ok || !plano.valor.mudou || !gravar) {
+      // As leituras em lote podem atravessar uma escrita. Mesmo sem UPDATE,
+      // uma pré-visualização ou uma edição sem diferenças tem de se referir à versão lida.
+      const [atual] = await db.select({ versao: pedidos.versao }).from(pedidos).where(eq(pedidos.id, id));
+      if (atual?.versao !== pedido.versao) return { ok: false, erro: "pedido-mudou" } as const;
+      return plano;
+    }
+    const depois = plano.valor.pedido;
+    const registo = depois.registo.at(-1)!;
+    const mudaHora = +depois.levantamentoEm !== +pedido.levantamentoEm;
+    try {
+      const mudou = await mudar(sql`total_cent = ${depois.totalCent}, desconto_cent = ${depois.descontoCent},
+          alterado_em = ${instante(registo.em)}
+          ${mudaHora ? sql`, reagendado_em = ${instante(registo.em)}, reagendado_de = levantamento_em,
+            levantamento_em = ${instante(depois.levantamentoEm)},
+            entrega_ate = ${depois.entrega?.ate ? instante(depois.entrega.ate) : sql`null`}` : sql``}`,
+        sql`versao = ${pedido.versao} and (estado = 'confirmado' or
+          (estado = 'por-confirmar' and expira_em > ${instante(ctx.agora)}))`, id, [
+          ...linhasDaEdicao(pedido, depois),
+          ...(mudaHora ? moverVaga(pedido.levantamentoEm, depois.levantamentoEm, casa.limitePorVaga) : []),
+          gravarRegisto(registo),
+          emailAoCliente("alterado-cliente", registo.em, sql`mudado.estado = 'confirmado'`),
+        ]);
+      if (!mudou) {
+        const atual = await lerUm(id);
+        return { ok: false, erro: atual && atual.versao !== pedido.versao ? "pedido-mudou" : "estado-mudou" } as const;
+      }
+      return { ok: true, valor: { ...plano.valor, pedido: { ...depois, versao: pedido.versao + 1 } } } as const;
+    } catch (erro) {
+      if (erroDoPostgres(erro).constraint === "vagas_no_limite") return { ok: false, erro: "vaga-cheia" } as const;
+      throw erro;
+    }
+  }
+
   return {
+    editarPedido: (id, entrada, ctx) => edicao(id, entrada, ctx, true),
+    preverEdicao: (id, entrada, ctx) => edicao(id, entrada, ctx, false),
     async listarPedidos(entrada) {
       const lido = EsquemaFiltroPedidos.safeParse(entrada);
       if (!lido.success) return invalido(lido.error);
@@ -241,6 +300,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       const encontrados = await lerPedidos(db, and(...condicoes) ?? sql`true`, {
         ordem: [recentes ? desc(coluna) : asc(coluna), asc(pedidos.id)],
         limite: filtro.limite + 1,
+        painel: true,
       });
       const pagina = encontrados.slice(0, filtro.limite);
       const ultimo = pagina.at(-1);
@@ -282,12 +342,18 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       return { ok: false, erro: pedido.estado === "pago" ? "falta-cobrar" : "estado-mudou" };
     },
 
-    async marcarImpresso(id, { agora }) {
+    async marcarImpresso(id, { agora }, edicao) {
       if (!FORMATO_UUID.test(id)) return naoExiste;
       /* Só a primeira: o `impresso_em` é quando a cozinha recebeu a ordem, e um
          reimprimir não a muda. A versão sobe, para os outros aparelhos deixarem
          de dizer que o talão está por sair. */
-      const mudou = await mudar(sql`impresso_em = ${instante(agora)}`, sql`impresso_em is null`, id);
+      if (edicao && !Number.isFinite(+edicao)) return { ok: false, erro: "dados-invalidos" };
+      const marcou = edicao ? sql`, talao_alteracao_em = greatest(talao_alteracao_em, ${instante(edicao)})` : sql``;
+      const condicao = edicao
+        ? sql`exists (select 1 from registo_pedidos r where r.pedido_id = pedidos.id and r.acao = 'editado' and r.em = ${instante(edicao)})
+            and (impresso_em is null or talao_alteracao_em is null or talao_alteracao_em < ${instante(edicao)})`
+        : sql`impresso_em is null`;
+      const mudou = await mudar(sql`impresso_em = coalesce(impresso_em, ${instante(agora)}) ${marcou}`, condicao, id);
       if (mudou) return depoisDeMudar(id);
       const pedido = await lerUm(id);
       return pedido ? { ok: true, valor: pedido } : naoExiste;
@@ -344,19 +410,21 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       return { ok: false, erro: "estado-mudou" };
     },
 
-    async cancelarSemPagamento(id, { agora }) {
+    async cancelarSemPagamento(id, ctx) {
+      const { agora } = ctx;
       if (!FORMATO_UUID.test(id)) return naoExiste;
       /* As três coisas da regra no `WHERE` (`pedidos.md` › O orçamento e o aceite): aceite, sem a
          transferência marcada, e com o prazo acabado. Uma transferência marcada no outro tablet um
-         segundo antes ganha. ⚠️ `canceladoPor = 'gerente'` é «a casa», seja quem tocar. Uma
+         segundo antes ganha. ⚠️ `canceladoPor = 'loja'` é «a casa», seja quem tocar. Uma
          entrega não ocupa vaga: não há vaga a descontar. */
       const mudou = await mudar(
-        sql`estado = 'cancelado', cancelado_em = ${instante(agora)}, cancelado_por = 'gerente'`,
+        sql`estado = 'cancelado', cancelado_em = ${instante(agora)}, cancelado_por = 'loja'`,
         sql`estado = 'confirmado' and modo_pagamento = 'transferencia'
           and transferencia_recebida_em is null
           and transferencia_prazo is not null and transferencia_prazo <= ${instante(agora)}`,
         id,
-        [emailAoCliente("cancelado-sem-pagamento-cliente", agora)],
+        [emailAoCliente("cancelado-sem-pagamento-cliente", agora),
+          gravarRegisto(criarRegisto(ctx, "loja", "cancelado-sem-pagamento"))],
       );
       if (mudou) return depoisDeMudar(id);
 
@@ -364,9 +432,13 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       if (!pedido) return naoExiste;
       /* O segundo toque encontra-a cancelada por falta de pagamento: o que se queria aconteceu.
          Cancelada por outra razão (o cliente desistiu), não é este botão que a cancela. */
-      if (pedido.estado === "cancelado" && pedido.entrega && pedido.entrega.transferenciaRecebidaEm === null &&
+      if (pedido.estado === "cancelado" && pedido.registo.some(r => r.acao === "cancelado-sem-pagamento")) {
+        return { ok: true, valor: pedido };
+      }
+      // Nos cancelamentos anteriores ao histórico só ficaram o prazo e a iniciativa.
+      if (!pedido.registo.length && pedido.estado === "cancelado" && pedido.entrega && pedido.entrega.transferenciaRecebidaEm === null &&
         pedido.entrega.transferenciaPrazo !== null && pedido.canceladoEm !== null &&
-        pedido.canceladoPor === "gerente" && pedido.canceladoEm.getTime() >= pedido.entrega.transferenciaPrazo.getTime()) {
+        pedido.canceladoPor === "loja" && pedido.canceladoEm.getTime() >= pedido.entrega.transferenciaPrazo.getTime()) {
         return { ok: true, valor: pedido };
       }
       return { ok: false, erro: cancelavelSemPagamento(pedido, agora) === "ainda-no-prazo" ? "ainda-no-prazo" : "estado-mudou" };
@@ -469,13 +541,15 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       }
     },
 
-    async cancelarPedido(id, reembolsoCent, iniciativa, { agora }) {
+    async cancelarPedido(id, reembolsoCent, iniciativa, ctx) {
+      const { agora } = ctx;
       if (!INICIATIVAS_CANCELAMENTO.includes(iniciativa as IniciativaCancelamento)) {
         return { ok: false, erro: "dados-invalidos", campos: ["iniciativa"] };
       }
       const de = iniciativa as IniciativaCancelamento;
       const pedido = await lerUm(id);
       if (!pedido) return naoExiste;
+      if (ctx.papel !== "gerente" && cancelamentoSoGerente(pedido)) return { ok: false, erro: "sem-permissao" };
       if (!podeCancelarPedido(pedido, agora)) return { ok: false, erro: "estado-mudou" };
       /* Pago na loja, nada se pagou online: o teto do reembolso é zero. */
       const recusar: ResultadoPainel<Pedido> = { ok: false, erro: "dados-invalidos", campos: ["reembolsoCent"] };
@@ -484,22 +558,29 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
       /* ⚠️ Recusa ou cancelamento decide-o o pedido **como a instrução o encontra**, e não a leitura
          de antes: o balcão pode tê-lo confirmado entretanto, e então já é o T12 e não o T16. É a
          mesma conta do `eRecusa`, em SQL. */
-      const modelo = de === "gerente"
+      const modelo = de === "loja"
         ? sql`case when mudado.confirmado_em is null then 'recusado-cliente' else 'cancelado-cliente' end`
         : sql`'cancelado-cliente'`;
       try {
         const mudou = await mudar(
           sql`estado = 'cancelado', cancelado_em = ${instante(agora)}, cancelado_por = ${de},
               reembolso_reservado_cent = reembolso_reservado_cent + ${reembolsoCent}::integer`,
-          podeCancelar(agora),
+          sql`${podeCancelar(agora)} and (${ctx.papel === "gerente"}::boolean or
+            (modo_pagamento not in ('total', 'sinal') and transferencia_recebida_em is null))`,
           id,
           [
             descontarVaga,
+            gravarRegisto(criarRegisto(ctx, de, "cancelado"),
+              sql`case when mudado.modo_pagamento not in ('total','sinal') and mudado.confirmado_em is null
+                and ${de} = 'loja' then 'recusado' else 'cancelado' end`),
             ...(reembolsoCent > 0 ? [novoReembolso(reembolsoCent, agora)] : []),
             emailsNaLoja(agora, [[modelo, sql`mudado.cliente_email`]]),
           ],
         );
-        return mudou ? depoisDeMudar(id) : { ok: false, erro: "estado-mudou" };
+        if (mudou) return depoisDeMudar(id);
+        const atual = await lerUm(id);
+        if (atual && ctx.papel !== "gerente" && cancelamentoSoGerente(atual)) return { ok: false, erro: "sem-permissao" };
+        return { ok: false, erro: "estado-mudou" };
       } catch (erro) {
         if (passouDoPago(erro)) return recusar;
         throw erro;
@@ -559,14 +640,15 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
                 observacoes_da_loja = ${plano.observacoesDaLoja}::text`,
             condicao,
             id,
-            [emailAoCliente("confirmado-cliente", agora)],
+            /* Quem confirmou, o balcão ou a gerente, na mesma instrução (0027, 18/12). */
+            [emailAoCliente("confirmado-cliente", agora), gravarRegisto(criarRegisto(ctx, null, "confirmado"))],
           );
           return mudou ? depoisDeMudar(id) : { ok: false, erro: "estado-mudou" };
         }
 
         const fixadas = plano.fixadas.map((posicao) => {
           const linha = plano.linhas[posicao];
-          return sql`(${posicao}::integer, ${linha.precoUnitarioCent}::integer, ${linha.totalCent}::integer)`;
+          return sql`(${linha.posicao ?? posicao}::integer, ${linha.precoUnitarioCent}::integer, ${linha.totalCent}::integer)`;
         });
         const efeitos = [
           ...(fixadas.length > 0
@@ -584,6 +666,7 @@ export function criarPedidosDoPainelBd(db: BaseDeDados, leituras: LeiturasDoPain
             : []),
           ...(mudaHora ? moverVaga(pedido.levantamentoEm, plano.levantamentoEm, casa.limitePorVaga) : []),
           emailAoCliente("resposta-cliente", agora),
+          gravarRegisto(criarRegisto(ctx, null, "respondido")),
         ];
         const mudou = await mudar(
           sql`estado = 'a-aguardar-aceite',

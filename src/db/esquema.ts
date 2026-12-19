@@ -855,6 +855,11 @@ export const pedidos = pgTable(
      * não chegava à cozinha, que tinha o talão de ontem na mão.
      */
     talaoCancelamentoEm: instante("talao_cancelamento_em"),
+    /** Qualquer UPDATE invalida a cópia aberta no painel. O gatilho da 0026 cobre todas as escritas. */
+    versao: integer("versao").notNull().default(1),
+    alteradoEm: instante("alterado_em"),
+    /** Identifica a edição cujo talão saiu, mesmo que a impressora só o confirme mais tarde. */
+    talaoAlteracaoEm: instante("talao_alteracao_em"),
     entregueEm: instante("entregue_em"),
     canceladoEm: instante("cancelado_em"),
     reagendadoEm: instante("reagendado_em"),
@@ -875,7 +880,7 @@ export const pedidos = pgTable(
     clienteNif: text("cliente_nif"),
     /**
      * A conta de cliente, se tinha sessão ao encomendar. Sai da sessão, nunca do
-     * formulário. Desde a migração `0026` aponta para `contas`; antes guardava o id
+     * formulário. Desde a migração `0028` aponta para `contas`; antes guardava o id
      * do Google, e em produção nunca chegou a ter nenhum (a conta esteve suspensa).
      */
     contaId: text("conta_id").references(() => contas.id),
@@ -1074,6 +1079,11 @@ export const pedidos = pgTable(
     /* Só um reagendamento guarda a hora de antes. Num sentido só, de propósito: os pedidos
        reagendados antes da `0015` têm `reagendado_em` sem a hora de antes, e ficam válidos. */
     check("pedidos_reagendado_de", sql`${t.reagendadoDe} is null or ${t.reagendadoEm} is not null`),
+    check("pedidos_versao", sql`${t.versao} >= 1`),
+    check(
+      "pedidos_talao_alteracao",
+      sql`${t.talaoAlteracaoEm} is null or (${t.alteradoEm} is not null and ${t.talaoAlteracaoEm} <= ${t.alteradoEm})`,
+    ),
     /* Só há talão de cancelamento num cancelado que teve o primeiro talão: um pedido que nunca
        chegou à cozinha não tem o que mandar parar. Um cancelado não volta atrás (`pedidos.md`). */
     check(
@@ -1127,7 +1137,8 @@ export const pedidos = pgTable(
       "pedidos_cancelado",
       sql`(${t.estado} = 'cancelado') = (${t.canceladoEm} is not null) and (${t.canceladoEm} is null) = (${t.canceladoPor} is null)`,
     ),
-    check("pedidos_cancelado_por", sql`${t.canceladoPor} in (${umDe(["cliente", "gerente"])})`),
+    /* Até à 0027, o código anterior pode continuar a gravar a iniciativa «gerente». */
+    check("pedidos_cancelado_por", sql`${t.canceladoPor} in (${umDe(["cliente", "gerente", "loja"])})`),
     /* Só chega tarde quem chegou: um pagamento. */
     check("pedidos_chegou_tarde", sql`not ${t.chegouTarde} or ${t.pagoEm} is not null`),
     check(
@@ -1151,6 +1162,45 @@ export const pedidos = pgTable(
        têm a eles. */
     index("pedidos_em_curso_por_ip").on(t.ip).where(sql`${t.estado} in (${umDe(ESTADOS_EM_CURSO)})`),
     index("pedidos_em_curso_por_email").on(t.clienteEmail).where(sql`${t.estado} in (${umDe(ESTADOS_EM_CURSO)})`),
+  ],
+);
+
+/** O histórico sobrevive ao fim da sessão. O gatilho da 0026 só permite acrescentar registos. */
+export const registoPedidos = pgTable(
+  "registo_pedidos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    pedidoId: uuid("pedido_id").notNull().references(() => pedidos.id),
+    acao: text("acao").notNull(),
+    iniciativa: text("iniciativa"),
+    papel: text("papel").notNull(),
+    /** Sem chave estrangeira: as sessões expiram e apagam-se. O nome do aparelho é o desse dia. */
+    sessaoId: uuid("sessao_id").notNull(),
+    dispositivo: text("dispositivo").notNull(),
+    em: instante("em").notNull(),
+    antes: jsonb("antes"),
+    depois: jsonb("depois"),
+  },
+  (t) => [
+    /* `confirmado` e `respondido` (a proposta) desde a 0027 (18/12): o painel diz quem confirmou,
+       o balcão ou a gerente. Nestas duas não há iniciativa a perguntar — quem confirma é a loja. */
+    check(
+      "registo_pedidos_acao",
+      sql`${t.acao} in ('editado', 'cancelado', 'recusado', 'cancelado-sem-pagamento', 'confirmado', 'respondido')`,
+    ),
+    check("registo_pedidos_iniciativa", sql`${t.iniciativa} in ('cliente', 'loja')`),
+    check(
+      "registo_pedidos_iniciativa_obrigatoria",
+      sql`${t.acao} in ('cancelado-sem-pagamento', 'confirmado', 'respondido') or ${t.iniciativa} is not null`,
+    ),
+    check("registo_pedidos_papel", sql`${t.papel} in ('funcionario', 'gerente')`),
+    check(
+      "registo_pedidos_edicao",
+      sql`case when ${t.acao} = 'editado'
+        then nullif(${t.antes}, 'null'::jsonb) is not null and nullif(${t.depois}, 'null'::jsonb) is not null
+        else ${t.antes} is null and ${t.depois} is null end`,
+    ),
+    index("registo_pedidos_pedido_em").on(t.pedidoId, t.em),
   ],
 );
 

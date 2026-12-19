@@ -11,11 +11,11 @@
   "nav": {
     "inicio": "Início",
     "encomendas": "Catálogo",
-    "abrirSeccoes": "Ver as secções do catálogo",
     "todosProdutos": "Ver todos os produtos",
     "voltarAtras": "Voltar atrás",
     "saltarParaConteudo": "Saltar para o conteúdo",
-    "mudarIdioma": "English"
+    "mudarIdioma": "English",
+    "perguntas": "Perguntas frequentes"
   },
   "cartaz": {
     "capa": {
@@ -317,6 +317,7 @@
         "entrega-falha-servico": "Não conseguimos confirmar a morada agora. Tente daqui a pouco, ou escolha levantar na loja.",
         "entrega-campo-invalido": "Confirme este campo da morada.",
         "entrega-fora-de-horas": "Entregamos todos os dias das {abre} às {fecha}. Escolha uma hora dentro desse horário.",
+        "entrega-dia-sem-entregas": "Não fazemos entregas a {dias}. Escolha outro dia, ou levante na loja.",
         "entrega-abaixo-do-minimo": "As entregas são para pedidos a partir de {minimo}. Junte mais alguma coisa ao cesto, ou escolha levantar na loja."
       },
       "sucesso": {
@@ -402,8 +403,8 @@
       "rotulo": "Procurar produto",
       "exemplo": "Kit, bolo, croissant…",
       "limpar": "Limpar",
-      "resultados": "{n, plural, one {# produto} other {# produtos}} com “{texto}”",
-      "nenhum": "Nenhum produto com “{texto}”. Experimente outra palavra, ou telefone-nos."
+      "resultados": "{n, plural, one {# produto começado} other {# produtos começados}} por “{texto}”",
+      "nenhum": "Nenhum produto começa por “{texto}”. Experimente outra palavra, ou telefone-nos."
     },
     "daEmenta": {
       "titulo": "Da carta",
@@ -482,6 +483,7 @@
         "domicilioAjuda": "Vamos até si! Entregas diárias das {abre} às {fecha}, num raio de {km} km, mediante orçamento enviado por email.",
         "domicilioMinimo": "Para pedidos a partir de {minimo}.",
         "domicilioGratis": "Entrega grátis a partir de {valor}.",
+        "domicilioSemDias": "Não há entregas a {dias}.",
         "morada": "Morada de entrega",
         "rua": "Rua",
         "porta": "Número de porta, andar",
@@ -523,6 +525,10 @@
     "condicoes": {
       "titulo": "Condições de encomenda",
       "descricao": "Como funcionam as encomendas na Confeitaria e Pão Quente Damira: confirmação, levantamento e pagamento na loja, entregas, alterações e cancelamentos."
+    },
+    "perguntas": {
+      "titulo": "Perguntas frequentes",
+      "descricao": "Respostas da Confeitaria e Pão Quente Damira sobre encomendas online, bolos personalizados, alergénios, kits de festa, levantamento, entregas, pagamentos e cancelamentos."
     }
   },
   "rodape": {
@@ -896,5 +902,11 @@
     "mais": "Mais {nome}",
     "leva": "Leva",
     "juntar": "Personalizar"
+  },
+  "perguntas": {
+    "subtitulo": "O que mais nos perguntam",
+    "introducao": "Sobre as encomendas, os bolos e as entregas. Toque numa pergunta para ver a resposta.",
+    "temas": "Temas",
+    "apenasPortugues": ""
   }
 }

@@ -14,6 +14,10 @@ O cliente OAuth fica numa conta Google **da Damira**, e não numa nossa. O ecrã
 que o cliente vê ao entrar diz de quem é a aplicação, e a casa não pode ficar
 dependente de uma conta nossa para os clientes entrarem.
 
+✅ **Feito a 17/12/2026**, numa chamada com a Andreia: o projeto e o cliente
+«Damira Web» estão na conta da casa. Os passos ficam aqui para quando for
+preciso mexer outra vez.
+
 1. Em <https://console.cloud.google.com>, com a conta da casa, criar um projeto
    (por exemplo, «Damira site»).
 2. Abrir **Google Auth Platform** e carregar em **Começar** (*Get started*).
@@ -39,7 +43,13 @@ verificação. Não se acrescenta mais nenhum (`autenticacao.ts`).
 
 ## 3. O cliente OAuth (Clients)
 
-**Criar cliente** → tipo **Aplicação Web**, nome «Site www.damira.pt».
+**Criar cliente** → tipo **Aplicação Web** (o da casa chama-se «Damira Web»).
+
+⚠️ **Há um cliente só, para o desenvolvimento, o Preview e o site no ar**
+(decidido pelo Gonçalo a 19/12/2026): um segundo cliente obrigava a pedir outra
+vez à casa que entrasse na consola. Por isso os três endereços de baixo vivem no
+mesmo cliente, e o que separa os ambientes é o `AUTH_SECRET`, diferente em cada
+um (passo 4).
 
 **URIs de redirecionamento autorizados:**
 
@@ -55,6 +65,11 @@ noutro endereço precisa da sua linha. O do PR tira-se depois do lançamento.
 
 Guardar o **ID do cliente** e o **segredo** num sítio seguro. O segredo só se
 vê por inteiro uma vez.
+
+⚠️ **Um segredo que passou por um chat ou por um email está gasto.** Em
+**Clientes** → o cliente → **Adicionar segredo** cria um novo sem desligar o
+antigo; põe-se o novo na Vercel e no `.env.local`, e só depois se desativa o
+antigo. Fazer isto antes de ligar no ar.
 
 ## 4. Testar antes de publicar
 
@@ -73,11 +88,12 @@ Na Vercel, **só no ambiente Preview**:
 | `DATABASE_URL` | o ramo `desenvolvimento` da Neon, **nunca o `production`** |
 | `PROPOSTA_SEGREDO` | o do Preview, para o botão da proposta aparecer |
 
-⚠️ **Antes do deploy, o `desenvolvimento` precisa da `0026`** (#232). Lá ficaram
-as tabelas de um ensaio de 06/12 (`contas`, `contas_identidades` e
-`consentimentos_marketing`, com a ligação `pedidos.conta_id`), de quando a conta
-ainda trazia as campanhas: apagam-se primeiro, e só depois se aplica a `0026`.
-Sem ela, entrar com o Google rebenta ao gravar a conta.
+⚠️ **O `desenvolvimento` precisa da `0028`** (#232), ou entrar com o Google
+rebenta ao gravar a conta. ✅ Aplicada a 19/12/2026, pela consola.
+
+**Para testar em local**, as mesmas variáveis no `.env.local`, com o
+`DATABASE_URL` do `desenvolvimento` e um `AUTH_SECRET` só do teu computador, e
+`npm run dev` na porta 3000 (a do endereço de retorno).
 
 Depois, um novo deploy do PR. O que se confere no Preview, antes de ligar no ar,
 está na descrição do #234: a conta com pedidos em cada estado, uma proposta por
@@ -86,7 +102,7 @@ responder, e o cabeçalho de 320 a 414 px, com e sem sessão (armadilhas 15 e 21
 ## 5. Ligar no site
 
 Só depois de três coisas: o #232 aplicado no `production` (com o ramo de
-segurança `antes-0026`), a política de privacidade a falar da conta e revista
+segurança `antes-0028`), a política de privacidade a falar da conta e revista
 pela advogada (#52), e o teste do passo 4 feito.
 
 1. Na Vercel, ambiente **Production**: `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`

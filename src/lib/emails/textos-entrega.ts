@@ -13,21 +13,21 @@
  * - Os modelos que aqui não estão e cujo texto geral fala do levantamento (`{levantamento}`)
  *   **falham numa entrega** (`modelos.ts`), em vez de mandarem o cliente buscar à loja o que a
  *   casa lhe leva a casa. Hoje são os que uma entrega nunca recebe: confirmar sem proposta, que
- *   a fonte recusa, e o `alterado-cliente`, que nada põe na fila.
+ *   a fonte recusa, e a entrada confirmada sem proposta.
  */
 import type { TextoModelo } from "./textos";
 import type { DadosEmailPedido, ModeloEmail } from "./tipos";
 
 type ModeloEntrega =
   | "criado-loja" | "criado-por-confirmar-cliente" | "resposta-cliente" | "aceite-cliente" | "aceite-loja"
-  | "reagendado-cliente" | "reagendado-loja" | "lembrete-loja" | "cancelado-cliente";
+  | "alterado-cliente" | "reagendado-cliente" | "reagendado-loja" | "lembrete-loja" | "cancelado-cliente";
 
 /** Blocos curtos, como os `BLOCOS` de `textos.ts`. */
 export const BLOCOS_ENTREGA = {
   pt: {
     // Entre o desconto e o total, como no PDF: a taxa não leva desconto (`pedidos.md`).
     taxa: "Taxa de entrega: {taxaEntrega}",
-    // A zero: «grátis», e porquê quando foi a regra dos 100 € (`ENTREGA_GRATIS_CENT`).
+    // A zero: «grátis», e porquê quando foi a regra dos 200 € (`ENTREGA_GRATIS_CENT`).
     gratis: "grátis",
     gratisAPartir: "grátis (pedido a partir de {valor})",
     rodape: `Referência da encomenda: {referencia}
@@ -232,6 +232,28 @@ Receberá um email assim que o pagamento for confirmado.
 
 {rodapePendente}`,
     },
+    "alterado-cliente": {
+      assunto: "O seu pedido {referencia} foi atualizado 🎂",
+      corpo: `{saudacao}
+
+Atualizámos a sua encomenda.
+
+O QUE MUDOU
+{alteracoes}
+
+ENTREGA AO DOMICÍLIO
+{levantamento}
+Morada: {moradaEntrega}
+
+PRODUTOS ENCOMENDADOS
+{linhas}
+
+{total}
+
+Se houver uma diferença a acertar, contacte a nossa equipa.
+
+{rodapeEntrega}`,
+    },
     "reagendado-cliente": {
       assunto: "O seu pedido {referencia} tem uma nova data de entrega 🎂",
       corpo: `{saudacao}
@@ -363,6 +385,28 @@ Important: Your order will be confirmed once payment is received. If payment is 
 We will email you as soon as the payment is confirmed.
 
 {rodapePendente}`,
+    },
+    "alterado-cliente": {
+      assunto: "Your order {referencia} has been updated 🎂",
+      corpo: `{saudacao}
+
+We have updated your order.
+
+WHAT CHANGED
+{alteracoes}
+
+HOME DELIVERY
+{levantamento}
+Address: {moradaEntrega}
+
+PRODUCTS ORDERED
+{linhas}
+
+{total}
+
+If there is a balance to settle, please contact our team.
+
+{rodapeEntrega}`,
     },
     "reagendado-cliente": {
       assunto: "Your order {referencia} has a new delivery date 🎂",
