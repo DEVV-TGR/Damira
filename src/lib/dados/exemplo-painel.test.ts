@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
 import { avisosDosPedidos, balcaoPodeConfirmar, diaDeLisboa, organizarBalcao } from "@/lib/painel";
@@ -8,7 +9,7 @@ import { EsquemaPedido, FORMATO_REFERENCIA, type FonteDeDados, type Pedido } fro
 
 /* Quarta, 7 de outubro de 2026, às 10h00 de Lisboa. */
 const AGORA = new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon");
-const GERENTE = { papel: "gerente" as const, agora: AGORA };
+const GERENTE = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
 
 const doModoDeTeste = async (ambiente: Record<string, string | undefined> = { LOJA_EM_TESTE: "1" }) => {
   const fonte = fonteDoAmbiente(ambiente, AGORA);
@@ -75,7 +76,7 @@ describe("os pedidos de exemplo do painel", () => {
     const resultado = await protegerPainel(fonte).responderPedido(
       pedido!.id,
       { precos: [], levantamentoEm: null },
-      { papel: "funcionario", agora: AGORA },
+      { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA },
     );
     expect(resultado.ok && resultado.valor).toMatchObject({ estado: "confirmado", confirmadoEm: AGORA });
   });

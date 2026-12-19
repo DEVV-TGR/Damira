@@ -1,7 +1,10 @@
+import type { EnfileirarEmailJson } from "./json-emails";
+import { planearEdicao } from "./edicao";
 import { fimDaEntregaReagendada, naJanelaDeEntrega } from "@/lib/entregas";
 import { validarLevantamento, type VagaOcupada } from "@/lib/horarios";
-import { avisosDosPedidos, diaDeLisboa, faltaPagarCent, porDevolverCent } from "@/lib/painel";
+import { avisosDosPedidos, eRecusa, diaDeLisboa, faltaPagarCent, porDevolverCent } from "@/lib/painel";
 import {
+  pagoOnline,
   EsquemaDefinicoes,
   EsquemaEntradaProduto,
   EsquemaFiltroPedidos,
@@ -13,6 +16,7 @@ import {
   AVISOS_TRATAVEIS,
   INICIATIVAS_CANCELAMENTO,
   type AvisoTratavel,
+  type ContextoPainel,
   type ConfiguracaoDaCasa,
   type IniciativaCancelamento,
   type DefinicoesLoja,
@@ -27,6 +31,8 @@ import {
 import {
   comPecasPartilhadas,
   emId,
+  criarRegisto,
+  cancelamentoSoGerente,
   cancelavelSemPagamento,
   estadoAntesDeEntregue,
   invalido,
@@ -88,17 +94,23 @@ const CINCO_MINUTOS = 5 * 60_000;
 const centValido = (valor: unknown, maximo: number, podeSerZero: boolean): valor is number =>
   typeof valor === "number" && Number.isInteger(valor) && valor >= (podeSerZero ? 0 : 1) && valor <= maximo;
 
+/** Como o gatilho da 0026, cada escrita invalida a cópia do pedido que o painel abriu. */
+export function guardarAlteracaoJson(estado: EstadoJson, pedido: Pedido): Pedido {
+  const alterado = { ...pedido, versao: pedido.versao + 1 };
+  estado.pedidos.set(alterado.id, alterado);
+  estado.versao++;
+  return alterado;
+}
+
 export function criarPainelJson(
   estado: EstadoJson,
   /** A mesma ocupação do calendário (com os pedidos de exemplo, no modo de teste). */
   ocupacaoEntre: (desde: Date, ate: Date) => VagaOcupada[],
+  enfileirar: EnfileirarEmailJson,
 ): FontePainel {
-  /* Troca o pedido por uma cópia alterada, e sobe a versão do polling. */
-  const gravarPedido = (pedido: Pedido): ResultadoPainel<Pedido> => {
-    estado.pedidos.set(pedido.id, pedido);
-    estado.versao++;
-    return { ok: true, valor: pedido };
-  };
+  const gravarPedido = (pedido: Pedido): ResultadoPainel<Pedido> => ({
+    ok: true, valor: guardarAlteracaoJson(estado, pedido),
+  });
 
   /* Na base de dados, o reembolso pede-se ao Stripe e fica `pendente` até o
      webhook dizer (`pagamentos.md`). Aqui, sem Stripe, conclui-se logo — e o
@@ -196,7 +208,35 @@ export function criarPainelJson(
     }
   };
 
+  function comPosicoes(pedido: Pedido): Pedido {
+    return { ...pedido, linhas: pedido.linhas.map((l, i) => ({ ...l, posicao: l.posicao ?? i })),
+      registo: [...pedido.registo].sort((a, b) => a.em.getTime() - b.em.getTime()) };
+  }
+
+  function catalogoDoPainel() {
+    const ocultas = categoriasOcultas(estado.arvore);
+    return [...estado.porId.values()].map(p => comFamiliaOculta(p, ocultas));
+  }
+
+  function edicao(id: string, entrada: unknown, ctx: ContextoPainel, gravar: boolean) {
+    const pedido = estado.pedidos.get(id);
+    if (!pedido) return naoExiste;
+    const casa = estado.configuracao;
+    const plano = planearEdicao(comPosicoes(pedido), entrada, ctx, catalogoDoPainel(), casa, estado.definicoes.valorMinimoCent, gravar);
+    if (!plano.ok || !plano.valor.mudou || !gravar) return plano;
+    const depois = plano.valor.pedido;
+    const hora = depois.levantamentoEm;
+    if (!pedido.entrega && +hora !== +pedido.levantamentoEm && casa.limitePorVaga !== null &&
+        (ocupacaoEntre(hora, hora)[0]?.pedidos ?? 0) >= casa.limitePorVaga) return { ok: false, erro: "vaga-cheia" } as const;
+
+    // Sem await entre a fila e o pedido: outro pedido só pode ver a mudança completa.
+    if (pedido.estado === "confirmado") enfileirar(depois, "alterado-cliente", depois.alteradoEm!);
+    return { ok: true, valor: { ...plano.valor, pedido: guardarAlteracaoJson(estado, depois) } } as const;
+  }
+
   return {
+    editarPedido: async (id, entrada, ctx) => edicao(id, entrada, ctx, true),
+    preverEdicao: async (id, entrada, ctx) => edicao(id, entrada, ctx, false),
     /* Nos JSON não há nada gravado: a configuração é a do estado em memória
        (com os valores de exemplo dentro, no modo de teste sem base de dados —
        e nada disso sobrevive a um arranque). */
@@ -206,8 +246,7 @@ export function criarPainelJson(
 
     async produtosDoPainel() {
       /* Marcados, para o painel os mostrar esbatidos (ponto 45). */
-      const ocultas = categoriasOcultas(estado.arvore);
-      return [...estado.porId.values()].map((produto) => comFamiliaOculta(produto, ocultas));
+      return catalogoDoPainel();
     },
 
     async criarProduto(entrada) {
@@ -427,7 +466,7 @@ export function criarPainelJson(
       return {
         ok: true,
         valor: {
-          pedidos: encontrados.slice(inicio, fim),
+          pedidos: encontrados.slice(inicio, fim).map(comPosicoes),
           seguinte: fim < encontrados.length ? String(fim) : null,
         },
       };
@@ -435,7 +474,7 @@ export function criarPainelJson(
 
     async pedidoDoPainel(id) {
       const pedido = estado.pedidos.get(id);
-      return pedido ? { ok: true, valor: pedido } : naoExiste;
+      return pedido ? { ok: true, valor: comPosicoes(pedido) } : naoExiste;
     },
 
     async marcarEntregue(id, faltaCobrada, { agora }) {
@@ -452,21 +491,19 @@ export function criarPainelJson(
       const naLoja = pedido.estado === "confirmado" && (pedido.modoPagamento === "na-loja" || pedido.modoPagamento === "transferencia");
       if (pedido.estado !== "pago" && !naLoja) return { ok: false, erro: "estado-mudou" };
       if (!naLoja && faltaPagarCent(pedido) > 0 && !faltaCobrada) return { ok: false, erro: "falta-cobrar" };
-      const entregue: Pedido = { ...pedido, estado: "entregue", entregueEm: agora };
-      estado.pedidos.set(id, entregue);
-      estado.versao++;
-      return { ok: true, valor: entregue };
+      return gravarPedido({ ...pedido, estado: "entregue", entregueEm: agora });
     },
 
-    async marcarImpresso(id, { agora }) {
+    async marcarImpresso(id, { agora }, edicao) {
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;
       /* Só a primeira, como na base de dados: reimprimir não a muda. */
-      if (pedido.impressoEm) return { ok: true, valor: pedido };
-      const impresso: Pedido = { ...pedido, impressoEm: agora };
-      estado.pedidos.set(id, impresso);
-      estado.versao++;
-      return { ok: true, valor: impresso };
+      if (edicao && !pedido.registo.some(r => r.acao === "editado" && +r.em === +edicao)) {
+        return { ok: false, erro: "dados-invalidos" };
+      }
+      const marca = edicao && (!pedido.talaoAlteracaoEm || edicao > pedido.talaoAlteracaoEm) ? edicao : pedido.talaoAlteracaoEm;
+      if (pedido.impressoEm && marca === pedido.talaoAlteracaoEm) return { ok: true, valor: pedido };
+      return gravarPedido({ ...pedido, impressoEm: pedido.impressoEm ?? agora, talaoAlteracaoEm: marca });
     },
 
     async marcarCancelamentoImpresso(id, { agora }) {
@@ -475,10 +512,7 @@ export function criarPainelJson(
       if (pedido.talaoCancelamentoEm) return { ok: true, valor: pedido };
       /* Como o `CHECK` da base de dados: só num cancelado que teve o primeiro talão. */
       if (pedido.estado !== "cancelado" || !pedido.impressoEm) return { ok: false, erro: "estado-mudou" };
-      const impresso: Pedido = { ...pedido, talaoCancelamentoEm: agora };
-      estado.pedidos.set(id, impresso);
-      estado.versao++;
-      return { ok: true, valor: impresso };
+      return gravarPedido({ ...pedido, talaoCancelamentoEm: agora });
     },
 
     async desfazerEntregue(id, { papel, agora }) {
@@ -488,14 +522,11 @@ export function criarPainelJson(
       if (papel === "funcionario" && agora.getTime() - pedido.entregueEm.getTime() > CINCO_MINUTOS) {
         return { ok: false, erro: "fora-do-prazo" };
       }
-      const devolvido: Pedido = { ...pedido, estado: estadoAntesDeEntregue(pedido), entregueEm: null };
-      estado.pedidos.set(id, devolvido);
-      estado.versao++;
-      return { ok: true, valor: devolvido };
+      return gravarPedido({ ...pedido, estado: estadoAntesDeEntregue(pedido), entregueEm: null });
     },
 
     /* Sem base de dados não há entregas (`criarPedido` recusa-as); as mesmas regras, para os
-       pedidos de exemplo e para os testes do contrato. Sem fila de emails, como no cancelar. */
+       pedidos de exemplo e para os testes do contrato. */
     async marcarTransferenciaRecebida(id, { papel, agora }) {
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;
@@ -507,13 +538,21 @@ export function criarPainelJson(
       });
     },
 
-    async cancelarSemPagamento(id, { agora }) {
+    async cancelarSemPagamento(id, ctx) {
+      const { agora } = ctx;
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;
+      if (pedido.estado === "cancelado" && pedido.registo.some(r => r.acao === "cancelado-sem-pagamento")) {
+        return { ok: true, valor: pedido };
+      }
       const pode = cancelavelSemPagamento(pedido, agora);
       if (pode === "ainda-no-prazo") return { ok: false, erro: "ainda-no-prazo" };
       if (pode === "nao") return { ok: false, erro: "estado-mudou" };
-      return gravarPedido({ ...pedido, estado: "cancelado", canceladoEm: agora, canceladoPor: "gerente" });
+      const registo = criarRegisto(ctx, "loja", "cancelado-sem-pagamento");
+      enfileirar(pedido, "cancelado-sem-pagamento-cliente", agora);
+      return gravarPedido({ ...pedido, estado: "cancelado", canceladoEm: agora, canceladoPor: "loja",
+        registo: [...pedido.registo, registo],
+      });
     },
 
     async precisaDeAtencao({ agora }) {
@@ -557,27 +596,33 @@ export function criarPainelJson(
       });
     },
 
-    /* Sem fila de emails: na fonte provisória o pedido muda, e os avisos são da base de dados. */
-    async cancelarPedido(id, reembolsoCent, iniciativa, { agora }) {
+    async cancelarPedido(id, reembolsoCent, iniciativa, ctx) {
+      const { agora } = ctx;
       if (!INICIATIVAS_CANCELAMENTO.includes(iniciativa as IniciativaCancelamento)) {
         return { ok: false, erro: "dados-invalidos", campos: ["iniciativa"] };
       }
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;
+      if (ctx.papel !== "gerente" && cancelamentoSoGerente(pedido)) return { ok: false, erro: "sem-permissao" };
       if (!podeCancelar(pedido, agora)) return { ok: false, erro: "estado-mudou" };
       if (!centValido(reembolsoCent, porDevolverCent(pedido), true)) {
         return { ok: false, erro: "dados-invalidos", campos: ["reembolsoCent"] };
       }
+      const de = iniciativa as IniciativaCancelamento;
+      const recusa = eRecusa(pedido, de);
       const cancelado: Pedido = {
         ...pedido,
         estado: "cancelado",
         canceladoEm: agora,
-        canceladoPor: iniciativa as IniciativaCancelamento,
+        canceladoPor: de,
+        registo: [...pedido.registo, criarRegisto(ctx, de, recusa ? "recusado" : "cancelado")],
       };
+      if (!pagoOnline(pedido.modoPagamento)) enfileirar(pedido, recusa ? "recusado-cliente" : "cancelado-cliente", agora);
       return gravarPedido(comReembolso(cancelado, reembolsoCent, agora));
     },
 
-    async responderPedido(id, entrada, { agora, papel }) {
+    async responderPedido(id, entrada, ctx) {
+      const { agora, papel } = ctx;
       const pedido = estado.pedidos.get(id);
       if (!pedido) return naoExiste;
       if (!podeResponder(pedido, agora)) return { ok: false, erro: "estado-mudou" };
@@ -601,7 +646,10 @@ export function criarPainelJson(
         const validacao = validarLevantamento([], plano.levantamentoEm, agora, { ...casa, cozinha: casa.loja }, ocupadas);
         if (!validacao.ok) return { ok: false, erro: "dados-invalidos", campos: ["levantamentoEm"] };
       }
-      return gravarPedido(pedidoRespondido(pedido, plano, agora));
+      /* Quem confirmou ou mandou a proposta, o balcão ou a gerente, como na base de dados (0027). */
+      const respondido = pedidoRespondido(pedido, plano, agora);
+      const registo = criarRegisto(ctx, null, plano.tipo === "confirmar" ? "confirmado" : "respondido");
+      return gravarPedido({ ...respondido, registo: [...respondido.registo, registo] });
     },
 
     async reembolsarPedido(id, valorCent, { agora }) {

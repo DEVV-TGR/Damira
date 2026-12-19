@@ -419,6 +419,15 @@ body::after {
   text-align-last: justify;
 }
 
+/* Quando o título parte em linhas, o justificado espalhava as palavras do
+   subtítulo pela caixa toda (`CabecalhoComIndice`). */
+.cabecalho-encomendas--solto p,
+.cabecalho-encomendas--solto p:lang(pt) {
+  white-space: normal;
+  text-align: start;
+  text-align-last: auto;
+}
+
 /**
  * Etiqueta de secção: pequena, em caixa alta, precedida de um filete tijolo.
  *
@@ -1097,7 +1106,61 @@ details[data-seccao] summary.titulo-fixo-categoria {
  * num utilitário: a `.seccao` está fora de camada e ganhava-lhe (armadilha 14).
  */
 .seccao-minimizavel:not(:has(> details[open])) {
-  padding-block: clamp(1rem, 3vw, 1.75rem);
+  padding-block: clamp(0.25rem, 1vw, 0.75rem);
+}
+
+/* Aberta, também não precisa dos 4 a 8 rem da `.seccao` (13/12, pedido do
+   Gonçalo): entre o fim de uma família e o título da seguinte somavam-se os
+   dois, e no telemóvel eram 128 px de vazio por cima de cada título. As
+   famílias seguem-se umas às outras como capítulos de uma lista, não como
+   secções de uma página. Escrito com as duas classes para ganhar também à
+   `.pesquisa-produtos + .seccao`, que já subia a primeira. */
+.seccao.seccao-minimizavel:has(> details[open]) {
+  padding-block: clamp(1.5rem, 4vw, 3rem);
+}
+
+/**
+ * Abrir e fechar desliza (13/12, pedido do Gonçalo): o espaço à volta do título
+ * cresce e encolhe, e o conteúdo abre e fecha em altura, em vez de saltarem.
+ *
+ * - O conteúdo de um `<details>` anima-se pelo `::details-content`, com o
+ *   `interpolate-size` a deixar ir de 0 até `auto`. Um browser que não conheça
+ *   os dois abre e fecha de uma vez, como antes — não parte nada.
+ * - ⚠️ **`overflow: clip` e não `hidden`.** O `hidden` faz do conteúdo um
+ *   contentor de rolagem, e os títulos colados das categorias, lá dentro,
+ *   deixavam de colar ao topo do ecrã.
+ * - ⚠️ Fora de camada, como a `.seccao` (armadilha 6): o `transition` daqui é o
+ *   único destes elementos, por isso declara tudo o que anima.
+ * - ⚠️ **A curva é simétrica, e não o `--ease-saida`.** Um *ease-out* forte
+ *   deixa o último terço quase parado: numa categoria com 2 000 px, o fim
+ *   arrastava-se com uma tira de produtos à vista, e o `content-visibility`
+ *   tirava-a de repente — um salto no fim de cada fecho.
+ */
+.seccao-minimizavel {
+  --abrir-fechar: 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+  transition: padding-block var(--abrir-fechar);
+}
+.seccao-minimizavel details {
+  interpolate-size: allow-keywords;
+}
+.seccao-minimizavel details::details-content {
+  /* `flow-root` prende cá dentro a margem do primeiro filho: sem isso, ela
+     escapava à caixa que encolhe e ficava uma tira de 16 px até ao fim. */
+  display: flow-root;
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size var(--abrir-fechar),
+    content-visibility var(--abrir-fechar) allow-discrete;
+}
+.seccao-minimizavel details[open]::details-content {
+  block-size: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seccao-minimizavel,
+  .seccao-minimizavel details::details-content {
+    transition: none;
+  }
 }
 
 /* O título da família colado no topo da `/encomendas`, no telemóvel. A 32 px

@@ -100,7 +100,7 @@ it.each(LINGUAS)("distingue quem cancelou em %s", (locale) => {
   const dados = exemploEmail("cancelado-cliente");
   expect(escreverEmail("cancelado-cliente", dados, CASA_EXEMPLO, locale).texto)
     .toContain(locale === "pt" ? "Conforme solicitado" : "As requested");
-  dados.canceladoPor = "gerente";
+  dados.canceladoPor = "loja";
   const { texto } = escreverEmail("cancelado-cliente", dados, CASA_EXEMPLO, locale);
   expect(texto).toContain(locale === "pt" ? "Lamentamos informar" : "We regret");
   expect(texto).toContain("+351 229 730 939");
@@ -257,7 +257,7 @@ it("mantém o exemplo por confirmar da loja com os preços em falta", () => {
   expect(() => escreverEmail("criado-loja", dados, CASA_EXEMPLO, "pt")).not.toThrow();
 });
 
-it.each(["cliente", "gerente"] as const)("gera a variante de cancelamento por %s para a pré-visualização", (variante) => {
+it.each(["cliente", "loja"] as const)("gera a variante de cancelamento por %s para a pré-visualização", (variante) => {
   const dados = exemploEmail("cancelado-cliente", variante);
   expect(dados.canceladoPor).toBe(variante);
   for (const locale of LINGUAS) {

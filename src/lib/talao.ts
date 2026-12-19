@@ -1,4 +1,5 @@
 import type { Pedido } from "@/lib/dados/tipos";
+import { registoDoTalao, rotuloRegisto } from "@/lib/painel";
 import { quantidadeDaLinha } from "@/lib/ao-peso";
 import { descontoCent } from "@/lib/desconto";
 import { totalAPagarCent } from "@/lib/entregas";
@@ -262,6 +263,10 @@ export function talaoDoPedido(pedido: Pedido, { agora, fundo }: OpcoesTalao): Li
   const ehHoje = diaDeLisboa(pedido.levantamentoEm) === diaDeLisboa(agora);
 
   cabecalho(c, "Pedido online");
+  if (pedido.impressoEm && pedido.alteradoEm) {
+    c.linhaPronta("ALTERAÇÃO DE PEDIDO", { negrito: true, invertido: true, centro: true });
+    c.escrever("Substitui o talão anterior", { negrito: true });
+  }
   if (ehHoje) {
     c.linhaPronta(`HOJE · ${diaDaSemanaCurto(pedido.levantamentoEm)} ${hora}`, {
       grande: true,
@@ -277,6 +282,10 @@ export function talaoDoPedido(pedido: Pedido, { agora, fundo }: OpcoesTalao): Li
     });
   }
   c.linhaPronta(pedido.referencia, { grande: true, negrito: true, centro: true });
+  for (const edicao of registoDoTalao(pedido)) {
+    c.escrever(rotuloRegisto(edicao), { negrito: true });
+    c.escrever(`${DATA_CURTA.format(edicao.em)} ${horaDeLisboa(edicao.em)}`);
+  }
   const { entrega } = pedido;
   if (entrega) {
     /* Uma entrega sai da cozinha para fora: a palavra vai no topo, invertida,
@@ -352,6 +361,10 @@ export function talaoDeCancelamento(pedido: Pedido, { agora, fundo }: OpcoesTala
   cabecalho(c, "Pedido online");
   c.linhaPronta("CANCELADO", { grande: true, negrito: true, invertido: true, centro: true });
   c.linhaPronta(pedido.referencia, { grande: true, negrito: true, centro: true });
+  for (const edicao of registoDoTalao(pedido)) {
+    c.escrever(rotuloRegisto(edicao), { negrito: true });
+    c.escrever(`${DATA_CURTA.format(edicao.em)} ${horaDeLisboa(edicao.em)}`);
+  }
   c.escrever(`${pedido.entrega ? "Entrega prevista" : "Levantamento previsto"}: ${levantamentoPorExtenso(pedido.levantamentoEm)}`);
   c.escrever(pedido.cliente.nome, { negrito: true });
   c.separador();

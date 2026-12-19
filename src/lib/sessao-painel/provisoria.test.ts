@@ -82,7 +82,7 @@ describe("a equipa, com o PIN", () => {
   it("o PIN certo abre o balcão e lembra o tablet 30 dias", async () => {
     const { sessao, b } = criar();
     expect(await sessao.entrarComPin("246810", CTX)).toEqual({ ok: true, papel: "funcionario" });
-    expect(await sessao.sessaoAtual(AGORA)).toEqual({ papel: "funcionario", desde: AGORA, lembrar: true });
+    expect(await sessao.sessaoAtual(AGORA)).toEqual({ id: expect.any(String), dispositivo: "Este aparelho", papel: "funcionario", desde: AGORA, lembrar: true });
     expect(b.guardados.get("painel_equipa")?.opcoes).toEqual({
       httpOnly: true,
       secure: false,
@@ -221,9 +221,12 @@ describe("a gestão da equipa, na entrada provisória", () => {
     await sessao.entrarComCodigo("ana@example.com", pedido.codigoDeTeste, false, CTX);
     const lista = await sessao.listarSessoes(AGORA);
     expect(lista.map((s) => [s.id, s.papel, s.esta])).toEqual([
-      ["gerente", "gerente", true],
-      ["equipa", "funcionario", true],
+      [(await sessao.sessaoAtual(AGORA))?.id, "gerente", true],
+      [expect.any(String), "funcionario", true],
     ]);
+    expect(lista[0].id).not.toBe(lista[1].id);
+    expect(await sessao.terminarSessao(lista[0].id, AGORA)).toEqual({ ok: true });
+    expect((await sessao.sessaoAtual(AGORA))?.id).toBe(lista[1].id);
   });
 
   it("terminar a da gerente deixa a da equipa; uma que não existe diz que não existe", async () => {

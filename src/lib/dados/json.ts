@@ -10,7 +10,7 @@ import { PREDEFINICOES, type HorarioSemanal, type VagaOcupada } from "@/lib/hora
 import { PRODUTOS, type Produto as ProdutoDasEncomendas } from "@/lib/produtos";
 import mensagensEn from "../../../messages/en.json";
 import mensagensPt from "../../../messages/pt.json";
-import { criarPainelJson, type EstadoJson } from "./json-painel";
+import { criarPainelJson, guardarAlteracaoJson, type EstadoJson } from "./json-painel";
 import { categoriasDoCatalogo, FAMILIAS_DE_PARTIDA } from "@/db/categorias";
 import { arvoreDaLoja, categoriaDe, categoriasOcultas, comFamiliaOculta, type ArvoreGravada } from "./familias";
 import {
@@ -24,6 +24,7 @@ import {
 } from "./regras";
 import {
   EsquemaEntradaPedido,
+  EsquemaPedido,
   EsquemaLinhaCesto,
   EsquemaProduto,
   type ConfiguracaoDaCasa,
@@ -36,6 +37,7 @@ import {
   type Variancia,
   type OrdemEmenta,
   type Pedido,
+  type PedidoGuardado,
   type Produto,
   type ResultadoCriarPedido,
   type ResultadoProposta,
@@ -344,6 +346,9 @@ const ATIVOS = new Set<Pedido["estado"]>([
   "entregue",
 ]);
 
+// A referência e o aceite são públicos. O aparelho que gravou a alteração só interessa ao painel.
+const semHistoricoDoPainel = (pedido: Pedido): Pedido => pedido.registo.length ? { ...pedido, registo: [] } : pedido;
+
 export type OpcoesFonteJson = {
   catalogo?: readonly Produto[];
   configuracao?: ConfiguracaoDaCasa;
@@ -361,7 +366,7 @@ export type OpcoesFonteJson = {
    * Pedidos que já existem ao arrancar — os testes do painel precisam de
    * pedidos pagos, e só o Stripe paga (#42). Contam para tudo, como os outros.
    */
-  pedidos?: readonly Pedido[];
+  pedidos?: readonly PedidoGuardado[];
 };
 
 /**
@@ -408,6 +413,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
      a seguir. A ordem do `Map` é a do catálogo, com os produtos novos no fim. */
   const catalogo = opcoes.catalogo ?? CATALOGO_JSON;
   const ordem = opcoes.ordem ?? ORDEM_JSON;
+  const iniciais = (opcoes.pedidos ?? []).map((pedido) => EsquemaPedido.parse(pedido));
   const estado: EstadoJson = {
     /* Cada produto já com a categoria onde aparece (26/11), como os da base de
        dados: a que trouxer, ou a que sai da família, da carta e da categoria. */
@@ -418,8 +424,8 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     configuracao: opcoes.configuracao ?? CONFIGURACAO_JSON,
     definicoes: opcoes.definicoes ?? DEFINICOES_JSON,
     ordem,
-    pedidos: new Map((opcoes.pedidos ?? []).map((pedido) => [pedido.id, pedido])),
-    porReferencia: new Map((opcoes.pedidos ?? []).map((pedido) => [pedido.referencia, pedido.id])),
+    pedidos: new Map(iniciais.map((pedido) => [pedido.id, pedido])),
+    porReferencia: new Map(iniciais.map((pedido) => [pedido.referencia, pedido.id])),
     versao: 0,
     opcoesBolo: opcoes.opcoesBolo ?? OPCOES_BOLO,
     arvore: arvoreDePartida(catalogo, ordem),
@@ -446,7 +452,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     const contagem = new Map<number, number>();
     for (const pedido of pedidos.values()) {
       const quando = pedido.levantamentoEm.getTime();
-      if (!ATIVOS.has(pedido.estado) || quando < desde.getTime() || quando > ate.getTime()) continue;
+      if (pedido.entrega || !ATIVOS.has(pedido.estado) || quando < desde.getTime() || quando > ate.getTime()) continue;
       contagem.set(quando, (contagem.get(quando) ?? 0) + 1);
     }
     /* Os de exemplo enchem **até** ao limite, e nunca para lá dele: somados aos
@@ -526,7 +532,7 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
       /* A mesma chave devolve o mesmo pedido, seja qual for o resto: é o que
          impede um duplo clique de pagar duas vezes. */
       const repetido = pedidos.get(porChave.get(dados.chaveIdempotencia) ?? "");
-      if (repetido) return { ok: true, pedido: repetido };
+      if (repetido) return { ok: true, pedido: semHistoricoDoPainel(repetido) };
 
       const conferido = await conferirPedido(dados, agora, {
         definicoes,
@@ -550,7 +556,8 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     },
 
     async pedidoPorReferencia(referencia) {
-      return pedidos.get(porReferencia.get(referencia) ?? "") ?? null;
+      const pedido = pedidos.get(porReferencia.get(referencia) ?? "");
+      return pedido ? semHistoricoDoPainel(pedido) : null;
     },
 
     async aceitarProposta(referencia, versao, agora) {
@@ -577,13 +584,11 @@ export function criarFonteJsonComEstado(opcoes: OpcoesFonteJson = {}): { fonte: 
     const pedido = pedidos.get(porReferencia.get(referencia) ?? "");
     if (!pedido) return { ok: false, erro: "nao-existe" };
     if (!propostaEmAberto(pedido, versao, agora)) {
-      return { ok: false, erro: "estado-mudou", pedido };
+      return { ok: false, erro: "estado-mudou", pedido: semHistoricoDoPainel(pedido) };
     }
-    const decidido = mudar(pedido);
-    pedidos.set(decidido.id, decidido);
-    estado.versao++;
-    return { ok: true, pedido: decidido };
+    return { ok: true, pedido: semHistoricoDoPainel(guardarAlteracaoJson(estado, mudar(pedido))) };
   }
 
-  return { fonte: { ...loja, ...criarPainelJson(estado, ocupacaoEntre), ...criarEmailsJson(() => [...estado.pedidos.values()]) }, estado };
+  const { enfileirar, ...emails } = criarEmailsJson(() => [...estado.pedidos.values()]);
+  return { fonte: { ...loja, ...criarPainelJson(estado, ocupacaoEntre, enfileirar), ...emails }, estado };
 }

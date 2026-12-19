@@ -233,15 +233,23 @@ vive em `MINIMO_ENTREGA_CENT` (`src/lib/entregas.ts`), quem recusa é o servidor
 (`entrega-abaixo-do-minimo`, antes de ir ao mapa) e o checkout desliga a opção
 com a mesma conta. Não é o mínimo da loja (`valorMinimoCent`, da gerente).
 
-⚠️ **A partir de 100 € em produtos a entrega é grátis** (decidido a 02/12, ponto 37
-do feedback da Andreia). Mesma conta do mínimo: subtotal a preço normal, antes do
+⚠️ **A partir de 200 € em produtos a entrega é grátis** (a Andreia a 18/12; eram
+100 € desde 02/12, ponto 37 do feedback dela). Mesma conta do mínimo: subtotal a preço normal, antes do
 desconto, sem a taxa. **Decide-se na resposta da gerente, não no checkout**: só aí
 o preço fica fechado, e um bolo personalizado não tem preço ao encomendar. O
 `planearResposta` recusa uma taxa acima de zero e o painel tranca o campo a
-«grátis»; abaixo dos 100 € ela põe a taxa como sempre (e pode oferecer). O valor
+«grátis»; abaixo dos 200 € ela põe a taxa como sempre (e pode oferecer). O valor
 vive em `ENTREGA_GRATIS_CENT` (`src/lib/entregas.ts`). O checkout diz «Entrega
-grátis a partir de 100,00 €» sem «faltam X» (a Andreia: «visível, mas sem a
+grátis a partir de 200,00 €» sem «faltam X» (a Andreia: «visível, mas sem a
 incentivar»); a proposta, os emails, o painel e o talão escrevem «grátis».
+
+⚠️ **Há dias sem entregas** (`DIAS_SEM_ENTREGA`, em `src/lib/entregas.ts`): a
+Andreia, a 18/12, fechou as entregas a 23 e 24 de dezembro. São da entrega, não
+da casa nem do produto: o calendário da entrega não oferece esses dias e a
+opção diz quais são, o servidor recusa um pedido novo
+(`entrega-dia-sem-entregas`, antes do mapa), mas levantar continua aberto e as
+entregas que já existiam para esses dias não mudam — a gerente responde-lhes
+como sempre. Mudar a lista é um deploy (`pedidos.md` › Entrega ao domicílio).
 
 O IBAN e o beneficiário são configuração de ambiente
 (`ENTREGA_IBAN`, `ENTREGA_BENEFICIARIO`): sem eles o T07 falha. Os dados
@@ -283,7 +291,7 @@ Três coisas que se desfazem sem querer:
   quando outro mais novo o ultrapassou, `saltado: reagendamento-fechado` quando
   o pedido já não está por levantar.
 - ⚠️ **Recusar não é uma operação à parte**: é o `cancelarPedido` com a
-  iniciativa `gerente` num pedido na loja que nunca confirmou (`eRecusa`, em
+  iniciativa `loja` num pedido na loja que nunca confirmou (`eRecusa`, em
   `src/lib/painel.ts`), e sai o `recusado-cliente` em vez do
   `cancelado-cliente`. A escolha faz-se em SQL, com o pedido como a instrução o
   encontra.
@@ -438,7 +446,9 @@ cartão e a página e no editor é o «Tipo de cartão».
 **Na `/encomendas`, todos os produtos têm o mesmo cartão e a mesma grelha**
 (`GRELHA_CARTOES`, em `vista.ts`) — kits, bolos, boxes e carta —, **todos por
 ordem alfabética** (`porOrdemAlfabetica`), e há uma pesquisa por cima deles
-(`PesquisaProdutos`). Decidido a 25/11. A lista de produtos do painel segue a
+(`PesquisaProdutos`). Decidido a 25/11. ⚠️ **A pesquisa procura o início das
+palavras** (`correspondeAProcura`, em `vista.ts`, 13/12): «t» encontra «Tronco»
+e não «Croissant»; a dos «Esgotados» do balcão usa a mesma função. A lista de produtos do painel segue a
 mesma ordem; as famílias e as categorias seguem a ordem da gerente (26/11). Os dois ficheiros continuam separados
 (`ementa.json` e `encomendas.json`) até o catálogo passar a categorias (#124).
 
@@ -699,7 +709,7 @@ Facebook e um código por email: a suspensão tem de lhe ser dita.
 
 ⚠️ **A conta volta com o histórico** (decidido pelo Gonçalo a 02/12): só quem
 tem conta vê a página com o estado e o histórico dos pedidos. As tabelas vêm na
-migração `0026` (`base-de-dados.md` › As contas de cliente), e com ela o
+migração `0028` (`base-de-dados.md` › As contas de cliente), e com ela o
 `pedidos.conta_id` passa a apontar para `contas`. ⚠️ **Por isso a conta já não
 se liga só com o `CONTA_SUSPENSA`**: com a sessão a levar o id do Google, todo o
 pedido de quem entrou era recusado. Liga-se no PR que grava a conta ao entrar.

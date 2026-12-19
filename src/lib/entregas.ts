@@ -29,6 +29,40 @@ export const CAMPOS_MORADA = [
 export const HORARIO_ENTREGA = { abre: "07:00", fecha: "19:00" } as const;
 
 /**
+ * **Os dias sem entregas**, em data de Lisboa («AAAA-MM-DD»). A Andreia, a 18/12: na véspera e
+ * na antevéspera de Natal não há quem leve, e encomendar para levantar continua aberto.
+ *
+ * ⚠️ São da **entrega**, não da casa nem do produto: não fecham o dia, não mexem nas vagas de
+ * levantamento, e os pedidos de entrega que já existem para esses dias não mudam — a gerente
+ * responde-lhes como sempre (o `planearResposta` não os confere). Só se recusa um pedido novo.
+ *
+ * Vive aqui e não na base de dados, como o horário e o mínimo: mudar a lista é um deploy. Um
+ * dia que já passou pode ficar; sai quando alguém mexer na lista.
+ */
+export const DIAS_SEM_ENTREGA: readonly string[] = ["2026-12-23", "2026-12-24"];
+
+/** Se num dia de Lisboa («AAAA-MM-DD») há entregas. */
+export const diaComEntregas = (dia: string): boolean => !DIAS_SEM_ENTREGA.includes(dia);
+
+/**
+ * Uma lista de dias como se escreve no site, agrupada por mês: «23 e 24 de dezembro» em
+ * português, «23 and 24 December» em inglês.
+ */
+export function diasEmTexto(dias: readonly string[], locale: string): string {
+  const lingua = locale === "pt" ? "pt-PT" : "en-GB";
+  const lista = new Intl.ListFormat(lingua, { style: "long", type: "conjunction" });
+  const nomeDoMes = new Intl.DateTimeFormat(lingua, { month: "long", timeZone: "UTC" });
+  const porMes = new Map<string, string[]>();
+  for (const dia of [...dias].sort()) porMes.set(dia.slice(0, 7), [...(porMes.get(dia.slice(0, 7)) ?? []), String(Number(dia.slice(8, 10)))]);
+  return lista.format(
+    [...porMes].map(([mes, numeros]) => {
+      const nome = nomeDoMes.format(new Date(`${mes}-01T12:00:00Z`));
+      return locale === "pt" ? `${lista.format(numeros)} de ${nome}` : `${lista.format(numeros)} ${nome}`;
+    }),
+  );
+}
+
+/**
  * **O valor mínimo para entregar: 20 €** (o Tomás, a 01/12, a pedido da casa: ninguém leva
  * uma cookie a casa). Substitui o «não há valor mínimo» de 30/11. Vale só para a entrega; o
  * levantamento continua sem mínimo, a não ser o da loja (`valorMinimoCent`), que a gerente
@@ -57,17 +91,19 @@ export const faltaParaEntregarCent = ({ subtotalCent, semPreco }: { subtotalCent
   semPreco > 0 ? 0 : Math.max(0, MINIMO_ENTREGA_CENT - subtotalCent);
 
 /**
- * **A entrega é grátis a partir de 100 € em produtos** (a Andreia no F3, e o Tomás a 02/12).
+ * **A entrega é grátis a partir de 200 € em produtos** (a Andreia a 18/12; era 100 €, do F3 e
+ * do Tomás a 02/12).
  * Conta como o mínimo de cima: o **subtotal a preço normal, antes do desconto**, sem a taxa.
  *
  * ⚠️ Não se decide no checkout, decide-se **quando a gerente responde**. Toda a entrega passa
  * por ela, e só então o preço fica fechado: um bolo personalizado não tem preço quando se
- * encomenda, e dois deles podem passar os 100 € só no orçamento. Por isso a regra vive no
+ * encomenda, e dois deles podem passar os 200 € só no orçamento. Por isso a regra vive no
  * `planearResposta`, que recusa uma taxa acima de zero, e o painel tranca o campo.
  *
- * Abaixo dos 100 € nada muda: a gerente põe a taxa, e pode pôr zero se quiser oferecer.
+ * Abaixo dos 200 € nada muda: a gerente põe a taxa, e pode pôr zero se quiser oferecer. Um
+ * pedido já orçado guarda a taxa que teve.
  */
-export const ENTREGA_GRATIS_CENT = 10_000;
+export const ENTREGA_GRATIS_CENT = 20_000;
 
 /** Se um pedido com este subtotal (a preço normal, antes do desconto) tem a entrega grátis. */
 export const entregaGratis = (subtotalCent: number): boolean => subtotalCent >= ENTREGA_GRATIS_CENT;

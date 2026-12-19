@@ -264,3 +264,7 @@ Nada disto é preciso com o **Server Direct Print**: é a impressora que vem
 buscar os talões ao servidor. Se a loja tiver a TM-m30II base, a decisão
 entre viver com o caminho do tablet ou trocar a impressora é da casa e do
 Gonçalo, e convém tomá-la com os números do teste.
+
+### Edição depois de imprimir
+
+Um pedido confirmado que já teve talão e foi editado tem um talão de alteração por imprimir enquanto a marca da edição impressa for anterior à última edição. O papel leva o pedido inteiro e a indicação «ALTERAÇÃO DE PEDIDO — substitui o talão anterior». A confirmação da impressora inclui o instante da edição impressa, para uma impressão atrasada não marcar como saída outra edição posterior. Cada edição indica o papel e a iniciativa registados na sessão.

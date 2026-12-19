@@ -83,7 +83,7 @@ export function criarEmailsBd(db: BaseDeDados): FonteEmails {
       }).where(minhaReserva(reserva));
     },
     async pedidoDoEmail(pedidoId) {
-      return (await lerPedidos(db, eq(pedidos.id, pedidoId)))[0] ?? null;
+      return (await lerPedidos(db, eq(pedidos.id, pedidoId), { painel: true }))[0] ?? null;
     },
     async emailsFalhados(limite) {
       /* Os mais recentes primeiro: os saltados ficam na fila para sempre, e com os mais antigos

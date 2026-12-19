@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { addDays } from "date-fns";
 import { afterAll, describe, expect, it } from "vitest";
@@ -21,7 +22,7 @@ const modelo = await catalogoDeTeste();
 afterAll(() => modelo.fechar());
 
 const AGORA = new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon");
-const GERENTE: ContextoPainel = { papel: "gerente", agora: AGORA };
+const GERENTE: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA };
 const EM_TESTE = { LOJA_EM_TESTE: "1" };
 
 /* O que a gerente vê ao abrir um produto, pronto a gravar: sem o id e os

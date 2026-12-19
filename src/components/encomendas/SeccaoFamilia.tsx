@@ -63,7 +63,9 @@ export function SeccaoFamilia({
         <TituloDaSeccao titulo={titulo} fundo={fundoDoTitulo} />
 
         <div className="envolvente">
-          <div className="mt-8 space-y-8">
+          {/* Logo por baixo do título da família (13/12): com mt-8 eram 53 px
+              entre «Da carta» e a primeira categoria, no telemóvel. */}
+          <div className="mt-2 space-y-8">
             {categorias.map(({ categoria, produtos }) => {
               const ordenados = porOrdemAlfabetica(produtos, locale);
               const regra = regraDaCategoria(ordenados, t);

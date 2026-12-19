@@ -155,6 +155,8 @@ export const precisaDeAtencao = painel.precisaDeAtencao;
 /** As decisões da gerente (`pedidos.md`). Quem chama avisa o polling. */
 export const tratarAviso = painel.tratarAviso;
 export const reagendarPedido = painel.reagendarPedido;
+export const editarPedido = painel.editarPedido;
+export const preverEdicao = painel.preverEdicao;
 export const cancelarPedido = painel.cancelarPedido;
 export const reembolsarPedido = painel.reembolsarPedido;
 /** Confirmar (equipa) ou propor preço e hora (gerente). Quem chama avisa o polling. */

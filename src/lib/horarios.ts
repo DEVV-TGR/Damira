@@ -131,7 +131,7 @@ export type ArtigoDoCesto = {
 const EPSILON = 1e-9;
 
 /** O que uma linha precisa num dia: nada, uma quantidade maior, ou não se encomenda. */
-const bloqueioDaLinha = (artigo: ArtigoDoCesto, data: string): "livre" | "bloqueado" | number => {
+export const bloqueioDaLinha = (artigo: ArtigoDoCesto, data: string): "livre" | "bloqueado" | number => {
   const doDia = artigo.diasSemEncomenda?.filter(({ de, ate }) => de <= data && data <= ate) ?? [];
   if (doDia.length === 0) return "livre";
   if (doDia.some(d => d.minimo === undefined)) return "bloqueado";

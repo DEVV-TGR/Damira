@@ -1,4 +1,4 @@
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { emModoDeTeste, type Ambiente } from "@/lib/modo-teste";
 import type { Papel } from "@/lib/dados/tipos";
 import type { FonteSessao, LojaDeCookies, OpcoesCookie, SessaoPainel } from "./tipos";
@@ -55,7 +55,7 @@ type Opcoes = { ambiente: Ambiente; cookies: () => Promise<LojaDeCookies> };
 
 /* O que vai dentro do cookie, assinado. O `x` é o fim, verificado no servidor:
    um cookie que o browser guardasse para lá do prazo não serve. */
-type Carga = { p: Papel; d: string; l: boolean; x: string };
+type Carga = { id?: string; p: Papel; d: string; l: boolean; x: string };
 type CargaCodigo = { e: string; c: string; x: string };
 
 const emBase64 = (texto: string) => Buffer.from(texto).toString("base64url");
@@ -110,15 +110,23 @@ export function criarSessaoProvisoria({ ambiente, cookies }: Opcoes): FonteSessa
     }
   };
 
+  function idDoCookieAntigo(cookie: string): string {
+    const hex = createHmac("sha256", segredo).update(cookie).digest("hex");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  }
+
   const lerSessao = (valor: string | undefined, agora: Date): SessaoPainel | null => {
     const carga = abrir<Carga>(valor);
     if (!carga || new Date(carga.x).getTime() <= agora.getTime()) return null;
-    return { papel: carga.p, desde: new Date(carga.d), lembrar: carga.l };
+    // Os cookies antigos continuam válidos até expirarem. A assinatura já verificada
+    // distingue a sessão sem expor o cookie nem o reescrever ao desenhar uma página.
+    const id = carga.id ?? idDoCookieAntigo(valor!);
+    return { id, dispositivo: "Este aparelho", papel: carga.p, desde: new Date(carga.d), lembrar: carga.l };
   };
 
   const gravarSessao = async (papel: Papel, lembrar: boolean, agora: Date) => {
     const fim = new Date(agora.getTime() + (lembrar ? TRINTA_DIAS_S * 1000 : SEM_LEMBRAR_MS));
-    const carga: Carga = { p: papel, d: agora.toISOString(), l: lembrar, x: fim.toISOString() };
+    const carga: Carga = { id: randomUUID(), p: papel, d: agora.toISOString(), l: lembrar, x: fim.toISOString() };
     const nome = papel === "gerente" ? COOKIE_GERENTE : COOKIE_EQUIPA;
     (await cookies()).set(nome, assinar(carga), opcoesCookie(lembrar ? TRINTA_DIAS_S : undefined));
   };
@@ -198,19 +206,18 @@ export function criarSessaoProvisoria({ ambiente, cookies }: Opcoes): FonteSessa
        ver e terminar as deste aparelho, e mais nenhuma. O ecrã diz isso. */
     async listarSessoes(agora) {
       const loja = await cookies();
-      return (
-        [
-          ["gerente", lerSessao(loja.get(COOKIE_GERENTE), agora)],
-          ["equipa", lerSessao(loja.get(COOKIE_EQUIPA), agora)],
-        ] as const
-      ).flatMap(([id, s]) =>
-        s ? [{ id, papel: s.papel, dispositivo: "Este aparelho", desde: s.desde, ultimoUso: s.desde, esta: true }] : [],
-      );
+      return [COOKIE_GERENTE, COOKIE_EQUIPA].flatMap(nome => {
+        const atual = lerSessao(loja.get(nome), agora);
+        return atual ? [{ id: atual.id, papel: atual.papel, dispositivo: atual.dispositivo,
+          desde: atual.desde, ultimoUso: atual.desde, esta: true }] : [];
+      });
     },
 
-    async terminarSessao(id) {
+    async terminarSessao(id, agora) {
       const loja = await cookies();
-      const nome = id === "gerente" ? COOKIE_GERENTE : id === "equipa" ? COOKIE_EQUIPA : null;
+      // Uma lista que já estava aberta ainda pode trazer o identificador antigo.
+      const nome = id === "gerente" ? COOKIE_GERENTE : id === "equipa" ? COOKIE_EQUIPA :
+        [COOKIE_GERENTE, COOKIE_EQUIPA].find(chave => lerSessao(loja.get(chave), agora)?.id === id);
       if (!nome || !loja.get(nome)) return { ok: false, erro: "nao-existe" };
       loja.delete(nome);
       return { ok: true };

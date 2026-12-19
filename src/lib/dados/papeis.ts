@@ -66,7 +66,7 @@ export function protegerPainel(fonte: FontePainel): FontePainel {
       fonte.marcarEntregue(id, faltaCobrada, ctx),
     ),
     /* Quem estiver ao pé da impressora: o balcão imprime, e regista que saiu. */
-    marcarImpresso: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarImpresso(id, ctx)),
+    marcarImpresso: (id, ctx, edicao) => exigirPapel(EQUIPA, (id: string, edicao: Date | undefined, ctx: ContextoPainel) => fonte.marcarImpresso(id, ctx, edicao))(id, edicao, ctx),
     marcarCancelamentoImpresso: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarCancelamentoImpresso(id, ctx)),
     /* Os dois papéis entram; os 5 minutos do balcão verifica-os a fonte, porque
        dependem do pedido. */
@@ -77,12 +77,14 @@ export function protegerPainel(fonte: FontePainel): FontePainel {
     marcarTransferenciaRecebida: exigirPapel(EQUIPA, (id: string, ctx) => fonte.marcarTransferenciaRecebida(id, ctx)),
     cancelarSemPagamento: exigirPapel(EQUIPA, (id: string, ctx) => fonte.cancelarSemPagamento(id, ctx)),
     precisaDeAtencao: exigirPapel(SO_GERENTE, (ctx) => fonte.precisaDeAtencao(ctx)),
-    /* As decisões da gerente: cancelar, reembolsar, mudar a data, dar por tratado. */
+    /* Dar por tratado e usar o reagendamento antigo continuam a ser ações da gerente. */
     tratarAviso: exigirPapel(SO_GERENTE, (id: string, tipo: AvisoTratavel, ctx) => fonte.tratarAviso(id, tipo, ctx)),
     reagendarPedido: exigirPapel(SO_GERENTE, (id: string, levantamentoEm: unknown, ctx) =>
       fonte.reagendarPedido(id, levantamentoEm, ctx),
     ),
-    cancelarPedido: exigirPapel(SO_GERENTE, (id: string, reembolsoCent: number, iniciativa: unknown, ctx) =>
+    editarPedido: exigirPapel(EQUIPA, (id: string, entrada: unknown, ctx) => fonte.editarPedido(id, entrada, ctx)),
+    preverEdicao: exigirPapel(EQUIPA, (id: string, entrada: unknown, ctx) => fonte.preverEdicao(id, entrada, ctx)),
+    cancelarPedido: exigirPapel(EQUIPA, (id: string, reembolsoCent: number, iniciativa: unknown, ctx) =>
       fonte.cancelarPedido(id, reembolsoCent, iniciativa, ctx),
     ),
     reembolsarPedido: exigirPapel(SO_GERENTE, (id: string, valorCent: number, ctx) =>

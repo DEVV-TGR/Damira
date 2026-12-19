@@ -149,6 +149,7 @@ const pedido = (id: string, alteracoes: Partial<Pedido> = {}): Pedido => ({
   propostaVersao: 0, propostaEm: null, levantamentoAnteriorEm: null,
   pagoEm: lisboa(10, 5, 9, 5),
   impressoEm: null,
+  registo: [], versao: 1, alteradoEm: null, talaoAlteracaoEm: null,
   talaoCancelamentoEm: null,
   entregueEm: null,
   canceladoEm: null,
@@ -460,9 +461,9 @@ describe("o que o balcão mostra", () => {
   });
 
   it("a casa a cancelar uma entrega que nunca confirmou é uma recusa, como na loja", () => {
-    expect(eRecusa({ modoPagamento: "transferencia", confirmadoEm: null }, "gerente")).toBe(true);
-    expect(eRecusa({ modoPagamento: "transferencia", confirmadoEm: new Date() }, "gerente")).toBe(false);
-    expect(eRecusa({ modoPagamento: "total", confirmadoEm: null }, "gerente")).toBe(false);
+    expect(eRecusa({ modoPagamento: "transferencia", confirmadoEm: null }, "loja")).toBe(true);
+    expect(eRecusa({ modoPagamento: "transferencia", confirmadoEm: new Date() }, "loja")).toBe(false);
+    expect(eRecusa({ modoPagamento: "total", confirmadoEm: null }, "loja")).toBe(false);
   });
 
   it("o dia por extenso é o de Lisboa", () => {

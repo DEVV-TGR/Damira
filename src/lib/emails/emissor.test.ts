@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dadosDoEmail, esperaDaTentativa, MAXIMO_TENTATIVAS, podeTentarEmail } from "./emissor";
 import { escreverEmail } from "./modelos";
-import { CASA_EXEMPLO } from "./exemplo";
+import { CASA_EXEMPLO, exemploEmail } from "./exemplo";
 import { MODELOS_EMAIL } from "./tipos";
 
 import { agora, pedidoDeEmail, linhaDeEmail } from "./exemplo-emissor-teste";
@@ -15,13 +15,24 @@ describe("dados do emissor", () => {
       levantamentoEm: pedido.levantamentoEm, criadoEm: agora,
       linhas: [{ nome: "Nome guardado", detalhe: "Grande · Baunilha · Nota guardada", precoUnitCent: 1700, totalCent: 3400, aoQuilo: true }] });
   });
-  it.each(MODELOS_EMAIL.filter(m => !["resposta-cliente", "reagendado-cliente", "reagendado-loja",
+  it.each(MODELOS_EMAIL.filter(m => !["resposta-cliente", "reagendado-cliente", "reagendado-loja", "alterado-cliente",
     // Só existe numa entrega: os testes dela estão em `entrega.test.ts`.
     "transferencia-recebida-cliente"].includes(m)))("monta %s e o modelo aceita", modelo => {
-    const pedido = { ...pedidoDeEmail(), aceiteEm: agora, canceladoPor: "gerente" as const };
+    const pedido = { ...pedidoDeEmail(), aceiteEm: agora, canceladoPor: "loja" as const };
     const dados = dadosDoEmail(pedido, { ...linhaDeEmail(), modelo }, { agora, modoDeTeste: false });
     expect("saltar" in dados).toBe(false);
     if (!("saltar" in dados)) expect(escreverEmail(modelo, dados, CASA_EXEMPLO, "pt").html).toContain("cid:");
+  });
+  it("T17 usa a edição da fila e não anuncia uma alteração ultrapassada", () => {
+    const edicao = exemploEmail("alterado-cliente").edicao!;
+    const pedido = { ...pedidoDeEmail(), estado: "confirmado" as const, alteradoEm: agora,
+      registo: [{ ...edicao, acao: "editado" as const, em: agora, iniciativa: "cliente" as const,
+        papel: "funcionario" as const, sessaoId: "31d056c1-1b9b-4000-8000-000000000001", dispositivo: "Tablet de ensaio" }] };
+    const linha = { ...linhaDeEmail(), modelo: "alterado-cliente" };
+    const dados = dadosDoEmail(pedido, linha, { agora, modoDeTeste: false });
+    expect(dados).toMatchObject({ edicao });
+    if (!("saltar" in dados)) expect(escreverEmail("alterado-cliente", dados, CASA_EXEMPLO, "pt").texto).toContain("Pastel de nata: 6 → 12");
+    expect(dadosDoEmail({ ...pedido, alteradoEm: new Date(+agora + 1000) }, linha, { agora, modoDeTeste: false })).toEqual({ saltar: "edicao-substituida" });
   });
   it("não perde preços por orçar e o modelo recusa confirmação incompleta", () => {
     const pedido = pedidoDeEmail();
@@ -92,7 +103,7 @@ describe("a proposta (T04)", () => {
   });
   it.each([
     ["aceite", { estado: "confirmado" as const, confirmadoEm: agora, aceiteEm: agora }],
-    ["cancelado", { estado: "cancelado" as const, canceladoEm: agora, canceladoPor: "gerente" as const }],
+    ["cancelado", { estado: "cancelado" as const, canceladoEm: agora, canceladoPor: "loja" as const }],
     ["fora do prazo", { expiraEm: agora }],
   ])("salta a proposta que já não espera o aceite: %s", (_, mudanca) => {
     expect(dadosDoEmail({ ...pedidoComProposta(), ...mudanca }, linhaDaProposta(), opcoesProposta))
@@ -136,7 +147,7 @@ describe("o reagendamento (T09 e o aviso à loja)", () => {
       .toEqual({ saltar: "reagendamento-substituido" });
   });
   it.each([
-    ["cancelado", { estado: "cancelado" as const, canceladoEm: agora, canceladoPor: "gerente" as const }],
+    ["cancelado", { estado: "cancelado" as const, canceladoEm: agora, canceladoPor: "loja" as const }],
     ["entregue", { estado: "entregue" as const, entregueEm: agora }],
   ])("salta o de um pedido que já não está por levantar: %s", (_, mudanca) => {
     expect(dadosDoEmail({ ...pedidoReagendado(), ...mudanca }, { ...linhaDeEmail(), modelo: "reagendado-loja" }, opcoesProposta))

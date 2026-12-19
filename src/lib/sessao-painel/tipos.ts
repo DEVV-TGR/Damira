@@ -14,6 +14,8 @@ import type { Papel } from "@/lib/dados/tipos";
  */
 
 export type SessaoPainel = {
+  id: string;
+  dispositivo: string;
   papel: Papel;
   desde: Date;
   /** Se o dispositivo fica lembrado (30 dias) ou se a sessão acaba com o browser. */

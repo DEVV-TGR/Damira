@@ -2,6 +2,9 @@
 
 import {
   cancelarSemPagamento,
+  produtosDoPainel,
+  editarPedido,
+  preverEdicao,
   configuracaoDaCasa,
   desfazerEntregue,
   listarPedidos,
@@ -17,6 +20,7 @@ import {
 } from "@/lib/dados";
 import { enviarDepois } from "@/lib/emails/depois";
 import { fimDaPausa, OPCOES_PAUSA, type OpcaoPausa } from "@/lib/painel";
+import { avisarQuePedidosMudaram } from "@/lib/painel-versao";
 import { comSessao } from "@/lib/painel-servidor";
 
 /**
@@ -35,8 +39,8 @@ export async function entregar(id: string, faltaCobrada: boolean) {
  * balcão, e o servidor só regista que saiu. Avisa o polling, para os outros
  * aparelhos deixarem de dizer que está por sair.
  */
-export async function talaoImpresso(id: string) {
-  return comSessao((ctx) => marcarImpresso(id, ctx), true);
+export async function talaoImpresso(id: string, edicao?: Date) {
+  return comSessao((ctx) => marcarImpresso(id, ctx, edicao), true);
 }
 
 /** O talão de cancelamento saiu: o pedido sai da fila dele (migração `0018`). */
@@ -135,4 +139,22 @@ export async function simularPedido(talaoFalhou: boolean) {
     if (!simularPedidoDeTeste) return { ok: false, erro: "sem-permissao" } as const;
     return { ok: true, valor: simularPedidoDeTeste(new Date(), { talaoFalhou }) };
   }, true);
+}
+
+/** A pré-visualização usa a mesma conta da gravação, sem efeitos no pedido. */
+export async function preverAlteracao(id: string, entrada: unknown) {
+  return comSessao(ctx => preverEdicao(id, entrada, ctx));
+}
+
+export async function guardarAlteracao(id: string, entrada: unknown) {
+  const resultado = await comSessao(ctx => editarPedido(id, entrada, ctx));
+  if (resultado.ok && resultado.valor.mudou) {
+    avisarQuePedidosMudaram();
+    if (resultado.valor.pedido.estado === "confirmado") enviarDepois();
+  }
+  return resultado;
+}
+
+export async function catalogoParaEdicao() {
+  return comSessao(async ctx => ({ ok: true, valor: await produtosDoPainel(ctx) }));
 }

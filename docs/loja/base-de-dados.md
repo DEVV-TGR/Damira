@@ -249,6 +249,18 @@ novo preenchimento dos produtos criados pelo código antigo entre as duas.
 **Esta passagem faz-se antes de a casa recriar o catálogo por categorias e
 nunca no dia do lançamento.**
 
+**Passagem da 0026 para a 0027 (pedidos)**
+
+1. Aplicar a `0026` no `desenvolvimento` e verificar a Preview. A migração amplia o
+   `CHECK` de `cancelado_por`. Os pedidos que a versão antiga gravou com `gerente` conservam esse valor.
+2. Antes de migrar o `production`, criar na Neon o ramo de segurança **`antes-0026`** a partir de `production`.
+3. Aplicar a `0026` em `production`. Durante estes minutos o código antigo pode continuar a ler e gravar pedidos.
+4. Fazer o deploy do código que lê `gerente` como `loja` e grava as novas iniciativas da casa como `loja`.
+   Confirmar a leitura de um cancelamento antigo no balcão.
+5. **Pendente, em migração própria depois do deploy:** quando todos os processos já usarem o código novo,
+   a `0027` reescreve `gerente` para `loja` e restringe o `CHECK` a `cliente` e `loja`.
+   Antecipar a reescrita faria a validação do código antigo falhar ao abrir o balcão.
+
 #### O catálogo do `production` é da casa (desde 27/11/2026)
 
 A 27/11 a gerente começa a preencher o catálogo no painel do `production`:
@@ -578,6 +590,8 @@ passa a lê-la).
 | `estado` | `text` `CHECK` dos 8 estados (`ESTADOS_PEDIDO`) | `estado` |
 | `criado_em`, `levantamento_em` | `timestamptz` | iguais |
 | `pago_em`, `impresso_em`, `entregue_em`, `cancelado_em`, `reagendado_em` | `timestamptz` nulo | iguais |
+| `versao` | `integer NOT NULL DEFAULT 1`, `CHECK (versao >= 1)` | Versão deste pedido, incrementada pelo gatilho em cada `UPDATE` (0026) |
+| `alterado_em`, `talao_alteracao_em` | `timestamptz` nulos, `CHECK pedidos_talao_alteracao` | Última edição e edição cujo talão já saiu (0026) |
 | `talao_cancelamento_em` | `timestamptz` nulo, `CHECK pedidos_talao_cancelamento` | `talaoCancelamentoEm` — quando a impressora confirmou o talão de cancelamento; só num `cancelado` com `impresso_em`. É a fila dele: o aparelho do balcão imprime-o quando abrir, mesmo que o cancelamento tenha sido feito com ele fechado (`0018`, 29/11, `impressao.md`) |
 | `confirmado_em` | `timestamptz` nulo | `confirmadoEm` — quando ficou `confirmado`; fica depois de entregue ou cancelado (migração `0006`) |
 | `expira_em` | `timestamptz` nulo | `expiraEm` — o prazo da casa num `por-confirmar`, 48 h corridas; num `a-aguardar-aceite`, as 24 h do cliente para aceitar, que a proposta grava por cima (`0010`); fica depois |
@@ -601,7 +615,7 @@ passa a lê-la).
 | `transferencia_prazo` | `timestamptz` nulo | até quando o cliente tem para transferir; fixa-o o orçamento (`0017`) |
 | `transferencia_recebida_em`, `transferencia_recebida_por` | `timestamptz` nulo, `text` nulo `CHECK` (`funcionario`, `gerente`) | quando alguém da equipa marcou a transferência recebida, e com que papel (`0017`) |
 | `chegou_tarde` | `boolean` | `chegouTarde` |
-| `cancelado_por` | `text` nulo `CHECK` (`cliente`, `gerente`) | `canceladoPor` |
+| `cancelado_por` | `text` nulo `CHECK` (`cliente`, `gerente`, `loja`) | `canceladoPor`, lido como `cliente` ou `loja` desde a 0026 |
 | `avisos_tratados` | `text[]`, `CHECK` contra os 4 do contrato | `avisosTratados` |
 | `chave_idempotencia` | `uuid` único | **só da base de dados** |
 | `ip` | `text` nulo | **só da base de dados** |
@@ -637,7 +651,7 @@ casa a mudou, e só vai no email da proposta. O `reagendado_de` é a hora **ante
 duas. O `pedidos_reagendado_de` só obriga num sentido (quem tem a hora de antes
 foi reagendado): os pedidos reagendados antes da `0015` não a sabem, e ficam
 válidos. ⚠️ **Recusar não tem coluna**: uma recusa é um `cancelado` com
-`cancelado_por = 'gerente'` e sem `confirmado_em` — a casa desistiu de um pedido
+iniciativa da loja e sem `confirmado_em` — a casa desistiu de um pedido
 que nunca confirmou —, e o `confirmado_em` fica depois de cancelado.
 
 **A entrega ao domicílio vive no pedido, em colunas** (`0017`, 29/11, #186). Uma
@@ -702,6 +716,32 @@ tem quando e por quem, e só ele; o `chegou_tarde` só existe com pagamento; os
 (`pagamentos.md` › Em aberto, 8), e um `CHECK` que recusasse um pagamento
 recebido perdia um pedido pago.
 
+### 0026 — versão do pedido, talão de alteração e registo
+
+Os pedidos existentes e os novos começam na versão 1. O gatilho `BEFORE UPDATE` atribui
+`OLD.versao + 1` em cada escrita, incluindo imprimir ou entregar. Assim uma ação que
+se esqueça da versão também invalida a cópia aberta no painel. A versão da proposta
+continua a identificar o link do aceite e `casa.versao_pedidos` continua a servir o polling.
+
+Os dois instantes da fila do talão começam nulos. Num pedido `confirmado` com
+`impresso_em`, há talão de alteração por sair quando
+`alterado_em > coalesce(talao_alteracao_em, '-infinity')`.
+A impressora identifica a edição impressa pelo seu `alterado_em`. O `CHECK` só admite
+essa marca quando existe edição e até ao instante da última. Uma impressão atrasada
+da edição anterior deixa assim a mais recente por imprimir.
+
+`registo_pedidos` tem chave UUID, chave estrangeira para o pedido sem eliminação
+em cascata e índice em `(pedido_id, em)` para consultar o histórico. Cada linha
+guarda a ação, a iniciativa, o papel, o id da sessão, uma cópia do nome do aparelho
+e o instante. As sessões expiram e apagam-se, por isso `sessao_id` não tem chave
+estrangeira e o aparelho continua identificável. O gatilho recusa `UPDATE` e `DELETE`.
+
+As ações admitidas são `editado`, `cancelado`, `recusado`, `cancelado-sem-pagamento` e,
+desde a 0027 (18/12), `confirmado` e `respondido` (a proposta da gerente): o painel diz
+quem confirmou, o balcão ou a gerente. O papel é `funcionario` ou `gerente`. A iniciativa
+é `cliente` ou `loja`, obrigatória nas três primeiras ações e vazia nas outras. Só a edição guarda `antes` e `depois` em JSONB, ambos
+obrigatórios nesse caso. A edição e os cancelamentos do painel acrescentam o histórico na mesma instrução SQL. A fila de impressão usa a marca da edição impressa para distinguir edições sucessivas.
+
 ### A credencial do aceite — uma assinatura, e não um segredo guardado
 
 O link do email de proposta leva a referência, a versão e uma assinatura das
@@ -762,6 +802,11 @@ nenhum, exceto ao kg com unidades (`0023`): guarda o preço do kg, sem total. �
 a base de dados**: é uma regra entre duas tabelas, e um `CHECK` só vê a linha.
 Garante-o o código para os preços sob orçamento; as linhas ao kg com unidades
 e total por saber não são sob orçamento e não exigem essa confirmação.
+
+A edição identifica cada linha pela sua posição estável. Uma linha retirada
+pode sair desta tabela porque a fotografia `antes` do registo conserva o que
+estava combinado. As linhas novas recebem posições depois das já usadas,
+incluindo as posições entretanto retiradas.
 
 Chave primária `(pedido_id, posicao)`. A ligação a `produtos` é segura porque
 um produto que já esteve num pedido nunca se apaga — o «Eliminar» marca-o
@@ -880,9 +925,9 @@ o contador bate sempre com a soma dos reembolsos `pendente` e `concluido`.
 - **Os pedidos pagos na loja** (`modo_pagamento = 'na-loja'`) seguem as mesmas
   ações do painel, com o estado de partida deles: entrega-se um `confirmado`
   com um toque, sem «dinheiro em falta» a perguntar (paga-se nesse toque);
-  desfazer o «entregue» volta a `confirmado`, e não a `pago`; a gerente cancela
+  desfazer o «entregue» volta a `confirmado`, e não a `pago`; a equipa cancela
   um `por-confirmar`, um `a-aguardar-aceite` ou um `confirmado`, sem reembolso,
-  e a vaga liberta-se; e reagenda um `confirmado`. As listas de estados vivem no
+  e a vaga liberta-se; a gerente pode ainda reagendar um `confirmado`. As listas de estados vivem no
   `regras.ts` (`podeCancelar`, `REAGENDAVEIS`, `estadoAntesDeEntregue`), para as
   duas fontes decidirem igual. Responder e confirmar são o
   `responderPedido` (#139), que o balcão também usa para o «sim» tal como está
@@ -900,12 +945,17 @@ o contador bate sempre com a soma dos reembolsos `pendente` e `concluido`.
 - **Cada escrita num pedido sobe `casa.versao_pedidos` na mesma instrução**, e a
   ação chama a seguir o `avisarQuePedidosMudaram()`. Assim o polling do painel
   não falha uma alteração e a base de dados continua a dormir (`painel.md`).
+- **Editar conserva o estado e o prazo.** Um único `UPDATE` verifica a versão
+  recebida e aceita um confirmado ou um pedido ainda dentro do prazo para
+  confirmar. Os passos que dependem de `mudado` acertam as linhas e a vaga, acrescentam o histórico e, num confirmado, põem o T17
+  na fila. O gatilho incrementa a versão. Uma alteração só da hora guarda
+  também o levantamento anterior. Uma edição sem diferenças termina na leitura.
 - **A paginação é por cursor** — `(levantamento_em, id)` ou `(criado_em, id)`,
   conforme a `ordem` — e o cursor vai para o browser codificado e opaco, como o
   contrato pede. Nunca `OFFSET`: com pedidos a entrar, uma página saltava ou
   repetia linhas.
-- **Sem N+1**: a lista do painel traz os pedidos, as linhas e os reembolsos em
-  três consultas em lote, nunca uma por pedido.
+- **Sem N+1**: a lista do painel traz os pedidos, as linhas, os reembolsos e o
+  registo em quatro consultas em lote. O histórico é ordenado por instante.
 
 ## Vagas e quantidades — os contadores
 
@@ -1051,7 +1101,7 @@ O PIN da equipa é o `casa.pin_equipa_hash`.
 O que ainda falta para isto estar inteiro — no contrato, no ecrã e no ar — está
 em `ligar-a-neon.md` › A entrada no painel.
 
-## As contas de cliente (migração `0026`, 02/12/2026)
+## As contas de cliente (migração `0028`, 02/12/2026)
 
 Decidido pelo Gonçalo a 02/12: a conta volta, e **só quem tem conta vê a página
 com o estado e o histórico dos pedidos**. Quem encomenda sem conta segue o pedido
@@ -1089,7 +1139,7 @@ E `pedidos.conta_id` passa a apontar para `contas.id`.
   propósito: apagar uma conta com pedidos sem os desligar primeiro é recusado.
 - ⚠️ **A ligação dos pedidos entrou `NOT VALID`.** Vale para todos os pedidos
   novos e não confere os antigos: no `production` não havia nenhum com conta
-  (conferido a 02/12, a conta esteve suspensa; volta a conferir-se logo antes de
+  (conferido a 02/12 e a 19/12, a conta esteve suspensa; volta a conferir-se logo antes de
   aplicar, porque a frase vai no cabeçalho do SQL); no `desenvolvimento` pode haver
   ids antigos do Google. Um `VALIDATE CONSTRAINT` só depois de os tirar de lá.
 - ⚠️ **A conta já não se liga só com o `CONTA_SUSPENSA`.** Hoje a sessão leva o
@@ -1126,7 +1176,7 @@ Os de `robustez.md` › Consultas, e mais nenhum:
 - `pedidos(criado_em, id)` — o arquivo e os pedidos da gerente, por cursor
 - `pedidos(cliente_email)` — o histórico e os possíveis duplicados
 - `pedidos(lower(cliente_email))` e `pedidos(conta_id, criado_em)` parcial, só os
-  com conta — a página da conta (`0026`)
+  com conta — a página da conta (`0028`)
 - `contas(email)`, único; `contas_identidades(conta_id)`
 - `pedidos(ip)` e `pedidos(cliente_email)` parciais, só os em curso (`ESTADOS_EM_CURSO`) — os limites
 - `linhas_pedido(pedido_id)` — é o princípio da chave primária, não precisa de outro
@@ -1230,4 +1280,6 @@ da visita.
    (`quantidades_dia`, `quantidades_total`) existem, mas o `criarPedido` só
    reserva a vaga: nenhum produto tem limite hoje, e o contrato não tem erro
    para «este artigo esgotou» (`ErroCriarPedido`). Quando a gerente puser o
-   primeiro limite, falta esse erro e a soma no mesmo lote. *(Gonçalo)*
+   primeiro limite, falta esse erro e a soma no mesmo lote. Quando o limite por produto for ligado,
+   a edição e os cancelamentos do painel entram no mesmo trabalho que a compra
+   e a expiração. *(Gonçalo)*

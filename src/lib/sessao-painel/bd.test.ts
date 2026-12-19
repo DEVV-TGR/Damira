@@ -89,7 +89,7 @@ describe("a equipa, com o PIN", () => {
   it("o PIN certo abre o balcão e lembra o tablet; o cookie é só do painel", async () => {
     const { sessao, b } = await criar();
     expect(await sessao.entrarComPin(PIN, CTX)).toEqual({ ok: true, papel: "funcionario" });
-    expect(await sessao.sessaoAtual(AGORA)).toEqual({ papel: "funcionario", desde: AGORA, lembrar: true });
+    expect(await sessao.sessaoAtual(AGORA)).toEqual({ id: expect.any(String), dispositivo: "iPad · Safari", papel: "funcionario", desde: AGORA, lembrar: true });
 
     const cookie = b.guardados.get("painel_equipa")!;
     expect(cookie.opcoes).toMatchObject({ httpOnly: true, secure: true, sameSite: "strict", path: "/painel" });

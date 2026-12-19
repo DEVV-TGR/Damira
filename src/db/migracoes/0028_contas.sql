@@ -4,17 +4,20 @@
 -- nem muda nenhum valor que já exista (regra 1 do catálogo do production).
 -- ⚠️ A ligação dos pedidos entra NOT VALID: vale para todos os pedidos novos, e não
 -- confere os antigos. No production não há nenhum pedido com conta_id (conferido a
--- 02/12/2026, a conta esteve suspensa; volta a conferir-se logo antes de aplicar);
+-- 02/12 e outra vez a 19/12/2026, a conta esteve suspensa; volta a conferir-se
+-- logo antes de aplicar);
 -- no desenvolvimento pode haver ids antigos do Google, e um ALTER ... VALIDATE
 -- CONSTRAINT falhava por causa deles.
 -- O código em produção ainda não lê estas tabelas, e com a conta suspensa nenhum
 -- pedido leva conta_id: pode aplicar-se antes do PR que liga a entrada.
--- Antes de aplicar no production, criar o ramo de segurança antes-0026;
+-- Antes de aplicar no production, criar o ramo de segurança antes-0028;
 -- aplicar primeiro no desenvolvimento e depois no production.
--- ⚠️ No desenvolvimento ficaram as tabelas de um ensaio de 06/12 (contas,
--- contas_identidades e consentimentos_marketing, de quando a conta ainda trazia
--- as campanhas): apagam-se lá, com a ligação pedidos.conta_id, antes de aplicar
--- esta. No production, conferir antes que não existem.
+-- ⚠️ No desenvolvimento esta migração já esteve aplicada com o número 0026
+-- (10/12/2026, a linha do registo com o hash 1a8f9683…). As tabelas contas e
+-- contas_identidades, a ligação pedidos_conta_id_contas_id_fk, os quatro índices e
+-- essa linha do registo desfazem-se lá numa transação antes de aplicar esta. A
+-- coluna pedidos.conta_id é da 0002 e fica. No production nunca existiram
+-- (conferido a 19/12/2026).
 CREATE TABLE "contas" (
 	"id" text PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
 	"email" text NOT NULL,

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { paraProcura } from "@/lib/vista";
+import { correspondeAProcura } from "@/lib/vista";
 
 /**
  * # Procurar um produto na página das encomendas (pedido de 25/11)
@@ -10,7 +10,7 @@ import { paraProcura } from "@/lib/vista";
  * Filtra os cartões **que já estão na página**, sem perguntar nada ao
  * servidor: a página continua estática, e procurar «croissant» é instantâneo
  * mesmo com rede fraca. Cada cartão traz o texto onde se procura
- * (`data-procura`, os dois nomes sem acentos), e cada secção ou categoria que
+ * (`data-procura`, o nome na língua da página), e cada secção ou categoria que
  * fique sem cartões à vista esconde-se com ele (`data-grupo-procura`).
  *
  * ⚠️ **Mexe no DOM e não no estado do React**, de propósito: os cartões são
@@ -21,6 +21,13 @@ import { paraProcura } from "@/lib/vista";
  *
  * ⚠️ Ao procurar, as secções e categorias **abrem-se**: um resultado dentro de
  * uma secção minimizada era um resultado que ninguém via.
+ *
+ * Procura o início das palavras (`correspondeAProcura`, em `vista.ts`).
+ *
+ * ⚠️ **O espaço por baixo é dela** (`pb-*`, 13/12): com as secções abertas a
+ * 24 px e as escondidas fora do caminho, a mensagem («6 produtos…», «Nenhum
+ * produto…») ficava colada ao que viesse a seguir — uma família, ou o bloco
+ * escuro do fim da página.
  */
 export function PesquisaProdutos() {
   const t = useTranslations("encomendas.procura");
@@ -28,9 +35,9 @@ export function PesquisaProdutos() {
   const [encontrados, setEncontrados] = useState<number | null>(null);
 
   useEffect(() => {
-    const termo = paraProcura(texto);
+    const termo = texto.trim();
     const cartoes = [...document.querySelectorAll<HTMLElement>("li[data-procura]")];
-    for (const cartao of cartoes) cartao.hidden = termo !== "" && !(cartao.dataset.procura ?? "").includes(termo);
+    for (const cartao of cartoes) cartao.hidden = !correspondeAProcura(cartao.dataset.procura ?? "", termo);
     for (const grupo of document.querySelectorAll<HTMLElement>("[data-grupo-procura]")) {
       grupo.hidden = termo !== "" && ![...grupo.querySelectorAll<HTMLElement>("li[data-procura]")].some((c) => !c.hidden);
       if (termo !== "" && !grupo.hidden) {
@@ -46,7 +53,7 @@ export function PesquisaProdutos() {
   const termo = texto.trim();
 
   return (
-    <div className="pesquisa-produtos envolvente pt-10 sm:pt-12">
+    <div className="pesquisa-produtos envolvente pb-6 pt-10 sm:pb-8 sm:pt-12">
       <div role="search" className="max-w-xl">
         <label htmlFor="procurar-produto" className="text-sm font-semibold">
           {t("rotulo")}

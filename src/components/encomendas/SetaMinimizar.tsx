@@ -11,6 +11,14 @@
  * um botão nativo. Uma seta com nome era o leitor de ecrã a dizer duas vezes a
  * mesma coisa.
  *
+ * **As duas medem-se pela letra ao lado** (13/12, pedido do Gonçalo), em `em`,
+ * para crescerem e encolherem com ela. A da família leva a letra do
+ * `.titulo-beta` e 1,35 em, até aos 44 px de antes: no telemóvel, com o título
+ * colado a 22 px, era um círculo de 44 px ao lado de uma linha de 24. A da
+ * categoria leva a do `text-sm` e 2 em, a altura das duas linhas da etiqueta.
+ * ⚠️ Com 1,1 em a seta da família ficava com 24 px e mal se via: não descer
+ * daqui. O toque não perde nada: quem o recebe é o `<summary>` inteiro.
+ *
  * ⚠️ **As classes estão escritas por inteiro, e não montadas com o nome do
  * grupo.** O Tailwind lê o código à procura de classes; um
  * `group-open/${grupo}:rotate-180` nunca chega ao CSS, e a seta deixava de rodar
@@ -34,7 +42,7 @@ export function SetaMinimizar({
     <span
       aria-hidden
       className={`grid shrink-0 place-items-center rounded-full border-2 border-tinta/20 transition-colors group-hover/sumario:border-tinta ${
-        pequena ? "size-8" : "size-11"
+        pequena ? "size-[2em] text-sm" : "titulo-beta size-[1.35em] max-h-11 max-w-11"
       }`}
     >
       <svg
@@ -44,7 +52,7 @@ export function SetaMinimizar({
         strokeWidth="2.25"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={`${pequena ? "size-4" : "size-5"} transition-[rotate] duration-300 ease-(--ease-saida) motion-reduce:transition-none ${RODA[grupo]}`}
+        className={`size-[55%] transition-[rotate] duration-300 ease-(--ease-saida) motion-reduce:transition-none ${RODA[grupo]}`}
       >
         <path d="M5 7.5 10 12.5 15 7.5" />
       </svg>

@@ -1,8 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { JANELA_RESERVA_MS, MAXIMO_TENTATIVAS, reservaDisponivel } from "@/lib/emails/emissor";
 import type { FonteEmails, LinhaEmail, Pedido } from "./tipos";
 
 /** Só para a fonte provisória e testes; uma fila em memória não serve envios reais. */
-export function criarEmailsJson(pedidos: () => Pedido[], linhas: LinhaEmail[] = []): FonteEmails {
+export type EnfileirarEmailJson = (pedido: Pedido, modelo: string, agora: Date) => void;
+
+export function criarEmailsJson(pedidos: () => Pedido[], linhas: LinhaEmail[] = []): FonteEmails & { enfileirar: EnfileirarEmailJson } {
   const fila = structuredClone(linhas);
   const recibos = ["criado-confirmado-cliente", "criado-por-confirmar-cliente"];
   const anterior = (a: LinhaEmail, b: LinhaEmail) => {
@@ -17,6 +20,10 @@ export function criarEmailsJson(pedidos: () => Pedido[], linhas: LinhaEmail[] = 
   const minha = (reserva: LinhaEmail) => fila.find(l => l.id === reserva.id && l.enviadoEm === null &&
     l.tentativas === reserva.tentativas && l.ultimaTentativaEm?.getTime() === reserva.ultimaTentativaEm?.getTime());
   return {
+    enfileirar(pedido, modelo, agora) {
+      fila.push({ id: randomUUID(), pedidoId: pedido.id, modelo, destinatario: pedido.cliente.email,
+        criadoEm: agora, tentativas: 0, ultimaTentativaEm: null, ultimoErro: null, enviadoEm: null });
+    },
     async emailsPendentes({ agora, limite }) {
       return structuredClone(fila.filter(l => reservaDisponivel(l, agora) && !temAnterior(l, agora, true))
         .sort((a, b) => +a.criadoEm - +b.criadoEm || a.id.localeCompare(b.id)).slice(0, limite));

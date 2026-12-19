@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { arquivo, desfazer } from "@/app/painel/acoes-balcao";
 import type { Papel, Pedido } from "@/lib/dados/tipos";
-import { diaPorExtenso } from "@/lib/painel";
+import { rotuloRegisto, diaPorExtenso } from "@/lib/painel";
 import { horaDeLisboa } from "@/lib/painel-ligacao";
 import { BOTAO, BOTAO_SECUNDARIO, MENSAGENS } from "./comum";
 
@@ -62,6 +62,9 @@ export function Arquivo({ papel }: { papel: Papel }) {
                 <span className="block text-sm text-tinta-suave">
                   {diaPorExtenso(p.levantamentoEm)}, {horaDeLisboa(p.levantamentoEm)}
                 </span>
+                {p.registo.map((r, i) => (
+                  <span key={i} className="block text-sm">{rotuloRegisto(r)} · {diaPorExtenso(r.em)}, {horaDeLisboa(r.em)}</span>
+                ))}
               </span>
               <span
                 className={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-widest ${

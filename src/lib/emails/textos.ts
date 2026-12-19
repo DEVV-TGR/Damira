@@ -345,7 +345,10 @@ Referência da encomenda: {referencia}
     assunto: "O seu pedido {referencia} foi atualizado 🎂",
     corpo: `{saudacao}
 
-Conforme combinado, atualizámos os produtos da sua encomenda. Consulte abaixo o resumo atualizado.
+Atualizámos a sua encomenda. Consulte abaixo o resumo atualizado.
+
+O QUE MUDOU
+{alteracoes}
 
 DATA DE LEVANTAMENTO
 {levantamento}
@@ -712,7 +715,10 @@ Order reference: {referencia}
     assunto: "Your order {referencia} has been updated 🎂",
     corpo: `{saudacao}
 
-As agreed, we have updated the products in your order. Please see the updated summary below.
+We have updated your order. Please see the updated summary below.
+
+WHAT CHANGED
+{alteracoes}
 
 PICK-UP DATE
 {levantamento}

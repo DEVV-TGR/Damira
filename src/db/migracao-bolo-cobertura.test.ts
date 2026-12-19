@@ -8,7 +8,7 @@ it("a 0025 conserva todo o catálogo que a gerente já preencheu", async () => {
   try {
     const pasta = fileURLToPath(new URL("./migracoes/", import.meta.url));
     const diario = JSON.parse(await readFile(`${pasta}meta/_journal.json`, "utf8")) as { entries: { tag: string }[] };
-    for (const { tag } of diario.entries.filter((e) => !e.tag.startsWith("0025_"))) {
+    for (const { tag } of diario.entries.filter((e) => e.tag < "0025_")) {
       await cliente.exec(await readFile(`${pasta}${tag}.sql`, "utf8"));
     }
     await cliente.exec(`

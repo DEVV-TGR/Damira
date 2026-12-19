@@ -199,6 +199,27 @@ export function escreverEmail(
     subtotal: () => dinheiro(dados.totalCent + (dados.descontoCent ?? 0)),
     desconto: () => dinheiro(dados.descontoCent ?? 0),
     percentagem: String(dados.descontoPercentagem ?? 0),
+    alteracoes: () => {
+      if (!dados.edicao) return "";
+      const { antes, depois } = dados.edicao;
+      const pt = lingua === "pt";
+      const linhas: string[] = [];
+      const nome = (l: typeof antes.linhas[number]) => l.variante ? `${l.nome} (${l.variante})` : l.nome;
+      for (const l of antes.linhas) {
+        const atual = depois.linhas.find(n => n.linhaId === l.linhaId);
+        if (!atual) linhas.push(`${pt ? "Retirado" : "Removed"}: ${nome(l)} (${l.quantidade})`);
+        else if (atual.quantidade !== l.quantidade) linhas.push(`${nome(l)}: ${l.quantidade} → ${atual.quantidade}`);
+      }
+      for (const l of depois.linhas) {
+        if (!antes.linhas.some(a => a.linhaId === l.linhaId)) linhas.push(`${pt ? "Acrescentado" : "Added"}: ${nome(l)} (${l.quantidade})`);
+      }
+      const data = (iso: string, ate: string | null) => `${dataSemAno(new Date(iso))} ${hora(new Date(iso))}${ate ? ` - ${hora(new Date(ate))}` : ""}`;
+      if (antes.levantamentoEm !== depois.levantamentoEm || antes.entregaAte !== depois.entregaAte) {
+        linhas.push(`${pt ? "Data e hora" : "Date and time"}: ${data(antes.levantamentoEm, antes.entregaAte)} → ${data(depois.levantamentoEm, depois.entregaAte)}`);
+      }
+      if (antes.totalCent !== depois.totalCent) linhas.push(`${pt ? "Total conhecido" : "Known total"}: ${dinheiro(antes.totalCent)} → ${dinheiro(depois.totalCent)}`);
+      return linhas.join("\n");
+    },
     mudancas: () => {
       const precos = dados.linhas.filter((linha) => linha.fixadoAgora).map((linha) =>
         `${nomeLinha(linha)}: ${pesaNaLoja(linha) && linha.precoUnitCent !== null ? `${dinheiro(linha.precoUnitCent)}/kg · ${lingua === "pt" ? "Pesa-se na loja" : "Weighed in store"}` : linha.totalCent === null ? blocos.semPreco : dinheiro(linha.totalCent)}`);
@@ -240,7 +261,7 @@ export function escreverEmail(
       return typeof valor === "function" ? valor() : valor;
     });
   }
-  const corpoEscolhido = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "gerente"
+  const corpoEscolhido = modelo === "cancelado-cliente" && obrigatorio(dados.canceladoPor, "canceladoPor") === "loja"
     ? (textos.corpoGerente ?? textos.corpo) : textos.corpo;
   /* Sem mensagem da gerente, o parágrafo inteiro sai (título incluído), e não fica um título
      solto por cima de nada. Corta-se no modelo, antes de preencher: o texto e o HTML partem os

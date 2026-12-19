@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +57,7 @@ let chaves = 0;
 const novaChave = () => `5a2c3d4e-2222-4333-8444-${String(++chaves).padStart(12, "0")}`;
 
 /* 30 brigadeiros são 36,00 € (32,40 € com o desconto): acima do mínimo de 20 € para entregar e
-   abaixo dos 100 € a partir dos quais a entrega é grátis, para a gerente poder pôr uma taxa. */
+   abaixo dos 200 € a partir dos quais a entrega é grátis, para a gerente poder pôr uma taxa. */
 const BRIGADEIROS = [{ produtoId: "brigadeiro", varianteId: "unica", quantidade: 30 }];
 
 const entrada = (alteracoes: Partial<EntradaPedido> = {}): EntradaPedido => ({
@@ -192,6 +193,28 @@ describe("criar uma entrega", () => {
     expect(await db.select().from(pedidos)).toHaveLength(2);
   });
 
+  it("nem a 23 nem a 24 de dezembro (18/12): levanta-se, mas não se entrega", async () => {
+    const { fonte, db } = await montar();
+    /* Segunda, 21/12: o calendário chega a 23 e 24 como chegava a qualquer outro dia. */
+    relogio = new TZDate(2026, 11, 21, 10, 0, "Europe/Lisbon");
+    const contexto = (geocodificar?: Geocodificar) => ({ agora: relogio, ip: "203.0.113.1", contaId: null, geocodificar });
+    const dia = (numero: number) => new TZDate(2026, 11, numero, 9, 0, "Europe/Lisbon").toISOString();
+    const mapa = mapaA(1000);
+    for (const numero of [23, 24]) {
+      expect(await fonte.criarPedido(entrada({ levantamentoEm: dia(numero) }), contexto(mapa))).toEqual({
+        ok: false,
+        erro: "entrega-dia-sem-entregas",
+      });
+      /* O dia não fecha: a mesma hora serve para levantar. */
+      expect((await fonte.criarPedido(entrada({ entrega: null, levantamentoEm: dia(numero) }), contexto())).ok).toBe(true);
+    }
+    /* Recusa-se antes do mapa, como a hora fora do horário. */
+    expect(mapa).not.toHaveBeenCalled();
+    /* Depois do Natal entrega-se como sempre (a 22 não: os brigadeiros não ficam prontos a tempo). */
+    expect((await fonte.criarPedido(entrada({ levantamentoEm: dia(30) }), contexto(mapa))).ok).toBe(true);
+    expect(await db.select().from(pedidos)).toHaveLength(3);
+  });
+
   describe("o mínimo de 20 € para entregar (01/12)", () => {
     /* 12 brigadeiros são 14,40 €; 18 são 21,60 €. */
     const brigadeiros = (quantidade: number) => [{ produtoId: "brigadeiro", varianteId: "unica", quantidade }];
@@ -283,8 +306,8 @@ describe("depois de criada, a entrega nunca desconta a vaga de outro pedido", ()
 
   it("ao ser recusada pela casa, com o email da recusa", async () => {
     const { fonte, db, entrega } = await lado();
-    const recusada = await fonte.cancelarPedido(entrega.id, 0, "gerente", { papel: "gerente", agora: AGORA });
-    expect(recusada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "gerente" } });
+    const recusada = await fonte.cancelarPedido(entrega.id, 0, "loja", { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA });
+    expect(recusada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "loja" } });
     expect(await ocupadas(db)).toBe(1);
     const emails = await db.select().from(emailsPorEnviar).where(eq(emailsPorEnviar.pedidoId, entrega.id));
     expect(emails.map((e) => e.modelo)).toContain("recusado-cliente");
@@ -292,7 +315,7 @@ describe("depois de criada, a entrega nunca desconta a vaga de outro pedido", ()
 
   it("ao ser cancelada a pedido do cliente", async () => {
     const { fonte, db, entrega } = await lado();
-    expect(await fonte.cancelarPedido(entrega.id, 0, "cliente", { papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
+    expect(await fonte.cancelarPedido(entrega.id, 0, "cliente", { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA })).toMatchObject({ ok: true });
     expect(await ocupadas(db)).toBe(1);
   });
 });
@@ -300,7 +323,7 @@ describe("depois de criada, a entrega nunca desconta a vaga de outro pedido", ()
 describe("o orçamento da entrega (etapa 4)", () => {
   const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
   const QUARTA_8H30 = new TZDate(2026, 9, 7, 8, 30, "Europe/Lisbon");
-  const gerente = { papel: "gerente" as const, agora: AGORA };
+  const gerente = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
   const orcamento = (custoCent: number, ate: Date | null = null, levantamentoEm: Date | null = null) => ({
     precos: [],
     levantamentoEm: levantamentoEm?.toISOString() ?? null,
@@ -348,12 +371,12 @@ describe("o orçamento da entrega (etapa 4)", () => {
     });
   });
 
-  describe("grátis a partir de 100 € em produtos (02/12)", () => {
-    /* 84 brigadeiros são 100,80 €. */
+  describe("grátis a partir de 200 € em produtos (18/12; eram 100 € desde 02/12)", () => {
+    /* 168 brigadeiros são 201,60 € (vão de 6 em 6), e levam mais tempo do que os 30 dos outros: na quarta seguinte. */
     it("a gerente não cobra a entrega: uma taxa é recusada, sem gravar nada; zero passa", async () => {
       const { fonte, db } = await montar();
       const criada = await fonte.criarPedido(
-        entrada({ levantamentoEm: QUARTA_9H.toISOString(), linhas: [{ produtoId: "brigadeiro", varianteId: "unica", quantidade: 84 }] }),
+        entrada({ levantamentoEm: new TZDate(2026, 9, 14, 9, 0, "Europe/Lisbon").toISOString(), linhas: [{ produtoId: "brigadeiro", varianteId: "unica", quantidade: 168 }] }),
         contexto(mapaA(2500)),
       );
       if (!criada.ok) throw new Error("devia ter criado a entrega");
@@ -388,36 +411,36 @@ describe("o orçamento da entrega (etapa 4)", () => {
       entrega: { custoCent, ate: null },
     });
 
-    it("um bolo personalizado orçado em 100,00 € leva a entrega grátis", async () => {
+    it("um bolo personalizado orçado em 200,00 € leva a entrega grátis", async () => {
       const { fonte, pedido } = await comBolo();
-      expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 500), gerente)).toMatchObject({
+      expect(await fonte.responderPedido(pedido.id, comPreco(20_000, 500), gerente)).toMatchObject({
         ok: false,
         campos: ["entrega"],
       });
-      expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 0), gerente)).toMatchObject({
+      expect(await fonte.responderPedido(pedido.id, comPreco(20_000, 0), gerente)).toMatchObject({
         ok: true,
-        valor: { totalCent: 10_000, descontoCent: 0, entrega: { custoCent: 0 } },
+        valor: { totalCent: 20_000, descontoCent: 0, entrega: { custoCent: 0 } },
       });
     });
 
-    it("feito com o desconto (27/11 a 08/12), leva a entrega grátis mesmo pagando 90 €", async () => {
+    it("feito com o desconto (27/11 a 08/12), leva a entrega grátis mesmo pagando 180 €", async () => {
       /* Um pedido desses dias guarda os 10 % (`desconto_percentagem`), e a resposta da gerente
          recalcula-os mesmo com o desconto da loja desligado. Sem preço ainda, o desconto é 0. */
       const { fonte, db, pedido } = await comBolo();
       await db.update(pedidos).set({ descontoPercentagem: 10 }).where(eq(pedidos.id, pedido.id));
-      expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 500), gerente)).toMatchObject({
+      expect(await fonte.responderPedido(pedido.id, comPreco(20_000, 500), gerente)).toMatchObject({
         ok: false,
         campos: ["entrega"],
       });
-      expect(await fonte.responderPedido(pedido.id, comPreco(10_000, 0), gerente)).toMatchObject({
+      expect(await fonte.responderPedido(pedido.id, comPreco(20_000, 0), gerente)).toMatchObject({
         ok: true,
-        valor: { totalCent: 9_000, descontoCent: 1_000, entrega: { custoCent: 0 } },
+        valor: { totalCent: 18_000, descontoCent: 2_000, entrega: { custoCent: 0 } },
       });
     });
 
-    it("orçado em 99,99 €, a gerente põe a taxa como sempre", async () => {
+    it("orçado em 199,99 €, a gerente põe a taxa como sempre", async () => {
       const { fonte, pedido } = await comBolo();
-      expect(await fonte.responderPedido(pedido.id, comPreco(9_999, 500), gerente)).toMatchObject({
+      expect(await fonte.responderPedido(pedido.id, comPreco(19_999, 500), gerente)).toMatchObject({
         ok: true,
         valor: { entrega: { custoCent: 500 } },
       });
@@ -454,7 +477,7 @@ describe("o orçamento da entrega (etapa 4)", () => {
 
   it("o balcão não faz orçamentos: fixa dinheiro", async () => {
     const { fonte, entrega } = await comEntrega();
-    expect(await fonte.responderPedido(entrega.id, orcamento(300), { papel: "funcionario", agora: AGORA })).toEqual({
+    expect(await fonte.responderPedido(entrega.id, orcamento(300), { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA })).toEqual({
       ok: false,
       erro: "sem-permissao",
     });
@@ -555,8 +578,8 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
   const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
   const ACEITE_EM = new Date(AGORA.getTime() + 3_600_000);
   const PRAZO = new Date(ACEITE_EM.getTime() + PRAZO_DA_TRANSFERENCIA_MS);
-  const gerente = { papel: "gerente" as const, agora: AGORA };
-  const balcao = (agora: Date) => ({ papel: "funcionario" as const, agora });
+  const gerente = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
+  const balcao = (agora: Date) => ({ sessao: sessaoDeTeste, papel: "funcionario" as const, agora });
 
   /* Uma entrega às 9h00 de quarta, orçamentada e aceite segunda às 11h00: a transferência tem até
      terça às 11h00. */
@@ -580,6 +603,24 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
   const vagasGravadas = async (db: Awaited<ReturnType<typeof montar>>["db"]) =>
     (await db.select({ inicio: vagas.inicio, ocupadas: vagas.ocupadas }).from(vagas)).map((v) => [v.inicio.toISOString(), v.ocupadas]);
 
+  it("editar a entrega paga conserva a taxa e a duração e devolve a diferença a acertar", async () => {
+    const { fonte, db, entrega } = await aceite(true, new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon"));
+    const ctx = balcao(ACEITE_EM);
+    const recebida = await fonte.marcarTransferenciaRecebida(entrega.id, ctx);
+    if (!recebida.ok) throw new Error("a transferência devia ter ficado marcada");
+    const vagasAntes = await vagasGravadas(db);
+    const hora = new TZDate(2026, 9, 7, 11, 0, "Europe/Lisbon");
+    const e = { versao: recebida.valor.versao, iniciativa: "cliente", linhas: [{ linhaId: 0, quantidade: 180 }],
+      levantamentoEm: hora.toISOString() };
+    expect(await fonte.editarPedido(entrega.id, { ...e, levantamentoEm: new TZDate(2026, 9, 7, 19, 0, "Europe/Lisbon").toISOString() }, ctx))
+      .toMatchObject({ erro: "dados-invalidos" });
+    const r = await fonte.editarPedido(entrega.id, e, ctx);
+    expect(r).toMatchObject({ valor: { pedido: { totalCent: 21600, entrega: {
+      custoCent: 450, ate: new TZDate(2026, 9, 7, 12, 0, "Europe/Lisbon") } },
+      avisos: expect.arrayContaining([{ tipo: "entrega-gratis" }, { tipo: "diferenca-a-acertar", diferencaCent: 18000 }]) } });
+    expect(await vagasGravadas(db)).toEqual(vagasAntes);
+  });
+
   describe("transferência recebida", () => {
     it("o balcão marca-a: guarda quando e quem, não muda o estado, e o cliente é avisado uma vez", async () => {
       const { fonte, db, entrega } = await aceite();
@@ -593,7 +634,7 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
         },
       });
       /* O segundo toque, ou o outro tablet: o que se queria aconteceu, e a primeira marca fica. */
-      const outra = await fonte.marcarTransferenciaRecebida(entrega.id, { papel: "gerente", agora: new Date(quando.getTime() + 60_000) });
+      const outra = await fonte.marcarTransferenciaRecebida(entrega.id, { sessao: sessaoDeTeste, papel: "gerente", agora: new Date(quando.getTime() + 60_000) });
       expect(outra).toMatchObject({
         ok: true,
         valor: { entrega: { transferenciaRecebidaEm: quando, transferenciaRecebidaPor: "funcionario" } },
@@ -657,7 +698,13 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
       const { fonte, db, entrega } = await aceite();
       const vagasAntes = await vagasGravadas(db);
       const cancelada = await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO));
-      expect(cancelada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "gerente", canceladoEm: PRAZO } });
+      expect(cancelada).toMatchObject({ ok: true, valor: { estado: "cancelado", canceladoPor: "loja", canceladoEm: PRAZO } });
+      const [gravada] = await db.select({ iniciativa: pedidos.canceladoPor }).from(pedidos).where(eq(pedidos.id, entrega.id));
+      expect(gravada.iniciativa).toBe("loja");
+      /* Antes do cancelamento, a proposta que a gerente mandou (0027). */
+      expect(cancelada).toMatchObject({ valor: { registo: [{ acao: "respondido", iniciativa: null, papel: "gerente" },
+        { acao: "cancelado-sem-pagamento", iniciativa: "loja",
+          papel: "funcionario", sessaoId: sessaoDeTeste.id, dispositivo: sessaoDeTeste.dispositivo, em: PRAZO }] } });
       expect(await vagasGravadas(db)).toEqual(vagasAntes);
       /* O segundo toque encontra-a cancelada: nada a fazer, e nenhum email a mais. */
       expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toMatchObject({ ok: true, valor: { estado: "cancelado" } });
@@ -667,6 +714,7 @@ describe("o dinheiro e o fim da entrega (etapa 4b)", () => {
     it("com a transferência marcada, este botão não cancela: o pedido está pago", async () => {
       const { fonte, db, entrega } = await aceite();
       await fonte.marcarTransferenciaRecebida(entrega.id, balcao(AGORA));
+      expect(await fonte.cancelarPedido(entrega.id, 0, "cliente", balcao(PRAZO))).toMatchObject({ erro: "sem-permissao" });
       expect(await fonte.cancelarSemPagamento(entrega.id, balcao(PRAZO))).toEqual({ ok: false, erro: "estado-mudou" });
       expect(await modelosDe(db, entrega.id)).not.toContain("cancelado-sem-pagamento-cliente");
     });
@@ -717,7 +765,7 @@ describe("reagendar uma entrega com intervalo", () => {
   /* Das 9h00 às 10h00 de quarta, aceite: a gerente combina outra hora com o cliente. */
   const QUARTA_9H = new TZDate(2026, 9, 7, 9, 0, "Europe/Lisbon");
   const QUARTA_10H = new TZDate(2026, 9, 7, 10, 0, "Europe/Lisbon");
-  const gerente = { papel: "gerente" as const, agora: AGORA };
+  const gerente = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: AGORA };
 
   async function aceiteComIntervalo() {
     const montada = await montar();

@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { TZDate } from "@date-fns/tz";
 import { describe, expect, it } from "vitest";
 import { precoDaVarianteNoEditor } from "@/lib/painel";
@@ -16,8 +17,8 @@ import type { ContextoPainel, EntradaPedido, EntradaProduto, FonteDeDados, Produ
 /* Segunda, 5 de outubro de 2026, às 10h00 de Lisboa. A cozinha de exemplo abre
    às 8h00 e a loja às 7h00. */
 const AGORA = new TZDate(2026, 9, 5, 10, 0, "Europe/Lisbon");
-const GERENTE: ContextoPainel = { papel: "gerente", agora: AGORA };
-const BALCAO: ContextoPainel = { papel: "funcionario", agora: AGORA };
+const GERENTE: ContextoPainel = { sessao: sessaoDeTeste, papel: "gerente", agora: AGORA };
+const BALCAO: ContextoPainel = { sessao: sessaoDeTeste, papel: "funcionario", agora: AGORA };
 const CONTEXTO_PEDIDO = { agora: AGORA, ip: "203.0.113.1", contaId: null };
 
 /* Um artigo da carta que fica pronto numa hora, para haver vagas no próprio dia
@@ -455,7 +456,7 @@ describe("esgotado hoje", () => {
 
   it("o dia é o de Lisboa: às 23h30 UTC de verão já é amanhã", async () => {
     const f = await fonte();
-    const meiaNoiteEMeia = { papel: "funcionario" as const, agora: new Date("2026-07-15T23:30:00Z") };
+    const meiaNoiteEMeia = { sessao: sessaoDeTeste, papel: "funcionario" as const, agora: new Date("2026-07-15T23:30:00Z") };
     const resultado = await f.marcarEsgotadoHoje(RAPIDO, true, meiaNoiteEMeia);
     expect(resultado.ok && resultado.valor.esgotadoNoDia).toBe("2026-07-16");
     const limpo = await f.marcarEsgotadoHoje(RAPIDO, false, meiaNoiteEMeia);

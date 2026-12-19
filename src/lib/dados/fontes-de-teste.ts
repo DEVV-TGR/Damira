@@ -5,7 +5,7 @@ import { catalogoDeTeste } from "@/db/teste";
 import { montarFonteBd } from "./bd";
 import { CONFIGURACAO_JSON, criarFonteJson } from "./json";
 import { textoDeProcura } from "./regras";
-import type { FonteDeDados, Pedido } from "./tipos";
+import type { FonteDeDados, Pedido, PedidoGuardado } from "./tipos";
 
 /**
  * # A fonte que os testes de especificação usam
@@ -52,13 +52,15 @@ export async function fonteDaLoja(): Promise<FonteDeDados> {
 export const idDeTeste = (nome: string): string =>
   `00000000-0000-4000-8000-${Buffer.from(nome).toString("hex").padStart(12, "0")}`;
 
+type PedidoDeTeste = Omit<Pedido, "canceladoPor"> & Pick<PedidoGuardado, "canceladoPor">;
+
 export type CasaDeTeste = { limitePorVaga?: number | null };
 
 /**
  * A fonte desta volta, já com estes pedidos lá dentro. Na base de dados, cada um
  * entra como o site o deixaria: com as linhas, os reembolsos e a vaga contada.
  */
-export async function fonteComPedidos(pedidos: Pedido[], casa: CasaDeTeste = {}): Promise<FonteDeDados> {
+export async function fonteComPedidos(pedidos: PedidoDeTeste[], casa: CasaDeTeste = {}): Promise<FonteDeDados> {
   if (!NA_BASE_DE_DADOS) {
     return criarFonteJson({ pedidos, configuracao: { ...CONFIGURACAO_JSON, ...casa } });
   }
@@ -66,7 +68,7 @@ export async function fonteComPedidos(pedidos: Pedido[], casa: CasaDeTeste = {})
 }
 
 /** A fonte da base de dados com estes pedidos, e a base de dados, para os testes a espreitarem. */
-export async function baseComPedidos(pedidos: Pedido[], casa: CasaDeTeste = {}) {
+export async function baseComPedidos(pedidos: PedidoDeTeste[], casa: CasaDeTeste = {}) {
   const { db } = await copiaDoModelo();
   if (casa.limitePorVaga !== undefined) {
     await db.update(tabelaCasa).set({ limitePorVaga: casa.limitePorVaga }).where(eq(tabelaCasa.id, 1));
@@ -78,7 +80,7 @@ export async function baseComPedidos(pedidos: Pedido[], casa: CasaDeTeste = {}) 
 type BaseDeTeste = Awaited<ReturnType<Awaited<NonNullable<typeof modelo>>["copia"]>>["db"];
 
 /** Grava um pedido como o site o deixaria. Exportado para quem precisa de o gravar depois de criar produtos. */
-export async function guardarPedido(db: BaseDeTeste, pedido: Pedido, limite: number | null = null) {
+export async function guardarPedido(db: BaseDeTeste, pedido: PedidoDeTeste, limite: number | null = null) {
   const { cliente } = pedido;
   const devolvidos = pedido.reembolsos.filter((r) => r.estado !== "falhado");
   await db.insert(tabelaPedidos).values({
@@ -103,6 +105,9 @@ export async function guardarPedido(db: BaseDeTeste, pedido: Pedido, limite: num
     pagoEm: pedido.pagoEm,
     impressoEm: pedido.impressoEm,
     talaoCancelamentoEm: pedido.talaoCancelamentoEm,
+    versao: pedido.versao,
+    alteradoEm: pedido.alteradoEm,
+    talaoAlteracaoEm: pedido.talaoAlteracaoEm,
     entregueEm: pedido.entregueEm,
     canceladoEm: pedido.canceladoEm,
     canceladoPor: pedido.canceladoPor,

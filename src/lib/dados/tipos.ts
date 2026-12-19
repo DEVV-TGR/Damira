@@ -465,6 +465,17 @@ export const EsquemaLinhaCesto = z
   })
   .strict();
 
+export const EsquemaEdicaoPedido = z.object({
+  versao: z.number().int().positive(),
+  iniciativa: z.enum(["cliente", "loja"]),
+  levantamentoEm: z.iso.datetime({ offset: true }),
+  linhas: z.array(z.union([
+    z.strictObject({ linhaId: z.number().int().nonnegative(), quantidade: z.number().nonnegative().max(10_000),
+      unidades: z.number().int().positive().max(10_000).optional() }),
+    z.strictObject({ nova: EsquemaLinhaCesto.extend({ unidades: z.number().int().positive().max(10_000).optional() }) }),
+  ])).max(100),
+});
+
 export type LinhaCesto = z.input<typeof EsquemaLinhaCesto>;
 
 /* Com `[0-9]` e não `\d`, por serem também os `CHECK` da base de dados
@@ -718,6 +729,7 @@ export const EsquemaPersonalizacao = z.object({
 export type Personalizacao = z.infer<typeof EsquemaPersonalizacao>;
 
 export const EsquemaLinhaPedido = z.object({
+  posicao: z.number().int().nonnegative().optional(),
   produtoId: z.string(),
   varianteId: z.string(),
   nome: z.string(),
@@ -769,7 +781,7 @@ export const AVISOS_TRATAVEIS = ["chegou-tarde", "possivel-duplicado", "dia-fech
  * que ligou ou passou na loja, ou a casa. Decide o email: «conforme solicitado» (T11) ou «não nos
  * será possível» (T12); e a casa a cancelar um pedido que nunca confirmou é recusá-lo (T16).
  */
-export const INICIATIVAS_CANCELAMENTO = ["cliente", "gerente"] as const;
+export const INICIATIVAS_CANCELAMENTO = ["cliente", "loja"] as const;
 export type IniciativaCancelamento = (typeof INICIATIVAS_CANCELAMENTO)[number];
 
 /**
@@ -804,7 +816,39 @@ export const EsquemaEntregaDoPedido = z.object({
 
 export type EntregaDoPedido = z.infer<typeof EsquemaEntregaDoPedido>;
 
+export const EsquemaFotografiaEdicao = z.object({
+  linhas: z.array(z.object({
+    linhaId: z.number().int().nonnegative(),
+    produtoId: z.string(),
+    varianteId: z.string(),
+    nome: z.string(),
+    variante: z.string().nullable(),
+    quantidade: z.number().positive(),
+    unidades: z.number().int().positive().nullable(),
+    totalCent: Cent.nullable(),
+  })),
+  levantamentoEm: z.iso.datetime(),
+  entregaAte: z.iso.datetime().nullable(),
+  totalCent: Cent,
+});
+
+export const EsquemaRegistoPedido = z.object({
+  papel: z.enum(["funcionario", "gerente"]),
+  sessaoId: z.uuid(),
+  dispositivo: z.string().min(1),
+  em: z.date(),
+}).and(z.discriminatedUnion("acao", [
+  z.object({ acao: z.literal("editado"), iniciativa: z.enum(INICIATIVAS_CANCELAMENTO), antes: EsquemaFotografiaEdicao, depois: EsquemaFotografiaEdicao }),
+  z.object({ acao: z.enum(["recusado", "cancelado", "cancelado-sem-pagamento"]), iniciativa: z.enum(INICIATIVAS_CANCELAMENTO), antes: z.null(), depois: z.null() }),
+  /* Quem confirmou, e quem mandou a proposta (0027, 18/12): o balcão ou a gerente. Sem
+     iniciativa — quem confirma é sempre a loja. Não vão no talão (pedido de 18/12). */
+  z.object({ acao: z.enum(["confirmado", "respondido"]), iniciativa: z.null(), antes: z.null(), depois: z.null() }),
+]));
+
+export type RegistoPedido = z.infer<typeof EsquemaRegistoPedido>;
+
 export const EsquemaPedido = z.object({
+  registo: z.array(EsquemaRegistoPedido).default([]),
   id: z.string(),
   referencia: z.string().regex(FORMATO_REFERENCIA),
   estado: z.enum(ESTADOS_PEDIDO),
@@ -874,9 +918,13 @@ export const EsquemaPedido = z.object({
    * `impressoEm` e sem isto está na fila: o aparelho do balcão imprime-o quando abrir.
    */
   talaoCancelamentoEm: z.date().nullable().default(null),
+  versao: z.number().int().positive().default(1),
+  alteradoEm: z.date().nullable().default(null),
+  talaoAlteracaoEm: z.date().nullable().default(null),
   entregueEm: z.date().nullable(),
   canceladoEm: z.date().nullable(),
-  canceladoPor: z.enum(INICIATIVAS_CANCELAMENTO).nullable(),
+  /* A 0027 reescreve os pedidos antigos; até lá, as duas fontes leem «gerente» como «loja». */
+  canceladoPor: z.union([z.enum(INICIATIVAS_CANCELAMENTO), z.literal("gerente").transform(() => "loja" as const)]).nullable(),
   /** A última vez que a gerente mudou o levantamento (`pedidos.md` › Mudar o levantamento). */
   reagendadoEm: z.date().nullable(),
   /**
@@ -890,6 +938,15 @@ export const EsquemaPedido = z.object({
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
 export type LinhaPedido = z.infer<typeof EsquemaLinhaPedido>;
 export type Pedido = z.infer<typeof EsquemaPedido>;
+export type AvisoEdicao = {
+  tipo: "tempo-producao" | "dia-sem-encomenda" | "esgotado-hoje" | "minimo-loja" | "minimo-entrega"
+    | "entrega-gratis" | "diferenca-a-acertar";
+  produtoId?: string;
+  diferencaCent?: number;
+};
+
+export type EdicaoPedido = { pedido: Pedido; avisos: AvisoEdicao[]; mudou: boolean };
+export type PedidoGuardado = z.input<typeof EsquemaPedido>;
 export type Reembolso = z.infer<typeof EsquemaReembolso>;
 export type AvisoTratavel = (typeof AVISOS_TRATAVEIS)[number];
 
@@ -930,6 +987,8 @@ export type ErroCriarPedido =
   | "entrega-falha-servico"
   /** A hora pedida de uma entrega fora do horário das entregas (`HORARIO_ENTREGA`, em `src/lib/entregas.ts`). */
   | "entrega-fora-de-horas"
+  /** Uma entrega pedida para um dia sem entregas (`DIAS_SEM_ENTREGA`, em `src/lib/entregas.ts`). */
+  | "entrega-dia-sem-entregas"
   /** Uma entrega com menos de 20 € de produtos (`MINIMO_ENTREGA_CENT`, em `src/lib/entregas.ts`). */
   | "entrega-abaixo-do-minimo";
 
@@ -1072,7 +1131,7 @@ export type Papel = (typeof PAPEIS)[number];
  * nunca do formulário — como o `contaId` do pedido. Um papel mandado pelo
  * browser era um funcionário a escrever «gerente» e a mudar preços.
  */
-export type ContextoPainel = { papel: Papel; agora: Date };
+export type ContextoPainel = { papel: Papel; agora: Date; sessao: { id: string; dispositivo: string } };
 
 /**
  * - `sem-permissao`: o papel não chega. Verifica-se no `index.ts`, antes de a
@@ -1090,6 +1149,9 @@ export type ContextoPainel = { papel: Papel; agora: Date };
  *   escrita que chegue ao painel antes da tabela dela.
  */
 export type ErroPainel =
+  | "pedido-mudou"
+  | "vaga-cheia"
+  | "sob-orcamento"
   | "sem-permissao"
   | "dados-invalidos"
   | "nao-existe"
@@ -1469,7 +1531,7 @@ export type FontePainel = {
    * como está, sem erro — a primeira impressão não se reescreve. Qualquer pessoa
    * da equipa.
    */
-  marcarImpresso(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  marcarImpresso(id: string, ctx: ContextoPainel, edicao?: Date): Promise<ResultadoPainel<Pedido>>;
   /**
    * Grava o `talaoCancelamentoEm`: a impressora confirmou o talão de cancelamento. Só num
    * `cancelado` que teve o primeiro talão (`estado-mudou` nos outros); **condicional** como o
@@ -1479,8 +1541,7 @@ export type FontePainel = {
   marcarCancelamentoImpresso(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
   /**
    * `entregue → confirmado` (pago na loja) ou `entregue → pago` (Stripe): volta
-   * ao estado de onde veio. ⚠️ **A única regra de papel que a fonte verifica ela
-   * própria**, porque depende do pedido: o balcão só nos 5 minutos a seguir ao
+   * ao estado de onde veio. ⚠️ **A fonte verifica também o prazo**, porque depende do pedido: o balcão só nos 5 minutos a seguir ao
    * `entregueEm`; a gerente a qualquer momento (`pedidos.md`).
    */
   desfazerEntregue(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
@@ -1496,18 +1557,21 @@ export type FontePainel = {
   /**
    * `confirmado → cancelado` de uma entrega cuja transferência não chegou: **qualquer pessoa da
    * equipa**, mas só sem a transferência marcada e **com o prazo dela acabado** — antes disso é
-   * `ainda-no-prazo`, e cancelar por outra razão é o `cancelarPedido` da gerente. O servidor
-   * confere as três coisas na própria instrução. Fica `canceladoPor = gerente` («a casa», seja quem
+   * `ainda-no-prazo`, e cancelar por outra razão é o `cancelarPedido` da equipa. O servidor
+   * confere as três coisas na própria instrução. Fica `canceladoPor = loja` («a casa», seja quem
    * tocar), e grava na mesma instrução o `cancelado-sem-pagamento-cliente` (T15). Nada no site
    * chama isto sozinho. O segundo toque encontra-a cancelada e recebe-a como está.
    */
   cancelarSemPagamento(id: string, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
   precisaDeAtencao(ctx: ContextoPainel): Promise<ResultadoPainel<AvisoAtencao[]>>;
 
-  // As decisões da gerente (`pedidos.md`): só gerente.
+  // Decisões do painel. A permissão de cada operação vive em papeis.ts.
 
   /** Dá um aviso por tratado. O facto (`chegouTarde`, o dia fechado) fica. */
   tratarAviso(id: string, tipo: AvisoTratavel, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
+  /** A equipa edita um confirmado ou um pedido ainda dentro do prazo para confirmar. */
+  editarPedido(id: string, entrada: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<EdicaoPedido>>;
+  preverEdicao(id: string, entrada: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<EdicaoPedido>>;
   /**
    * Muda o levantamento de um pedido `confirmado` ou `pago`, depois de acordado com o cliente.
    * `levantamentoEm` em ISO; tem de ser uma hora em que a loja abre e com vaga
@@ -1519,7 +1583,7 @@ export type FontePainel = {
    */
   reagendarPedido(id: string, levantamentoEm: unknown, ctx: ContextoPainel): Promise<ResultadoPainel<Pedido>>;
   /**
-   * `→ cancelado`, pela gerente: um pedido pago na loja `por-confirmar`,
+   * `→ cancelado`, pela equipa (só a gerente se houver dinheiro recebido): um pedido pago na loja `por-confirmar`,
    * `a-aguardar-aceite` ou `confirmado`, ou um `pago` do Stripe. Com o reembolso
    * escolhido: `0` é nenhum, e nunca mais do que o pago online ainda por
    * devolver — pago na loja, só `0`. Liberta a vaga. Um `por-confirmar` com
@@ -1529,7 +1593,7 @@ export type FontePainel = {
    * `dados-invalidos` com `campos: ["iniciativa"]`. **Recusar é esta mesma ação**: a casa a
    * cancelar um pedido pago na loja que nunca confirmou (`eRecusa`, em `src/lib/painel.ts`). Pago na
    * loja, grava na mesma instrução o email ao cliente: `recusado-cliente` (T16) numa recusa, senão
-   * `cancelado-cliente` (T11 com `cliente`, T12 com `gerente`). Com o Stripe, que dorme, nenhum.
+   * `cancelado-cliente` (T11 com `cliente`, T12 com `loja`). Com o Stripe, que dorme, nenhum.
    */
   cancelarPedido(
     id: string,

@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -380,7 +381,7 @@ describe("o painel, sem a categoria escolhida", () => {
           alergenios: entrada.alergenios ?? [],
           categoria: "bolos-inteiros",
         },
-        { papel: "gerente", agora: new Date() },
+        { sessao: sessaoDeTeste, papel: "gerente", agora: new Date() },
       );
       expect(editado.ok).toBe(true);
 
@@ -397,7 +398,7 @@ describe("o painel, sem a categoria escolhida", () => {
       await fonte.editarProduto(
         "bolo-de-cenoura",
         { ...entrada, alergenios: entrada.alergenios ?? [] },
-        { papel: "gerente", agora: new Date() },
+        { sessao: sessaoDeTeste, papel: "gerente", agora: new Date() },
       );
       expect(await db.$count(categorias)).toBe(13);
     } finally {

@@ -1,3 +1,4 @@
+import { sessaoDeTeste } from "@/lib/sessao-de-teste";
 import { describe, expect, it } from "vitest";
 import { OPCOES_BOLO } from "@/data/bolos-personalizados";
 import { criarFonteJson } from "@/lib/dados/json";
@@ -178,7 +179,7 @@ describe("o servidor cota o bolo personalizado", () => {
 
   it("a gerente grava as opções, e o servidor confere contra as novas", async () => {
     const fonte = criarFonteJson();
-    const ctx = { papel: "gerente" as const, agora: new Date() };
+    const ctx = { sessao: sessaoDeTeste, papel: "gerente" as const, agora: new Date() };
     const opcoes = await fonte.opcoesDoBolo();
     const semRedVelvet = { ...opcoes, massas: opcoes.massas.map((m) => (m.id === "red-velvet" ? { ...m, ativa: false } : m)) };
     expect((await fonte.guardarOpcoesDoBolo(semRedVelvet, ctx)).ok).toBe(true);
@@ -228,7 +229,7 @@ describe("os toppings extra (26/11)", () => {
 
   it("o servidor cota o bolo com extras sem preço: a linha continua sob orçamento", async () => {
     const fonte = criarFonteJson();
-    await fonte.guardarOpcoesDoBolo(comExtras, { papel: "gerente", agora: new Date() });
+    await fonte.guardarOpcoesDoBolo(comExtras, { sessao: sessaoDeTeste, papel: "gerente", agora: new Date() });
     const r = await fonte.cotarCesto([
       { produtoId: "bolo-por-medida", varianteId: "unica", quantidade: 1, bolo: bolo({ toppingsExtra: ["morangos-a-decorar"] }) },
     ]);
