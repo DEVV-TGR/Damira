@@ -38,33 +38,26 @@ Antes de dar trabalho por pronto, correr **`npm run lint`, `npm run build` e
 | `/` | homepage — um cartaz em capítulos, da porta aos reels (ver o `AGENTS.md`) |
 | `/encomendas` | índice: cartões dos doze produtos, **70 artigos «Do dia a dia» por encomenda**, cesto, histórico e pedido |
 | `/encomendas/<produto>` | uma página por produto — fotografia, o que leva, escalão, personalização e juntar ao pedido |
-| `/entrar` | entrar com o Google ou o Facebook — ⚠️ **404 enquanto a conta estiver suspensa** (desde 29/11/2026) |
-| `/conta` | quem entrou, e o que a conta faz (e não faz) — idem |
+| `/entrar` | entrar com o Google — ⚠️ **404 com a conta suspensa** (ver abaixo) |
+| `/conta` | o estado e o histórico das encomendas — idem |
 
 Em inglês, as mesmas com prefixo `/en`. O português não leva prefixo
 (`localePrefix: "as-needed"`).
 
 ## A conta de cliente
 
-⚠️ **Desde 29/11/2026 a conta está suspensa** (`CONTA_SUSPENSA` em
-`src/lib/conta.ts`): a loja abre sem conta de cliente. Volta a ligar-se pondo
-essa constante a `false`; então funciona num destes dois modos:
+A conta mostra o estado e o histórico das encomendas (02/12/2026). As
+campanhas por email não fazem parte dela: estão orçamentadas à parte (10/12).
+Funciona num destes dois modos
+(`src/lib/conta.ts`):
 
 | Modo | Quando | O que é |
 |---|---|---|
-| `suspensa` | `CONTA_SUSPENSA = true` (a abertura) | sem botão, sem `/entrar` nem `/conta`, sem fornecedores |
-| `fornecedores` | há `AUTH_SECRET` e chaves | entra-se com o Google ou o Facebook, sessão em JWT num cookie |
-| `demonstracao` | não há chaves | escreve-se nome e email, e fica **só neste browser** |
+| `suspensa` | falta uma das quatro variáveis abaixo | sem botão, sem `/entrar` nem `/conta`, sem fornecedores |
+| `fornecedores` | `CONTA_CLIENTE=1`, `DATABASE_URL`, `AUTH_SECRET` e as chaves do Google | entra-se com o Google, sessão em JWT num cookie, a conta na base de dados |
 
-⚠️ **O modo de demonstração é um bloqueador de lançamento.** No dia em que o site
-for para o ar, ou entram chaves — e o modo muda sozinho — **ou a conta sai**.
-Publicar uma pastelaria com um ecrã de entrada que não autentica ninguém é pior
-do que não ter conta nenhuma.
-
-O que o impede de ser uma mentira é **dizer o que é, onde alguém escreve os seus
-dados**: a página de entrada, em demonstração, avisa que não há registo nem
-palavra-passe e que aquilo fica no browser. A página da conta repete-o, para quem
-lá chega por um link.
+⚠️ **Não há modo de demonstração**: saiu a 02/12. E **o `CONTA_CLIENTE=1` só
+entra depois de a política de privacidade falar da conta** (#52).
 
 ⚠️ E a regra que não se negoceia: **a conta nunca é obrigatória para
 encomendar.** Serve para o pedido vir já preenchido e para o cesto não se
@@ -206,9 +199,9 @@ falta, faz o site mentir a alguém:
       (300 €), mas o de 40 salta de 590 € para 650 €. Confirmar que é mesmo assim.
 
 - [x] ⚠️ **A conta estava em modo de demonstração**, que não pode ir para o ar.
-      Resolvido a 29/11/2026: a conta está suspensa (`CONTA_SUSPENSA`). Ao voltar
-      a ligá-la, ou entram as chaves do Google/Facebook (`.env.example`), ou a
-      demonstração volta — e essa não vai para o ar.
+      Resolvido: suspensa a 29/11/2026, e a demonstração saiu a 02/12. A conta
+      volta com `CONTA_CLIENTE=1` (`.env.example`), depois da política de
+      privacidade.
 
 ### A pedir ao cliente
 
